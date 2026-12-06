@@ -21,7 +21,13 @@ const draft = reactive({
   minimumRamGiB: 8,
   hostBudgetGiB: 4,
   gpuBudgetGiB: 0,
-  contextTokens: 3072,
+  contextTokens: 8192,
+  engineLabel: '',
+  kvBytesPerToken: '',
+  availableMiB: '',
+  gpuMiB: '',
+  cpuOk: false,
+  gateProposal: '',
   minimumAppVersion: '0.0.0',
   evaluation: '',
   mirrorOrigins: '',
@@ -103,12 +109,26 @@ async function submit(body: Record<string, unknown>, message: string) {
 
 function createDraft() {
   if (!model.value) return
-  const { mirrorOrigins, ...fields } = draft
+  const { mirrorOrigins, availableMiB, gpuMiB, gateProposal, ...fields } = draft
+  let proposal: unknown
+  if (gateProposal.trim()) {
+    try {
+      proposal = JSON.parse(gateProposal)
+    } catch {
+      problem.value = 'Paste a valid evaluation proposal.'
+      return
+    }
+  }
   return submit(
     {
       action: 'catalog_draft',
       ...fields,
       version: model.value.version,
+      contextTokens: needsEvidence.value ? draft.contextTokens : 512,
+      minAvailableBytes: Number(availableMiB) * 1024 ** 2,
+      gpuMinBytes: draft.backend === 'cpu' ? 0 : Number(gpuMiB) * 1024 ** 2,
+      cpuOk: draft.backend === 'cpu' || draft.cpuOk,
+      gateProposal: needsEvidence.value ? proposal : undefined,
       mirrors: mirrorOrigins.split(/\s+/).filter(Boolean),
     },
     'Variant submitted for approval.',
@@ -256,17 +276,67 @@ function applyTransition() {
             required
         /></CasePacketField>
       </label>
-      <label class="portal-label"
+      <label v-if="needsEvidence" class="portal-label"
         >Context tokens
         <CasePacketField
           ><input
             v-model.number="draft.contextTokens"
             class="portal-input"
             type="number"
-            min="128"
+            min="4096"
             max="32768"
             required
         /></CasePacketField>
+      </label>
+      <label class="portal-label"
+        >Engine label
+        <CasePacketField
+          ><input
+            v-model="draft.engineLabel"
+            class="portal-input"
+            maxlength="80"
+            :placeholder="model?.name"
+        /></CasePacketField>
+      </label>
+      <label class="portal-label"
+        >KV cache bytes per token
+        <CasePacketField
+          ><input
+            v-model.number="draft.kvBytesPerToken"
+            class="portal-input"
+            type="number"
+            :min="needsEvidence ? 1 : 0"
+            max="16777216"
+            required
+        /></CasePacketField>
+      </label>
+      <label class="portal-label"
+        >Minimum available memory (MiB)
+        <CasePacketField
+          ><input
+            v-model.number="draft.availableMiB"
+            class="portal-input"
+            type="number"
+            min="1"
+            max="524288"
+            required
+        /></CasePacketField>
+      </label>
+      <label v-if="draft.backend !== 'cpu'" class="portal-label"
+        >Minimum GPU memory (MiB)
+        <CasePacketField
+          ><input
+            v-model.number="draft.gpuMiB"
+            class="portal-input"
+            type="number"
+            min="0"
+            max="524288"
+            required
+        /></CasePacketField>
+      </label>
+      <label v-if="draft.backend !== 'cpu'" class="portal-label flex items-center gap-2">
+        <input v-model="draft.cpuOk" type="checkbox" />
+        Model also supports CPU
       </label>
       <label class="portal-label"
         >Minimum app version
@@ -279,6 +349,12 @@ function applyTransition() {
         <CasePacketField
           ><input v-model="draft.evaluation" class="portal-input" maxlength="300" required
         /></CasePacketField>
+      </label>
+      <label v-if="needsEvidence" class="portal-label sm:col-span-2"
+        >Feature gate proposal (JSON)
+        <CasePacketField>
+          <textarea v-model="draft.gateProposal" class="portal-input" rows="4" maxlength="5000" />
+        </CasePacketField>
       </label>
       <label class="portal-label sm:col-span-2"
         >HTTPS mirror origins, separated by spaces
@@ -314,6 +390,17 @@ function applyTransition() {
               {{ variant.channel }} · {{ variant.state }}
             </p>
             <p class="break-all font-mono text-xs text-casepacket-muted">{{ variant.sha256 }}</p>
+            <details v-if="variant.gateResults" class="mt-1 text-sm">
+              <summary>Feature gate results</summary>
+              <p class="break-all">Evaluation run · {{ variant.evalRunId }}</p>
+              <ul class="mt-1 space-y-1">
+                <li v-for="(result, feature) in variant.gateResults" :key="feature">
+                  <span class="capitalize">{{ feature.replaceAll('_', ' ') }}</span>
+                  · {{ (typeof result === 'string' ? result : result.status).replaceAll('_', ' ') }}
+                  <span v-if="typeof result !== 'string'"> · {{ result.reason }}</span>
+                </li>
+              </ul>
+            </details>
             <p v-if="variant.evaluation" class="break-words text-sm">
               Evaluation · {{ variant.evaluation }}
             </p>

@@ -418,6 +418,42 @@ test('Q8 cutover preserves existing tier settings and release-level reporting', 
   assert.deepEqual((await db.execute('PRAGMA foreign_key_check')).rows, [])
 })
 
+test('variant metadata migration keeps Q8 publications and their compatibility routes', async (t) => {
+  const before = mkdtempSync(join(tmpdir(), 'casepacket-variant-migration-'))
+  t.after(() => rmSync(before, { recursive: true }))
+  cpSync('drizzle', before, { recursive: true })
+  const journalPath = join(before, 'meta', '_journal.json')
+  const journal = JSON.parse(readFileSync(journalPath, 'utf8'))
+  journal.entries = journal.entries.filter(({ idx }) => idx < 51)
+  writeFileSync(journalPath, JSON.stringify(journal))
+  const db = await database(t, before)
+  const old = await publishedModelCatalog(db)
+  const core = old.models.find(({ tier }) => tier === 'balanced')
+  const variant = (
+    await db.execute({
+      sql: 'SELECT id, name, profile FROM ai_catalog_variant WHERE sha256 = ?',
+      args: [core.sha256],
+    })
+  ).rows[0]
+  const head = (await db.execute('SELECT sequence FROM ai_catalog_head WHERE id = 1')).rows[0]
+  await migrate(drizzle(db), { migrationsFolder: './drizzle' })
+  assert.deepEqual(await publishedModelCatalog(db), old)
+  const catalog = await publishedVariantCatalog(db)
+  assert.equal(catalog.sequence, head.sequence + 1)
+  const migrated = catalog.releases.find(({ sha256 }) => sha256 === core.sha256)
+  assert.equal(migrated.variantId, variant.id)
+  assert.equal(migrated.brand, 'core')
+  assert.equal(migrated.engineLabel, variant.name)
+  assert.equal(migrated.contextTokens, JSON.parse(variant.profile).contextProfiles.default)
+  assert.equal(migrated.quantization, 'Q8_0')
+  assert.equal(migrated.legacy, true)
+  assert.equal(migrated.kvBytesPerToken, null)
+  assert.equal(migrated.minAvailableBytes, null)
+  assert.equal(migrated.evalRunId, null)
+  assert.equal(migrated.gateResults, null)
+  assert.deepEqual((await db.execute('PRAGMA foreign_key_check')).rows, [])
+})
+
 test('HTTPS catalogue publishes Q4 and Q5 and preserves independent approval and v2 revocation', async (t) => {
   const db = await database(t)
   const current = (channel) => publishedVariantCatalog(db, channel)
@@ -456,7 +492,12 @@ test('HTTPS catalogue publishes Q4 and Q5 and preserves independent approval and
     minimumRamGiB: 8,
     hostBudgetGiB: 4,
     gpuBudgetGiB: 1,
-    contextTokens: 2048,
+    contextTokens: 8192,
+    engineLabel: 'Checked engine',
+    kvBytesPerToken: 40960,
+    minAvailableBytes: 3758096384,
+    gpuMinBytes: 1073741824,
+    cpuOk: false,
     minimumAppVersion: '0.1.0',
     mirrors: ['https://models.example.test'],
     reason: 'Candidate meets the review gate',
@@ -470,7 +511,34 @@ test('HTTPS catalogue publishes Q4 and Q5 and preserves independent approval and
     }),
     { code: 'INVALID_INPUT' },
   )
-  const { id } = await changeCatalogVariant(db, 'u', { ...profile, evaluation: 'AIQ-52 run 8' })
+  const proposal = {
+    modelSha256: sha256,
+    backend: 'metal',
+    evalRunId: 'verified-holdout-fixture',
+    gateResults: {
+      key_info: 'pass',
+      chronology: { status: 'fail', reason: 'Missed date accuracy target.' },
+      matter_summary: 'map_reduce',
+    },
+  }
+  for (const gateProposal of [
+    { ...proposal, modelSha256: 'a'.repeat(64) },
+    { ...proposal, backend: 'cpu' },
+    { ...proposal, gateResults: { directions: 'map_reduce' } },
+    { ...proposal, evalRunId: '' },
+  ]) {
+    await assert.rejects(changeCatalogVariant(db, 'u', { ...profile, gateProposal }), {
+      code: 'INVALID_INPUT',
+    })
+  }
+  await assert.rejects(changeCatalogVariant(db, 'u', { ...profile, minAvailableBytes: -1 }), {
+    code: 'INVALID_INPUT',
+  })
+  const { id } = await changeCatalogVariant(db, 'u', {
+    ...profile,
+    gateProposal: proposal,
+    evaluation: 'AIQ-52 run 8',
+  })
   assert.deepEqual(await current(), initial)
   const approval = { id, action: 'catalog_approve', reason: 'Reviewed the evaluation' }
   await assert.rejects(changeCatalogVariant(db, 'u', approval, true), { code: 'ACCESS_DENIED' })
@@ -483,9 +551,23 @@ test('HTTPS catalogue publishes Q4 and Q5 and preserves independent approval and
   let live = await current()
   assert.ok(live.sequence > initial.sequence)
   assert.ok(live.issuedAt > initial.issuedAt)
-  assert.deepEqual(live.releases.find((variant) => variant.sha256 === sha256).contextProfiles, {
-    default: 2048,
-  })
+  const published = live.releases.find((variant) => variant.sha256 === sha256)
+  assert.deepEqual(published.contextProfiles, { default: 8192 })
+  assert.deepEqual(
+    [published.variantId, published.brand, published.engineLabel, published.contextTokens],
+    [id, 'core', profile.engineLabel, 8192],
+  )
+  assert.deepEqual(
+    [
+      published.kvBytesPerToken,
+      published.minAvailableBytes,
+      published.gpuMinBytes,
+      published.cpuOk,
+    ],
+    [profile.kvBytesPerToken, profile.minAvailableBytes, profile.gpuMinBytes, false],
+  )
+  assert.equal(published.evalRunId, proposal.evalRunId)
+  assert.deepEqual(published.gateResults, proposal.gateResults)
   assert.deepEqual(await publishedModelCatalog(db), baseline)
   assert.equal(live.releases.find((release) => release.sha256 === sha256).quantization, 'Q4_K_M')
   assert.equal(live.releases.find((release) => release.sha256 === sha256).download_enabled, true)
@@ -588,7 +670,11 @@ test('solo approval is confined to pilot variants and is audited', async (t) => 
     minimumRamGiB: 8,
     hostBudgetGiB: 4,
     gpuBudgetGiB: 2,
-    contextTokens: 3072,
+    contextTokens: 4096,
+    kvBytesPerToken: 40960,
+    minAvailableBytes: 1073741824,
+    gpuMinBytes: 0,
+    cpuOk: false,
     minimumAppVersion: '0.0.0',
     evaluation: 'AIQ-52 pilot run',
     reason: 'Pilot check',

@@ -7,6 +7,27 @@ export const catalogPlatforms = ['macos-arm64', 'macos-x64', 'windows-x64', 'lin
 export const catalogBackends = ['metal', 'cpu', 'vulkan'] as const
 export const catalogQuantizations = ['Q4_K_M', 'Q5_K_M', 'Q6_K', 'Q8_0', 'IQ4_XS'] as const
 export type CatalogChannel = 'pilot' | 'stable'
+const brands = {
+  essential: 'lite',
+  balanced: 'core',
+  advanced: 'plus',
+  professional: 'pro',
+  search: 'search',
+}
+const features = [
+  'organization',
+  'key_info',
+  'directions',
+  'document_summary',
+  'chronology',
+  'matter_summary',
+  'hearing_brief',
+] as const
+const gateStatuses = ['pass', 'map_reduce', 'fail', 'unmeasured'] as const
+type GateStatus = (typeof gateStatuses)[number]
+type GateResults = Record<string, GateStatus | { status: GateStatus; reason: string }>
+const gib = 1024 ** 3
+
 type CatalogState = 'draft' | 'approved' | 'published' | 'retired' | 'revoked'
 
 function catalogChannel(value: unknown): CatalogChannel {
@@ -19,7 +40,7 @@ function field(value: unknown, max: number) {
     typeof value !== 'string' ||
     !value.trim() ||
     value.length > max ||
-    /[\u0000-\u001f\u007f]/.test(value)
+    /[\u0000-\u001f\u007f-\u009f]/.test(value)
   )
     applicationFailure(422)
   return value.trim()
@@ -61,7 +82,12 @@ function profileFor(input: Record<string, unknown>) {
         mirrors.map((value) => {
           const text = field(value, 200)
           const url = URL.parse(text)
-          if (!url || url.protocol !== 'https:' || text.replace(/\/$/, '') !== url.origin)
+          if (
+            !url ||
+            url.protocol !== 'https:' ||
+            url.port ||
+            text.replace(/\/$/, '') !== url.origin
+          )
             applicationFailure(422)
           return url.origin
         }),
@@ -70,19 +96,57 @@ function profileFor(input: Record<string, unknown>) {
   }
 }
 
+function record(value: unknown): Record<string, unknown> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) applicationFailure(422)
+  return value as Record<string, unknown>
+}
+
+function gatesFor(value: unknown, sha256: string, backend: string) {
+  if (value === undefined) return { evalRunId: null, gateResults: null }
+  const proposal = record(value)
+  if (proposal.modelSha256 !== sha256 || proposal.backend !== backend) applicationFailure(422)
+  const evalRunId = field(proposal.evalRunId, 128)
+  if (!/^[a-zA-Z0-9_.-]+$/.test(evalRunId)) applicationFailure(422)
+  const entries = Object.entries(record(proposal.gateResults))
+  if (!entries.length) applicationFailure(422)
+  const gateResults = Object.fromEntries(
+    entries.map(([key, value]) => {
+      const feature = member(key, features)
+      const details = typeof value === 'string' ? null : record(value)
+      const status = member(details ? details.status : value, gateStatuses)
+      if (status === 'map_reduce' && feature !== 'matter_summary') applicationFailure(422)
+      return [feature, details ? { status, reason: field(details.reason, 240) } : status]
+    }),
+  )
+  return { evalRunId, gateResults: JSON.stringify(gateResults) }
+}
+
+function requirementsFor(input: Record<string, unknown>, backend: string, tier: string) {
+  const kvBytesPerToken = integer(input.kvBytesPerToken, tier === 'search' ? 0 : 1, 16 * 1024 ** 2)
+  const minAvailableBytes = integer(input.minAvailableBytes, 1, 512 * gib)
+  const gpuMinBytes = integer(input.gpuMinBytes, 0, 512 * gib)
+  const cpuOk = input.cpuOk
+  if (typeof cpuOk !== 'boolean' || (backend === 'cpu' && (!cpuOk || gpuMinBytes !== 0)))
+    applicationFailure(422)
+  return { kvBytesPerToken, minAvailableBytes, gpuMinBytes, cpuOk: Number(cpuOk) }
+}
+
 export function soloCatalogApproval() {
   return process.env.CASEPACKET_AI_CATALOG_SOLO_APPROVAL === 'true'
 }
 
 export async function listCatalogVariants(db: Client) {
   const { rows } = await db.execute(`SELECT id, model_id, sha256, name, tier, platform, backend,
-    quantization, profile, channel, state
+    quantization, profile, channel, state, engine_label, eval_run_id, gate_results
     FROM ai_catalog_variant ORDER BY coalesce(published_at, 0) DESC, name, platform, id`)
   return rows.map((row) => ({
     id: String(row.id),
     modelId: String(row.model_id),
     sha256: String(row.sha256),
-    name: String(row.name),
+    name: String(row.engine_label ?? row.name),
+    evalRunId: row.eval_run_id == null ? null : String(row.eval_run_id),
+    gateResults:
+      row.gate_results == null ? null : (JSON.parse(String(row.gate_results)) as GateResults),
     tier: String(row.tier),
     platform: String(row.platform),
     backend: String(row.backend),
@@ -132,6 +196,11 @@ export async function changeCatalogVariant(
       const quantization = member(input.quantization, catalogQuantizations)
       const channel = catalogChannel(input.channel)
       const profile = profileFor(input)
+      const context = profile.contextProfiles.default
+      if (tier === 'search' ? context !== 512 : context < 4096) applicationFailure(422)
+      const requirements = requirementsFor(input, backend, tier)
+      const gates = gatesFor(input.gateProposal, artifact.sha256, backend)
+      const engineLabel = input.engineLabel ? field(input.engineLabel, 80) : field(model.name, 80)
       if (
         (backend === 'metal' && platform !== 'macos-arm64') ||
         (backend === 'vulkan' && !['windows-x64', 'linux-x64'].includes(platform)) ||
@@ -139,12 +208,13 @@ export async function changeCatalogVariant(
         (tier === 'search' && backend !== 'cpu')
       )
         applicationFailure(422)
-      if (
-        !artifact.url
-          .toLowerCase()
-          .replaceAll('-', '_')
-          .endsWith(`${quantization.toLowerCase()}.gguf`)
-      )
+      const filename = new URL(artifact.url).pathname
+        .split('/')
+        .pop()
+        ?.toLowerCase()
+        .replaceAll('_', '-')
+      const suffix = quantization.toLowerCase().replaceAll('_', '-')
+      if (!filename?.endsWith(`-${suffix}.gguf`) && !filename?.endsWith(`.${suffix}.gguf`))
         applicationFailure(422)
       const pinned = await tx.execute({
         sql: `INSERT INTO ai_model_release (sha256, model_id, revision, bytes, source_url, license)
@@ -164,8 +234,9 @@ export async function changeCatalogVariant(
       if (!pinned.rowsAffected) applicationFailure(409)
       const draft = await tx.execute({
         sql: `INSERT INTO ai_catalog_variant (id, model_id, sha256, tier, name, platform, backend,
-          quantization, profile, channel, state, author)
-          SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?
+          quantization, profile, channel, state, author, engine_label, context_tokens,
+          kv_bytes_per_token, min_available_bytes, gpu_min_bytes, cpu_ok, gate_results, eval_run_id)
+          SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?, ?, ?, ?, ?, ?, ?, ?
           WHERE NOT EXISTS (SELECT 1 FROM ai_catalog_revocation WHERE sha256 = ?)
           ON CONFLICT DO NOTHING`,
         args: [
@@ -180,6 +251,14 @@ export async function changeCatalogVariant(
           JSON.stringify(profile),
           channel,
           actor,
+          engineLabel,
+          profile.contextProfiles.default,
+          requirements.kvBytesPerToken,
+          requirements.minAvailableBytes,
+          requirements.gpuMinBytes,
+          requirements.cpuOk,
+          gates.gateResults,
+          gates.evalRunId,
           artifact.sha256,
         ],
       })
@@ -314,8 +393,19 @@ export async function publishedVariantCatalog(db: Client, channelInput: unknown 
     sequence: head.rows[0].sequence,
     issuedAt: head.rows[0].issued_at,
     releases: releases.rows.map((row) => ({
+      ...JSON.parse(String(row.profile)),
       tier: row.tier,
+      variantId: row.id,
+      brand: brands[row.tier as keyof typeof brands],
       name: row.name,
+      engineLabel: row.engine_label ?? row.name,
+      contextTokens: row.context_tokens,
+      kvBytesPerToken: row.kv_bytes_per_token,
+      minAvailableBytes: row.min_available_bytes,
+      gpuMinBytes: row.gpu_min_bytes,
+      cpuOk: row.cpu_ok === null ? null : row.cpu_ok === 1,
+      gateResults: row.gate_results === null ? null : JSON.parse(String(row.gate_results)),
+      evalRunId: row.eval_run_id,
       revision: row.revision,
       bytes: row.bytes,
       sha256: row.sha256,
@@ -327,7 +417,6 @@ export async function publishedVariantCatalog(db: Client, channelInput: unknown 
       backend: row.backend,
       quantization: row.quantization,
       legacy: row.legacy === 1,
-      ...JSON.parse(String(row.profile)),
     })),
     revoked: revoked.rows.map((row) => ({ sha256: row.sha256, replacement: row.replacement })),
   }
