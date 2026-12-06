@@ -62,7 +62,9 @@ const reportLabels: Record<string, string> = {
 }
 const modelFilters = computed(() =>
   Object.fromEntries(
-    (data.value?.models ?? []).filter(({ tier }) => tier).map(({ id, mode }) => [id, mode]),
+    (data.value?.models ?? [])
+      .filter(({ tier }) => tier)
+      .map(({ id, displayName }) => [id, displayName]),
   ),
 )
 const featureLabels: Record<string, string> = {
@@ -118,9 +120,8 @@ function pageReports(offset: number) {
         {{ parseApiError(error).text }}
         <button type="button" class="portal-link ml-2" @click="refresh()">Try again</button>
       </div>
-      <PortalAiModelRegistry v-else-if="data" :models="data.models" :refresh="refresh" />
-      <PortalAiCatalogVariants
-        v-if="data"
+      <PortalAiModelRegistry
+        v-else-if="data"
         :models="data.models"
         :variants="data.variants"
         :solo-approval="data.soloApproval"

@@ -21,6 +21,7 @@ export interface AdminAiModel {
   id: string
   artifactId: string
   name: string
+  displayName: string
   mode: string
   tier: BuiltInModelTier | null
   artifact: ModelArtifact
@@ -70,7 +71,7 @@ const desktopReleases = `SELECT *, row_number() OVER (
     AND (desktop_tier = 'search' OR (desktop_tier IS NOT NULL
       AND replace(lower(source_url), '_', '-') GLOB '*[-.]q8-0.gguf'))`
 
-const desktopModelNames = {
+export const desktopModelNames = {
   essential: 'CasePacket AI Lite',
   balanced: 'CasePacket AI Core',
   advanced: 'CasePacket AI Plus',
@@ -136,6 +137,7 @@ export async function listAiModels(db: Client): Promise<AdminAiModel[]> {
       id,
       artifactId: artifactModelId(artifact.url),
       name,
+      displayName: desktopModelNames[tier],
       mode: String(record?.mode ?? label),
       tier,
       artifact,
@@ -153,12 +155,15 @@ export async function listAiModels(db: Client): Promise<AdminAiModel[]> {
     const artifact = storedArtifact(record)
     const approved = release ? releaseArtifact(release) : undefined
     const editedArtifact = JSON.stringify(artifact) !== JSON.stringify(approved)
+    const tier = desktopTier(release?.desktop_tier) ? release.desktop_tier : null
+    const name = String(record.name)
     models.push({
       id,
       artifactId: artifactModelId(artifact.url),
-      name: String(record.name),
+      name,
+      displayName: tier ? desktopModelNames[tier] : name,
       mode: String(record.mode),
-      tier: release ? (release.desktop_tier as BuiltInModelTier) : null,
+      tier,
       artifact,
       publishedArtifact: editedArtifact ? approved : undefined,
       published: !!release,

@@ -307,6 +307,26 @@ export async function activeLicenceSeat(db: Database, accountId: string, userId:
   return row ? { id: String(row.id), generation: Number(row.generation) } : null
 }
 
+// A renewal can pay for fewer seats than are assigned. Only the earliest assignments within
+// the paid quantity keep access until an owner or admin removes the extra seats.
+export async function seatWithinCapacity(
+  db: Database,
+  accountId: string,
+  assignmentId: string,
+  capacity: number,
+) {
+  const {
+    rows: [row],
+  } = await db.execute({
+    sql: `SELECT COUNT(*) AS ahead FROM licence_seat_assignment s
+      JOIN licence_seat_assignment mine ON mine.id=?2 AND mine.account_id=?1
+      WHERE s.account_id=?1 AND s.ended_at IS NULL AND s.id<>mine.id
+        AND (s.assigned_at<mine.assigned_at OR (s.assigned_at=mine.assigned_at AND s.id<mine.id))`,
+    args: [accountId, assignmentId],
+  })
+  return Number(row?.ahead) < capacity
+}
+
 export async function assignLicenceSeat(
   db: Database,
   accountId: string,

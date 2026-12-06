@@ -5,14 +5,14 @@ import { parseApiError } from '~/utils/api-error'
 
 type Variant = Awaited<ReturnType<typeof listCatalogVariants>>[number]
 const props = defineProps<{
-  models: AdminAiModel[]
+  model?: AdminAiModel
   variants: Variant[]
+  catalogue: Variant[]
   soloApproval: boolean
   refresh: () => Promise<void>
 }>()
 
 const draft = reactive({
-  modelId: '',
   tier: 'essential',
   platform: 'macos-arm64',
   backend: 'metal',
@@ -33,7 +33,6 @@ const draft = reactive({
   mirrorOrigins: '',
   reason: '',
 })
-const model = computed(() => props.models.find(({ id }) => id === draft.modelId))
 const editing = ref(false)
 const transition = ref<{
   variant: Variant
@@ -45,7 +44,7 @@ const transition = ref<{
 const busy = ref(false)
 const problem = ref('')
 const notice = ref('')
-const needsEvidence = computed(() => (model.value?.tier ?? draft.tier) !== 'search')
+const needsEvidence = computed(() => (props.model?.tier ?? draft.tier) !== 'search')
 
 function actions(variant: Variant): [string, string][] {
   switch (variant.state) {
@@ -78,7 +77,7 @@ function openTransition(variant: Variant, action: string, label: string) {
 const replacements = computed(() => {
   const variant = transition.value?.variant
   if (!variant) return []
-  return props.variants.filter(
+  return props.catalogue.filter(
     (candidate) =>
       candidate.state === 'published' &&
       candidate.sha256 !== variant.sha256 &&
@@ -108,7 +107,8 @@ async function submit(body: Record<string, unknown>, message: string) {
 }
 
 function createDraft() {
-  if (!model.value) return
+  const model = props.model
+  if (!model) return
   const { mirrorOrigins, availableMiB, gpuMiB, gateProposal, ...fields } = draft
   let proposal: unknown
   if (gateProposal.trim()) {
@@ -123,7 +123,8 @@ function createDraft() {
     {
       action: 'catalog_draft',
       ...fields,
-      version: model.value.version,
+      modelId: model.id,
+      version: model.version,
       contextTokens: needsEvidence.value ? draft.contextTokens : 512,
       minAvailableBytes: Number(availableMiB) * 1024 ** 2,
       gpuMinBytes: draft.backend === 'cpu' ? 0 : Number(gpuMiB) * 1024 ** 2,
@@ -151,19 +152,16 @@ function applyTransition() {
 </script>
 
 <template>
-  <section class="portal-detail" aria-labelledby="catalog-variants-heading">
-    <header class="flex flex-wrap items-center justify-between gap-3">
-      <h2 id="catalog-variants-heading" class="text-xl font-semibold">Catalogue variants</h2>
-      <button
-        v-if="!editing"
-        type="button"
-        class="portal-button"
-        :disabled="busy"
-        @click="openDraft"
-      >
-        Add variant
-      </button>
-    </header>
+  <div>
+    <button
+      v-if="model && !editing"
+      type="button"
+      class="portal-button-secondary"
+      :disabled="busy"
+      @click="openDraft"
+    >
+      Draft variant
+    </button>
     <p v-if="soloApproval" class="portal-notice mt-3">
       Pilot self-approval is enabled. Stable releases require a second super admin.
     </p>
@@ -174,17 +172,9 @@ function applyTransition() {
       class="mt-4 grid gap-4 border border-casepacket-rule p-4 sm:grid-cols-2"
       @submit.prevent="createDraft"
     >
-      <label class="portal-label"
-        >Model artifact
-        <CasePacketField>
-          <select v-model="draft.modelId" class="portal-input" required>
-            <option value="" disabled>Choose a model</option>
-            <option v-for="item in models" :key="item.id" :value="item.id">
-              {{ item.name }} · {{ item.artifactId }}
-            </option>
-          </select>
-        </CasePacketField>
-      </label>
+      <p v-if="model" class="break-words text-sm text-casepacket-muted sm:col-span-2">
+        Model file · {{ model.artifactId }} · Revision {{ model.artifact.revision }}
+      </p>
       <label class="portal-label"
         >Channel
         <CasePacketField
@@ -380,14 +370,20 @@ function applyTransition() {
         </button>
       </div>
     </form>
-    <ul class="mt-4 divide-y divide-casepacket-rule">
+    <p v-if="!variants.length && !editing" class="mt-3 text-sm text-casepacket-muted">
+      No releases yet.
+    </p>
+    <ul v-if="variants.length" class="mt-3 divide-y divide-casepacket-rule">
       <li v-for="variant in variants" :key="variant.id" class="py-3">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 class="font-semibold">{{ variant.name }}</h3>
+            <h4 class="font-semibold">
+              <template v-if="!model">{{ variant.displayName }} · </template>
+              {{ variant.platform }} · {{ variant.backend }} · {{ variant.quantization }}
+            </h4>
             <p class="text-sm text-casepacket-muted">
-              {{ variant.platform }} · {{ variant.backend }} · {{ variant.quantization }} ·
-              {{ variant.channel }} · {{ variant.state }}
+              <template v-if="variant.name !== variant.displayName">{{ variant.name }} · </template>
+              <span class="capitalize">{{ variant.channel }} · {{ variant.state }}</span>
             </p>
             <p class="break-all font-mono text-xs text-casepacket-muted">{{ variant.sha256 }}</p>
             <details v-if="variant.gateResults" class="mt-1 text-sm">
@@ -433,7 +429,8 @@ function applyTransition() {
               ><select v-model="transition.replacement" class="portal-input">
                 <option value="">None</option>
                 <option v-for="value in replacements" :key="value.id" :value="value.id">
-                  {{ value.name }} · {{ value.quantization }} · {{ value.sha256.slice(0, 12) }}
+                  {{ value.displayName }} · {{ value.name }} · {{ value.quantization }} ·
+                  {{ value.sha256.slice(0, 12) }}
                 </option>
               </select></CasePacketField
             >
@@ -460,5 +457,5 @@ function applyTransition() {
         </form>
       </li>
     </ul>
-  </section>
+  </div>
 </template>

@@ -526,6 +526,19 @@ onMounted(() => {
                 </p>
                 <p v-else-if="data.licenceTerm?.source === 'purchase'" class="body-6">
                   Your new term starts after your existing paid access ends.
+                  <template v-if="Number(quantity(plan)) < data.assignedSeats">
+                    {{ data.assignedSeats }} people have seats now. Before the new term starts,
+                    remove seats so only {{ quantity(plan) }} remain. Otherwise the people given a
+                    seat most recently lose desktop access.
+                  </template>
+                </p>
+                <p
+                  v-else-if="!data.licenceTerm && Number(quantity(plan)) < data.assignedSeats"
+                  class="body-6"
+                >
+                  {{ data.assignedSeats }} people have seats. After payment, only
+                  {{ quantity(plan) }} can use the desktop app: those given a seat earliest. Remove
+                  seats to choose who keeps access.
                 </p>
                 <button
                   type="submit"

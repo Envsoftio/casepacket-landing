@@ -553,3 +553,42 @@ test('a purchase with fewer seats than assigned waits for the staff grant and re
     startsAt: at + 5 * oneDay,
   })
 })
+
+test('seats beyond the paid quantity lose desktop access, most recent assignment first', async (t) => {
+  const { db, issue } = await fixture(t)
+  await changeLicenceTerm(
+    db,
+    'firm',
+    'staff',
+    { ...term, seatQuantity: 3, endsAt: now + 5 * oneDay },
+    now,
+  )
+  for (const [offset, userId] of ['owner', 'a', 'b'].entries()) {
+    await changeOrganisationSeat(db, 'firm', 'owner', { action: 'assign', userId }, now + offset)
+  }
+  // A renewal for fewer seats than are assigned takes effect when the first term ends.
+  await db.execute({
+    sql: `INSERT INTO licence_term (id,account_id,seat_quantity,starts_at,ends_at,source,reference,reason,created_by_user_id,created_at)
+      VALUES ('smaller','firm',2,?,?,'staff_grant','renewal','Synthetic smaller renewal','staff',?)`,
+    args: [now + 5 * oneDay, now + 30 * oneDay, now],
+  })
+  const computers = Object.fromEntries(
+    ['owner', 'a', 'b'].map((userId) => [userId, generateKeyPairSync('ed25519')]),
+  )
+  const at = now + 6 * oneDay
+  for (const userId of ['owner', 'a', 'b']) {
+    assert.equal(
+      (await issue('firm', userId, 'refresh', now + 10, computers[userId])).status,
+      'active',
+    )
+  }
+  assert.equal((await issue('firm', 'owner', 'refresh', at, computers.owner)).status, 'active')
+  assert.equal((await issue('firm', 'a', 'refresh', at, computers.a)).status, 'active')
+  assert.equal((await issue('firm', 'b', 'refresh', at, computers.b)).status, 'no_seat')
+  await changeOrganisationSeat(db, 'firm', 'owner', { action: 'revoke', userId: 'a' }, at)
+  assert.equal((await issue('firm', 'b', 'refresh', at + 1, computers.b)).status, 'active')
+  assert.equal(
+    (await issue('firm', 'a', 'refresh', at + 1, computers.a)).status,
+    'assignment_removed',
+  )
+})

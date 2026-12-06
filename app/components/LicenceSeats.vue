@@ -46,6 +46,16 @@ async function update(
     <p v-else-if="pending && !data" class="mt-3 text-sm" role="status">Loading licence seats…</p>
     <template v-else-if="data?.canManage">
       <p class="mt-2 text-sm">{{ assigned.length }} of {{ data.seatQuantity }} seats in use.</p>
+      <p
+        v-if="data.seatQuantity && assigned.length > data.seatQuantity"
+        class="portal-error mt-3"
+        role="alert"
+      >
+        Your licence covers {{ data.seatQuantity }}
+        {{ data.seatQuantity === 1 ? 'seat' : 'seats' }}. Remove
+        {{ assigned.length - data.seatQuantity }} to choose who keeps access. Until then, the people
+        given a seat most recently can’t use the desktop app.
+      </p>
       <p v-if="!data.seatQuantity" class="mt-2 text-sm">
         An active licence is required to assign seats.
       </p>

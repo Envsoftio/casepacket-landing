@@ -3,7 +3,12 @@ import type { Client, Transaction } from '@libsql/client'
 import { casePacketEnv } from '../../lib/casepacket-env.mjs'
 import { applicationFailure } from './application-error.ts'
 import { signDesktopGrant, signingKey } from './desktop-trial-activation.ts'
-import { activeLicenceSeat, assignLicenceSeat, currentLicenceTerm } from './licence-terms.ts'
+import {
+  activeLicenceSeat,
+  assignLicenceSeat,
+  currentLicenceTerm,
+  seatWithinCapacity,
+} from './licence-terms.ts'
 import { licenceTrialsEnabled, trialAlreadyUsed, trialDuration } from './licence-trials.ts'
 import { registerComputer, verifyComputerChallenge } from './licence-computers.ts'
 
@@ -89,6 +94,9 @@ export async function issueDesktopLicence(
           args: [accountId, userId],
         })
         return await refuse(history.rows.length ? 'assignment_removed' : 'no_seat')
+      }
+      if (!(await seatWithinCapacity(tx, accountId, seat.id, term.seatQuantity))) {
+        return await refuse('no_seat')
       }
       kind = 'licence'
       assignmentId = seat.id

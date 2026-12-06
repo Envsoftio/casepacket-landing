@@ -65,6 +65,16 @@ test('model registry preserves built-in pins and audits draft edits and download
     defaults.map(({ tier }) => tier),
     ['essential', 'balanced', 'advanced', 'professional', 'search'],
   )
+  assert.deepEqual(
+    defaults.map(({ displayName }) => displayName),
+    [
+      'CasePacket AI Lite',
+      'CasePacket AI Core',
+      'CasePacket AI Plus',
+      'CasePacket AI Pro',
+      'CasePacket AI Search',
+    ],
+  )
   const [essential] = defaults
   assert.equal(essential.id, 'qwen3.5-2b')
   assert.equal(essential.artifactId, 'qwen3.5-2b-q8-0')
@@ -84,6 +94,7 @@ test('model registry preserves built-in pins and audits draft edits and download
   await assert.rejects(changeAiModel(db, 'other', edit), { code: 'CONFLICT' })
   const [saved] = await listAiModels(db)
   assert.equal(saved.name, 'Qwen 2B')
+  assert.equal(saved.displayName, essential.displayName)
   assert.equal(saved.artifactId, 'model-q8-0')
   assert.deepEqual(saved.artifact, replacement)
   assert.deepEqual(saved.publishedArtifact, essential.artifact)

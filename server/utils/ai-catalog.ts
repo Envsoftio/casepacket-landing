@@ -1,7 +1,12 @@
 import { randomUUID } from 'node:crypto'
 import type { Client } from '@libsql/client'
 import { applicationFailure } from './application-error.ts'
-import { listAiModels, validatePublication, desktopTier } from './ai-model-registry.ts'
+import {
+  listAiModels,
+  validatePublication,
+  desktopTier,
+  desktopModelNames,
+} from './ai-model-registry.ts'
 
 export const catalogPlatforms = ['macos-arm64', 'macos-x64', 'windows-x64', 'linux-x64'] as const
 export const catalogBackends = ['metal', 'cpu', 'vulkan'] as const
@@ -144,6 +149,7 @@ export async function listCatalogVariants(db: Client) {
     modelId: String(row.model_id),
     sha256: String(row.sha256),
     name: String(row.engine_label ?? row.name),
+    displayName: desktopTier(row.tier) ? desktopModelNames[row.tier] : String(row.name),
     evalRunId: row.eval_run_id == null ? null : String(row.eval_run_id),
     gateResults:
       row.gate_results == null ? null : (JSON.parse(String(row.gate_results)) as GateResults),

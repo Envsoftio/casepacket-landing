@@ -1,9 +1,16 @@
 <script setup lang="ts">
+import { ChevronDown } from '@lucide/vue'
+import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger } from 'reka-ui'
+import type { listCatalogVariants } from '~~/server/utils/ai-catalog'
 import type { AdminAiModel } from '~~/server/utils/ai-model-registry'
 import { parseApiError } from '~/utils/api-error'
 
+type Variant = Awaited<ReturnType<typeof listCatalogVariants>>[number]
+
 const props = defineProps<{
   models: AdminAiModel[]
+  variants: Variant[]
+  soloApproval: boolean
   refresh: () => Promise<void>
 }>()
 
@@ -29,10 +36,28 @@ function downloadsDisabled(model: AdminAiModel) {
   return model.downloads !== true
 }
 
-function modelStatus(model: AdminAiModel) {
-  if (!model.published) return 'Draft'
-  return downloadsDisabled(model) ? 'Disabled' : 'Enabled'
-}
+const releasesByModel = computed(() => {
+  const releases = new Map<string, Variant[]>()
+  for (const variant of props.variants) {
+    const modelReleases = releases.get(variant.modelId)
+    if (modelReleases) modelReleases.push(variant)
+    else releases.set(variant.modelId, [variant])
+  }
+  return releases
+})
+const rows = computed(() =>
+  props.models.map((model) => {
+    const releases = releasesByModel.value.get(model.id) ?? []
+    const hasPublishedRelease = releases.length
+      ? releases.some(({ state }) => state === 'published')
+      : model.published
+    return { model, releases, hasPublishedRelease }
+  }),
+)
+const unlinkedReleases = computed(() => {
+  const modelIds = new Set(props.models.map(({ id }) => id))
+  return props.variants.filter(({ modelId }) => !modelIds.has(modelId))
+})
 
 async function openEditor(model: AdminAiModel | undefined, event: MouseEvent) {
   problem.value = ''
@@ -154,7 +179,7 @@ function toggleDownloads(model: AdminAiModel) {
   const enabled = downloadsDisabled(model)
   return update(
     { action: 'downloads', id: model.id, enabled },
-    enabled ? 'Model downloads enabled.' : 'Model downloads disabled.',
+    enabled ? 'Model downloads enabled.' : 'Model downloads paused.',
   )
 }
 </script>
@@ -162,7 +187,12 @@ function toggleDownloads(model: AdminAiModel) {
 <template>
   <section aria-labelledby="model-list-heading" class="portal-detail">
     <header class="flex flex-wrap items-center justify-between gap-4">
-      <h2 id="model-list-heading" class="text-xl font-semibold">Models</h2>
+      <div class="min-w-0 flex-1 basis-64">
+        <h2 id="model-list-heading" class="text-xl font-semibold">Models</h2>
+        <p class="mt-1 text-sm text-casepacket-muted">
+          Control downloads for each model. Open Releases to manage individual builds.
+        </p>
+      </div>
       <button
         type="button"
         class="portal-button"
@@ -184,7 +214,7 @@ function toggleDownloads(model: AdminAiModel) {
         {{ editor.version === undefined ? 'Add model' : 'Edit model' }}
       </h3>
       <p class="mt-1 text-sm text-casepacket-muted">
-        Save the artifact here, then submit a release variant for approval.
+        Save the model file details here, then draft a variant under Releases for approval.
       </p>
       <form class="mt-4 grid gap-4 sm:grid-cols-2" @submit.prevent="save">
         <div>
@@ -328,19 +358,24 @@ function toggleDownloads(model: AdminAiModel) {
     </section>
 
     <p
-      class="mt-6 hidden gap-4 border-b border-casepacket-rule pb-3 text-sm font-semibold text-casepacket-muted lg:grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_13rem]"
+      class="mt-6 hidden gap-4 border-b border-casepacket-rule pb-3 text-sm font-semibold text-casepacket-muted lg:grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_20rem]"
       aria-hidden="true"
     >
-      <span>Model</span><span>Download size</span><span>Availability</span><span>Actions</span>
+      <span>Model</span><span>Download size</span><span>New downloads</span><span>Actions</span>
     </p>
     <ul class="divide-y divide-casepacket-rule">
-      <li v-for="model in models" :key="model.id" class="py-4">
+      <CollapsibleRoot
+        v-for="{ model, releases, hasPublishedRelease } in rows"
+        :key="model.id"
+        as="li"
+        class="py-4"
+        :unmount-on-hide="false"
+      >
         <div
-          class="grid items-start gap-3 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_13rem] lg:gap-4"
+          class="grid items-start gap-3 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_20rem] lg:gap-4"
         >
           <div class="min-w-0">
-            <h3 class="font-semibold break-words">{{ model.mode }}</h3>
-            <p class="text-sm break-words text-casepacket-muted">{{ model.name }}</p>
+            <h3 class="font-semibold break-words">{{ model.displayName }}</h3>
           </div>
           <div class="text-sm">
             <p>
@@ -350,35 +385,59 @@ function toggleDownloads(model: AdminAiModel) {
               {{ model.minimumRamGiB }} GiB RAM minimum
             </p>
           </div>
-          <p class="text-sm font-semibold">{{ modelStatus(model) }}</p>
-          <div class="flex flex-wrap items-center gap-3 text-sm lg:justify-between">
+          <p class="text-sm font-semibold">
+            <span class="lg:sr-only">New downloads </span>
+            {{
+              hasPublishedRelease
+                ? downloadsDisabled(model)
+                  ? 'Paused'
+                  : 'Enabled'
+                : 'No published release'
+            }}
+          </p>
+          <div class="flex flex-wrap items-center gap-3 text-sm lg:justify-end">
             <button
               class="portal-link"
               type="button"
               :disabled="busy || !!editor"
-              :aria-label="`Edit ${model.name}`"
+              :aria-label="`Edit ${model.displayName}`"
               @click="openEditor(model, $event)"
             >
               Edit
             </button>
             <button
-              v-if="model.published"
+              v-if="hasPublishedRelease"
               class="portal-button-secondary"
               type="button"
               :disabled="busy || !!editor"
-              :aria-label="`${downloadsDisabled(model) ? 'Enable' : 'Disable'} downloads for ${model.name}`"
+              :aria-label="`${downloadsDisabled(model) ? 'Enable' : 'Pause'} downloads for ${model.displayName}`"
               @click="toggleDownloads(model)"
             >
-              {{ downloadsDisabled(model) ? 'Enable downloads' : 'Disable downloads' }}
+              {{ downloadsDisabled(model) ? 'Enable downloads' : 'Pause downloads' }}
             </button>
+            <CollapsibleTrigger
+              class="portal-link group inline-flex min-h-8 items-center gap-1"
+              :aria-label="`Releases for ${model.displayName}`"
+            >
+              Releases ({{ releases.length }})
+              <ChevronDown
+                :size="14"
+                class="group-data-[state=open]:rotate-180"
+                aria-hidden="true"
+              />
+            </CollapsibleTrigger>
           </div>
         </div>
         <details class="mt-2 text-sm">
           <summary>
             {{ model.publishedArtifact ? 'Artifact draft details' : 'Artifact details'
-            }}<span class="sr-only"> for {{ model.name }}</span>
+            }}<span class="sr-only"> for {{ model.displayName }}</span>
           </summary>
           <dl class="mt-3 grid gap-3 sm:grid-cols-2">
+            <div v-if="model.name !== model.displayName">
+              <dt class="font-semibold">Registry name</dt>
+              <dd class="break-words">{{ model.name }}</dd>
+            </div>
             <div>
               <dt class="font-semibold">Model ID</dt>
               <dd class="break-all">{{ model.artifactId }}</dd>
@@ -427,10 +486,34 @@ function toggleDownloads(model: AdminAiModel) {
             </div>
           </dl>
         </details>
-      </li>
+        <CollapsibleContent
+          class="mt-4 rounded-lg border border-casepacket-rule p-4 data-[state=closed]:hidden"
+        >
+          <PortalAiCatalogVariants
+            :model="model"
+            :variants="releases"
+            :catalogue="variants"
+            :solo-approval="soloApproval"
+            :refresh="refresh"
+          />
+        </CollapsibleContent>
+      </CollapsibleRoot>
     </ul>
+    <details
+      v-if="unlinkedReleases.length"
+      class="mt-4 rounded-lg border border-casepacket-rule p-4"
+    >
+      <summary>Unlinked releases ({{ unlinkedReleases.length }})</summary>
+      <PortalAiCatalogVariants
+        class="mt-3"
+        :variants="unlinkedReleases"
+        :catalogue="variants"
+        :solo-approval="soloApproval"
+        :refresh="refresh"
+      />
+    </details>
     <p class="mt-3 text-sm text-casepacket-muted">
-      Disabling downloads pauses new downloads. People can continue using an installed model.
+      Pausing downloads still allows people to use an approved model they already installed.
     </p>
   </section>
 </template>
