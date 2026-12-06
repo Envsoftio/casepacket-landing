@@ -98,6 +98,7 @@ export async function registerComputer(
   proof: Awaited<ReturnType<typeof verifyComputerChallenge>>,
   now: number,
   nextCheckAt: number,
+  replaceOwnTrialComputer = false,
 ) {
   const kind = assignmentId ? 'licence' : 'trial'
   const limit = assignmentId ? 2 : 1
@@ -130,8 +131,20 @@ export async function registerComputer(
       FROM licence_computer WHERE scope_id=?`,
     args: [scopeId],
   })
-  if (Number(usage?.active) >= limit) return null
-  const replacement = Number(usage?.removed) > Number(usage?.replacements)
+  let retiring: string[] = []
+  if (Number(usage?.active) >= limit) {
+    // A trial owner who signs in again after reinstalling or resetting the app has a new
+    // computer key. Move their trial to this computer instead of refusing it, within the
+    // same replacement budget as a manual removal.
+    if (kind !== 'trial' || !replaceOwnTrialComputer) return null
+    const { rows: active } = await tx.execute({
+      sql: 'SELECT id,user_id FROM licence_computer WHERE scope_id=? AND removed_at IS NULL',
+      args: [scopeId],
+    })
+    if (active.some((row) => row.user_id !== userId)) return null
+    retiring = active.map((row) => String(row.id))
+  }
+  const replacement = retiring.length > 0 || Number(usage?.removed) > Number(usage?.replacements)
   if (replacement) {
     const budget = Number(casePacketEnv('LICENCE_REPLACEMENTS_PER_30_DAYS') ?? 3)
     if (!Number.isInteger(budget) || budget < 0 || budget > 100) applicationFailure(503)
@@ -151,6 +164,14 @@ export async function registerComputer(
       })
       if (!approval.rowsAffected) return null
     }
+  }
+  for (const retired of retiring) {
+    const reason = 'Replaced when the trial was opened on another computer'
+    await tx.execute({
+      sql: 'UPDATE licence_computer SET removed_at=?,removal_reason=?,generation=generation+1 WHERE id=?',
+      args: [now, reason, retired],
+    })
+    await auditComputer(tx, accountId, userId, 'licence_computer.removed', retired, { reason }, now)
   }
   const id = randomUUID()
   const platformName = proof.platform.startsWith('macos-')

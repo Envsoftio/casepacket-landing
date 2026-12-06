@@ -325,6 +325,48 @@ test('trial computer removal blocks refresh and a replacement allowance can be r
   assert.equal((await issue('personal', 'owner', 'refresh', now + 6, devices[2])).status, 'active')
 })
 
+test('a trial owner who signs in on a new computer moves the trial there within the replacement budget', async (t) => {
+  const { db, issue } = await fixture(t)
+  const prior = process.env.CASEPACKET_LICENCE_REPLACEMENTS_PER_30_DAYS
+  process.env.CASEPACKET_LICENCE_REPLACEMENTS_PER_30_DAYS = '1'
+  t.after(() =>
+    prior === undefined
+      ? delete process.env.CASEPACKET_LICENCE_REPLACEMENTS_PER_30_DAYS
+      : (process.env.CASEPACKET_LICENCE_REPLACEMENTS_PER_30_DAYS = prior),
+  )
+  const devices = Array.from({ length: 3 }, () => generateKeyPairSync('ed25519'))
+  const first = await issue('personal', 'owner', 'activate', now, devices[0])
+  assert.equal(first.status, 'active')
+  // A background refresh never moves the trial.
+  assert.equal(
+    (await issue('personal', 'owner', 'refresh', now + 1, devices[1])).status,
+    'computer_limit',
+  )
+  const moved = await issue('personal', 'owner', 'activate', now + 2, devices[1])
+  assert.equal(moved.status, 'active')
+  assert.equal(moved.expiresAt, first.expiresAt)
+  const computers = await listComputers(db, 'personal', 'owner', false)
+  assert.equal(computers.length, 1)
+  const {
+    rows: [retired],
+  } = await db.execute(
+    "SELECT removal_reason FROM licence_computer WHERE removed_at IS NOT NULL AND grant_kind='trial'",
+  )
+  assert.match(String(retired.removal_reason), /another computer/)
+  // The replaced computer cannot refresh or take the trial back with its old key.
+  for (const action of ['refresh', 'activate'])
+    assert.equal(
+      (await issue('personal', 'owner', action, now + 3, devices[0])).status,
+      'computer_limit',
+    )
+  // The replacement budget still applies.
+  assert.equal(
+    (await issue('personal', 'owner', 'activate', now + 4, devices[2])).status,
+    'computer_limit',
+  )
+  assert.equal((await db.execute('SELECT COUNT(*) AS n FROM licence_trial')).rows[0].n, 1)
+})
+
 async function signedCheckout(t) {
   const context = await fixture(t)
   const { db } = context

@@ -129,6 +129,7 @@ export async function issueDesktopLicence(
       proof,
       now,
       refreshAfter * 1000,
+      kind === 'trial' && action === 'activate',
     )
     if (!registration) return await refuse('computer_limit')
     if (startsTrial) {
