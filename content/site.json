@@ -82,7 +82,7 @@
   ],
   "qualifications": [
     "Website demonstrations use fictional documents and sample data. They do not process or upload a real legal matter.",
-    "Early access registration does not require payment details. The website does not offer checkout or process purchases.",
+    "Early access registration does not require payment details or include a checkout step.",
     "The account portal, early access and support use a network connection. The desktop document workflow keeps case files and bundles on your device.",
     "OCR output is editable recognised text; it is not a promise of generative legal drafting or error-free recognition.",
     "Review signature indicators and preserve signed originals. Verify signatures and check the applicable filing requirements separately.",
@@ -157,7 +157,7 @@
       "path": "/privacy/",
       "title": "Privacy Policy",
       "description": "How CasePacket keeps legal files on your device and handles account, early access and support information.",
-      "lastModified": "2026-11-26",
+      "lastModified": "2026-12-05",
       "markdownPath": "/privacy.md"
     },
     {

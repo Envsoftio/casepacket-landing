@@ -205,23 +205,23 @@ test('discovery headers scope public links, private pages and preview indexing',
   assert.equal(preview['/**']['X-Robots-Tag'], NO_INDEX)
 })
 
-test('sitemap paths use the configured origin and escape XML', () => {
+test('sitemap paths use the configured origin, escape XML and match policy revision dates', async () => {
   const config = resolveSiteConfig({ CASEPACKET_SITE_URL: 'https://example.com' })
   assert.match(renderSitemap(config, ['/a&b']), /\/a&amp;b<\/loc>/)
   assert.equal(escapeXml('&<>\"\''), '&amp;&lt;&gt;&quot;&apos;')
   const sitemap = renderSitemap(config)
-  assert.match(
-    sitemap,
-    /<loc>https:\/\/example\.com\/privacy\/<\/loc>\s+<lastmod>2026-11-26<\/lastmod>/,
-  )
-  assert.match(
-    sitemap,
-    /<loc>https:\/\/example\.com\/terms\/<\/loc>\s+<lastmod>2026-11-19<\/lastmod>/,
-  )
-  assert.match(
-    sitemap,
-    /<loc>https:\/\/example\.com\/refund-policy\/<\/loc>\s+<lastmod>2026-11-19<\/lastmod>/,
-  )
+  const formatDate = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' })
+  for (const { slug, path, lastModified } of config.facts.legalDocuments) {
+    const markdown = await readFile(join(PROJECT_ROOT, 'content/legal', slug + '.md'), 'utf8')
+    const visibleDate = markdown.match(/^\*\*Last updated:\*\* (.+)$/m)?.[1]
+    assert.equal(formatDate.format(new Date(lastModified)), visibleDate, path)
+    assert(
+      sitemap.includes(
+        `<loc>https://example.com${path}</loc>\n    <lastmod>${lastModified}</lastmod>`,
+      ),
+      path,
+    )
+  }
 })
 
 test('legal preparation removes the duplicated title and rejects unpublished material', () => {
@@ -297,10 +297,14 @@ test('generation prepares policy HTML and keeps the Markdown source intact', asy
   assert.doesNotMatch(data.html, /<h1|Publication notes|Internal publication/)
   assert.equal(await readFile(sourcePath, 'utf8'), before)
   await assert.rejects(access(join(projectRoot, 'public/legal/privacy.md')))
+  const product = await readFile(join(projectRoot, 'public/index.md'), 'utf8')
+  assert.equal(await readFile(join(projectRoot, 'public/llms-full.txt'), 'utf8'), product)
+  assert.match(product, /\(https:\/\/casepacket\.legal\/privacy\/\)/)
   assert.match(
-    await readFile(join(projectRoot, 'public/llms-full.txt'), 'utf8'),
-    /\(https:\/\/casepacket\.legal\/privacy\/\)/,
+    product,
+    /Early access registration does not require payment details or include a checkout step\./,
   )
+  assert.doesNotMatch(product, /The website does not offer checkout/i)
 })
 
 test('generation removes stale policy Markdown exports', async (t) => {
