@@ -290,7 +290,13 @@ test('cutover from an applied bridge preserves grants, disabled state and unrela
       await Promise.all(
         tables.map(async (table) => [
           table,
-          (await db.execute(`SELECT * FROM ${table} ORDER BY id`)).rows,
+          (
+            await db.execute(
+              table === 'user'
+                ? 'SELECT id, name, email, email_verified, image, created_at, updated_at FROM user ORDER BY id'
+                : `SELECT * FROM ${table} ORDER BY id`,
+            )
+          ).rows,
         ]),
       ),
     )

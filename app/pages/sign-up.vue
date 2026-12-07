@@ -11,6 +11,15 @@ const signInQuery = computed(() =>
   route.query.sig ? route.query : { returnTo: authReturnTo(route.query.returnTo) },
 )
 const signIn = computed(() => ({ path: '/sign-in', query: signInQuery.value }))
+const invited = computed(() =>
+  /^\/invite\/[\w-]+(?:[/?#]|$)/.test(authReturnTo(route.query.returnTo) || ''),
+)
+const accountType = ref<'personal' | 'organisation'>()
+const firmName = ref('')
+const teamSize = ref('')
+const mobile = ref('')
+const choiceError = ref(false)
+const firstChoice = ref<HTMLInputElement>()
 const name = ref('')
 const email = ref('')
 const password = ref('')
@@ -18,10 +27,20 @@ const busy = ref(false)
 const error = ref('')
 
 async function submit() {
+  if (!invited.value && !accountType.value) {
+    choiceError.value = true
+    await nextTick()
+    firstChoice.value?.focus()
+    return
+  }
   busy.value = true
   error.value = ''
   try {
     const result = await authClient.signUp.email({
+      signupAccountType: invited.value ? undefined : accountType.value,
+      signupOrganisationName: accountType.value === 'organisation' ? firmName.value : undefined,
+      signupTeamSize: accountType.value === 'organisation' ? teamSize.value : undefined,
+      contactMobile: mobile.value.trim() || undefined,
       name: name.value.trim(),
       email: email.value.trim(),
       password: password.value,
@@ -47,8 +66,85 @@ async function submit() {
   <PortalAuthShell>
     <p class="portal-eyebrow">Get started</p>
     <h2 class="portal-auth-title">Create your account</h2>
-    <p class="portal-auth-intro">Create your login to use CasePacket on your own or with a firm.</p>
+    <p class="portal-auth-intro">
+      {{
+        invited
+          ? 'Create your account to join the team.'
+          : 'Start your free 7-day trial. No payment details needed.'
+      }}
+    </p>
     <FormRoot class="mt-9 space-y-5" method="post" @submit.prevent="submit">
+      <fieldset v-if="!invited" :aria-describedby="choiceError ? 'signup-choice-error' : undefined">
+        <legend class="mb-3 font-semibold">Who is CasePacket for?</legend>
+        <div class="grid gap-3 sm:grid-cols-2">
+          <label
+            class="flex cursor-pointer items-start gap-3 rounded-lg border border-casepacket-rule p-3 has-checked:border-current focus-within:outline-2"
+          >
+            <input
+              ref="firstChoice"
+              v-model="accountType"
+              type="radio"
+              name="signup-account-type"
+              value="personal"
+              aria-required="true"
+              @change="choiceError = false"
+            />
+            <span
+              ><strong class="block">Just me</strong
+              ><span class="text-sm text-casepacket-muted">I practise on my own.</span></span
+            >
+          </label>
+          <label
+            class="flex cursor-pointer items-start gap-3 rounded-lg border border-casepacket-rule p-3 has-checked:border-current focus-within:outline-2"
+          >
+            <input
+              v-model="accountType"
+              type="radio"
+              name="signup-account-type"
+              value="organisation"
+              aria-required="true"
+              @change="choiceError = false"
+            />
+            <span
+              ><strong class="block">My chamber or firm</strong
+              ><span class="text-sm text-casepacket-muted"
+                >I'll add juniors or colleagues.</span
+              ></span
+            >
+          </label>
+        </div>
+        <p v-if="choiceError" id="signup-choice-error" class="portal-error mt-2" role="alert">
+          Choose who CasePacket is for.
+        </p>
+      </fieldset>
+      <template v-if="!invited && accountType === 'organisation'">
+        <PortalAuthField
+          id="chamber-name"
+          v-model="firmName"
+          label="Chamber or firm name"
+          autocomplete="organization"
+          minlength="2"
+          maxlength="100"
+          hint="Shown on invitations and invoices. You can change it later."
+          required
+        />
+        <div>
+          <label class="block text-sm font-semibold" for="signup-team-size"
+            >How many people will use CasePacket?</label
+          >
+          <select
+            id="signup-team-size"
+            v-model="teamSize"
+            class="portal-input mt-2 w-full"
+            required
+          >
+            <option value="" disabled>Choose a team size</option>
+            <option value="2-3">2–3</option>
+            <option value="4-10">4–10</option>
+            <option value="11+">More than 10</option>
+          </select>
+        </div>
+      </template>
       <PortalAuthField id="name" v-model="name" label="Full name" autocomplete="name" required />
       <PortalAuthField
         id="email"
@@ -67,6 +163,14 @@ async function submit() {
         minlength="8"
         hint="Use at least 8 characters."
         required
+      />
+      <PortalAuthField
+        id="signup-mobile"
+        v-model="mobile"
+        label="Mobile number (optional)"
+        type="tel"
+        autocomplete="tel"
+        hint="We'll only use it to help you get started, for example on WhatsApp."
       />
       <p v-if="error" role="alert" class="portal-error">{{ error }}</p>
       <p id="sign-up-legal" class="text-xs leading-5 text-casepacket-muted">

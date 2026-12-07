@@ -5,9 +5,10 @@ import { jwt } from 'better-auth/plugins'
 import { oauthProvider } from '@better-auth/oauth-provider'
 import { client, db } from './db'
 import { listDesktopTrialExpiries } from '../server/utils/licence-trials'
-import { ensurePersonalAccount, listCustomerAccounts } from './customer-accounts'
+import { ensureInitialAccount, listCustomerAccounts } from './customer-accounts'
 import * as schema from './auth-schema'
 import { sendAccountEmail } from './mail'
+import { signupDetails } from './signup-details'
 import { getStaffAccess } from './staff-access'
 import { isRegisteredDesktopClient } from './registered-desktop-client'
 import { portalBaseUrl, portalOrigins } from './portal-origins'
@@ -18,7 +19,11 @@ if (process.env.NODE_ENV === 'production' && !process.env.BETTER_AUTH_SECRET) {
   throw new Error('BETTER_AUTH_SECRET is required in production')
 }
 
-async function sendWelcomeEmail(user: { id: string; email: string }) {
+async function sendWelcomeEmail(user: {
+  id: string
+  email: string
+  signupOrganisationName?: string | null
+}) {
   try {
     // Concurrent verification requests can both reach this hook. Only one claims delivery.
     const { rowsAffected } = await client.execute({
@@ -28,7 +33,10 @@ async function sendWelcomeEmail(user: { id: string; email: string }) {
     })
     if (!rowsAffected) return
 
-    await sendAccountEmail(user.email, new URL('/portal', baseURL).href, { kind: 'welcome' })
+    await sendAccountEmail(user.email, new URL('/portal', baseURL).href, {
+      kind: 'welcome',
+      organisationName: user.signupOrganisationName ?? undefined,
+    })
     await client.execute({
       sql: 'UPDATE account_welcome_email SET sent_at = ? WHERE user_id = ?',
       args: [Date.now(), user.id],
@@ -56,6 +64,15 @@ export const auth = betterAuth({
   secret: process.env.BETTER_AUTH_SECRET,
   trustedOrigins: portalOrigins(baseURL),
   database: drizzleAdapter(db, { provider: 'sqlite', schema, transaction: true }),
+  user: {
+    additionalFields: {
+      signupAccountType: { type: 'string', required: false },
+      signupOrganisationName: { type: 'string', required: false },
+      signupTeamSize: { type: 'string', required: false },
+      contactMobile: { type: 'string', required: false },
+      signupAccountId: { type: 'string', required: false, input: false },
+    },
+  },
   emailAndPassword: {
     enabled: true,
     requireEmailVerification: true,
@@ -67,11 +84,38 @@ export const auth = betterAuth({
     autoSignInAfterVerification: false,
     sendVerificationEmail: async ({ user, url }) =>
       sendAccountEmail(user.email, url, { kind: 'verification' }),
-    afterEmailVerification: sendWelcomeEmail,
+    afterEmailVerification: async (user) => {
+      try {
+        await ensureInitialAccount(user)
+      } catch {
+        console.error('Could not create initial CasePacket workspace', { userId: user.id })
+      }
+      await sendWelcomeEmail(user)
+    },
   },
   disabledPaths: ['/token'],
   hooks: {
     before: createAuthMiddleware(async ({ path, query, body }) => {
+      if (path === '/update-user' && body) {
+        for (const key of [
+          'signupAccountType',
+          'signupOrganisationName',
+          'signupTeamSize',
+          'contactMobile',
+        ]) {
+          if (key in body)
+            throw new APIError('BAD_REQUEST', {
+              message: 'Sign-up details cannot be changed here.',
+            })
+        }
+      }
+      if (path === '/sign-up/email' && body) {
+        try {
+          Object.assign(body, signupDetails(body))
+        } catch (error) {
+          throw new APIError('BAD_REQUEST', { message: (error as Error).message })
+        }
+      }
       const clientId =
         path === '/oauth2/authorize' || path === '/oauth2/public-client'
           ? query?.client_id
@@ -104,7 +148,7 @@ export const auth = betterAuth({
       customTokenResponseFields: async ({ user, grantType }) => {
         if (grantType === 'authorization_code' || grantType === 'refresh_token') {
           await requireDesktopCustomer(user)
-          if (user && grantType === 'authorization_code') await ensurePersonalAccount(user)
+          if (user && grantType === 'authorization_code') await ensureInitialAccount(user)
         }
         return {}
       },

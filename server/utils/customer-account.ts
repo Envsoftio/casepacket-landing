@@ -1,7 +1,7 @@
 import type { H3Event } from 'h3'
 import { auth } from '../../lib/auth'
 import { client } from '../../lib/db'
-import { ensurePersonalAccount, listCustomerAccounts } from '../../lib/customer-accounts'
+import { ensureInitialAccount, listCustomerAccounts } from '../../lib/customer-accounts'
 import { getStaffAccess, type StaffRole } from '../../lib/staff-access'
 import { applicationFailure } from './application-error'
 
@@ -23,11 +23,8 @@ export async function requireCustomer(event: H3Event) {
 export async function accountContext(event: H3Event) {
   const { user } = await requireUser(event)
   const staff = await getStaffAccess(user.id)
-  let accounts = staff ? [] : await listCustomerAccounts(user.id)
-  if (!staff && accounts.length === 0) {
-    await ensurePersonalAccount(user)
-    accounts = await listCustomerAccounts(user.id)
-  }
+  if (!staff && !user.signupAccountId) await ensureInitialAccount(user)
+  const accounts = staff ? [] : await listCustomerAccounts(user.id)
   return {
     user: { id: user.id, name: user.name, email: user.email },
     accounts,

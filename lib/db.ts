@@ -2,7 +2,7 @@ import type { Client } from '@libsql/client'
 import { createClient as createWebClient } from '@libsql/client/web'
 import { createRequire } from 'node:module'
 import { drizzle } from 'drizzle-orm/libsql/web'
-import * as authSchema from './auth-schema'
+import * as authSchema from './auth-schema.ts'
 
 const url =
   process.env.TURSO_DATABASE_URL ||

@@ -15,6 +15,11 @@ export const user = sqliteTable("user", {
     .default(false)
     .notNull(),
   image: text("image"),
+  signupAccountType: text("signup_account_type"),
+  signupOrganisationName: text("signup_organisation_name"),
+  signupTeamSize: text("signup_team_size"),
+  contactMobile: text("contact_mobile"),
+  signupAccountId: text("signup_account_id"),
   createdAt: integer("created_at", { mode: "timestamp_ms" })
     .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
     .notNull(),

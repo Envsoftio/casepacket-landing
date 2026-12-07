@@ -16,7 +16,8 @@ const { data, error, pending, refresh } = useDashboardFetch<{
   }[]
 }>(`/api/membership/accounts/${id}/audit`)
 const eventLabels: Record<string, string> = {
-  'organisation.created': 'Organisation created',
+  'organisation.created': 'Chamber or firm created',
+  'organisation.renamed': 'Chamber or firm renamed',
   'invitation.created': 'Invitation sent',
   'invitation.revoked': 'Invitation revoked',
   'invitation.reissued': 'Invitation sent again',

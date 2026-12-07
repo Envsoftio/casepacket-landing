@@ -36,6 +36,7 @@ emails and early-access forms. To get help, describe the issue without sharing c
   status, sign-in sessions and organisation memberships and roles. We use these to create your account, sign you in,
   manage access and connect the desktop app when you authorise it. Organisation owners and administrators can see who
   belongs to their organisation and make the changes their role allows.
+  You can optionally give us your mobile number at sign-up so we can help you get started, including through WhatsApp.
 - **Desktop sign-in and licences.** When you sign in from the desktop app, we issue tokens that let it check your
   licence. For each registered computer we keep a cryptographic public key, the platform (for example, macOS on Apple
   silicon), a short label, and the times it registered and last checked in. We do not collect device names, serial

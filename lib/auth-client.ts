@@ -1,8 +1,10 @@
 import { createAuthClient } from 'better-auth/vue'
+import { inferAdditionalFields } from 'better-auth/client/plugins'
+import type { auth } from './auth'
 import { oauthProviderClient } from '@better-auth/oauth-provider/client'
 
 export const authClient = createAuthClient({
-  plugins: [oauthProviderClient()],
+  plugins: [oauthProviderClient(), inferAdditionalFields<typeof auth>()],
 })
 
 // The combined desktop form completes the signed continuation before opening the app.

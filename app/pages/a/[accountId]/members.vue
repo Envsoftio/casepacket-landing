@@ -33,6 +33,31 @@ const {
   pending,
   refresh,
 } = useDashboardFetch<Data>(() => `/api/membership/accounts/${accountId.value}/members`)
+const editingName = ref(false)
+const firmName = ref('')
+function editFirmName(name: string) {
+  firmName.value = name
+  editingName.value = true
+}
+async function renameFirm() {
+  busy.value = true
+  error.value = ''
+  success.value = ''
+  try {
+    await $fetch(`/api/membership/accounts/${accountId.value}/name`, {
+      method: 'PATCH',
+      body: { name: firmName.value },
+    })
+    editingName.value = false
+    success.value = 'Chamber or firm renamed.'
+    await refresh()
+    await refreshNuxtData('portal-context')
+  } catch (cause) {
+    error.value = await problem(cause)
+  } finally {
+    busy.value = false
+  }
+}
 const email = ref('')
 const role = ref('member')
 const busy = ref(false)
@@ -174,6 +199,27 @@ const assignable = computed(() =>
           Check current state
         </button>
         <p v-if="success" class="portal-notice mt-6" role="status">{{ success }}</p>
+        <div class="my-6">
+          <form v-if="editingName" class="max-w-sm space-y-3" @submit.prevent="renameFirm">
+            <PortalAuthField
+              id="rename-firm"
+              v-model="firmName"
+              label="Chamber or firm name"
+              minlength="2"
+              maxlength="100"
+              required
+            />
+            <button type="submit" class="portal-button mr-3" :disabled="busy || uncertain">
+              Save name
+            </button>
+            <button type="button" class="portal-link" :disabled="busy" @click="editingName = false">
+              Cancel
+            </button>
+          </form>
+          <button v-else class="portal-link" @click="editFirmName(data.account.name)">
+            Rename chamber or firm
+          </button>
+        </div>
         <div class="grid grid-cols-1 gap-10 xl:grid-cols-[minmax(0,1fr)_310px]">
           <section class="min-w-0">
             <h2 class="font-heading text-xl font-semibold">Current members</h2>

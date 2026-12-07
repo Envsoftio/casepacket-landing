@@ -3,6 +3,8 @@ import { requireSamePortalOrigin } from '../../utils/portal-request-origin'
 import { endLicenceSeat } from '../../utils/licence-terms'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { client } from '../../../lib/db'
+import { canUseOrganisationAsPersonal } from '../../../lib/customer-accounts'
+import { organisationName } from '../../../lib/signup-details'
 import { sendAccountEmail } from '../../../lib/mail'
 import {
   requireAccount,
@@ -17,7 +19,6 @@ const fail = (statusCode: number, _message: string): never => applicationFailure
 const hash = (token: string) => createHash('sha256').update(token).digest('hex')
 const emailOf = (value: unknown) => (typeof value === 'string' ? value.trim().toLowerCase() : '')
 const isEmail = (value: string) => value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
-const nameOf = (value: unknown) => (typeof value === 'string' ? value.trim() : '')
 const validId = (value: string) => /^[0-9a-f-]{36}$/.test(value)
 const validUserId = (value: string) => /^[A-Za-z0-9_-]{16,128}$/.test(value)
 const roles = ['owner', 'admin', 'billing_manager', 'member'] as const
@@ -85,9 +86,9 @@ export default applicationRoute('/api/membership/[...path]', async (event) => {
 
   if (resource === 'organisations' && parts.length === 1 && method === 'POST') {
     const session = await requireCustomer(event)
-    const name = nameOf(body.name)
-    if (name.length < 2 || name.length > 100)
-      fail(422, 'Organisation name must be 2 to 100 characters')
+    const name =
+      organisationName(body.name) ??
+      fail(422, 'Enter a chamber or firm name of 2 to 100 characters')
     const accountId = randomUUID()
     const tx = await client.transaction('write')
     try {
@@ -254,6 +255,69 @@ export default applicationRoute('/api/membership/[...path]', async (event) => {
   if (resource === 'accounts' && validId(id || '')) {
     const { user, account } = await requireAccount(event, id)
     if (account.accountType !== 'organisation') fail(404, 'Organisation not found')
+    if (action === 'name' && parts.length === 3 && method === 'PATCH') {
+      const name =
+        organisationName(body.name) ??
+        fail(422, 'Enter a chamber or firm name of 2 to 100 characters')
+      const tx = await client.transaction('write')
+      try {
+        if (!canManage(await currentRole(tx, id, user.id))) fail(403, 'Rename access denied')
+        const previous = await tx.execute({
+          sql: "SELECT name FROM customer_account WHERE id = ? AND account_type = 'organisation'",
+          args: [id],
+        })
+        if (!previous.rows[0]) fail(404, 'Workspace not found')
+        if (previous.rows[0]!.name !== name) {
+          await tx.execute({
+            sql: 'UPDATE customer_account SET name = ? WHERE id = ?',
+            args: [name, id],
+          })
+          await audit(
+            tx,
+            user.id,
+            id,
+            'organisation.renamed',
+            'account',
+            id,
+            JSON.stringify({ oldName: previous.rows[0]!.name, newName: name }),
+          )
+        }
+        await tx.commit()
+      } catch (error) {
+        await tx.rollback()
+        throw error
+      }
+      return { name }
+    }
+    if (action === 'use-personal' && parts.length === 3 && method === 'POST') {
+      const tx = await client.transaction('write')
+      try {
+        if (!(await canUseOrganisationAsPersonal(tx, id, user.id)))
+          fail(409, 'This workspace cannot be switched')
+        await tx.execute({
+          sql: "UPDATE customer_account SET account_type = 'personal', name = ?, personal_owner_user_id = ? WHERE id = ?",
+          args: [`${user.name || 'My'} personal account`, user.id, id],
+        })
+        await tx.execute({
+          sql: 'UPDATE user SET signup_account_id = COALESCE(signup_account_id, ?) WHERE id = ?',
+          args: [id, user.id],
+        })
+        await audit(
+          tx,
+          user.id,
+          id,
+          'organisation.switched_to_personal',
+          'account',
+          id,
+          'Switched to a personal workspace',
+        )
+        await tx.commit()
+      } catch (error) {
+        await tx.rollback()
+        throw error
+      }
+      return { accountId: id }
+    }
     if (action === 'members' && parts.length === 3 && method === 'GET') {
       if (!canManage(account.role)) fail(403, 'Membership access denied')
       const [members, invitations] = await Promise.all([
@@ -280,7 +344,7 @@ export default applicationRoute('/api/membership/[...path]', async (event) => {
     if (action === 'audit' && parts.length === 3 && method === 'GET') {
       if (!canManage(account.role)) fail(403, 'Activity access denied')
       const result = await client.execute({
-        sql: "SELECT event_type, subject_type, subject_id, created_at, actor_user_id FROM audit_event WHERE account_id = ? AND event_type IN ('organisation.created','invitation.created','invitation.revoked','invitation.reissued','invitation.accepted','membership.role_changed','membership.removed','ownership.transfer_requested','ownership.transferred') ORDER BY created_at DESC LIMIT 100",
+        sql: "SELECT event_type, subject_type, subject_id, created_at, actor_user_id FROM audit_event WHERE account_id = ? AND event_type IN ('organisation.created','organisation.renamed','invitation.created','invitation.revoked','invitation.reissued','invitation.accepted','membership.role_changed','membership.removed','ownership.transfer_requested','ownership.transferred') ORDER BY created_at DESC LIMIT 100",
         args: [id],
       })
       return { events: result.rows }

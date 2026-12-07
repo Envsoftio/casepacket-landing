@@ -5,7 +5,8 @@ import Handlebars from 'handlebars'
 import nodemailer, { type SendMailOptions } from 'nodemailer'
 
 type AccountEmail =
-  | { kind: 'verification' | 'password-reset' | 'welcome' | 'computer-added' }
+  | { kind: 'verification' | 'password-reset' | 'computer-added' }
+  | { kind: 'welcome'; organisationName?: string }
   | { kind: 'invitation' | 'ownership-transfer'; organisationName: string }
 
 function accountEmailContent(email: AccountEmail) {
@@ -43,8 +44,9 @@ function accountEmailContent(email: AccountEmail) {
         subject: 'Welcome to CasePacket',
         preheader: 'Your email is verified. Open your workspace to get started.',
         heading: 'Welcome to CasePacket',
-        message:
-          'Your email address is verified and your account is ready. Sign in to download CasePacket and start organising case papers, making scans searchable, and building indexed court bundles on your computer.',
+        message: email.organisationName
+          ? `Your workspace for ${email.organisationName} is ready. Your free trial starts when you open CasePacket on your computer.`
+          : 'Your email address is verified and your account is ready. Sign in to download CasePacket and start organising case papers, making scans searchable, and building indexed court bundles on your computer.',
         action: 'Open your workspace',
         footer: 'For help getting started, open Support in your CasePacket workspace.',
       }

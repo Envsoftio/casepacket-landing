@@ -12,6 +12,21 @@ const accountId = String(route.params.accountId)
 const accountPath = `/a/${accountId}`
 const { data, error, refresh, pending } = useDashboardFetch(`/api/accounts/${accountId}/overview`)
 const trial = computed(() => data.value?.trial)
+const switching = ref(false)
+const switchError = ref('')
+async function usePersonalWorkspace() {
+  switching.value = true
+  switchError.value = ''
+  try {
+    await $fetch(`/api/membership/accounts/${accountId}/use-personal`, { method: 'POST' })
+    await refreshNuxtData('portal-context')
+    await refresh()
+  } catch (cause) {
+    switchError.value = parseApiError(cause).text
+  } finally {
+    switching.value = false
+  }
+}
 
 const accessTitle = computed(() => {
   if (trial.value?.status === 'active') return 'Your trial is active'
@@ -92,7 +107,7 @@ const workspaceLinks = computed(() => {
   >
     <div class="portal-content customer-content dashboard-content">
       <template v-if="data">
-        <div class="portal-page-actions">
+        <div v-if="!data.showFirmSetup" class="portal-page-actions">
           <NuxtLink :to="`${accountPath}/download`" class="dashboard-download button-sm">
             <Download :size="18" aria-hidden="true" />Download and install
           </NuxtLink>
@@ -100,6 +115,41 @@ const workspaceLinks = computed(() => {
 
         <div class="dashboard-overview">
           <div class="dashboard-main">
+            <section
+              v-if="data.showFirmSetup"
+              class="dashboard-management"
+              aria-labelledby="firm-setup"
+            >
+              <h2 id="firm-setup" class="title-3">Get your chamber started</h2>
+              <ol class="list-decimal space-y-3 py-3 pl-6">
+                <li>
+                  <NuxtLink :to="`${accountPath}/download`" class="portal-link"
+                    >Download CasePacket</NuxtLink
+                  >
+                </li>
+                <li>
+                  {{
+                    accessStatus && trial?.status !== 'available'
+                      ? accessTitle
+                      : 'Your free trial starts when you open CasePacket'
+                  }}
+                </li>
+                <li>
+                  <NuxtLink :to="`${accountPath}/members`" class="portal-link"
+                    >Invite your team</NuxtLink
+                  >
+                </li>
+              </ol>
+              <button
+                v-if="data.canSwitchToPersonal"
+                class="portal-link"
+                :disabled="switching"
+                @click="usePersonalWorkspace"
+              >
+                {{ switching ? 'Switching workspace…' : 'Use CasePacket just for me' }}
+              </button>
+              <p v-if="switchError" class="portal-error" role="alert">{{ switchError }}</p>
+            </section>
             <LicenceSeats :account-id="accountId" summary />
             <section class="dashboard-access" aria-labelledby="desktop-access-heading">
               <div class="dashboard-access-header">
