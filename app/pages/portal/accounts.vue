@@ -4,7 +4,7 @@ import { parseApiError } from '~/utils/api-error'
 definePageMeta({ layout: false, pageTransition: false })
 usePrivatePageSeo(
   'Manage workspaces',
-  'View and switch between your personal and organisation accounts.',
+  'View and switch between your personal and chamber or firm accounts.',
 )
 const {
   data,
@@ -26,7 +26,7 @@ async function checkAccounts() {
 async function createOrganisation() {
   name.value = name.value.trim()
   if (name.value.length < 2) {
-    error.value = 'Enter an organisation name with at least two characters.'
+    error.value = 'Enter a chamber or firm name with at least two characters.'
     return
   }
   busy.value = true
@@ -60,7 +60,7 @@ async function createOrganisation() {
         return
       }
       uncertain.value = true
-      error.value = `${problem.text} Check your accounts before creating another organisation.`
+      error.value = `${problem.text} Check your accounts before creating another chamber or firm workspace.`
     } else error.value = problem.text
   } finally {
     busy.value = false
@@ -75,8 +75,8 @@ async function createOrganisation() {
     title="Manage workspaces"
     :description="
       data?.accounts.length
-        ? 'Open your personal or organisation workspace.'
-        : 'Open the invitation sent to your email to join your organisation.'
+        ? 'Open your personal, chamber or firm workspace.'
+        : 'Open the invitation sent to your email to join your chamber or firm.'
     "
   >
     <div v-if="data && !data.isStaff" class="portal-content customer-content">
@@ -101,7 +101,7 @@ async function createOrganisation() {
         </div>
         <details class="workspace-panel">
           <summary class="workspace-create-toggle">
-            <span>Create an organisation</span>
+            <span>Create a chamber or firm workspace</span>
             <ChevronDown :size="16" aria-hidden="true" />
           </summary>
           <form
@@ -113,7 +113,7 @@ async function createOrganisation() {
               Set up a workspace for your firm and invite colleagues.
             </p>
             <div class="workspace-field">
-              <label for="org-name" class="portal-label">Organisation name</label
+              <label for="org-name" class="portal-label">Chamber or firm name</label
               ><CasePacketField
                 ><input
                   id="org-name"
@@ -129,7 +129,7 @@ async function createOrganisation() {
             <p v-if="error" class="portal-error" role="alert">{{ error }}</p>
             <div class="workspace-create-actions">
               <button class="workspace-primary" :disabled="busy || uncertain">
-                {{ busy ? 'Creating…' : 'Create organisation' }}</button><button
+                {{ busy ? 'Creating…' : 'Create workspace' }}</button><button
                 v-if="uncertain"
                 type="button"
                 class="portal-link"

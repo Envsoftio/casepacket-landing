@@ -9,6 +9,7 @@ import { ensureInitialAccount, listCustomerAccounts } from './customer-accounts'
 import * as schema from './auth-schema'
 import { sendAccountEmail } from './mail'
 import { signupDetails } from './signup-details'
+import { invitationPreview } from './invitation-preview'
 import { reserveVerificationEmail } from './verification-email'
 import { canonicalEmail, normaliseEmail } from './email-address'
 import { allowAuthRequest, authRequestIp } from './account-auth-limits'
@@ -212,6 +213,21 @@ export const auth = betterAuth({
         }
       }
       if (path === '/sign-up/email' && body) {
+        if (body.invitationToken !== undefined) {
+          const invitation = await invitationPreview(client, body.invitationToken)
+          const invitedEmail = invitation && normaliseEmail(invitation.email)?.email
+          if (
+            invitation?.status !== 'pending' ||
+            invitation.type !== 'member' ||
+            invitedEmail !== body.email ||
+            body.signupAccountType !== undefined
+          ) {
+            throw new APIError('BAD_REQUEST', {
+              message: 'Use the email address from an active invitation.',
+            })
+          }
+          delete body.invitationToken
+        }
         try {
           Object.assign(body, signupDetails(body))
         } catch (error) {

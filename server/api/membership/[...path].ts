@@ -5,7 +5,8 @@ import {
 } from '../../utils/application-error'
 import { requireSamePortalOrigin } from '../../utils/portal-request-origin'
 import { endLicenceSeat } from '../../utils/licence-terms'
-import { createHash, randomBytes, randomUUID } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
+import { invitationTokenHash as hash } from '../../../lib/invitation-preview'
 import { client } from '../../../lib/db'
 import { canUseOrganisationAsPersonal } from '../../../lib/customer-accounts'
 import { normaliseEmail } from '../../../lib/email-address'
@@ -22,7 +23,6 @@ import {
 const inviteMs = 7 * 24 * 60 * 60 * 1000
 const recentMs = 10 * 60 * 1000
 const fail = (statusCode: number, _message: string): never => applicationFailure(statusCode)
-const hash = (token: string) => createHash('sha256').update(token).digest('hex')
 const emailOf = (value: unknown) => (typeof value === 'string' ? value.trim().toLowerCase() : '')
 const isEmail = (value: string) => value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
 const validId = (value: string) => /^[0-9a-f-]{36}$/.test(value)

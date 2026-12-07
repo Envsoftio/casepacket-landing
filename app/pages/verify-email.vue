@@ -22,6 +22,7 @@ const message = ref('')
 const error = ref('')
 const confirmedElsewhere = ref(false)
 const continued = ref(false)
+const invitationToken = ref<string>()
 let interval: ReturnType<typeof setInterval> | undefined
 
 const retryAfter = computed(() =>
@@ -29,7 +30,7 @@ const retryAfter = computed(() =>
 )
 const differentEmail = computed(() => ({
   path: '/sign-up',
-  query: { ...query.value, differentEmail: '1' },
+  query: invitationToken.value ? { differentEmail: '1' } : { ...query.value, differentEmail: '1' },
 }))
 
 function remember() {
@@ -40,6 +41,7 @@ function remember() {
       query: query.value,
       sentAt: sentAt.value,
       wrongAttempts: wrongAttempts.value,
+      invitationToken: invitationToken.value,
     }),
   )
 }
@@ -87,7 +89,20 @@ async function confirm(fromLink = false) {
       confirmedElsewhere.value = true
       return
     }
-    await navigateTo(authReturnTo(query.value.returnTo) || '/portal', { replace: true })
+    const destination = authReturnTo(query.value.returnTo) || '/portal'
+    if (invitationToken.value && destination.startsWith('/invite/' + invitationToken.value)) {
+      try {
+        const invitation = await $fetch<{ accountId: string }>(
+          `/api/membership/invitations/${invitationToken.value}`,
+          { method: 'POST' },
+        )
+        await navigateTo(`/a/${invitation.accountId}/overview`, { replace: true })
+        return
+      } catch {
+        // The invitation can change while the address is being verified.
+      }
+    }
+    await navigateTo(destination, { replace: true })
   } catch {
     error.value = 'We could not finish confirming your email. Try signing in.'
   } finally {
@@ -134,6 +149,7 @@ onMounted(() => {
         sentAt.value = saved.sentAt
         wrongAttempts.value = saved.wrongAttempts || 0
         continued.value = true
+        invitationToken.value = saved.invitationToken
       }
     } catch {
       sessionStorage.removeItem(storageKey)

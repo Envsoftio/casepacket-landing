@@ -12,8 +12,16 @@ const signInQuery = computed(() =>
   route.query.sig ? route.query : { returnTo: authReturnTo(route.query.returnTo) },
 )
 const signIn = computed(() => ({ path: '/sign-in', query: signInQuery.value }))
-const invited = computed(() =>
-  /^\/invite\/[\w-]+(?:[/?#]|$)/.test(authReturnTo(route.query.returnTo) || ''),
+const inviteToken = computed(
+  () => /^\/invite\/([\w-]{43})\/?(?:[?#].*)?$/.exec(authReturnTo(route.query.returnTo) || '')?.[1],
+)
+const invited = computed(() => Boolean(inviteToken.value))
+const { data: invitation, pending: checkingInvitation } = await useFetch(
+  () => `/api/membership/invitation-preview/${inviteToken.value || ''}`,
+  { immediate: invited.value },
+)
+const activeInvitation = computed(
+  () => invitation.value?.status === 'pending' && invitation.value.type === 'member',
 )
 const accountType = ref<'personal' | 'organisation'>()
 const firmName = ref('')
@@ -30,6 +38,13 @@ if (import.meta.client && route.query.differentEmail === '1') {
   mobile.value = draft.value.mobile
   email.value = ''
 }
+watch(
+  invitation,
+  (value) => {
+    if (value?.email) email.value = value.email
+  },
+  { immediate: true },
+)
 const busy = ref(false)
 const error = ref('')
 const emailError = ref('')
@@ -39,6 +54,7 @@ watch(email, () => {
 })
 
 async function submit() {
+  if (invited.value && !activeInvitation.value) return
   if (!invited.value && !accountType.value) {
     choiceError.value = true
     await nextTick()
@@ -49,16 +65,18 @@ async function submit() {
   error.value = ''
   emailError.value = ''
   try {
-    const result = await authClient.signUp.email({
+    const signupBody = {
+      invitationToken: inviteToken.value,
       signupAccountType: invited.value ? undefined : accountType.value,
       signupOrganisationName: accountType.value === 'organisation' ? firmName.value : undefined,
       signupTeamSize: accountType.value === 'organisation' ? teamSize.value : undefined,
       contactMobile: mobile.value.trim() || undefined,
       name: name.value.trim(),
-      email: email.value.trim(),
+      email: (invitation.value?.email || email.value).trim(),
       password: password.value,
       callbackURL: router.resolve(signIn.value).href,
-    })
+    }
+    const result = await authClient.signUp.email(signupBody)
     if (result.error) {
       if (['TEMPORARY_EMAIL', 'UNDELIVERABLE_EMAIL'].includes(result.error.code || '')) {
         emailError.value = result.error.message || 'Enter your work or personal email.'
@@ -75,7 +93,8 @@ async function submit() {
     sessionStorage.setItem(
       'casepacket-email-verification',
       JSON.stringify({
-        email: email.value.trim().toLowerCase(),
+        email: signupBody.email.toLowerCase(),
+        invitationToken: inviteToken.value,
         query: signInQuery.value,
         sentAt,
         wrongAttempts: 0,
@@ -101,7 +120,20 @@ async function submit() {
           : 'Start your free 7-day trial. No payment details needed.'
       }}
     </p>
-    <FormRoot class="mt-9 space-y-5" method="post" @submit.prevent="submit">
+    <p v-if="checkingInvitation" class="mt-6" role="status">Checking invitation…</p>
+    <p
+      v-if="invited && !checkingInvitation && !activeInvitation"
+      class="portal-error mt-6"
+      role="alert"
+    >
+      This invitation is unavailable. Ask the sender for a new invitation.
+    </p>
+    <FormRoot
+      v-if="!invited || activeInvitation"
+      class="mt-9 space-y-5"
+      method="post"
+      @submit.prevent="submit"
+    >
       <fieldset v-if="!invited" :aria-describedby="choiceError ? 'signup-choice-error' : undefined">
         <legend class="mb-3 font-semibold">Who is CasePacket for?</legend>
         <div class="grid gap-3 sm:grid-cols-2">
@@ -180,6 +212,7 @@ async function submit() {
         label="Email address"
         type="email"
         autocomplete="email"
+        :readonly="invited"
         :aria-invalid="Boolean(emailError)"
         :aria-describedby="
           emailError ? 'signup-email-error' : suggestedEmail ? 'signup-email-suggestion' : undefined
@@ -189,7 +222,7 @@ async function submit() {
       <p v-if="emailError" id="signup-email-error" role="alert" class="portal-error">
         {{ emailError }}
       </p>
-      <p v-if="suggestedEmail" id="signup-email-suggestion" class="text-sm">
+      <p v-if="suggestedEmail && !invited" id="signup-email-suggestion" class="text-sm">
         Did you mean
         <button class="portal-link" type="button" @click="email = suggestedEmail">
           {{ suggestedEmail }}</button>?
@@ -225,7 +258,13 @@ async function submit() {
         :disabled="busy"
         aria-describedby="sign-up-legal"
       >
-        {{ busy ? 'Creating account…' : 'Create account' }}
+        {{
+          busy
+            ? 'Creating account…'
+            : invited
+              ? `Create account and join ${invitation?.firmName}`
+              : 'Create account'
+        }}
       </button>
     </FormRoot>
     <p class="mt-7 text-center text-sm text-casepacket-muted">

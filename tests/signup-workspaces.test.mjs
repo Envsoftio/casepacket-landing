@@ -147,3 +147,40 @@ test('verification email cooldown is shared across clients and excludes verified
   assert.equal(await reserveVerificationEmail(db, 'confirmed@example.test', sentAt), false)
   assert.equal(await reserveVerificationEmail(db, 'missing@example.test', sentAt), false)
 })
+
+test('invitation previews distinguish pending, expired, revoked and unknown links', async (t) => {
+  const { invitationPreview, invitationTokenHash } = await import('../lib/invitation-preview.ts')
+  const db = createClient({ url: 'file::memory:' })
+  t.after(() => db.close())
+  await migrate(drizzle(db), { migrationsFolder: './drizzle' })
+  await db.batch(
+    [
+      "INSERT INTO user (id, name, email) VALUES ('owner','Inviter','owner@example.test')",
+      "INSERT INTO customer_account (id, account_type, name, created_at) VALUES ('firm','organisation','Test Chambers',0)",
+    ],
+    'write',
+  )
+  const now = 500
+  for (const [index, status, expiry] of [
+    ['p', 'pending', 1000],
+    ['e', 'pending', now],
+    ['r', 'revoked', 1000],
+  ]) {
+    const token = index.repeat(43)
+    await db.execute({
+      sql: `INSERT INTO organisation_invitation (id, account_id, invitee_email, invited_role, invitation_type,
+        token_hash, invitation_status, invited_by_user_id, created_at, expires_at)
+        VALUES (?, 'firm', 'invitee@example.test', 'member', 'member', ?, ?, 'owner', 0, ?)`,
+      args: [index, invitationTokenHash(token), status, expiry],
+    })
+    assert.deepEqual(await invitationPreview(db, token, now), {
+      firmName: 'Test Chambers',
+      inviterName: 'Inviter',
+      email: 'invitee@example.test',
+      type: 'member',
+      status: index === 'e' ? 'expired' : status,
+    })
+  }
+  assert.equal(await invitationPreview(db, 'unknown'.padEnd(43, '_'), now), null)
+  assert.equal(await invitationPreview(db, 'invalid', now), null)
+})

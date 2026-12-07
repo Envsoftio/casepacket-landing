@@ -9,7 +9,7 @@ import {
 } from 'reka-ui'
 import { parseApiError } from '~/utils/api-error'
 definePageMeta({ layout: false, pageTransition: false })
-usePrivatePageSeo('Members', 'Manage organisation invitations and member roles.')
+usePrivatePageSeo('Members', 'Manage invitations and member roles for your chamber or firm.')
 const route = useRoute()
 const accountId = computed(() => String(route.params.accountId))
 type Member = { user_id: string; name: string; email: string; role: string; created_at: number }
@@ -364,7 +364,7 @@ const assignable = computed(() =>
               </div>
               <div class="mt-7 border-t pt-5">
                 <p class="text-sm text-casepacket-muted">
-                  Removing this member ends their access to the organisation.
+                  Removing this member ends their access to the chamber or firm.
                 </p>
                 <button
                   class="mt-4 text-sm font-semibold text-casepacket-danger underline"
@@ -386,7 +386,7 @@ const assignable = computed(() =>
           {{
             loadError?.statusCode === 403
               ? 'Your role cannot manage membership.'
-              : 'This organisation is unavailable to you.'
+              : 'This chamber or firm is unavailable to you.'
           }}
         </p>
       </div>

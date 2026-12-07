@@ -56,9 +56,9 @@ function accountEmailContent(email: AccountEmail) {
     case 'invitation':
       return {
         subject: `Invitation to ${email.organisationName}`,
-        preheader: 'An organisation has invited you to join CasePacket.',
-        heading: 'Join an organisation',
-        message: 'You’ve been invited to join this organisation in CasePacket.',
+        preheader: 'A chamber or firm has invited you to join CasePacket.',
+        heading: 'Join a chamber or firm',
+        message: 'You’ve been invited to join this chamber or firm in CasePacket.',
         action: 'Review invitation',
         footer: 'If you weren’t expecting this invitation, you can ignore this email.',
         organisationName: email.organisationName,
@@ -66,12 +66,12 @@ function accountEmailContent(email: AccountEmail) {
     case 'ownership-transfer':
       return {
         subject: `Ownership transfer for ${email.organisationName}`,
-        preheader: 'Review a request to become the owner of a CasePacket organisation.',
+        preheader: 'Review a request to become the owner of a CasePacket workspace.',
         heading: 'Review ownership transfer',
         message:
-          'If you accept, you’ll become the organisation’s owner and the current owner will become an admin.',
+          'If you accept, you’ll become the workspace owner and the current owner will become an admin.',
         action: 'Review transfer',
-        footer: 'If you weren’t expecting this request, contact the organisation’s current owner.',
+        footer: 'If you weren’t expecting this request, contact the current workspace owner.',
         organisationName: email.organisationName,
       }
   }
