@@ -8,6 +8,7 @@ import { drizzle } from 'drizzle-orm/libsql'
 import { migrate } from 'drizzle-orm/libsql/migrator'
 import { canUseOrganisationAsPersonal, ensureInitialAccount } from '../lib/customer-accounts.ts'
 import { signupDetails } from '../lib/signup-details.ts'
+import { reserveVerificationEmail } from '../lib/verification-email.ts'
 
 test('signup details are validated and normalised together', () => {
   const firm = {
@@ -116,4 +117,33 @@ test('initial workspace creation is idempotent across two clients and respects p
     ).rows[0].n,
     0,
   )
+})
+
+test('verification email cooldown is shared across clients and excludes verified and unknown accounts', async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'casepacket-verification-'))
+  const url = `file:${join(directory, 'portal.db')}`
+  const db = createClient({ url })
+  const other = createClient({ url })
+  t.after(() => {
+    other.close()
+    db.close()
+    rmSync(directory, { recursive: true, force: true })
+  })
+  await migrate(drizzle(db), { migrationsFolder: './drizzle' })
+  await db.execute(`INSERT INTO user (id, name, email, email_verified)
+    VALUES ('waiting', 'Waiting', 'waiting@example.test', 0), ('confirmed', 'Confirmed', 'confirmed@example.test', 1)`)
+
+  const sentAt = 100_000
+  const attempts = await Promise.all([
+    reserveVerificationEmail(db, 'waiting@example.test', sentAt),
+    reserveVerificationEmail(other, 'waiting@example.test', sentAt),
+  ])
+  assert.equal(attempts.filter(Boolean).length, 1)
+  assert.equal(
+    await reserveVerificationEmail(other, 'waiting@example.test', sentAt + 59_999),
+    false,
+  )
+  assert.equal(await reserveVerificationEmail(other, 'waiting@example.test', sentAt + 60_000), true)
+  assert.equal(await reserveVerificationEmail(db, 'confirmed@example.test', sentAt), false)
+  assert.equal(await reserveVerificationEmail(db, 'missing@example.test', sentAt), false)
 })

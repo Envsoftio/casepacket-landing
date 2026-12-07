@@ -5,7 +5,8 @@ import Handlebars from 'handlebars'
 import nodemailer, { type SendMailOptions } from 'nodemailer'
 
 type AccountEmail =
-  | { kind: 'verification' | 'password-reset' | 'computer-added' }
+  | { kind: 'password-reset' | 'computer-added' }
+  | { kind: 'verification'; code: string }
   | { kind: 'welcome'; organisationName?: string }
   | { kind: 'invitation' | 'ownership-transfer'; organisationName: string }
 
@@ -26,8 +27,10 @@ function accountEmailContent(email: AccountEmail) {
         subject: 'Verify your CasePacket email',
         preheader: 'Finish setting up your CasePacket account.',
         heading: 'Verify your email address',
-        message: 'Confirm this email address before signing in to CasePacket.',
-        action: 'Verify email address',
+        message:
+          'Enter this code in CasePacket, or use the button below. The code expires in 15 minutes.',
+        code: email.code,
+        action: 'Confirm email',
         footer: 'If you didn’t create a CasePacket account, you can ignore this email.',
       }
     case 'password-reset':
@@ -104,11 +107,12 @@ export async function sendAccountEmail(to: string, url: string, email: AccountEm
     throw new Error('Account email action must be an HTTP or HTTPS URL')
   }
   const content = accountEmailContent(email)
-  const { subject, heading, message, organisationName, action, footer } = content
+  const { subject, heading, message, organisationName, code, action, footer } = content
   const html = await renderAccountEmail({ ...content, origin: actionUrl.origin, url })
   const text =
-    [heading, message, organisationName, `${action}\n${url}`, footer].filter(Boolean).join('\n\n') +
-    '\n'
+    [heading, message, code, organisationName, `${action}\n${url}`, footer]
+      .filter(Boolean)
+      .join('\n\n') + '\n'
 
   if (password && from) {
     await sendSmtpMail(from, password, { to, subject, html, text })

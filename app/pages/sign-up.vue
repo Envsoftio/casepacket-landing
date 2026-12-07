@@ -20,9 +20,15 @@ const teamSize = ref('')
 const mobile = ref('')
 const choiceError = ref(false)
 const firstChoice = ref<HTMLInputElement>()
-const name = ref('')
-const email = ref('')
-const password = ref('')
+const draft = useSignupDraft()
+const { name, email, password } = toRefs(draft.value)
+if (import.meta.client && route.query.differentEmail === '1') {
+  accountType.value = draft.value.accountType
+  firmName.value = draft.value.firmName
+  teamSize.value = draft.value.teamSize
+  mobile.value = draft.value.mobile
+  email.value = ''
+}
 const busy = ref(false)
 const error = ref('')
 
@@ -50,10 +56,23 @@ async function submit() {
       error.value = result.error.message || 'We could not create your account.'
       return
     }
-    await navigateTo({
-      path: '/verify-email',
-      query: { ...signInQuery.value, email: email.value.trim() },
+    Object.assign(draft.value, {
+      accountType: accountType.value,
+      firmName: firmName.value,
+      teamSize: teamSize.value,
+      mobile: mobile.value,
     })
+    const sentAt = Date.now()
+    sessionStorage.setItem(
+      'casepacket-email-verification',
+      JSON.stringify({
+        email: email.value.trim().toLowerCase(),
+        query: signInQuery.value,
+        sentAt,
+        wrongAttempts: 0,
+      }),
+    )
+    await navigateTo({ path: '/verify-email' })
   } catch {
     error.value = 'Account creation is temporarily unavailable. Please try again.'
   } finally {

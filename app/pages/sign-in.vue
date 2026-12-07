@@ -3,6 +3,7 @@ import { ArrowRight, LockKeyhole, Mail, PanelsTopLeft } from '@lucide/vue'
 import { FormRoot } from 'reka-ui'
 import { authClient, desktopSignInClient } from '~~/lib/auth-client'
 import { authReturnTo } from '~/utils/auth-return-to'
+import { openDesktop } from '~/utils/open-desktop'
 
 definePageMeta({ layout: false })
 usePrivatePageSeo('Sign in', 'Sign in to your CasePacket account.')
@@ -14,14 +15,6 @@ const error = ref('')
 const returnTo = computed(() => authReturnTo(route.query.returnTo))
 const signUpQuery = computed(() => (route.query.sig ? route.query : { returnTo: returnTo.value }))
 
-interface DesktopRequest {
-  clientId: string
-  state: string
-  redirectUri: string
-  signed: string
-  freshLogin: boolean
-}
-
 const { data: desktopRequest, pending: checkingDesktop } = await useFetch(
   '/api/portal/desktop-sign-in',
   { query: computed(() => route.query), immediate: Boolean(route.query.sig) },
@@ -30,38 +23,6 @@ const desktop = computed(() => {
   const request = desktopRequest.value?.desktop
   return request?.freshLogin ? request : null
 })
-
-async function openDesktop(start: DesktopRequest, continuation: string) {
-  const next = new URL(continuation, window.location.origin)
-  if (next.origin !== window.location.origin || next.pathname !== '/consent')
-    throw new Error('Invalid desktop sign-in continuation')
-  const { desktop: continued } = await $fetch<{ desktop: DesktopRequest | null }>(
-    '/api/portal/desktop-sign-in' + next.search,
-  )
-  if (
-    !continued ||
-    (['clientId', 'state', 'redirectUri'] as const).some((key) => continued[key] !== start[key])
-  )
-    throw new Error('Desktop sign-in request changed')
-  const approval = await desktopSignInClient.oauth2.consent({
-    accept: true,
-    oauth_query: continued.signed,
-  })
-  if (approval.error || !approval.data?.url) throw new Error('Unable to complete desktop sign-in')
-  const callback = new URL(approval.data.url)
-  const destination = new URL(callback)
-  destination.search = ''
-  if (
-    destination.href !== start.redirectUri ||
-    callback.hash ||
-    callback.searchParams.getAll('state').length !== 1 ||
-    callback.searchParams.get('state') !== start.state ||
-    callback.searchParams.getAll('code').length !== 1 ||
-    !callback.searchParams.get('code')
-  )
-    throw new Error('Invalid desktop callback')
-  window.location.assign(callback.href)
-}
 
 async function submit() {
   busy.value = true

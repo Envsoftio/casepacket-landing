@@ -1,7 +1,7 @@
 import { betterAuth } from 'better-auth'
 import { APIError, createAuthMiddleware } from 'better-auth/api'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
-import { jwt } from 'better-auth/plugins'
+import { emailOTP, jwt } from 'better-auth/plugins'
 import { oauthProvider } from '@better-auth/oauth-provider'
 import { client, db } from './db'
 import { listDesktopTrialExpiries } from '../server/utils/licence-trials'
@@ -9,6 +9,7 @@ import { ensureInitialAccount, listCustomerAccounts } from './customer-accounts'
 import * as schema from './auth-schema'
 import { sendAccountEmail } from './mail'
 import { signupDetails } from './signup-details'
+import { reserveVerificationEmail } from './verification-email'
 import { getStaffAccess } from './staff-access'
 import { isRegisteredDesktopClient } from './registered-desktop-client'
 import { portalBaseUrl, portalOrigins } from './portal-origins'
@@ -81,9 +82,7 @@ export const auth = betterAuth({
   },
   emailVerification: {
     sendOnSignUp: true,
-    autoSignInAfterVerification: false,
-    sendVerificationEmail: async ({ user, url }) =>
-      sendAccountEmail(user.email, url, { kind: 'verification' }),
+    autoSignInAfterVerification: true,
     afterEmailVerification: async (user) => {
       try {
         await ensureInitialAccount(user)
@@ -93,9 +92,28 @@ export const auth = betterAuth({
       await sendWelcomeEmail(user)
     },
   },
-  disabledPaths: ['/token'],
+  disabledPaths: [
+    '/token',
+    '/verify-email',
+    '/send-verification-email',
+    '/sign-in/email-otp',
+    '/email-otp/check-verification-otp',
+    '/email-otp/request-password-reset',
+    '/email-otp/reset-password',
+    '/forget-password/email-otp',
+    '/email-otp/request-email-change',
+    '/email-otp/change-email',
+  ],
   hooks: {
-    before: createAuthMiddleware(async ({ path, query, body }) => {
+    before: createAuthMiddleware(async ({ path, query, body, json }) => {
+      if (path === '/email-otp/send-verification-otp' && body) {
+        if (body.type !== 'email-verification') {
+          throw new APIError('BAD_REQUEST', { message: 'Choose email verification.' })
+        }
+        const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
+        if (!(await reserveVerificationEmail(client, email))) return json({ success: true })
+        body.email = email
+      }
       if (path === '/update-user' && body) {
         for (const key of [
           'signupAccountType',
@@ -132,6 +150,27 @@ export const auth = betterAuth({
   },
   plugins: [
     jwt({ disableSettingJwtHeader: true }),
+    emailOTP({
+      otpLength: 6,
+      expiresIn: 15 * 60,
+      allowedAttempts: 5,
+      overrideDefaultEmailVerification: true,
+      storeOTP: 'hashed',
+      disableSignUp: true,
+      rateLimit: { window: 60, max: 10 },
+      async sendVerificationOTP({ email, otp, type }) {
+        if (type !== 'email-verification') return
+        const now = Date.now()
+        await client.execute({
+          sql: `UPDATE user SET verification_email_sent_at = ?
+            WHERE email = ? AND email_verified = 0`,
+          args: [now, email],
+        })
+        const url = new URL('/verify-email', baseURL)
+        url.hash = new URLSearchParams({ email, code: otp, issued: String(now) }).toString()
+        await sendAccountEmail(email, url.href, { kind: 'verification', code: otp })
+      },
+    }),
     oauthProvider({
       loginPage: '/sign-in',
       consentPage: '/consent',

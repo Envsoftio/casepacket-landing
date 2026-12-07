@@ -1,65 +1,218 @@
 <script setup lang="ts">
 import { FormRoot } from 'reka-ui'
-import { authClient } from '~~/lib/auth-client'
+import type { LocationQueryRaw } from 'vue-router'
+import { desktopSignInClient, emailVerificationClient } from '~~/lib/auth-client'
 import { authReturnTo } from '~/utils/auth-return-to'
+import { openDesktop, type DesktopRequest } from '~/utils/open-desktop'
 
 definePageMeta({ layout: false })
-usePrivatePageSeo('Verify email', 'Verify the email address on your CasePacket account.')
+usePrivatePageSeo('Confirm email', 'Confirm the email address on your CasePacket account.')
 const route = useRoute()
-const router = useRouter()
-const email = ref(String(route.query.email || ''))
-const signIn = computed(() => {
-  const { email: _email, ...query } = route.query
-  return {
-    path: '/sign-in',
-    query: query.sig ? query : { returnTo: authReturnTo(query.returnTo) },
-  }
-})
+const draft = useSignupDraft()
+const storageKey = 'casepacket-email-verification'
+const email = ref(typeof route.query.email === 'string' ? route.query.email : '')
+const code = ref('')
+const query = ref<LocationQueryRaw>(route.query)
+const sentAt = ref(0)
+const now = ref(Date.now())
+const wrongAttempts = ref(0)
 const busy = ref(false)
+const ready = ref(false)
 const message = ref('')
 const error = ref('')
-async function resend() {
-  if (busy.value) return
+const confirmedElsewhere = ref(false)
+const continued = ref(false)
+let interval: ReturnType<typeof setInterval> | undefined
+
+const retryAfter = computed(() =>
+  Math.max(0, Math.ceil((sentAt.value + 60_000 - now.value) / 1000)),
+)
+const differentEmail = computed(() => ({
+  path: '/sign-up',
+  query: { ...query.value, differentEmail: '1' },
+}))
+
+function remember() {
+  sessionStorage.setItem(
+    storageKey,
+    JSON.stringify({
+      email: email.value,
+      query: query.value,
+      sentAt: sentAt.value,
+      wrongAttempts: wrongAttempts.value,
+    }),
+  )
+}
+
+async function confirm(fromLink = false) {
+  if (busy.value || !/^\d{6}$/.test(code.value)) return
   busy.value = true
-  message.value = ''
   error.value = ''
   try {
-    const result = await authClient.sendVerificationEmail({
-      email: email.value.trim(),
-      callbackURL: router.resolve(signIn.value).href,
-    })
-    if (result.error)
-      error.value = 'We could not request a verification link. Please try again later.'
-    else message.value = 'If this address has an account, a verification link has been sent.'
+    const desktop = query.value.sig
+      ? await $fetch<{ desktop: DesktopRequest | null }>('/api/portal/desktop-sign-in', {
+          query: query.value,
+        })
+          .then((response) => response.desktop)
+          .catch(() => null)
+      : null
+    const body = { email: email.value.trim(), otp: code.value }
+    const result = desktop
+      ? await desktopSignInClient.emailOtp.verifyEmail({
+          ...body,
+          ...{ oauth_query: desktop.signed },
+        })
+      : await emailVerificationClient.emailOtp.verifyEmail(body)
+    if (result.error) {
+      if (result.error.code === 'INVALID_OTP') {
+        wrongAttempts.value++
+        if (continued.value || !fromLink) remember()
+        const attemptsLeft = Math.max(0, 5 - wrongAttempts.value)
+        error.value =
+          sentAt.value && Date.now() - sentAt.value >= 15 * 60_000
+            ? 'This code has expired. Request a new code.'
+            : attemptsLeft
+              ? `Check the code and try again. ${attemptsLeft} ${attemptsLeft === 1 ? 'attempt' : 'attempts'} left.`
+              : 'Too many attempts. Request a new code.'
+      } else error.value = 'We could not confirm your email. Try again or request a new code.'
+      return
+    }
+    sessionStorage.removeItem(storageKey)
+    clearNuxtState('signup-draft')
+    if (desktop && result.data && 'url' in result.data && typeof result.data.url === 'string') {
+      await openDesktop(desktop, result.data.url)
+      return
+    }
+    if ((fromLink && !continued.value) || query.value.sig) {
+      confirmedElsewhere.value = true
+      return
+    }
+    await navigateTo(authReturnTo(query.value.returnTo) || '/portal', { replace: true })
   } catch {
-    error.value = 'We could not request a verification link. Check your connection and try again.'
+    error.value = 'We could not finish confirming your email. Try signing in.'
   } finally {
     busy.value = false
   }
 }
+
+async function resend() {
+  if (busy.value || retryAfter.value) return
+  busy.value = true
+  error.value = ''
+  message.value = ''
+  try {
+    const result = await emailVerificationClient.emailOtp.sendVerificationOtp({
+      email: email.value.trim(),
+      type: 'email-verification',
+    })
+    if (result.error) {
+      error.value = 'We could not request a code. Wait a minute and try again.'
+      return
+    }
+    sentAt.value = now.value = Date.now()
+    wrongAttempts.value = 0
+    remember()
+    message.value = 'If this address can be confirmed, we sent a new code.'
+  } catch {
+    error.value = 'We could not request a code. Check your connection and try again.'
+  } finally {
+    busy.value = false
+  }
+}
+
+onMounted(() => {
+  const pending = sessionStorage.getItem(storageKey)
+  const link = new URLSearchParams(window.location.hash.slice(1))
+  const linkedEmail = link.get('email')?.trim().toLowerCase()
+  const linkedCode = link.get('code')
+  if (pending) {
+    try {
+      const saved = JSON.parse(pending)
+      if (!linkedEmail || saved.email === linkedEmail) {
+        email.value = saved.email
+        query.value = saved.query
+        sentAt.value = saved.sentAt
+        wrongAttempts.value = saved.wrongAttempts || 0
+        continued.value = true
+      }
+    } catch {
+      sessionStorage.removeItem(storageKey)
+    }
+  }
+  if (linkedEmail && linkedCode) {
+    window.history.replaceState(
+      window.history.state,
+      '',
+      window.location.pathname + window.location.search,
+    )
+    email.value = linkedEmail
+    code.value = linkedCode
+    sentAt.value = Number(link.get('issued')) || sentAt.value
+    void confirm(true)
+  }
+  ready.value = true
+  interval = setInterval(() => {
+    now.value = Date.now()
+  }, 1000)
+})
+onUnmounted(() => {
+  if (interval) clearInterval(interval)
+})
 </script>
+
 <template>
   <PortalAuthShell>
-    <p class="portal-eyebrow">One more step</p>
-    <h2 class="portal-auth-title">Verify your email</h2>
-    <p class="portal-auth-intro">
-      Open the verification link sent to {{ email || 'your email address' }}. Then sign in.
-    </p>
-    <p v-if="message" role="status" class="portal-notice mt-7">{{ message }}</p>
-    <p v-if="error" role="alert" class="portal-error mt-7">{{ error }}</p>
-    <FormRoot class="mt-8 space-y-5" method="post" @submit.prevent="resend">
-      <PortalAuthField
-        id="email"
-        v-model="email"
-        label="Email address"
-        type="email"
-        autocomplete="email"
-        required
-      />
-      <button class="portal-button w-full" type="submit" :disabled="busy">
-        Resend verification link
-      </button>
-    </FormRoot>
-    <NuxtLink class="portal-link mt-6 inline-block" :to="signIn">Return to sign in</NuxtLink>
+    <h2 class="portal-auth-title">
+      {{ confirmedElsewhere ? 'Email confirmed' : 'Confirm your email' }}
+    </h2>
+    <template v-if="confirmedElsewhere">
+      <p class="portal-auth-intro">
+        Your email is confirmed. Go back to CasePacket on your computer and sign in.
+      </p>
+      <NuxtLink class="portal-link mt-6 inline-block" to="/portal">Open your workspace</NuxtLink>
+    </template>
+    <template v-else>
+      <p class="portal-auth-intro">
+        Enter the six-digit code we sent{{ email ? ` to ${email}` : ' to your email address' }}.
+      </p>
+      <FormRoot class="mt-8 space-y-5" method="post" @submit.prevent="confirm()">
+        <PortalAuthField
+          v-if="!email || !continued"
+          id="verification-email"
+          v-model="email"
+          label="Email address"
+          type="email"
+          autocomplete="email"
+          required
+        />
+        <PortalAuthField
+          id="verification-code"
+          v-model="code"
+          label="Confirmation code"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          pattern="[0-9]{6}"
+          maxlength="6"
+          required
+        />
+        <p v-if="message" role="status" class="portal-notice">{{ message }}</p>
+        <p v-if="error" role="alert" class="portal-error">{{ error }}</p>
+        <button class="portal-button w-full" type="submit" :disabled="busy || !ready">
+          {{ busy ? 'Please wait…' : 'Confirm email' }}
+        </button>
+      </FormRoot>
+      <p class="mt-5 text-sm text-casepacket-muted">Can't find it? Check spam or promotions.</p>
+      <div class="mt-3 flex flex-wrap gap-x-5 gap-y-2">
+        <button
+          class="portal-link"
+          type="button"
+          :disabled="busy || !email || retryAfter > 0"
+          @click="resend"
+        >
+          {{ retryAfter ? `Resend in ${retryAfter}s` : 'Resend code' }}
+        </button>
+        <NuxtLink class="portal-link" :to="differentEmail">Use a different email</NuxtLink>
+      </div>
+    </template>
   </PortalAuthShell>
 </template>

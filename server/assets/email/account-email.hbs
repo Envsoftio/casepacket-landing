@@ -184,7 +184,19 @@
                       >
                         {{message}}
                       </p>
-                      {{#if organisationName}}
+                      {{#if code}}
+                      <p
+                        class="mail-title"
+                        style="
+                          margin: 0 0 24px;
+                          font-size: 32px;
+                          font-weight: 700;
+                          letter-spacing: 6px;
+                        "
+                      >
+                        {{code}}
+                      </p>
+                      {{/if}} {{#if organisationName}}
                       <table
                         role="presentation"
                         width="100%"
