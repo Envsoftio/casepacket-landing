@@ -9,7 +9,9 @@ definePageMeta({ layout: false })
 usePrivatePageSeo('Confirm email', 'Confirm the email address on your CasePacket account.')
 const route = useRoute()
 const draft = useSignupDraft()
+// Shared across tabs, so the email link continues where the person was going when it opens a new tab.
 const storageKey = 'casepacket-email-verification'
+const pendingLifetime = 60 * 60_000
 const email = ref(typeof route.query.email === 'string' ? route.query.email : '')
 const code = ref('')
 const query = ref<LocationQueryRaw>(route.query)
@@ -21,6 +23,7 @@ const ready = ref(false)
 const message = ref('')
 const error = ref('')
 const confirmedElsewhere = ref(false)
+const confirmedInAnotherTab = ref(false)
 const continued = ref(false)
 const invitationToken = ref<string>()
 let interval: ReturnType<typeof setInterval> | undefined
@@ -34,7 +37,7 @@ const differentEmail = computed(() => ({
 }))
 
 function remember() {
-  sessionStorage.setItem(
+  localStorage.setItem(
     storageKey,
     JSON.stringify({
       email: email.value,
@@ -79,7 +82,7 @@ async function confirm(fromLink = false) {
       } else error.value = 'We could not confirm your email. Try again or request a new code.'
       return
     }
-    sessionStorage.removeItem(storageKey)
+    localStorage.removeItem(storageKey)
     clearNuxtState('signup-draft')
     if (desktop && result.data && 'url' in result.data && typeof result.data.url === 'string') {
       await openDesktop(desktop, result.data.url)
@@ -135,15 +138,30 @@ async function resend() {
   }
 }
 
+// The email link can confirm the address in another tab. Show that here instead of a code
+// that no longer works.
+async function confirmedByAnotherTab(event: StorageEvent) {
+  if (event.key !== storageKey || event.newValue !== null || !continued.value) return
+  const session = await $fetch<{ user?: { email: string; emailVerified: boolean } } | null>(
+    '/api/auth/get-session',
+  ).catch(() => null)
+  if (session?.user?.emailVerified && session.user.email.toLowerCase() === email.value) {
+    confirmedInAnotherTab.value = true
+  }
+}
+
 onMounted(() => {
-  const pending = sessionStorage.getItem(storageKey)
+  window.addEventListener('storage', confirmedByAnotherTab)
+  const pending = localStorage.getItem(storageKey)
   const link = new URLSearchParams(window.location.hash.slice(1))
   const linkedEmail = link.get('email')?.trim().toLowerCase()
   const linkedCode = link.get('code')
   if (pending) {
     try {
       const saved = JSON.parse(pending)
-      if (!linkedEmail || saved.email === linkedEmail) {
+      if (Date.now() - (Number(saved.sentAt) || 0) > pendingLifetime) {
+        localStorage.removeItem(storageKey)
+      } else if (!linkedEmail || saved.email === linkedEmail) {
         email.value = saved.email
         query.value = saved.query
         sentAt.value = saved.sentAt
@@ -152,7 +170,7 @@ onMounted(() => {
         invitationToken.value = saved.invitationToken
       }
     } catch {
-      sessionStorage.removeItem(storageKey)
+      localStorage.removeItem(storageKey)
     }
   }
   if (linkedEmail && linkedCode) {
@@ -172,6 +190,7 @@ onMounted(() => {
   }, 1000)
 })
 onUnmounted(() => {
+  window.removeEventListener('storage', confirmedByAnotherTab)
   if (interval) clearInterval(interval)
 })
 </script>

@@ -25,11 +25,13 @@ export async function allowAuthRequest(
 ) {
   const { duration, ip: ipLimit, email: emailLimit } = limits[action]
   const windowStart = Math.floor(now / duration) * duration
-  const buckets = [
-    ['ip:' + ip, ipLimit],
-    ['email:' + email, emailLimit],
-  ] as const
-  const [ipResult, emailResult] = await db.batch(
+  const buckets: [string, number][] = [['email:' + email, emailLimit]]
+  // Netlify always sends the client address. Locally there is none, and one shared
+  // bucket would cap every test account on the machine, so only the email limit applies.
+  if (ip !== 'unknown' || process.env.NODE_ENV === 'production') {
+    buckets.push(['ip:' + ip, ipLimit])
+  }
+  const results = await db.batch(
     [
       ...buckets.map(([subject, limit]) => ({
         sql: `INSERT INTO account_auth_request_limit (action, subject_hash, window_start, request_count)
@@ -46,5 +48,5 @@ export async function allowAuthRequest(
     ],
     'write',
   )
-  return Boolean(ipResult?.rowsAffected && emailResult?.rowsAffected)
+  return buckets.every((_, index) => Boolean(results[index]?.rowsAffected))
 }

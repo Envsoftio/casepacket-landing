@@ -90,7 +90,8 @@ async function submit() {
       mobile: mobile.value,
     })
     const sentAt = Date.now()
-    sessionStorage.setItem(
+    // Shared across tabs, so the email link continues the same way when it opens a new tab.
+    localStorage.setItem(
       'casepacket-email-verification',
       JSON.stringify({
         email: signupBody.email.toLowerCase(),

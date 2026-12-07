@@ -149,4 +149,25 @@ test('rule precedence, paid exception, domain-only records, and trial aliases on
       await allowAuthRequest(db, action, '192.0.2.1', 'example@gmail.com', 'secret', duration),
     )
   }
+
+  // Without a client address, development applies only the email limit; production shares one bucket.
+  const signups = async (environment, prefix, count) => {
+    process.env.NODE_ENV = environment
+    const results = []
+    for (let index = 0; index < count; index++) {
+      results.push(
+        await allowAuthRequest(db, 'signup', 'unknown', `${prefix}${index}@gmail.com`, 'secret', 0),
+      )
+    }
+    return results
+  }
+  assert.deepEqual(await signups('development', 'local', 7), Array(7).fill(true))
+  for (let index = 0; index < 5; index++) {
+    assert.ok(await allowAuthRequest(db, 'signup', 'unknown', 'same@gmail.com', 'secret', 0))
+  }
+  assert.equal(
+    await allowAuthRequest(db, 'signup', 'unknown', 'same@gmail.com', 'secret', 0),
+    false,
+  )
+  assert.equal((await signups('production', 'hosted', 6)).filter(Boolean).length, 5)
 })
