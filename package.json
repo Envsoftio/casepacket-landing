@@ -23,7 +23,7 @@
     "postinstall": "nuxt prepare",
     "portal:auth-schema": "auth generate --config ./lib/auth.ts --adapter drizzle --dialect sqlite --output ./lib/auth-schema.ts -y",
     "db:generate-migration": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate",
+    "db:migrate": "node scripts/migrate-database.mjs",
     "desktop:verify-installers": "node scripts/verify-installers.mjs",
     "desktop:verify-updates": "node scripts/verify-updates.mjs",
     "staff:grant-access": "node scripts/grant-staff-access.mjs"

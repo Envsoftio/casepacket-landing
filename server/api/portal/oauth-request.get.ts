@@ -1,23 +1,19 @@
 import { applicationRoute, applicationFailure } from '../../utils/application-error'
 import { readSignedOAuthRequest } from '../../utils/signed-oauth-request'
-import { auth } from '../../../lib/auth'
+import { isRegisteredDesktopClient } from '../../../lib/registered-desktop-client'
 import { requireCustomer } from '../../utils/customer-account'
 
 export default applicationRoute('/api/portal/oauth-request', async (event) => {
   await requireCustomer(event)
   const { params: verified } = await readSignedOAuthRequest(new URL(getRequestURL(event)))
   const clientId = verified.get('client_id')
-  if (!clientId) applicationFailure(400)
-  const client = await auth.api.getOAuthClientPublic({
-    query: { client_id: clientId },
-    headers: event.headers,
-  })
   const redirect = verified.get('redirect_uri')
+  if (!clientId || !redirect) applicationFailure(400)
+  if (!(await isRegisteredDesktopClient(clientId, redirect))) applicationFailure(403)
+  const callback = new URL(redirect)
   return {
-    clientName: client.client_name || 'Desktop application',
-    redirectHost: redirect
-      ? new URL(redirect).host || new URL(redirect).protocol.replace(':', '')
-      : '',
+    clientName: 'CasePacket Desktop',
+    redirectHost: callback.host || callback.protocol.slice(0, -1),
     scope: verified.get('scope') || '',
   }
 })

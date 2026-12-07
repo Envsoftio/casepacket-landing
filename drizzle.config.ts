@@ -1,5 +1,9 @@
 import { defineConfig } from 'drizzle-kit'
 
+if (process.argv[2] === 'migrate') {
+  throw new Error('Use npm run db:migrate so the desktop OAuth retirement hold is enforced.')
+}
+
 if (process.env.NODE_ENV !== 'production' && !process.env.TURSO_DATABASE_URL) {
   process.loadEnvFile('.env')
 }

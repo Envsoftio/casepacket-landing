@@ -1,5 +1,5 @@
 import { betterAuth } from 'better-auth'
-import { APIError } from 'better-auth/api'
+import { APIError, createAuthMiddleware } from 'better-auth/api'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { jwt } from 'better-auth/plugins'
 import { oauthProvider } from '@better-auth/oauth-provider'
@@ -12,6 +12,7 @@ import { getStaffAccess } from './staff-access'
 import { isRegisteredDesktopClient } from './registered-desktop-client'
 import { portalBaseUrl, portalOrigins } from './portal-origins'
 
+const retiredDesktopClientId = 'matterdraft-studio-desktop'
 const baseURL = portalBaseUrl()
 if (process.env.NODE_ENV === 'production' && !process.env.BETTER_AUTH_SECRET) {
   throw new Error('BETTER_AUTH_SECRET is required in production')
@@ -69,6 +70,22 @@ export const auth = betterAuth({
     afterEmailVerification: sendWelcomeEmail,
   },
   disabledPaths: ['/token'],
+  hooks: {
+    before: createAuthMiddleware(async ({ path, query, body }) => {
+      const clientId =
+        path === '/oauth2/authorize' || path === '/oauth2/public-client'
+          ? query?.client_id
+          : path === '/oauth2/token' || path === '/oauth2/public-client-prelogin'
+            ? body?.client_id
+            : undefined
+      if (clientId === retiredDesktopClientId) {
+        throw new APIError('BAD_REQUEST', {
+          error: 'invalid_client',
+          message: 'Open the current CasePacket desktop app and start sign-in again.',
+        })
+      }
+    }),
+  },
   plugins: [
     jwt({ disableSettingJwtHeader: true }),
     oauthProvider({

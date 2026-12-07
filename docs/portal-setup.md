@@ -7,35 +7,15 @@ Deploy the portal at `https://casepacket.legal` for browser sign-in, desktop sig
 1. Set `BETTER_AUTH_URL=https://casepacket.legal` and use the CasePacket settings in [the example environment](../.env.example).
    Reuse the existing database, Better Auth secret, trial signing key and ID, vault recovery encryption key, Razorpay
    webhook secret, ZeptoMail credentials and Apps Script receiver. Point hosted billing integrations to the CasePacket routes.
-2. Stage the signed CasePacket release and the stable download selector before deploying the OAuth retirement. From a signed-in browser, open
-   **Download and install** with a verified customer account. Use `npm run desktop:verify-installers -- <stable-tag>`
-   with the release read credential to confirm the Apple Silicon installer and any additional packages in the release
-   are reachable. Check the downloaded macOS Developer ID signatures and notarization. If the release includes
-   Windows, check Authenticode. If it includes a Linux AppImage, verify its detached signature with
-   the established stable key. The fresh-install build does not satisfy the installed-upgrade gate.
-   Keep the production OAuth retirement on hold. Any change to that rollout gate requires separate approval.
-3. After separate approval to lift the hold, back up the intended database and run `npm run db:migrate`. Migration
-   [`0039_casepacket_only_desktop_client`](../drizzle/0039_casepacket_only_desktop_client.sql) registers
-   `casepacket-desktop` with its single CasePacket callback. Migration
-   [`0042_retire_matterdraft_desktop_client`](../drizzle/0042_retire_matterdraft_desktop_client.sql) disables the old
-   built-in client. Migration [`0045_remove_retired_desktop_callbacks`](../drizzle/0045_remove_retired_desktop_callbacks.sql)
-   removes the retired scheme from stored sign-in and sign-out callbacks using SQL compatible with Turso. It
-   supersedes [migration `0043`](../drizzle/superseded/0043_remove_retired_desktop_callbacks.sql). The migrations
-   preserve account records, consent, grant rows and audit history.
-4. After applying the approved retirement, deploy the updated portal and verify the retired callback and refresh token are rejected. Verify browser sign-in,
-   the manual installer, CasePacket sign-in and refresh, the original trial expiry, vault recovery and the protected
-   updater. Test the early access receiver and a real email in the provider sandboxes.
-5. Qualify the fresh-install installer in a disposable OS profile. Sign in online with a CasePacket account and
-   create a new vault. Preserve earlier application data, the rollback database, migration records and archived
-   installers.
+2. Keep production OAuth retirement on hold. Stage the signed CasePacket release and stable download selector in a preview. From a verified customer session, check the signed installer and run `npm run desktop:verify-installers -- <stable-tag>` with the preview release reader credential. Verify the platform's installer signature and run the installed upgrade from the published release.
+3. `npm run db:migrate` refuses to apply pending OAuth retirement. It checks the journal for [0039](../drizzle/0039_casepacket_only_desktop_client.sql), [0042](../drizzle/0042_retire_matterdraft_desktop_client.sql) and [0045](../drizzle/0045_remove_retired_desktop_callbacks.sql) before migrating. Run the retirement sequence only against an explicitly selected disposable local file with `--allow-disposable-oauth-retirement` outside production. If the hosted database is behind one of those migrations, leave it at its current revision until the cutover is separately authorized.
+4. The application accepts the CasePacket desktop authorization flow. The previous client cannot authorize or refresh through the current application. The production migration gate keeps existing database rows intact until the cutover is separately authorized.
 
 `CASEPACKET_SITE_URL` defaults to `https://casepacket.legal` for public canonicals, structured data and discovery.
 `BETTER_AUTH_URL` is the trusted portal origin for browser requests, authentication and account email. Set the matching
 origin for each preview. Existing payment links keep the callback URLs they were issued with.
 
-The fresh-install portal source reads and writes version 2 CasePacket vault recovery records. Earlier ciphertext
-remains in the database and requires a portal build that can read its version. The database schema and recovery
-encryption key are unchanged.
+The current portal reads and writes CasePacket version 2 recovery records. Earlier records stay in their original format and require a portal release that supports their binding.
 
 Apply [`0044_qwen_q8_only`](../drizzle/0044_qwen_q8_only.sql) and deploy the model catalog API before distributing
 the Q8-only desktop. The migration moves Qwen download controls and tier-level reporting to the family IDs
@@ -107,7 +87,7 @@ Verified in Chrome at desktop and 390 px mobile widths, including the expanded f
 ## Local setup
 
 1. Use Node from `package.json`, install with `npm ci`, and set the variables in `.env.example` in local `.env`. Keep `.env` out of Git.
-2. Apply every unapplied migration with `npm run db:migrate` against the intended database.
+2. For a disposable local portal, run `TURSO_DATABASE_URL=file:/private/tmp/casepacket-dev.db npm run db:migrate -- --allow-disposable-oauth-retirement`. Use that same database URL for the local server.
 3. Run `npm run dev` and open `http://localhost:3000/sign-up`.
 4. With both ZeptoMail variables unset, local account emails are saved as JSON in `.data/mail-preview/`. Open the verification URL from the latest preview. To test delivery, configure the server variables below and use an account whose email you control.
 5. Sign in and verify the account email. Grant the initial super-admin capability with `npm run staff:grant-access -- user@example.com "Initial administrator bootstrap"`. This command changes the configured database and records an audit event; check its target before running it. Staff API routes check the active staff role on every request.
@@ -224,8 +204,7 @@ node scripts/verify-published-desktop-cutover.mjs before http://127.0.0.1:3012 \
   file:/private/tmp/disposable-cutover.db /private/tmp/disposable-profile.json /path/to/trial-public.pem
 ```
 
-Stop the earlier server, run the candidate's `npm run db:migrate` twice on the same disposable database, and start the
-candidate with its `CASEPACKET_*` trial settings. To serve the mock stable release, set
+Stop the earlier server and run `npm run db:migrate -- --allow-disposable-oauth-retirement` twice with the same explicitly supplied disposable file URL. Start the candidate with its `CASEPACKET_*` trial settings. To serve the mock stable release, set
 `CASEPACKET_PORTAL_CHECK_STABLE_INSTALLERS=1` and start it with `node --import ./scripts/mock-github-release.mjs
 .output/server/index.mjs`. Use the same fixture and public key.
 
@@ -297,7 +276,7 @@ The local schema has no paid-device, entitlement, or subscription tables, and no
 
 ### Naming migration, 18 November 2026
 
-Applied `0002_known_eternity.sql` only to `.data/matterdraft-membership-check.db` after saving a local copy. The account, membership, invitation, and activity row counts remained 5, 6, 4, and 10. All 10 earlier activity entries were linked to their organisation, and `PRAGMA foreign_key_check` returned no violations. A second disposable database copy with a plain-text staff audit entry also migrated cleanly; the staff entry kept a null organisation link. Drizzle reports no further schema changes. The historical `0000` and `0001` files remain intact because they may already have been applied elsewhere. Drizzle's generated SQL contained an unsupported SQLite `ALTER COLUMN` and attempted to read a new column before creating it, so `0002` was replaced with reviewed rename and index statements before the local migration.
+Applied `0002_known_eternity.sql` only to the disposable membership database from the browser check above, after saving a local copy. The account, membership, invitation, and activity row counts remained 5, 6, 4, and 10. All 10 earlier activity entries were linked to their organisation, and `PRAGMA foreign_key_check` returned no violations. A second disposable database copy with a plain-text staff audit entry also migrated cleanly; the staff entry kept a null organisation link. Drizzle reports no further schema changes. The historical `0000` and `0001` files remain intact because they may already have been applied elsewhere. Drizzle's generated SQL contained an unsupported SQLite `ALTER COLUMN` and attempted to read a new column before creating it, so `0002` was replaced with reviewed rename and index statements before the local migration.
 
 After this migration, two new disposable users were verified and signed in through Chrome and Brave. The browser confirmed organisation creation, member invitation, acceptance by the invited verified email, an accepted invitation on reload, member access denial to the management page, role changes from member to billing manager to admin, rejection of the last owner's removal, ownership transfer after a fresh recipient sign-in, the recipient as owner and the previous owner as admin, an accepted transfer on reload, and the corresponding activity entries. The earlier checks above covered a repeated acceptance request to the server; after this migration, repeat acceptance was checked only by reloading the accepted invitation page. See the end-to-end section below for checks completed after that pass and the remaining deployment/native work.
 

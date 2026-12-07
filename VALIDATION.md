@@ -85,7 +85,7 @@ An isolated Nuxt run generated and rendered the homepage and all three policy pa
 Clearing the setting and regenerating restored the previous address in each output. The generator rejected
 malformed recipient settings. Nuxt type checking, all 68 tests, static generation and its verifier passed. The
 static run used a disposable HTTPS database configuration and totalled 252,176 bytes of gzipped JavaScript.
-Cloudflare and Google Public DNS returned no MX record for `casepacket.legal` and NXDOMAIN for `matterdraft.legal`.
+Cloudflare and Google Public DNS returned no MX record for `casepacket.legal` and NXDOMAIN for the previous domain identified above.
 Receipt at a replacement mailbox remains a hosted rollout check.
 
 The current Node and Netlify production presets also built in an isolated checkout with the replacement support
@@ -123,7 +123,7 @@ release list, a previously published tag and the unsigned update manifest. Hoste
 still require verification with a credential that can read the release repository.
 
 The same published tag returned HTTP 200 through the Git credential helper and HTTP 404 through the portal's
-configured credential. With the working read access, the portal's selector returned the four MatterDraft installers
+configured credential. With the working read access, the portal's selector returned the four pre-rebrand installers
 from `v0.1.1-unsigned.11`. The retirement check rejected that set. The hosted portal still needs its own working
 release credential and a published CasePacket installer set.
 

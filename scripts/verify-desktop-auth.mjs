@@ -63,6 +63,9 @@ async function codeFor(overrides) {
   const consent = new URL(continuation.url, origin)
   assert.equal(consent.origin, origin)
   assert.equal(consent.pathname, '/consent')
+  const details = await call('/api/portal/oauth-request' + consent.search)
+  assert.equal(details.status, 200)
+  assert.equal((await details.json()).clientName, 'CasePacket Desktop')
   const approval = await call('/api/auth/oauth2/consent', {
     method: 'POST',
     body: { accept: true, oauth_query: consent.search.slice(1) },
@@ -353,6 +356,27 @@ try {
     } else assert.ok(response.status >= 400)
   }
   console.log('PASS missing/wrong PKCE, unknown client, and unregistered callbacks are rejected')
+
+  const legacyRedirect = 'legal.matterdraft.studio:/oauth/callback'
+  const { query: retiredQuery } = authorization({
+    client_id: retiredClientId,
+    redirect_uri: legacyRedirect,
+  })
+  const retiredAuthorization = await call('/api/auth/oauth2/authorize?' + retiredQuery)
+  assert.equal(retiredAuthorization.status, 400)
+  assert.equal((await retiredAuthorization.json()).error, 'invalid_client')
+  const retiredRefresh = await call('/api/auth/oauth2/token', {
+    method: 'POST',
+    session: false,
+    form: {
+      grant_type: 'refresh_token',
+      client_id: retiredClientId,
+      refresh_token: 'disposable-retired-client',
+    },
+  })
+  assert.equal(retiredRefresh.status, 400)
+  assert.equal((await retiredRefresh.json()).error, 'invalid_client')
+  console.log('PASS retired desktop authorization and refresh are blocked by the portal')
 
   const refresh = await call('/api/auth/oauth2/token', {
     method: 'POST',
