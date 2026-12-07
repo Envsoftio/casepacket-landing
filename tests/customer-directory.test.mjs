@@ -1,7 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createClient } from '@libsql/client'
-import { listCustomers, listCustomerTrials } from '../server/utils/customer-directory.ts'
+import {
+  findUpcomingCustomerTrial,
+  listCustomers,
+  listCustomerTrials,
+} from '../server/utils/customer-directory.ts'
 
 test('customer directory filters safely, counts memberships, and pages without repeats', async () => {
   const db = createClient({ url: 'file::memory:' })
@@ -52,7 +56,7 @@ test('customer directory filters safely, counts memberships, and pages without r
       filtered.customers.map((customer) => customer.id),
       ['user_26'],
     )
-    const trialUsers = await listCustomers(db, '', 1, true, 100)
+    const trialUsers = await listCustomers(db, '', 1, 'used', 100)
     assert.deepEqual(
       trialUsers.customers.map(({ id, trialStatus }) => ({ id, trialStatus })),
       [
@@ -61,7 +65,7 @@ test('customer directory filters safely, counts memberships, and pages without r
       ],
     )
     assert.equal(second.customers[1].trialStatus, 'unused')
-    assert.deepEqual((await listCustomers(db, 'customer0@example.test', 1, true)).customers, [])
+    assert.deepEqual((await listCustomers(db, 'customer0@example.test', 1, 'used')).customers, [])
     assert.deepEqual(await listCustomerTrials(db, 'user_01', 100), [
       {
         accountId: 'old',
@@ -73,6 +77,52 @@ test('customer directory filters safely, counts memberships, and pages without r
     ])
     assert.deepEqual(await listCustomerTrials(db, 'user_00'), [])
     assert.deepEqual((await listCustomers(db, "' OR 1=1 --", 1)).customers, [])
+
+    const cutoff = 100 + 7 * 24 * 60 * 60 * 1000
+    await db.execute({
+      sql: `INSERT INTO licence_trial VALUES
+        ('another', 'user_26', 10, ?), ('boundary', 'user_04', 10, ?),
+        ('after-boundary', 'user_05', 10, ?), ('sooner', 'user_02', 10, 150)`,
+      args: [cutoff + 1, cutoff, cutoff + 1],
+    })
+
+    const upcoming = await listCustomers(db, '', 1, 'ending-soon', 100)
+    assert.deepEqual(upcoming.trialSummary, { total: 6, active: 5, endingSoon: 3 })
+    assert.ok(upcoming.customers.every(({ trialEndingSoon }) => trialEndingSoon))
+    assert.deepEqual(
+      upcoming.customers.map(({ id, trialExpiresAt, activeTrialCount }) => ({
+        id,
+        trialExpiresAt,
+        activeTrialCount,
+      })),
+      [
+        { id: 'user_02', trialExpiresAt: 150, activeTrialCount: 1 },
+        { id: 'user_26', trialExpiresAt: 200, activeTrialCount: 2 },
+        { id: 'user_04', trialExpiresAt: cutoff, activeTrialCount: 1 },
+      ],
+    )
+    const active = await listCustomers(db, '', 1, 'active', 100)
+    assert.deepEqual(
+      active.customers.map(({ id }) => id),
+      ['user_02', 'user_26', 'user_04', 'user_05'],
+    )
+    assert.equal(active.customers.find(({ id }) => id === 'user_05')?.trialEndingSoon, false)
+    const expired = await listCustomers(db, 'Customer 1', 1, 'used', 100)
+    assert.equal(expired.customers.find(({ id }) => id === 'user_01')?.trialEndingSoon, false)
+    const upcomingSearch = await listCustomers(db, 'Customer 5', 1, 'ending-soon', 100)
+    assert.deepEqual(upcomingSearch.customers, [])
+    assert.deepEqual(upcomingSearch.trialSummary, upcoming.trialSummary)
+    assert.deepEqual(await findUpcomingCustomerTrial(db, 'user_26', 100), {
+      email: 'customer26@example.test',
+      expiresAt: 200,
+    })
+    assert.deepEqual(await findUpcomingCustomerTrial(db, 'user_04', 100), {
+      email: 'customer4@example.test',
+      expiresAt: cutoff,
+    })
+    for (const id of ['user_00', 'user_01', 'user_05', 'staff']) {
+      assert.equal(await findUpcomingCustomerTrial(db, id, 100), null)
+    }
   } finally {
     db.close()
   }

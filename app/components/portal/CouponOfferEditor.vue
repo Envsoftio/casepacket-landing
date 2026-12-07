@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { accessMonthsLabel, maximumAccessMonths } from '#shared/utils/prepaid-pricing'
+import CatalogueFormDialog from './CatalogueFormDialog.vue'
 import { parseApiError } from '~/utils/api-error'
 import { licencePrice } from '~/utils/licence-price'
 
@@ -37,7 +38,7 @@ const editor = ref<{
   endsAt: string
   redemptionLimit: string
 }>()
-const codeField = ref<HTMLInputElement>()
+const opener = shallowRef<HTMLElement>()
 const problem = ref('')
 const notice = ref('')
 const busy = ref(false)
@@ -66,7 +67,8 @@ function localTime(instant: number | null) {
   return new Date(instant - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
 }
 
-async function edit(offer?: Offer) {
+function edit(event: MouseEvent, offer?: Offer) {
+  opener.value = event.currentTarget as HTMLElement
   problem.value = ''
   notice.value = ''
   editor.value = {
@@ -82,8 +84,12 @@ async function edit(offer?: Offer) {
     endsAt: localTime(offer?.endsAt ?? null),
     redemptionLimit: String(offer?.redemptionLimit ?? ''),
   }
-  await nextTick()
-  codeField.value?.focus()
+}
+
+function cancelEdit() {
+  if (busy.value) return
+  editor.value = undefined
+  problem.value = ''
 }
 
 async function update(body: Record<string, unknown>, message: string) {
@@ -92,21 +98,22 @@ async function update(body: Record<string, unknown>, message: string) {
   notice.value = ''
   try {
     await $fetch('/api/internal/coupon-offers', { method: 'POST', body })
-    editor.value = undefined
     await props.refreshOffers()
     notice.value = message
   } catch (reason) {
     const failure = parseApiError(reason)
     problem.value = failure.text
     if (failure.status === 409) await props.refreshOffers()
+    return
   } finally {
     busy.value = false
   }
+  cancelEdit()
 }
 
 function save() {
   const draft = editor.value
-  if (!draft) return
+  if (!draft || busy.value) return
   if (!/^\d{1,6}(?:\.\d{1,2})?$/.test(draft.amount.trim()) || Number(draft.amount) <= 0) {
     problem.value = 'Enter a discount in rupees with up to two decimal places.'
     return
@@ -150,141 +157,146 @@ function save() {
         type="button"
         class="portal-button-secondary"
         :disabled="busy || !!editor"
-        @click="edit()"
+        aria-haspopup="dialog"
+        @click="edit($event)"
       >
         New offer
       </button>
     </div>
 
     <p v-if="notice" class="portal-notice mt-4" role="status">{{ notice }}</p>
-    <p v-if="problem" class="portal-error mt-4" role="alert">{{ problem }}</p>
-    <form
-      v-if="editor"
-      class="mt-5 space-y-4 rounded-lg border border-casepacket-rule p-4"
-      @submit.prevent="save"
+    <p v-if="problem && !editor" class="portal-error mt-4" role="alert">{{ problem }}</p>
+    <CatalogueFormDialog
+      :open="Boolean(editor)"
+      :opener="opener"
+      :title="editor?.id ? 'Edit coupon offer' : 'New coupon offer'"
+      wide
+      @dismiss="cancelEdit"
     >
-      <div class="grid gap-4 sm:grid-cols-2">
-        <div class="min-w-0">
-          <label for="offer-code" class="portal-label">Coupon code</label>
-          <CasePacketField>
-            <input
-              id="offer-code"
-              ref="codeField"
-              v-model.trim="editor.code"
-              class="portal-input"
-              maxlength="32"
-              pattern="[A-Za-z0-9][A-Za-z0-9_\x2D]{2,31}"
-              required
-            />
-          </CasePacketField>
-          <p class="mt-1 text-xs text-casepacket-muted">
-            3 to 32 characters. Letters, numbers, underscores and hyphens.
-          </p>
-        </div>
-        <div class="min-w-0">
-          <label for="offer-amount" class="portal-label">Discount (₹)</label>
-          <CasePacketField
-            ><input
-              id="offer-amount"
-              v-model="editor.amount"
-              class="portal-input"
-              inputmode="decimal"
-              maxlength="9"
-              required
-          /></CasePacketField>
-        </div>
-      </div>
-      <details
-        class="rounded-lg border border-casepacket-rule p-4"
-        :open="editor.id ? true : undefined"
-      >
-        <summary class="cursor-pointer text-sm font-semibold">Eligibility and limits</summary>
-        <div class="mt-4 grid gap-4 sm:grid-cols-2">
+      <form v-if="editor" class="mt-4 space-y-4" @submit.prevent="save">
+        <div class="grid gap-4 sm:grid-cols-2">
           <div class="min-w-0">
-            <label for="offer-plan" class="portal-label">Eligible plan</label>
-            <CasePacketSelect
-              id="offer-plan"
-              v-model="editor.planId"
-              class="portal-input normal-case!"
-              :options="planOptions"
-            />
+            <label for="offer-code" class="portal-label">Coupon code</label>
+            <CasePacketField>
+              <input
+                id="offer-code"
+                v-model.trim="editor.code"
+                class="portal-input"
+                maxlength="32"
+                pattern="[A-Za-z0-9][A-Za-z0-9_\x2D]{2,31}"
+                required
+              />
+            </CasePacketField>
+            <p class="mt-1 text-xs text-casepacket-muted">
+              3 to 32 characters. Letters, numbers, underscores and hyphens.
+            </p>
           </div>
           <div class="min-w-0">
-            <label for="offer-audience" class="portal-label">Eligible accounts</label>
-            <CasePacketSelect
-              id="offer-audience"
-              v-model="editor.audience"
-              class="portal-input normal-case!"
-              :options="audienceOptions"
-            />
-          </div>
-          <div class="min-w-0">
-            <label for="offer-term" class="portal-label">Access duration</label>
-            <CasePacketSelect
-              id="offer-term"
-              v-model="editor.accessMonths"
-              class="portal-input normal-case!"
-              :options="[{ value: '', label: 'Any duration' }, ...monthOptions]"
-            />
-          </div>
-          <div class="min-w-0">
-            <label for="offer-purchase" class="portal-label">Purchase type</label>
-            <CasePacketSelect
-              id="offer-purchase"
-              v-model="editor.purchaseKind"
-              class="portal-input normal-case!"
-              :options="purchaseOptions"
-            />
-          </div>
-          <div class="min-w-0">
-            <label for="offer-start" class="portal-label">Starts (local time)</label>
+            <label for="offer-amount" class="portal-label">Discount (₹)</label>
             <CasePacketField
               ><input
-                id="offer-start"
-                v-model="editor.startsAt"
+                id="offer-amount"
+                v-model="editor.amount"
                 class="portal-input"
-                type="datetime-local"
-            /></CasePacketField>
-          </div>
-          <div class="min-w-0">
-            <label for="offer-end" class="portal-label">Ends (local time)</label>
-            <CasePacketField
-              ><input
-                id="offer-end"
-                v-model="editor.endsAt"
-                class="portal-input"
-                type="datetime-local"
-            /></CasePacketField>
-          </div>
-          <div class="min-w-0">
-            <label for="offer-limit" class="portal-label">Redemption cap</label>
-            <CasePacketField
-              ><input
-                id="offer-limit"
-                v-model="editor.redemptionLimit"
-                class="portal-input"
-                type="number"
-                min="1"
-                max="1000000"
-                placeholder="Unlimited"
+                inputmode="decimal"
+                maxlength="9"
+                required
             /></CasePacketField>
           </div>
         </div>
-      </details>
-      <div class="flex flex-wrap gap-3">
-        <button type="submit" class="portal-button" :disabled="busy">
-          {{ editor.id ? 'Save offer' : 'Save draft offer' }}
-        </button>
-        <button
-          type="button"
-          class="portal-button-secondary"
-          :disabled="busy"
-          @click="editor = undefined"
+        <details
+          class="rounded-lg border border-casepacket-rule p-4"
+          :open="editor.id ? true : undefined"
         >
-          Cancel
-        </button>
-      </div>
-    </form>
+          <summary class="cursor-pointer text-sm font-semibold">Eligibility and limits</summary>
+          <div class="mt-4 grid gap-4 sm:grid-cols-2">
+            <div class="min-w-0">
+              <label for="offer-plan" class="portal-label">Eligible plan</label>
+              <CasePacketSelect
+                id="offer-plan"
+                v-model="editor.planId"
+                class="portal-input normal-case!"
+                :options="planOptions"
+              />
+            </div>
+            <div class="min-w-0">
+              <label for="offer-audience" class="portal-label">Eligible accounts</label>
+              <CasePacketSelect
+                id="offer-audience"
+                v-model="editor.audience"
+                class="portal-input normal-case!"
+                :options="audienceOptions"
+              />
+            </div>
+            <div class="min-w-0">
+              <label for="offer-term" class="portal-label">Access duration</label>
+              <CasePacketSelect
+                id="offer-term"
+                v-model="editor.accessMonths"
+                class="portal-input normal-case!"
+                :options="[{ value: '', label: 'Any duration' }, ...monthOptions]"
+              />
+            </div>
+            <div class="min-w-0">
+              <label for="offer-purchase" class="portal-label">Purchase type</label>
+              <CasePacketSelect
+                id="offer-purchase"
+                v-model="editor.purchaseKind"
+                class="portal-input normal-case!"
+                :options="purchaseOptions"
+              />
+            </div>
+            <div class="min-w-0">
+              <label for="offer-start" class="portal-label">Starts (local time)</label>
+              <CasePacketField
+                ><input
+                  id="offer-start"
+                  v-model="editor.startsAt"
+                  class="portal-input"
+                  type="datetime-local"
+              /></CasePacketField>
+            </div>
+            <div class="min-w-0">
+              <label for="offer-end" class="portal-label">Ends (local time)</label>
+              <CasePacketField
+                ><input
+                  id="offer-end"
+                  v-model="editor.endsAt"
+                  class="portal-input"
+                  type="datetime-local"
+              /></CasePacketField>
+            </div>
+            <div class="min-w-0">
+              <label for="offer-limit" class="portal-label">Redemption cap</label>
+              <CasePacketField
+                ><input
+                  id="offer-limit"
+                  v-model="editor.redemptionLimit"
+                  class="portal-input"
+                  type="number"
+                  min="1"
+                  max="1000000"
+                  placeholder="Unlimited"
+              /></CasePacketField>
+            </div>
+          </div>
+        </details>
+        <p v-if="problem" class="portal-error" role="alert">{{ problem }}</p>
+        <div class="flex flex-wrap gap-3">
+          <button type="submit" class="portal-button" :disabled="busy">
+            {{ editor.id ? 'Save offer' : 'Save draft offer' }}
+          </button>
+          <button
+            type="button"
+            class="portal-button-secondary"
+            :disabled="busy"
+            @click="cancelEdit"
+          >
+            Cancel
+          </button>
+        </div>
+      </form>
+    </CatalogueFormDialog>
 
     <ul v-if="offers.length" class="mt-4 divide-y divide-casepacket-rule">
       <li
@@ -318,7 +330,8 @@ function save() {
             class="portal-button-secondary"
             :disabled="busy || !!editor"
             :aria-label="`Edit ${offer.code}`"
-            @click="edit(offer)"
+            aria-haspopup="dialog"
+            @click="edit($event, offer)"
           >
             Edit
           </button>

@@ -22,9 +22,9 @@ Desktop platforms: Windows and macOS. Website examples use fictional data. The d
 
 ## Policies
 
-- [Privacy Policy](https://casepacket.legal/privacy/): How CasePacket keeps legal files on your device and handles account, early access and support information.
+- [Privacy Policy](https://casepacket.legal/privacy/): How CasePacket keeps legal files on your device and handles account, licence, payment, usage reporting and support information.
 - [Terms and Conditions](https://casepacket.legal/terms/): Terms for using the CasePacket website, account portal and desktop app.
-- [Refund and Cancellation Policy](https://casepacket.legal/refund-policy/): How to cancel a subscription, report a billing error or request a refund you are entitled to.
+- [Refund and Cancellation Policy](https://casepacket.legal/refund-policy/): How CasePacket prepaid passes work, how to report a billing error and how to request a refund you are entitled to.
 
 ## Policy Markdown (for AI agents)
 

@@ -26,7 +26,7 @@ npm ci
 npm run dev
 ```
 
-Open the local URL printed by Nuxt, normally `http://localhost:3000`. The development server binds to `0.0.0.0`. The `predev` script refreshes generated content before Nuxt starts.
+Open `http://localhost:3000`. The development server listens on localhost and exits if port 3000 is occupied. The `predev` script refreshes generated content before Nuxt starts.
 
 To build and inspect the public static site, run the following.
 

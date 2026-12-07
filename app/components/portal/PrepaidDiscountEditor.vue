@@ -4,6 +4,7 @@ import {
   maximumAccessMonths,
   type PrepaidDiscount,
 } from '#shared/utils/prepaid-pricing'
+import CatalogueFormDialog from './CatalogueFormDialog.vue'
 import { parseApiError } from '~/utils/api-error'
 
 type Discount = PrepaidDiscount & { id: string; revision: number }
@@ -18,15 +19,14 @@ const removing = ref<Discount>()
 const busy = ref(false)
 const problem = ref('')
 const notice = ref('')
-const minimumField = ref<HTMLInputElement>()
+const opener = shallowRef<HTMLElement>()
 
-async function edit(discount?: Discount) {
+function edit(event: MouseEvent, discount?: Discount) {
+  opener.value = event.currentTarget as HTMLElement
   removing.value = undefined
   notice.value = ''
   problem.value = ''
   form.value = discount ? { ...discount } : { minimumMonths: '', discountPercent: '' }
-  await nextTick()
-  minimumField.value?.focus()
 }
 
 function confirmRemoval(discount: Discount) {
@@ -36,6 +36,7 @@ function confirmRemoval(discount: Discount) {
 }
 
 function cancelEdit() {
+  if (busy.value) return
   form.value = undefined
   problem.value = ''
 }
@@ -44,6 +45,7 @@ async function update(
   action: 'create' | 'edit' | 'delete',
   discount: NonNullable<typeof form.value>,
 ) {
+  if (busy.value) return
   if (
     action !== 'delete' &&
     props.discounts.some(
@@ -62,21 +64,19 @@ async function update(
       method: 'POST',
       body: { action, ...discount },
     })
-    form.value = undefined
     removing.value = undefined
     await props.refreshDiscounts()
     notice.value = action === 'delete' ? 'Discount removed.' : 'Discount saved.'
   } catch (reason) {
     const failure = parseApiError(reason)
     problem.value = failure.text
-    if (failure.status === 409) {
-      form.value = undefined
-      removing.value = undefined
-      await props.refreshDiscounts()
-    }
+    if (failure.status !== 409) return
+    removing.value = undefined
+    await props.refreshDiscounts()
   } finally {
     busy.value = false
   }
+  form.value = undefined
 }
 </script>
 
@@ -95,56 +95,69 @@ async function update(
         type="button"
         class="portal-button-secondary"
         :disabled="busy || !!removing"
-        @click="edit()"
+        aria-haspopup="dialog"
+        @click="edit($event)"
       >
         Add discount
       </button>
     </div>
 
     <p v-if="notice" class="portal-notice mt-4" role="status">{{ notice }}</p>
-    <p v-if="problem" class="portal-error mt-4" role="alert">{{ problem }}</p>
+    <p v-if="problem && !form" class="portal-error mt-4" role="alert">{{ problem }}</p>
 
-    <form
-      v-if="form"
-      class="mt-5 flex flex-wrap items-end gap-4 rounded-lg border border-casepacket-rule p-4"
-      @submit.prevent="update(form.id ? 'edit' : 'create', form)"
+    <CatalogueFormDialog
+      :open="Boolean(form)"
+      :opener="opener"
+      :title="form?.id ? 'Edit prepaid discount' : 'Add prepaid discount'"
+      @dismiss="cancelEdit"
     >
-      <div>
-        <label for="discount-months" class="portal-label">Minimum months</label>
-        <CasePacketField>
-          <input
-            id="discount-months"
-            ref="minimumField"
-            v-model.number="form.minimumMonths"
-            class="portal-input"
-            type="number"
-            min="1"
-            :max="maximumAccessMonths"
-            required
-          />
-        </CasePacketField>
-      </div>
-      <div>
-        <label for="discount-percent" class="portal-label">Discount (%)</label>
-        <CasePacketField>
-          <input
-            id="discount-percent"
-            v-model.number="form.discountPercent"
-            class="portal-input"
-            type="number"
-            min="1"
-            max="99"
-            required
-          />
-        </CasePacketField>
-      </div>
-      <div class="flex flex-wrap gap-3">
-        <button type="submit" class="portal-button" :disabled="busy">Save discount</button>
-        <button type="button" class="portal-button-secondary" :disabled="busy" @click="cancelEdit">
-          Cancel
-        </button>
-      </div>
-    </form>
+      <form
+        v-if="form"
+        class="mt-4 space-y-4"
+        @submit.prevent="update(form.id ? 'edit' : 'create', form)"
+      >
+        <div>
+          <label for="discount-months" class="portal-label">Minimum months</label>
+          <CasePacketField>
+            <input
+              id="discount-months"
+              v-model.number="form.minimumMonths"
+              class="portal-input"
+              type="number"
+              min="1"
+              :max="maximumAccessMonths"
+              required
+            />
+          </CasePacketField>
+        </div>
+        <div>
+          <label for="discount-percent" class="portal-label">Discount (%)</label>
+          <CasePacketField>
+            <input
+              id="discount-percent"
+              v-model.number="form.discountPercent"
+              class="portal-input"
+              type="number"
+              min="1"
+              max="99"
+              required
+            />
+          </CasePacketField>
+        </div>
+        <p v-if="problem" class="portal-error" role="alert">{{ problem }}</p>
+        <div class="flex flex-wrap gap-3">
+          <button type="submit" class="portal-button" :disabled="busy">Save discount</button>
+          <button
+            type="button"
+            class="portal-button-secondary"
+            :disabled="busy"
+            @click="cancelEdit"
+          >
+            Cancel
+          </button>
+        </div>
+      </form>
+    </CatalogueFormDialog>
 
     <ul v-if="discounts.length" class="mt-4 divide-y divide-casepacket-rule">
       <li v-for="discount in discounts" :key="discount.id" class="py-4 last:pb-0">
@@ -159,7 +172,8 @@ async function update(
               class="portal-button-secondary"
               :aria-label="`Edit discount from ${accessMonthsLabel(discount.minimumMonths)}`"
               :disabled="busy || !!form || !!removing"
-              @click="edit(discount)"
+              aria-haspopup="dialog"
+              @click="edit($event, discount)"
             >
               Edit
             </button>

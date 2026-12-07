@@ -13,6 +13,7 @@ import {
 } from 'reka-ui'
 import {
   ArrowDown,
+  ArrowUpRight,
   BadgeCheck,
   Check,
   Crop,
@@ -32,6 +33,7 @@ import {
 } from '@lucide/vue'
 import { matterName, matterReference, numberedDocuments } from '~/data/example-matter'
 import { vAnimateChange } from '~/utils/landing/animate-change'
+import site from '~~/content/site.json'
 const selected = ref('Agreement')
 const steps = [
   ['Import', '#matter-workspace'],
@@ -120,6 +122,17 @@ function finishGesture(event: PointerEvent) {
       <p class="hero-offer">
         <BadgeCheck :size="16" aria-hidden="true" />
         <span>Early access signups get <strong>one month free after launch.</strong></span>
+      </p>
+      <p class="hero-survey">
+        <a
+          class="survey-link text-action"
+          :href="site.advocateSurveyUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Advocate survey on Google Forms
+          <ArrowUpRight :size="14" aria-hidden="true" />
+        </a>
       </p>
     </div>
     <figure

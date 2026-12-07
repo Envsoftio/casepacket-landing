@@ -69,7 +69,18 @@ async function submit() {
         required
       />
       <p v-if="error" role="alert" class="portal-error">{{ error }}</p>
-      <button class="portal-button w-full" type="submit" :disabled="busy">
+      <p id="sign-up-legal" class="text-xs leading-5 text-casepacket-muted">
+        By creating an account, you agree to the
+        <NuxtLink class="portal-link" to="/terms/" target="_blank">Terms and Conditions</NuxtLink>
+        and confirm that you have read the
+        <NuxtLink class="portal-link" to="/privacy/" target="_blank">Privacy Policy</NuxtLink>.
+      </p>
+      <button
+        class="portal-button w-full"
+        type="submit"
+        :disabled="busy"
+        aria-describedby="sign-up-legal"
+      >
         {{ busy ? 'Creating account…' : 'Create account' }}
       </button>
     </FormRoot>

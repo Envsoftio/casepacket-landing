@@ -2,7 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import Handlebars from 'handlebars'
-import nodemailer from 'nodemailer'
+import nodemailer, { type SendMailOptions } from 'nodemailer'
 
 type AccountEmail =
   | { kind: 'verification' | 'password-reset' | 'welcome' | 'computer-added' }
@@ -109,35 +109,7 @@ export async function sendAccountEmail(to: string, url: string, email: AccountEm
     '\n'
 
   if (password && from) {
-    const transport = nodemailer.createTransport({
-      host: 'smtp.zeptomail.com',
-      port: 587,
-      secure: false,
-      requireTLS: true,
-      auth: { user: 'emailapikey', pass: password },
-      connectionTimeout: 10_000,
-      greetingTimeout: 10_000,
-      socketTimeout: 15_000,
-    })
-    try {
-      await transport.sendMail({
-        from: { address: from, name: 'CasePacket' },
-        to,
-        subject,
-        html,
-        text,
-        headers: {
-          'X-TM-OPEN-TRACK': 'false',
-          'X-TM-CLICK-TRACK': 'false',
-        },
-      })
-    } catch (error) {
-      const responseCode =
-        error instanceof Error && 'responseCode' in error ? error.responseCode : undefined
-      if (typeof responseCode === 'number')
-        throw new Error(`ZeptoMail rejected account email (SMTP ${responseCode})`)
-      throw new Error('Could not send account email through ZeptoMail SMTP')
-    }
+    await sendSmtpMail(from, password, { to, subject, html, text })
     return
   }
 
@@ -148,4 +120,44 @@ export async function sendAccountEmail(to: string, url: string, email: AccountEm
     JSON.stringify({ to, subject, url, html, text }),
     { mode: 0o600 },
   )
+}
+
+async function sendSmtpMail(
+  from: string,
+  password: string,
+  message: Pick<SendMailOptions, 'to' | 'subject' | 'html' | 'text'>,
+) {
+  const transport = nodemailer.createTransport({
+    host: 'smtp.zeptomail.com',
+    port: 587,
+    secure: false,
+    requireTLS: true,
+    auth: { user: 'emailapikey', pass: password },
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 15_000,
+  })
+  try {
+    await transport.sendMail({
+      ...message,
+      from: { address: from, name: 'CasePacket' },
+      headers: {
+        'X-TM-OPEN-TRACK': 'false',
+        'X-TM-CLICK-TRACK': 'false',
+      },
+    })
+  } catch (error) {
+    const responseCode =
+      error instanceof Error && 'responseCode' in error ? error.responseCode : undefined
+    if (typeof responseCode === 'number')
+      throw new Error(`ZeptoMail rejected email (SMTP ${responseCode})`)
+    throw new Error('Could not send email through ZeptoMail SMTP')
+  }
+}
+
+export async function sendTrialReminder(to: string, subject: string, text: string) {
+  const password = process.env.ZEPTOMAIL_SMTP_PASSWORD?.trim()
+  const from = process.env.ZEPTOMAIL_FROM?.trim()
+  if (!password || !from) throw new Error('Trial reminder SMTP is not configured')
+  await sendSmtpMail(from, password, { to: { address: to, name: '' }, subject, text })
 }

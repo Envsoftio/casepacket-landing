@@ -1047,7 +1047,15 @@ test('feature activity requires separate consent and retries count one logical j
     ...optedInReport,
     events: [{ ...terminal, id: randomUUID() }],
   })
-  const { features, models } = await readAiReportUsage(db, 30)
+  const { features, models, trends } = await readAiReportUsage(db, 30)
+  assert.equal(
+    trends.featureDays.reduce((sum, day) => sum + day.requests, 0),
+    features[0].requested,
+  )
+  assert.equal(
+    trends.featureDays.reduce((sum, day) => sum + day.failures, 0),
+    features[0].failed,
+  )
   assert.deepEqual(features, [
     {
       feature: 'AI-05',
@@ -1076,8 +1084,43 @@ test('feature activity requires separate consent and retries count one logical j
       { jobs: 1, completed: 1, samples: 0 },
     ],
   )
+  await updateAiReporting(db, 'u', 'a', {
+    ...optedInReport,
+    events: [
+      {
+        ...terminal,
+        id: randomUUID(),
+        job: { ...terminal.job, jobId: randomUUID(), feature: 'AI-04', outcome: 'failed' },
+      },
+    ],
+  })
+  const { trends: updatedTrends } = await readAiReportUsage(db, 7)
+  const reportedDay = Math.floor(hour / 24) * 86_400_000
+  assert.deepEqual(
+    updatedTrends.featureDays.find((day) => day.date === reportedDay),
+    {
+      date: reportedDay,
+      requests: 1,
+      outcomes: 2,
+      failures: 1,
+    },
+  )
+  assert.deepEqual(
+    updatedTrends.featureBreakdown
+      .filter((row) => row.date === reportedDay)
+      .sort((a, b) => a.feature.localeCompare(b.feature)),
+    [
+      { date: reportedDay, feature: 'AI-04', requests: 0, outcomes: 1, failures: 1 },
+      { date: reportedDay, feature: 'AI-05', requests: 1, outcomes: 1, failures: 0 },
+    ],
+  )
+  assert.ok(updatedTrends.featureDays.some((day) => day.outcomes === 0))
   await updateAiReporting(db, 'u', 'a', { ...consent, enabled: false })
-  assert.deepEqual((await readAiReportUsage(db, 30)).features, [])
+  const disabled = await readAiReportUsage(db, 7)
+  assert.deepEqual(disabled.features, [])
+  assert.deepEqual(disabled.trends.featureBreakdown, [])
+  assert.equal(disabled.trends.healthDays.length, 7)
+  assert.ok(disabled.trends.featureDays.every((day) => day.requests === 0 && day.failures === 0))
 })
 
 test('execution reports separate cached and deterministic output from model usage and include transfer health', async (t) => {
@@ -1135,6 +1178,20 @@ test('execution reports separate cached and deterministic output from model usag
   assert.equal(result.features[0].cached, 1)
   assert.equal(result.models[0].jobs, 0)
   assert.equal(result.health.find(({ signal }) => signal === 'download_integrity').count, 1)
+  assert.equal(result.trends.healthDays.length, 30)
+  const integrityDay = Math.floor((hour - 4) / 24) * 86_400_000
+  assert.equal(
+    result.trends.healthDays.find(({ date }) => date === integrityDay).downloadFailures,
+    1,
+  )
+  assert.equal(
+    result.trends.healthDays.reduce((sum, day) => sum + day.downloadFailures, 0),
+    1,
+  )
+  assert.equal(
+    result.trends.featureDays.at(-1).date,
+    Math.floor(result.refreshedAt / 86_400_000) * 86_400_000,
+  )
   assert.equal(result.health.find(({ signal }) => signal === 'received_delayed').count, 1)
   assert.equal(result.health.find(({ signal }) => signal === 'rejected_current_hour').count, 1)
   await db.execute({
@@ -1382,6 +1439,11 @@ test('model attempt reports retain cold load failures separately from completed 
   const usage = await readAiReportUsage(db, 30)
   assert.equal(usage.features[0].completed, 1)
   assert.equal(usage.features[0].executed, 1)
+  assert.equal(
+    usage.trends.healthDays.find(({ date }) => date === Math.floor(hour / 24) * 86_400_000)
+      .runtimeFailures,
+    1,
+  )
   assert.deepEqual(
     usage.models.map((row) => [row.model, row.jobs]),
     [[modelRegistryIds.essential, 1]],

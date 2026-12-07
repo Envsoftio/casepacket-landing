@@ -1,5 +1,8 @@
 <script setup lang="ts">
+import { Plus } from '@lucide/vue'
+import CatalogueFormDialog from '~/components/portal/CatalogueFormDialog.vue'
 import CouponOfferEditor from '~/components/portal/CouponOfferEditor.vue'
+import LicencePlanForm from '~/components/portal/LicencePlanForm.vue'
 import PrepaidDiscountEditor from '~/components/portal/PrepaidDiscountEditor.vue'
 import { parseApiError } from '~/utils/api-error'
 import { licencePrice } from '~/utils/licence-price'
@@ -24,9 +27,10 @@ const busy = ref(false)
 const editingError = ref('')
 const notice = ref('')
 const pendingRemoval = ref<{ plan: Plan; action: 'archive' | 'delete' }>()
-const formTitle = ref<HTMLElement>()
+const editorTrigger = shallowRef<HTMLElement>()
 
-async function edit(plan?: Plan) {
+function openEditor(event: MouseEvent, plan?: Plan) {
+  editorTrigger.value = event.currentTarget as HTMLElement
   pendingRemoval.value = undefined
   editingError.value = ''
   notice.value = ''
@@ -42,8 +46,12 @@ async function edit(plan?: Plan) {
         minimumDevices: plan.minimumDevices,
       }
     : { name: '', description: '', accountType: 'personal', price: '', minimumDevices: 1 }
-  await nextTick()
-  formTitle.value?.focus()
+}
+
+function closeEditor() {
+  if (busy.value) return
+  editor.value = undefined
+  editingError.value = ''
 }
 
 async function update(body: Record<string, unknown>, message: string) {
@@ -52,20 +60,21 @@ async function update(body: Record<string, unknown>, message: string) {
   editingError.value = ''
   try {
     await $fetch('/api/internal/plans', { method: 'POST', body })
-    editor.value = undefined
     pendingRemoval.value = undefined
     notice.value = message
     await refresh()
   } catch (problem) {
     editingError.value = parseApiError(problem).text
+    return
   } finally {
     busy.value = false
   }
+  closeEditor()
 }
 
 function save() {
   const plan = editor.value
-  if (!plan) return
+  if (!plan || busy.value) return
   if (!/^\d{1,6}(?:\.\d{1,2})?$/.test(plan.price.trim()) || Number(plan.price) < 1) {
     editingError.value = 'Enter a monthly price of at least ₹1, with up to two decimal places.'
     return
@@ -87,172 +96,94 @@ function save() {
 </script>
 
 <template>
-  <NuxtLayout :loading="!data && !error" :pending="pending" name="portal" title="Licence plans">
-    <div class="portal-content">
-      <div class="portal-page-actions">
-        <button v-if="data" class="portal-button" type="button" :disabled="busy" @click="edit()">
-          New plan
-        </button>
-      </div>
+  <NuxtLayout
+    :loading="!data && !error"
+    :pending="pending"
+    name="portal"
+    title="Licence plans"
+    description="Manage licence pricing, prepaid discounts and coupon offers."
+  >
+    <div class="portal-content plans-page">
       <div v-if="error" role="alert" class="portal-error mt-6">
         {{ parseApiError(error).text }}
         <button type="button" class="portal-link ml-2" @click="refresh()">Try again</button>
       </div>
 
       <template v-else-if="data">
-        <p v-if="notice" class="portal-notice mt-6" role="status">{{ notice }}</p>
-        <p v-if="editingError && !editor" class="portal-error mt-6" role="alert">
-          {{ editingError }}
-        </p>
-
-        <div
-          class="mt-8 grid items-start gap-5"
-          :class="editor ? 'xl:grid-cols-[minmax(0,3fr)_minmax(20rem,2fr)]' : ''"
-        >
-          <section
-            v-if="editor"
-            class="portal-detail xl:order-2"
-            aria-labelledby="plan-form-heading"
-          >
-            <h2
-              id="plan-form-heading"
-              ref="formTitle"
-              tabindex="-1"
-              class="font-heading text-xl font-semibold"
+        <section aria-labelledby="plan-catalogue-heading">
+          <header class="mb-4 flex flex-wrap items-center justify-between gap-4">
+            <h2 id="plan-catalogue-heading" class="text-xl font-semibold">Plan catalogue</h2>
+            <button
+              class="portal-button"
+              type="button"
+              aria-haspopup="dialog"
+              :disabled="busy"
+              @click="openEditor($event)"
             >
-              {{ editor.id ? 'Edit licence plan' : 'New licence plan' }}
-            </h2>
-            <form class="mt-5 space-y-4" @submit.prevent="save">
-              <div>
-                <label for="plan-name" class="portal-label">Plan name</label>
-                <CasePacketField
-                  ><input
-                    id="plan-name"
-                    v-model="editor.name"
-                    class="portal-input"
-                    maxlength="80"
-                    required
-                /></CasePacketField>
-              </div>
-              <div>
-                <label for="plan-description" class="portal-label">Description</label>
-                <CasePacketField>
-                  <textarea
-                    id="plan-description"
-                    v-model="editor.description"
-                    class="portal-input"
-                    rows="3"
-                    maxlength="700"
-                    required
-                  />
-                </CasePacketField>
-              </div>
-              <div>
-                <label for="plan-account" class="portal-label">Available to</label>
-                <CasePacketSelect
-                  id="plan-account"
-                  v-model="editor.accountType"
-                  class="portal-input normal-case!"
-                  :options="[
-                    { value: 'personal', label: 'Personal accounts' },
-                    { value: 'organisation', label: 'Organisation accounts' },
-                  ]"
-                />
-              </div>
-              <div>
-                <label for="plan-price" class="portal-label">
-                  {{
-                    editor.accountType === 'personal'
-                      ? 'Monthly plan price (₹)'
-                      : 'Price per device per month (₹)'
-                  }}
-                </label>
-                <CasePacketField
-                  ><input
-                    id="plan-price"
-                    v-model="editor.price"
-                    class="portal-input"
-                    inputmode="decimal"
-                    aria-describedby="plan-price-help"
-                    maxlength="9"
-                    required
-                /></CasePacketField>
-                <p id="plan-price-help" class="mt-1 text-sm text-casepacket-muted">
-                  Enter the price including GST.
-                </p>
-              </div>
-              <div>
-                <label for="plan-minimum" class="portal-label">
-                  {{ editor.accountType === 'personal' ? 'Devices included' : 'Minimum devices' }}
-                </label>
-                <CasePacketField>
-                  <input
-                    id="plan-minimum"
-                    v-model.number="editor.minimumDevices"
-                    class="portal-input"
-                    type="number"
-                    min="1"
-                    max="100"
-                    required
-                  />
-                </CasePacketField>
-              </div>
-              <p v-if="editingError" role="alert" class="portal-error">{{ editingError }}</p>
-              <div class="flex flex-wrap gap-3">
-                <button type="submit" class="portal-button" :disabled="busy">
-                  {{ editor.status === 'published' ? 'Save changes' : 'Save draft' }}
-                </button>
-                <button
-                  type="button"
-                  class="portal-button-secondary"
-                  :disabled="busy"
-                  @click="editor = undefined"
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
-          </section>
+              <Plus :size="16" aria-hidden="true" />
+              New plan
+            </button>
+          </header>
+          <p v-if="notice" class="portal-notice mt-6" role="status">{{ notice }}</p>
+          <p v-if="editingError && !editor" class="portal-error mt-6" role="alert">
+            {{ editingError }}
+          </p>
 
-          <ul
-            v-if="data.plans.length"
-            class="portal-detail min-w-0 divide-y divide-casepacket-rule"
-          >
-            <li v-for="plan in data.plans" :key="plan.id" class="py-5 first:pt-0 last:pb-0">
-              <div class="flex flex-wrap items-start justify-between gap-4">
-                <div class="min-w-0 flex-1">
-                  <p class="text-sm capitalize text-casepacket-muted">
-                    {{ plan.status }} · {{ plan.accountType }}
-                  </p>
-                  <h2 class="mt-1 break-words font-heading text-lg font-semibold">
-                    {{ plan.name }}
-                  </h2>
-                  <p class="mt-1 text-sm tabular-nums">
-                    {{ licencePrice(plan.monthlyPrice) }}
-                    <template v-if="plan.accountType === 'personal'">
-                      / month · {{ plan.minimumDevices }}
-                      {{ plan.minimumDevices === 1 ? 'device' : 'devices' }} included
-                    </template>
-                    <template v-else>
-                      / device / month
-                      <span v-if="plan.minimumDevices > 1">
-                        · {{ plan.minimumDevices }} device minimum</span
-                      >
-                    </template>
-                    · incl. GST
-                  </p>
-                  <p class="mt-2 text-sm break-words whitespace-pre-line text-casepacket-muted">
+          <div v-if="data.plans.length" class="plan-list min-w-0">
+            <ul class="plan-grid grid gap-4">
+              <li
+                v-for="plan in data.plans"
+                :key="plan.id"
+                class="plans-panel flex min-w-0 flex-col rounded-xl border border-casepacket-rule bg-casepacket-surface"
+              >
+                <div class="pb-4">
+                  <header class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+                    <div class="min-w-0">
+                      <h3 class="text-xl font-semibold wrap-anywhere">{{ plan.name }}</h3>
+                      <p class="text-sm capitalize text-casepacket-muted">
+                        {{ plan.accountType }}
+                      </p>
+                    </div>
+                    <span class="plan-status text-xs font-semibold" :data-status="plan.status">
+                      {{ plan.status }}
+                    </span>
+                  </header>
+                  <div class="mt-4 rounded-lg bg-casepacket-tint p-3">
+                    <p class="flex flex-wrap items-baseline gap-x-2">
+                      <span class="text-2xl font-semibold wrap-anywhere tabular-nums">{{
+                        licencePrice(plan.monthlyPrice)
+                      }}</span>
+                      <span class="text-sm text-casepacket-muted">
+                        {{ plan.accountType === 'personal' ? 'per month' : 'per device per month' }}
+                      </span>
+                    </p>
+                    <p class="text-xs mt-1 text-casepacket-muted">
+                      <template v-if="plan.accountType === 'personal'">
+                        {{ plan.minimumDevices }}
+                        {{ plan.minimumDevices === 1 ? 'device' : 'devices' }} included ·
+                      </template>
+                      <template v-else-if="plan.minimumDevices > 1">
+                        {{ plan.minimumDevices }} device minimum ·
+                      </template>
+                      Includes GST
+                    </p>
+                  </div>
+                  <p class="text-sm mt-4 wrap-anywhere whitespace-pre-line text-casepacket-muted">
                     {{ plan.description }}
                   </p>
                 </div>
-                <div class="flex flex-wrap items-center gap-3">
+                <footer
+                  v-if="plan.status !== 'archived' || plan.canDelete"
+                  class="mt-auto flex flex-wrap items-center gap-2 border-t border-casepacket-rule pt-4"
+                >
                   <button
                     v-if="plan.status !== 'archived'"
                     type="button"
                     class="portal-button-secondary"
                     :disabled="busy"
+                    aria-haspopup="dialog"
                     :aria-label="`Edit ${plan.name}`"
-                    @click="edit(plan)"
+                    @click="openEditor($event, plan)"
                   >
                     Edit
                   </button>
@@ -284,56 +215,79 @@ function save() {
                   <button
                     v-if="plan.canDelete"
                     type="button"
-                    class="portal-button-secondary"
+                    class="portal-button-secondary plan-delete"
                     :disabled="busy || Boolean(editor)"
                     :aria-label="`Delete ${plan.name}`"
                     @click="pendingRemoval = { plan, action: 'delete' }"
                   >
                     Delete
                   </button>
-                </div>
-              </div>
-              <div
-                v-if="pendingRemoval?.plan.id === plan.id"
-                class="mt-4 rounded-lg border border-casepacket-rule p-4"
-              >
-                <p class="text-sm">
-                  {{
-                    pendingRemoval.action === 'delete'
-                      ? 'Permanently delete this plan?'
-                      : 'Archive this plan to remove it from the available plans.'
-                  }}
-                </p>
-                <div class="mt-3 flex flex-wrap gap-3">
-                  <button
-                    type="button"
-                    class="portal-button"
-                    :disabled="busy"
-                    @click="
-                      update(
-                        { action: pendingRemoval.action, id: plan.id, revision: plan.revision },
-                        pendingRemoval.action === 'delete' ? 'Plan deleted.' : 'Plan archived.',
-                      )
-                    "
-                  >
-                    {{ pendingRemoval.action === 'delete' ? 'Confirm delete' : 'Confirm archive' }}
-                  </button>
-                  <button
-                    type="button"
-                    class="portal-button-secondary"
-                    :disabled="busy"
-                    @click="pendingRemoval = undefined"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            </li>
-          </ul>
-          <p v-else class="portal-detail text-sm text-casepacket-muted">
+                </footer>
+                <section
+                  v-if="pendingRemoval?.plan.id === plan.id"
+                  class="mt-4 rounded-lg border border-casepacket-rule bg-casepacket-tint p-4"
+                >
+                  <p class="text-sm">
+                    {{
+                      pendingRemoval.action === 'delete'
+                        ? 'Permanently delete this plan?'
+                        : 'Archive this plan to remove it from the available plans.'
+                    }}
+                  </p>
+                  <div class="mt-3 flex flex-wrap gap-3">
+                    <button
+                      type="button"
+                      class="portal-button"
+                      :disabled="busy"
+                      @click="
+                        update(
+                          { action: pendingRemoval.action, id: plan.id, revision: plan.revision },
+                          pendingRemoval.action === 'delete' ? 'Plan deleted.' : 'Plan archived.',
+                        )
+                      "
+                    >
+                      {{
+                        pendingRemoval.action === 'delete' ? 'Confirm delete' : 'Confirm archive'
+                      }}
+                    </button>
+                    <button
+                      type="button"
+                      class="portal-button-secondary"
+                      :disabled="busy"
+                      @click="pendingRemoval = undefined"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </section>
+              </li>
+            </ul>
+          </div>
+          <p v-else class="portal-detail plans-panel text-sm text-casepacket-muted">
             No licence plans yet. Create a draft to get started.
           </p>
-        </div>
+        </section>
+
+        <CatalogueFormDialog
+          :open="Boolean(editor)"
+          :opener="editorTrigger"
+          :title="editor?.id ? 'Edit licence plan' : 'New licence plan'"
+          :description="
+            editor?.id ? undefined : 'Save a draft, then publish it from the catalogue.'
+          "
+          @dismiss="closeEditor"
+        >
+          <LicencePlanForm
+            v-if="editor"
+            v-model="editor"
+            :busy="busy"
+            :error="editingError"
+            :submit-label="editor.status === 'published' ? 'Save changes' : 'Save draft'"
+            @save="save"
+            @cancel="closeEditor"
+          />
+        </CatalogueFormDialog>
+
         <PrepaidDiscountEditor :discounts="data.discounts" :refresh-discounts="() => refresh()" />
         <CouponOfferEditor
           :offers="data.offers"
@@ -344,3 +298,47 @@ function save() {
     </div>
   </NuxtLayout>
 </template>
+
+<style scoped>
+.plans-page {
+  padding-block-start: 24px;
+}
+
+.plans-panel {
+  padding: 16px;
+}
+
+.plan-list {
+  container-type: inline-size;
+}
+
+@container (min-width: 38rem) {
+  .plan-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.plan-status {
+  border: 1px solid var(--rule);
+  border-radius: 9999px;
+  color: var(--body-text);
+  padding: 2px 8px;
+  text-transform: capitalize;
+}
+
+.plan-status[data-status='published'] {
+  border-color: transparent;
+  background: var(--tint);
+  color: var(--accent);
+}
+
+.plan-delete {
+  color: var(--danger);
+}
+
+@media (min-width: 640px) {
+  .plans-panel {
+    padding: 24px;
+  }
+}
+</style>

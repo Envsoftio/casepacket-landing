@@ -326,12 +326,22 @@ html[data-theme='dark'] .sign-in {
   justify-content: center;
   gap: 6px;
   color: var(--input-icon-color);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .sign-in-footer strong {
   color: var(--muted);
   font-weight: 700;
+}
+
+.sign-in-footer a {
+  color: var(--muted);
+  text-underline-offset: 3px;
+}
+
+.sign-in-footer a:hover,
+.sign-in-footer a:focus-visible {
+  text-decoration: underline;
 }
 
 @media (min-width: 901px) and (max-height: 950px) {

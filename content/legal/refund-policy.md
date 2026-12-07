@@ -1,31 +1,46 @@
 # CasePacket — Refund and Cancellation Policy
 
 **Effective date:** 19 November 2026\
-**Last updated:** 19 November 2026
+**Last updated:** 8 December 2026
 
-This policy applies to purchases of CasePacket from Envsoft Solutions LLP, based in India. The website does not
-currently accept payments. Early-access registration is free.
+This policy applies to CasePacket passes bought from Envsoft Solutions LLP, based in India. Early-access registration and
+free trials are free. Paid checkout may not yet be available on your account.
+
+## Prepaid passes do not renew
+
+CasePacket passes are one-time prepaid purchases for a fixed number of months. They do not renew automatically, so there
+is no subscription to cancel. When a pass ends, the desktop app may become read-only until you buy another pass. Your
+local files stay on your device.
 
 ## Change-of-mind refunds
 
-We do not offer voluntary refunds for change of mind, unused time, or features that were outside your agreed purchase. The remedies below, applicable law and any binding refund promise in your order take priority.
+We do not offer refunds for change of mind or unused time after a pass has started. Try CasePacket with the free trial,
+where offered, before you buy. The remedies below, applicable law and any refund promise in your order take priority.
 
 ## Your rights and billing corrections
 
-We honour refunds and other remedies required by law or by your accepted purchase terms. Examples include a defective product, a failure to deliver what you bought, or a product that materially differs from its agreed description, where a remedy is due. We also correct confirmed duplicate, unauthorised or incorrect charges.
+We honour refunds and other remedies required by law or by your purchase terms. Examples include a defective product, a
+failure to deliver what you bought, or a product that materially differs from its description. We also correct
+confirmed duplicate, unauthorised or incorrect charges, and refund a payment that did not activate your pass if we cannot
+activate it.
 
-If you purchase through a reseller or marketplace, its binding terms also apply. You may use any complaint or dispute process available to you under law.
-
-## Subscription cancellation
-
-If your order includes a recurring subscription, use the cancellation method shown in your order or email [{{supportEmail}}](mailto:{{supportEmail}}). Request cancellation before the next charge and keep the confirmation. Cancellation generally stops future renewal and leaves access available through the paid term. A one-time licence does not renew unless you separately authorise a recurring payment. Cancelling a subscription leaves your local files on your device.
+If we end your access without a breach of the [Terms and Conditions](/terms/) on your part, we refund the unused portion
+of your pass.
 
 ## Ask for help or a refund
 
-Email [{{supportEmail}}](mailto:{{supportEmail}}) with your purchase email, order reference, and a short description of the problem. For a billing issue, include the date, amount and currency. Keep case files, full card numbers, passwords and verification codes out of your message.
+Email [{{supportEmail}}](mailto:{{supportEmail}}) with your account email, the order or payment reference, and a short
+description of the problem. For a billing issue, include the date and amount. Keep case files, full card numbers,
+passwords and verification codes out of your message.
 
-If a refund is due, we will confirm the amount and process it within the applicable time limit. We use the original payment method where possible. If we need a different method, we will contact you to agree on it.
+If a refund is due, we will confirm the amount and process it within the time applicable law sets. We refund to the
+original payment method where possible. Your bank or card issuer may take extra time to show the credit. If we refund
+GST-inclusive amounts, we issue a credit note.
 
-The grievance officer is **Neha Sharma (CEO)**. Contact her at [{{supportEmail}}](mailto:{{supportEmail}}). Where India's e-commerce rules apply, we acknowledge covered complaints within 48 hours and resolve them within one month.
+## Complaints
 
-This policy forms part of the [Terms and Conditions](/terms/). The policy and binding commitments applicable to your order govern your purchase, subject to mandatory law.
+Our grievance officer is **Neha Sharma (CEO)**. Contact [{{supportEmail}}](mailto:{{supportEmail}}). Where India's
+e-commerce rules apply, we acknowledge covered complaints within 48 hours and resolve them within one month. You may also
+use any complaint or dispute process available to you under consumer protection law.
+
+This policy forms part of the [Terms and Conditions](/terms/).

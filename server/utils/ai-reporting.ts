@@ -969,6 +969,8 @@ export async function readAiReportUsage(db: Client, days: number) {
   const now = Date.now()
   const day = firstReportingDay(now, days)
   const boundary = day * 24
+  const today = firstReportingDay(now, 1)
+  const featureStart = Math.max(day, firstReportingDay(now, configuredAggregateRetention()))
   const report = await db.execute({
     sql: `SELECT d.feature,
            SUM(d.requested) AS requested, SUM(d.terminal) AS terminal,
@@ -983,7 +985,7 @@ export async function readAiReportUsage(db: Client, days: number) {
       FROM ai_reporting_daily_usage d JOIN ai_reporting_installation i ON i.id=d.installation_id
      WHERE i.enabled=1 AND i.feature_activity=1 AND d.day>=?
      GROUP BY feature ORDER BY feature`,
-    args: [Math.max(day, firstReportingDay(now, configuredAggregateRetention()))],
+    args: [featureStart],
   })
   const models = await db.execute({
     sql: `WITH recent AS (
@@ -1116,9 +1118,78 @@ export async function readAiReportUsage(db: Client, days: number) {
       Math.floor(now / HOUR),
     ],
   })
+  const [dailyFeatures, dailyHealth] = await db.batch(
+    [
+      {
+        sql: `SELECT d.day, d.feature, SUM(d.requested) AS requested, SUM(d.terminal) AS terminal,
+            SUM(d.failed) AS failed
+          FROM ai_reporting_daily_usage d
+          JOIN ai_reporting_installation i ON i.id=d.installation_id
+          WHERE i.enabled=1 AND i.feature_activity=1 AND d.day BETWEEN ?1 AND ?2
+          GROUP BY d.day, d.feature`,
+        args: [featureStart, today],
+      },
+      {
+        sql: `WITH failures AS (
+          SELECT e.hour, CASE WHEN e.kind='test_failed' THEN 'self_test' ELSE 'download' END AS source
+          FROM ai_reporting_event e JOIN ai_reporting_installation i ON i.id=e.installation_id
+          WHERE i.enabled=1 AND e.received_at>=?1 AND e.hour BETWEEN ?2 AND ?3
+            AND e.kind IN ('test_failed','download_network','download_storage','download_integrity',
+              'download_source','download_policy','download_failed')
+          UNION ALL
+          SELECT a.hour, 'runtime' FROM ai_reporting_model_attempt a
+          JOIN ai_reporting_installation i ON i.id=a.installation_id
+          WHERE i.enabled=1 AND i.feature_activity=1 AND a.received_at>=?1 AND a.hour BETWEEN ?2 AND ?3
+            AND a.outcome IN ('failed','timed_out')
+        )
+        SELECT CAST(hour / 24 AS INTEGER) AS day,
+          SUM(source='download') AS download, SUM(source='self_test') AS self_test,
+          SUM(source='runtime') AS runtime
+        FROM failures GROUP BY CAST(hour / 24 AS INTEGER)`,
+        args: [now - reportingRetention, boundary, Math.floor(now / HOUR)],
+      },
+    ],
+    'read',
+  )
+  if (!dailyFeatures || !dailyHealth)
+    throw new Error('AI trend queries returned incomplete results')
+  const featureBreakdown = dailyFeatures.rows.map((row) => ({
+    date: Number(row.day) * 24 * HOUR,
+    feature: String(row.feature),
+    requests: Number(row.requested),
+    outcomes: Number(row.terminal),
+    failures: Number(row.failed),
+  }))
+  const totalsByDate = new Map<number, { requests: number; outcomes: number; failures: number }>()
+  for (const row of featureBreakdown) {
+    const totals = totalsByDate.get(row.date) ?? { requests: 0, outcomes: 0, failures: 0 }
+    totals.requests += row.requests
+    totals.outcomes += row.outcomes
+    totals.failures += row.failures
+    totalsByDate.set(row.date, totals)
+  }
+  const healthByDay = new Map(dailyHealth.rows.map((row) => [Number(row.day), row]))
+
   return {
     days,
     refreshedAt: now,
+    trends: {
+      featureBreakdown,
+      featureDays: Array.from({ length: today - featureStart + 1 }, (_, index) => {
+        const date = (featureStart + index) * 24 * HOUR
+        return { date, ...(totalsByDate.get(date) ?? { requests: 0, outcomes: 0, failures: 0 }) }
+      }),
+      healthDays: Array.from({ length: today - day + 1 }, (_, index) => {
+        const date = day + index
+        const row = healthByDay.get(date)
+        return {
+          date: date * 24 * HOUR,
+          downloadFailures: Number(row?.download ?? 0),
+          selfTestFailures: Number(row?.self_test ?? 0),
+          runtimeFailures: Number(row?.runtime ?? 0),
+        }
+      }),
+    },
     desktop: await readDesktopUsage(db, boundary, now),
     health: health.rows.map((row) => ({ signal: String(row.signal), count: Number(row.count) })),
     healthAlerts: await readAiHealthAlerts(db, boundary),

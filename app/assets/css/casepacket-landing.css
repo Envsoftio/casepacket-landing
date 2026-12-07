@@ -577,6 +577,18 @@
   color: var(--accent);
 }
 
+.hero-survey {
+  margin-top: 12px;
+}
+
+.survey-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.survey-link,
 .workflow-grid .text-action,
 .faq-answer .text-action {
   text-decoration: underline;
@@ -2177,6 +2189,21 @@
   color: var(--positive);
   font-size: 12px;
   font-weight: 600;
+}
+
+.footer-survey .survey-link {
+  padding: 8px 12px;
+  border: 1px solid var(--rule-soft);
+  border-radius: 8px;
+  background: var(--tint);
+}
+
+.footer-survey .survey-link:hover {
+  border-color: var(--accent);
+}
+
+.footer-survey svg {
+  flex: none;
 }
 
 .closing-card {

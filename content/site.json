@@ -3,6 +3,7 @@
   "shortName": "CasePacket",
   "defaultOrigin": "https://casepacket.legal",
   "language": "en-IN",
+  "advocateSurveyUrl": "https://forms.gle/oZ4ziNTZoQ3QWEoh6",
   "publisher": {
     "name": "Envsoft Solutions LLP",
     "url": "https://envsoft.io/"
@@ -156,8 +157,8 @@
       "slug": "privacy",
       "path": "/privacy/",
       "title": "Privacy Policy",
-      "description": "How CasePacket keeps legal files on your device and handles account, early access and support information.",
-      "lastModified": "2026-12-05",
+      "description": "How CasePacket keeps legal files on your device and handles account, licence, payment, usage reporting and support information.",
+      "lastModified": "2026-12-08",
       "markdownPath": "/privacy.md"
     },
     {
@@ -165,15 +166,15 @@
       "path": "/terms/",
       "title": "Terms and Conditions",
       "description": "Terms for using the CasePacket website, account portal and desktop app.",
-      "lastModified": "2026-11-19",
+      "lastModified": "2026-12-08",
       "markdownPath": "/terms.md"
     },
     {
       "slug": "refund-policy",
       "path": "/refund-policy/",
       "title": "Refund and Cancellation Policy",
-      "description": "How to cancel a subscription, report a billing error or request a refund you are entitled to.",
-      "lastModified": "2026-11-19",
+      "description": "How CasePacket prepaid passes work, how to report a billing error and how to request a refund you are entitled to.",
+      "lastModified": "2026-12-08",
       "markdownPath": "/refund-policy.md"
     }
   ]

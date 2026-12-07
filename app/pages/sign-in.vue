@@ -160,7 +160,8 @@ async function submit() {
       </div>
       <footer class="sign-in-footer">
         <strong>CasePacket</strong><span aria-hidden="true">·</span>
-        <span>Legal document workspace</span>
+        <NuxtLink to="/terms/" target="_blank">Terms</NuxtLink><span aria-hidden="true">·</span>
+        <NuxtLink to="/privacy/" target="_blank">Privacy</NuxtLink>
       </footer>
     </section>
     <section class="sign-in-intro" aria-labelledby="sign-in-product-heading">

@@ -8,7 +8,7 @@ function localTrialCallbackEnabled() {
   return (
     process.env.NODE_ENV === 'development' &&
     process.env.CASEPACKET_LOCAL_TRIAL_BROWSER_CALLBACK === '1' &&
-    process.env.BETTER_AUTH_URL === 'http://127.0.0.1:3013' &&
+    process.env.BETTER_AUTH_URL === 'http://localhost:3000' &&
     process.env.TURSO_DATABASE_URL?.startsWith('file:')
   )
 }

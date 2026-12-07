@@ -9,7 +9,7 @@
   },
   "scripts": {
     "predev": "npm run content",
-    "dev": "nuxt dev --host 0.0.0.0",
+    "dev": "nuxt dev --host localhost --port 3000 --strictPort --no-takeover",
     "content": "node scripts/generate-content.mjs",
     "build": "npm run content && nuxt build",
     "generate": "npm run content && NITRO_PRESET=static nuxt generate && node scripts/export-static.mjs",

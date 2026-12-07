@@ -1,63 +1,165 @@
 # CasePacket — Privacy Policy
 
 **Effective date:** 19 November 2026\
-**Last updated:** 5 December 2026
+**Last updated:** 8 December 2026
 
-Envsoft Solutions LLP, based in India, operates CasePacket. This policy covers the website at casepacket.legal,
-the account portal, and the CasePacket desktop app.
+Envsoft Solutions LLP, based in India, operates CasePacket ("we", "us"). This policy explains what personal information
+we handle when you use the website at casepacket.legal, the CasePacket account portal and the CasePacket desktop app, why
+we handle it, and the choices you have.
+
+## Summary
+
+- **Your case files stay on your device.** The desktop app processes documents, OCR and AI review on your computer. We
+  do not receive your case files, their text or the bundles you create.
+- **We hold account information.** This covers your name, email, organisation memberships, licences, the computers you
+  register, support messages and purchase records.
+- **The desktop app sends limited usage reports.** They contain no case content, and you can delete them from the
+  account portal.
+- **We do not sell personal information** or use your documents to train AI models.
 
 ## Your case files stay on your device
 
-The CasePacket desktop app processes legal documents on your own computer. Your source files, working copies, recognised
-text, matter details and finished bundles stay on your device. CasePacket does not upload these files or their contents
-to our servers, store them online, or use them to train AI models. You control where you save, back up, or share your
-files. If you save to a folder that syncs with a cloud service, that service handles those copies under its own terms.
+The CasePacket desktop app processes legal documents on your own computer. Source files, working copies, recognised text,
+matter details, search queries, AI prompts and results, and finished bundles stay on your device. CasePacket does not
+upload these files or their contents to our servers, store them online, or use them to train AI models.
 
-The website examples use fictional documents. Keep client names, case details, and legal documents out of the examples, support tickets, emails, and survey responses. For help, describe the issue without sharing confidential material.
+Optional AI features run on a model downloaded to your computer. The model runs locally and does not send your documents
+anywhere. You control where you save, back up or share your files. If you save to a folder that syncs with a cloud
+service, that service handles those copies under its own terms.
+
+The website examples use fictional documents. Keep client names, case details and legal documents out of support tickets,
+emails and early-access forms. To get help, describe the issue without sharing confidential material.
 
 ## Information we receive
 
-- **Accounts and organisations.** We use your name, email address, password hash, verification and session information, and organisation memberships and roles to provide accounts, manage access, and connect the desktop app when you authorise it. Authorised organisation administrators can see membership information and make changes permitted by their role.
-- **Early access.** If you join the list, we collect your name, work email, optional role and preferred platform, and your consent to receive emails about early access and launch. You can withdraw that consent by emailing [{{supportEmail}}](mailto:{{supportEmail}}).
-- **Support.** We use the account details, messages, and technical information you choose to provide to respond and resolve your request. The support portal accepts text. Keep passwords, verification codes and confidential case information out of your messages.
-- **Desktop installer requests.** We record which customer requested the installer, its platform and version, and when we issued the link to manage software distribution and support downloads.
-- **Website operation and security.** Requests may include your IP address, browser details and request timing. Hosting and application logs help deliver the website, diagnose errors and protect accounts. We may also record security events and changes to organisation access.
-- **Survey.** The optional feedback survey opens in Google Forms. Google and Envsoft receive the information you choose to submit there. We use responses to understand how legal teams prepare bundles.
+- **Account and organisation.** Your name, email address, password (stored only as a one-way hash), email verification
+  status, sign-in sessions and organisation memberships and roles. We use these to create your account, sign you in,
+  manage access and connect the desktop app when you authorise it. Organisation owners and administrators can see who
+  belongs to their organisation and make the changes their role allows.
+- **Desktop sign-in and licences.** When you sign in from the desktop app, we issue tokens that let it check your
+  licence. For each registered computer we keep a cryptographic public key, the platform (for example, macOS on Apple
+  silicon), a short label, and the times it registered and last checked in. We do not collect device names, serial
+  numbers or hardware identifiers. We also record free-trial start and end dates, seat assignments and licence terms.
+- **Workspace recovery key.** The desktop app encrypts your local workspace. So that you can recover it if you lose
+  access on a computer, the app sends us a recovery key for that workspace. We store it encrypted with a separate server
+  key and release it only to the same signed-in account, with limits on attempts. The recovery key cannot open your files
+  without the encrypted workspace, which never leaves your computer.
+- **Purchases.** When paid checkout is available, our payment provider (Razorpay) collects your payment details. We do
+  not receive or store full card numbers, UPI PINs or bank passwords. We keep the order reference, amount, currency,
+  status, the pass you bought and any coupon applied. We use these to activate your licence, issue tax invoices, handle
+  refunds and meet accounting and tax obligations.
+- **Usage reporting.** See **Desktop usage reporting** below.
+- **Installers and updates.** We record which account requested an installer, the platform and version, and when we
+  issued the link. When the desktop app checks for updates, it sends your app version, platform and a sign-in token.
+- **Support.** We keep the messages, account details and technical information you choose to send so that we can respond
+  and follow up. The support portal accepts text only. Keep passwords, verification codes and confidential case
+  information out of your messages.
+- **Early access.** If you join the early-access list, we collect your name, work email, optional role and preferred
+  platform, and your consent to receive emails about early access and launch.
+- **Advocate survey.** The optional survey linked from the website opens in Google Forms. Google and Envsoft receive
+  the answers you choose to submit there. We use responses to understand how legal teams prepare bundles. Google handles
+  the form under its own privacy policy. Keep client names and case details out of your answers.
+- **Website operation and security.** Requests to the website include your IP address, browser details and request
+  times. Hosting and application logs help us deliver the website, diagnose errors and protect accounts. We also record
+  security events and audit records of changes to organisation access, licences and computers.
 
+## Desktop usage reporting
 
+When you sign in, the desktop app sends usage reports to help us find and fix problems with local processing and AI
+features. Reporting is on by default.
 
-CasePacket links reports to the signed-in account and a randomly assigned installation identifier. Reports use coarse activity time buckets. Report identifiers are generated separately from matter and document identifiers. Case files and names, case and document identifiers, paths, text, search queries, prompts, AI results, credentials, device serial numbers, screenshots and crash dumps stay out of these reports. We do not use reports to train AI models.
-
-Only CasePacket super admins can see named reports, and their access is logged. Product analysts can see aggregate metrics. Raw reports are kept for up to 90 days. Daily account usage summaries are kept for 90 days by default. The configured period for summaries can be up to 365 days.
-
-In the account portal, open **Usage reporting** to delete reports and identifiable summaries for your account. Future activity continues to be reported. CasePacket keeps an audit record of the deletion. Contact [{{supportEmail}}](mailto:{{supportEmail}}) for help with a deletion request.
+- **What a report contains.** Your account, a randomly generated installation identifier, the app and AI model versions,
+  the platform, which features ran, whether they completed or failed, model download and test results, resource limits
+  reached, and coarse activity time buckets.
+- **What it never contains.** Case files and names, document text, file paths, matter and document identifiers, search
+  queries, prompts, AI results, credentials, device serial numbers, screenshots or crash dumps. Report identifiers are
+  generated separately from matter and document identifiers.
+- **Who can see it.** Only CasePacket super administrators can see reports linked to a named account, and their access
+  is logged. Product analysts see only aggregate figures. We do not use reports to train AI models.
+- **How long we keep it.** Raw reports are kept for up to 90 days. Daily account usage summaries are kept for 90 days by
+  default and never longer than 365 days.
+- **Your choices.** Open **Usage reporting** in the account portal to delete the reports and identifiable summaries for
+  your account. We keep an audit record that the deletion happened. To stop reporting for your account, email
+  [{{supportEmail}}](mailto:{{supportEmail}}).
 
 ## Cookies and browser storage
 
-The account portal uses cookies to keep you signed in, protect your session and complete authorised desktop sign-in.
-Your browser also stores your light or dark theme preference. You can clear these through your browser settings.
-Clearing account cookies signs you out of that browser. The CasePacket website does not use advertising pixels or
-cross-site advertising cookies.
+The account portal uses strictly necessary cookies to keep you signed in, protect your session from forgery and complete
+authorised desktop sign-in. Your browser also stores your light or dark theme preference. You can clear these in your
+browser settings. Clearing account cookies signs you out of that browser.
+
+CasePacket does not use advertising cookies, tracking pixels or third-party analytics on the website.
+
+## Why we use your information
+
+We use personal information to provide the service you ask for, keep accounts secure, process purchases, provide support,
+improve reliability, send service messages such as verification and password-reset emails, and meet legal obligations.
+We send early-access and launch emails only with your consent. We rely on your consent, on uses the law permits without
+consent (such as providing a service you requested or meeting a legal obligation), or both, as applicable law allows.
 
 ## Service providers and disclosures
 
-Netlify hosts the website and its server functions. Turso stores account, organisation, support, installer request, and desktop and AI usage records. GitHub hosts public desktop preview installers. Google Apps Script and Google Sheets handle early-access registrations, and Google Forms hosts the optional survey. Our email service sends verification and password-reset messages and delivers correspondence. These providers handle the information needed for their service. Account and website information may be processed outside India.
+We use these providers to run CasePacket. Each handles only the information it needs for its service.
 
-We may share relevant information when required by law or to protect legal rights. We do not sell personal information.
+| Provider               | What it does                                                                  |
+| ---------------------- | ----------------------------------------------------------------------------- |
+| Netlify                | Hosts the website, account portal and server functions                        |
+| Turso                  | Stores account, organisation, licence, support, purchase and usage records    |
+| Zoho ZeptoMail         | Sends verification, password-reset and service emails                         |
+| Razorpay               | Processes payments when paid checkout is available                            |
+| GitHub                 | Hosts desktop installers and update packages                                  |
+| Hugging Face           | Hosts the AI model files the desktop app downloads, if you choose to use AI   |
+| Google (Apps Script, Sheets, Forms) | Records early-access registrations and hosts the optional advocate survey |
 
-We use sign-in and role-based access controls to protect account and support records. If an incident affects your personal information, we will investigate and give any notice required by law.
+When the desktop app downloads an installer, update or AI model, the hosting provider receives your IP address and the
+request, as with any download. Account and website information may be processed or stored outside India.
+
+We may disclose information when the law requires it, to protect our legal rights or the safety of others, or as part of
+a merger or transfer of the business with equivalent protections. We do not sell personal information or share it for
+advertising.
+
+## Security
+
+We protect account records with sign-in, role-based access, encryption in transit and audit logging. We encrypt workspace
+recovery keys with a separate server key. No system is perfectly secure. If a breach affects your personal information,
+we will investigate and notify you and the authorities as the law requires.
 
 ## How long we keep information
 
-We keep account records while needed to provide the service. We keep early-access records while managing invitations and launch communications, and support records while handling the issue and necessary follow-up. We retain security logs and other records for as long as needed for security, legal obligations, or an ongoing dispute. When we no longer need the information, we delete or anonymise it, subject to any applicable retention requirements. You manage the files on your device.
+- **Account, organisation and licence records:** while your account is active, then as long as needed to close it
+  properly.
+- **Purchase and invoice records:** for as long as tax and accounting law requires, currently up to eight years.
+- **Support records:** while we handle the request and any follow-up.
+- **Early-access records:** until launch communications end or you withdraw consent.
+- **Survey responses:** while we use them for product research. Ask us to delete yours at any time.
+- **Usage reports:** as described above.
+- **Security and audit logs:** as long as needed for security, legal obligations or an ongoing dispute.
 
-## Your choices and contact details
+When we no longer need information, we delete or anonymise it. You manage the files on your own device.
 
-Email [{{supportEmail}}](mailto:{{supportEmail}}) to ask what personal information we hold, correct or delete it, withdraw consent, or raise a privacy or security concern. We may verify your identity before handling a request. We will explain any applicable reason we need to retain information.
+## Your rights and choices
 
-The grievance officer is **Neha Sharma (CEO)**. You can reach her at [{{supportEmail}}](mailto:{{supportEmail}}). We handle covered grievances within applicable time limits, including within one month where India's sensitive personal data rules apply.
+You can ask us to tell you what personal information we hold, correct or update it, delete it, or withdraw a consent you
+gave. You can also nominate someone to exercise these rights for you if you die or become unable to act, under the
+Digital Personal Data Protection Act, 2023 and its rules as they apply.
 
-CasePacket accounts are intended for adults. If you believe a child has submitted account information to us, please
-contact us.
+Email [{{supportEmail}}](mailto:{{supportEmail}}) to make a request or to close your account. We may need to verify your
+identity first. If we must keep some information, for example invoices that tax law requires, we will tell you why.
+Withdrawing consent does not affect processing that happened before you withdrew it.
 
-If this policy changes, we will update the dates above and provide any notice required by law.
+## Grievance officer
+
+Our grievance officer is **Neha Sharma (CEO)**, Envsoft Solutions LLP. Contact
+[{{supportEmail}}](mailto:{{supportEmail}}) with "Grievance" in the subject line. We acknowledge grievances promptly and
+resolve them within the time limits applicable law sets. If you are not satisfied with our response, you may complain to
+the Data Protection Board of India once it accepts complaints.
+
+## Children
+
+CasePacket accounts are for adults aged 18 or over. We do not knowingly collect information from children. If you believe
+a child has created an account, contact us and we will delete it.
+
+## Changes to this policy
+
+When we change this policy, we update the dates at the top. For significant changes, we will tell you by email or in the
+account portal before they take effect, and ask for your consent where the law requires it.

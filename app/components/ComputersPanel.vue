@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { Monitor } from '@lucide/vue'
 import { parseApiError } from '~/utils/api-error'
 
-const props = defineProps<{ accountId: string; staff?: boolean }>()
+const props = defineProps<{ accountId: string; staff?: boolean; embedded?: boolean }>()
 type Computer = {
   id: string
   holderId: string
@@ -54,19 +55,56 @@ async function apply(body: Record<string, unknown>) {
 </script>
 
 <template>
-  <section class="customer-section py-4">
-    <h2 class="title-3">Registered computers</h2>
+  <section
+    :class="
+      embedded
+        ? 'min-w-0 rounded-lg border border-casepacket-rule bg-casepacket-tint p-4'
+        : 'customer-section py-4'
+    "
+  >
+    <component :is="embedded ? 'h3' : 'h2'" class="title-3 flex items-center gap-2">
+      <Monitor v-if="embedded" :size="18" aria-hidden="true" />
+      Registered computers
+      <span
+        v-if="embedded && data && !error"
+        class="rounded-full bg-casepacket-chip px-2 py-0.5 text-xs"
+      >
+        {{ data.computers.length }}
+      </span>
+    </component>
     <p v-if="error" class="portal-error mt-3" role="alert">{{ parseApiError(error).text }}</p>
     <p v-else-if="pending && !data" class="mt-3 text-sm" role="status">Loading computers…</p>
     <template v-else-if="data">
-      <p v-if="!data.computers.length" class="mt-3 text-sm">No registered computers.</p>
+      <p v-if="!data.computers.length" class="mt-3 text-sm text-casepacket-muted">
+        No registered computers.
+      </p>
       <ul v-else class="mt-3 divide-y divide-casepacket-rule">
         <li
           v-for="computer in data.computers"
           :key="computer.id"
           class="flex flex-wrap items-start justify-between gap-3 py-3 text-sm"
         >
-          <div>
+          <div v-if="embedded" class="min-w-0">
+            <p class="wrap-anywhere font-semibold">{{ computer.label }}</p>
+            <p class="mt-1 wrap-anywhere text-casepacket-muted">{{ computer.holder }}</p>
+            <dl class="mt-3 grid gap-x-3 gap-y-1 text-xs sm:grid-cols-[auto_1fr]">
+              <dt class="text-casepacket-muted">Registered</dt>
+              <dd><NuxtTime :datetime="computer.registeredAt" date-style="medium" /></dd>
+              <dt class="text-casepacket-muted">Last checked</dt>
+              <dd>
+                <NuxtTime
+                  :datetime="computer.lastVerifiedAt"
+                  date-style="medium"
+                  time-style="short"
+                />
+              </dd>
+              <dt class="text-casepacket-muted">Next check</dt>
+              <dd>
+                <NuxtTime :datetime="computer.nextCheckAt" date-style="medium" time-style="short" />
+              </dd>
+            </dl>
+          </div>
+          <div v-else>
             <p class="font-semibold">{{ computer.label }} · {{ computer.holder }}</p>
             <p>Registered <NuxtTime :datetime="computer.registeredAt" date-style="medium" /></p>
             <p>
@@ -102,7 +140,8 @@ async function apply(body: Record<string, unknown>) {
           This computer can keep working offline until its current grant expires.
         </p>
         <label v-if="needsReason" class="grid gap-1 text-sm"
-          >Reason <input v-model="reason" minlength="3" maxlength="500" required
+          >Reason
+          <input v-model="reason" class="portal-input" minlength="3" maxlength="500" required
         /></label>
         <p v-else class="text-sm">
           To remove your own computer, sign in within the last 10 minutes.
@@ -119,26 +158,43 @@ async function apply(body: Record<string, unknown>) {
           <button type="submit" class="portal-button" :disabled="busy">Confirm removal</button>
         </div>
       </form>
-      <form
+      <component
         v-if="staff && data.members?.length"
-        class="mt-4 grid gap-3 max-w-sm"
-        @submit.prevent="apply({ action: 'approve', userId: approvalUser, reason: approvalReason })"
+        :is="embedded ? 'details' : 'div'"
+        class="mt-4"
       >
-        <label class="grid gap-1 text-sm">Member</label>
-        <select v-model="approvalUser" required aria-label="Member eligible for replacement">
-          <option value="" disabled>Select a member</option>
-          <option v-for="member in data.members" :key="member.id" :value="member.id">
-            {{ member.name }}
-          </option>
-        </select>
-        <label class="grid gap-1 text-sm"
-          >Reason for approval
-          <input v-model="approvalReason" minlength="3" maxlength="500" required
-        /></label>
-        <button type="submit" class="portal-button-secondary justify-self-start" :disabled="busy">
-          Approve one replacement
-        </button>
-      </form>
+        <summary v-if="embedded" class="cursor-pointer rounded-sm text-sm font-semibold">
+          Approve a replacement
+        </summary>
+        <form
+          class="mt-4 grid gap-3 max-w-sm"
+          @submit.prevent="
+            apply({ action: 'approve', userId: approvalUser, reason: approvalReason })
+          "
+        >
+          <label class="grid gap-1 text-sm">
+            Member
+            <select v-model="approvalUser" class="portal-input" required>
+              <option value="" disabled>Select a member</option>
+              <option v-for="member in data.members" :key="member.id" :value="member.id">
+                {{ member.name }}
+              </option>
+            </select>
+          </label>
+          <label class="grid gap-1 text-sm"
+            >Reason for approval
+            <input
+              v-model="approvalReason"
+              class="portal-input"
+              minlength="3"
+              maxlength="500"
+              required
+          /></label>
+          <button type="submit" class="portal-button-secondary justify-self-start" :disabled="busy">
+            Approve one replacement
+          </button>
+        </form>
+      </component>
       <p v-if="problem" class="portal-error mt-3" role="alert">{{ problem }}</p>
       <p v-if="notice" class="portal-notice mt-3" role="status">{{ notice }}</p>
     </template>
