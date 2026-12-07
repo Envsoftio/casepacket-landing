@@ -9,6 +9,10 @@ import { drizzle } from 'drizzle-orm/libsql'
 import { migrate } from 'drizzle-orm/libsql/migrator'
 import { classifyFailure } from '../server/utils/application-error.ts'
 import { handlePaymentWebhook, reservePurchase } from '../server/utils/licence-purchases.ts'
+import {
+  listDesktopTrialWorkspaces,
+  listFirmTrialParticipants,
+} from '../server/utils/licence-trials.ts'
 import { listLicencePlans, staffPlan } from '../server/utils/licence-plans.ts'
 import { issueDesktopLicence } from '../server/utils/desktop-licence.ts'
 import {
@@ -218,6 +222,7 @@ test('first desktop activation starts a seven-day trial by default and retries p
     (await issue('personal', 'owner', 'activate', now + oneDay)).expiresAt,
     first.expiresAt,
   )
+  await db.execute("UPDATE customer_account SET account_type = 'personal' WHERE id = 'extra'")
   assert.equal((await issue('extra', 'owner', 'activate', now + 1000)).status, 'trial_ended')
   const {
     rows: [record],
@@ -590,5 +595,82 @@ test('seats beyond the paid quantity lose desktop access, most recent assignment
   assert.equal(
     (await issue('firm', 'a', 'refresh', at + 1, computers.a)).status,
     'assignment_removed',
+  )
+})
+
+test('firm trials start with a member, reserve one owner place and admit two others atomically', async (t) => {
+  const { db, url, issue, proof } = await fixture(t, true)
+  const second = createClient({ url })
+  t.after(() => second.close())
+  await db.batch(
+    [
+      "UPDATE user SET canonical_email = 'owner@gmail.com' WHERE id = 'owner'",
+      "INSERT INTO user (id, name, email, canonical_email) VALUES ('c','C','c@example.test','c@example.test'), ('alias','Alias','owner+2@gmail.com','owner@gmail.com')",
+      "INSERT INTO account_membership (account_id,user_id,role,created_at) VALUES ('firm','c','admin',1)",
+      "UPDATE account_membership SET user_id='alias' WHERE account_id='extra' AND role='owner'",
+      "INSERT INTO licence_trial (account_id,started_by_user_id,started_at,expires_at) VALUES ('personal','a',1,2)",
+    ],
+    'write',
+  )
+  assert.equal((await issue('firm', 'billing', 'activate', now)).status, 'no_seat')
+  const firstMachine = generateKeyPairSync('ed25519')
+  const first = await issue('firm', 'a', 'activate', now, firstMachine)
+  assert.equal(first.status, 'active')
+  assert.equal(first.expiresAt, now + 7 * oneDay)
+  assert.equal((await issue('extra', 'alias', 'activate', now + 1)).status, 'trial_ended')
+
+  const guests = ['b', 'c']
+  const machines = guests.map(() => generateKeyPairSync('ed25519'))
+  const challenges = [
+    await proof('firm', guests[0], now + 1000, machines[0], db),
+    await proof('firm', guests[1], now + 1000, machines[1], second),
+  ]
+  const attempts = await Promise.all(
+    challenges.map((challenge, index) =>
+      issueDesktopLicence(
+        index ? second : db,
+        'firm',
+        guests[index],
+        'activate',
+        challenge,
+        now + 1000,
+      ),
+    ),
+  )
+  assert.deepEqual(attempts.map((result) => result.status).sort(), ['active', 'trial_full'])
+  const fullGuest = guests[attempts.findIndex((result) => result.status === 'trial_full')]
+  const owner = await issue('firm', 'owner', 'activate', now + 2000)
+  assert.equal(owner.status, 'active')
+  assert.equal(owner.expiresAt, first.expiresAt)
+  const participants = await listFirmTrialParticipants(db, 'firm')
+  assert.equal(participants.length, 3)
+  assert.ok(participants.some(({ id }) => id === 'owner'))
+  const activeComputers = () =>
+    db.execute(
+      "SELECT user_id,scope_id FROM licence_computer WHERE account_id='firm' AND removed_at IS NULL ORDER BY user_id",
+    )
+  assert.equal((await activeComputers()).rows.length, 3)
+  assert.equal(new Set((await activeComputers()).rows.map((row) => row.scope_id)).size, 3)
+
+  const replacement = generateKeyPairSync('ed25519')
+  assert.equal((await issue('firm', 'a', 'activate', now + 3000, replacement)).status, 'active')
+  assert.equal(
+    (await issue('firm', 'a', 'refresh', now + 4000, firstMachine)).status,
+    'computer_limit',
+  )
+  assert.equal((await activeComputers()).rows.length, 3)
+
+  const claims = await listDesktopTrialWorkspaces(db, fullGuest, now + 4000)
+  assert.equal(claims.workspaces.firm.expiresAt, first.expiresAt)
+  assert.equal(claims.workspaces.firm.participant, false)
+  assert.equal(claims.workspaces.firm.full, true)
+  const removedProof = await proof('firm', 'a', now + 5000, replacement)
+  await db.execute("DELETE FROM account_membership WHERE account_id='firm' AND user_id='a'")
+  await assert.rejects(issueDesktopLicence(db, 'firm', 'a', 'refresh', removedProof, now + 5000))
+  assert.equal((await listDesktopTrialWorkspaces(db, 'a', now + 5000)).workspaces.firm, undefined)
+  assert.equal(
+    (await issue('firm', fullGuest, 'activate', now + 6000, machines[guests.indexOf(fullGuest)]))
+      .status,
+    'active',
   )
 })

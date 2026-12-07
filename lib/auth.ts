@@ -4,7 +4,7 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { emailOTP, jwt } from 'better-auth/plugins'
 import { oauthProvider } from '@better-auth/oauth-provider'
 import { client, db } from './db'
-import { listDesktopTrialExpiries } from '../server/utils/licence-trials'
+import { listDesktopTrialWorkspaces } from '../server/utils/licence-trials'
 import { ensureInitialAccount, listCustomerAccounts } from './customer-accounts'
 import * as schema from './auth-schema'
 import { sendAccountEmail } from './mail'
@@ -302,7 +302,7 @@ export const auth = betterAuth({
         await requireDesktopCustomer(user)
         const [accounts, trials] = await Promise.all([
           listCustomerAccounts(user.id),
-          listDesktopTrialExpiries(client, user.id),
+          listDesktopTrialWorkspaces(client, user.id),
         ])
         return {
           casepacket_accounts: accounts,

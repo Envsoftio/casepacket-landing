@@ -1,7 +1,7 @@
 import { createPrivateKey, randomUUID, sign } from 'node:crypto'
 import type { Client } from '@libsql/client'
 import { applicationFailure } from './application-error.ts'
-import { licenceTrialsEnabled, trialAlreadyUsed, trialDuration } from './licence-trials.ts'
+import { licenceTrialsEnabled, personalTrialAlreadyUsed, trialDuration } from './licence-trials.ts'
 import { casePacketEnv } from '../../lib/casepacket-env.mjs'
 
 export function signingKey() {
@@ -34,7 +34,7 @@ export async function activateDesktopTrial(db: Client, accountId: string, userId
         WHERE m.account_id = ? AND m.user_id = ? AND m.role = 'owner'`,
       args: [accountId, userId],
     })
-    if (!owner.rows.length) applicationFailure(403)
+    if (owner.rows[0]?.account_type !== 'personal') applicationFailure(403)
     const trial = (
       await tx.execute({
         sql: 'SELECT expires_at FROM licence_trial WHERE account_id = ?',
@@ -47,7 +47,7 @@ export async function activateDesktopTrial(db: Client, accountId: string, userId
       return { status: 'trial_ended' as const, expiresAt, serverTime: now }
     }
     if (!trial) {
-      if (await trialAlreadyUsed(tx, userId, owner.rows[0]?.account_type)) {
+      if (await personalTrialAlreadyUsed(tx, userId)) {
         await tx.commit()
         return { status: 'trial_ended' as const, expiresAt: now, serverTime: now }
       }

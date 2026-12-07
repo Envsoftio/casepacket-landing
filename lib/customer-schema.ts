@@ -414,6 +414,20 @@ export const licenceTrial = sqliteTable(
   (table) => [index('licence_trial_person_idx').on(table.startedByUserId)],
 )
 
+export const licenceTrialParticipant = sqliteTable(
+  'licence_trial_participant',
+  {
+    accountId: text('account_id')
+      .notNull()
+      .references(() => licenceTrial.accountId),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id),
+    joinedAt: integer('joined_at').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.accountId, table.userId] })],
+)
+
 export const trialInstallation = sqliteTable('trial_installation', {
   accountId: text('account_id')
     .primaryKey()

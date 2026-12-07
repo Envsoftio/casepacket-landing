@@ -29,13 +29,16 @@ async function usePersonalWorkspace() {
 }
 
 const accessTitle = computed(() => {
-  if (trial.value?.status === 'active') return 'Your trial is active'
+  if (data.value?.trialAccess.full) return 'Your firm’s free trial already has 3 people'
+  if (data.value?.trialAccess.canJoin) return 'Join your firm’s free trial'
+  if (trial.value?.status === 'active' && data.value?.trialAccess.participant)
+    return 'Your trial is active'
   if (trial.value?.status === 'ended') return 'Your trial has ended'
   if (data.value?.canActivateDesktopTrial) return 'Activate your trial in CasePacket'
   return 'Use the desktop app'
 })
 const accessStatus = computed(() => {
-  if (trial.value?.status === 'active') return 'Trial active'
+  if (trial.value?.status === 'active' && data.value?.trialAccess.participant) return 'Trial active'
   if (trial.value?.status === 'ended') return 'Trial ended'
   if (data.value?.canActivateDesktopTrial) return 'Not started'
   return ''
@@ -169,10 +172,19 @@ const workspaceLinks = computed(() => {
                   <h3 id="workspace-access" class="heading-5">
                     {{ accessTitle }}
                   </h3>
-                  <p v-if="data.canActivateDesktopTrial" class="body-3">
+                  <p v-if="data.trialAccess.full" class="body-3">
+                    Ask your firm’s owner to buy seats.
+                  </p>
+                  <p v-else-if="data.trialAccess.canJoin" class="body-3">
+                    Open CasePacket on your computer to join the trial.
+                  </p>
+                  <p v-else-if="data.canActivateDesktopTrial" class="body-3">
                     Sign in to CasePacket and activate your seven-day trial on your computer.
                   </p>
-                  <p v-else-if="trial?.status === 'active'" class="body-3">
+                  <p
+                    v-else-if="trial?.status === 'active' && data.trialAccess.participant"
+                    class="body-3"
+                  >
                     Open CasePacket on your computer and sign in with this account. Full access ends
                     <NuxtTime :datetime="trial.expiresAt" date-style="medium" time-style="short" />.
                   </p>
@@ -204,6 +216,8 @@ const workspaceLinks = computed(() => {
                 </NuxtLink>
               </div>
             </section>
+
+            <PortalFirmTrialParticipants v-if="data.firmTrial" :summary="data.firmTrial" />
 
             <section class="dashboard-management" aria-labelledby="workspace-management">
               <h2 id="workspace-management" class="title-3">Account management</h2>

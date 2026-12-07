@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { Client, Transaction } from '@libsql/client'
+import { runLicenceWrite } from './licence-write.ts'
 import { casePacketEnv } from '../../lib/casepacket-env.mjs'
 import { applicationFailure } from './application-error.ts'
 import { signDesktopGrant, signingKey } from './desktop-trial-activation.ts'
@@ -9,7 +10,7 @@ import {
   currentLicenceTerm,
   seatWithinCapacity,
 } from './licence-terms.ts'
-import { licenceTrialsEnabled, trialAlreadyUsed, trialDuration } from './licence-trials.ts'
+import { workspaceTrialAccess, trialDuration } from './licence-trials.ts'
 import { registerComputer, verifyComputerChallenge } from './licence-computers.ts'
 
 const dayMs = 24 * 60 * 60 * 1000
@@ -42,8 +43,7 @@ export async function issueDesktopLicence(
   computer: unknown,
   now = Date.now(),
 ) {
-  const tx = await db.transaction('write')
-  try {
+  return runLicenceWrite(db, async (tx) => {
     const {
       rows: [membership],
     } = await tx.execute({
@@ -68,8 +68,15 @@ export async function issueDesktopLicence(
     let assignmentGeneration: number | undefined
     let kind: 'trial' | 'licence'
     let startsTrial = false
+    let joinsFirmTrial = false
     const refuse = async (
-      status: 'no_seat' | 'assignment_removed' | 'term_ended' | 'trial_ended' | 'computer_limit',
+      status:
+        | 'no_seat'
+        | 'assignment_removed'
+        | 'term_ended'
+        | 'trial_ended'
+        | 'computer_limit'
+        | 'trial_full',
     ) => {
       await tx.commit()
       return { status, serverTime: now }
@@ -103,29 +110,22 @@ export async function issueDesktopLicence(
       assignmentGeneration = seat.generation
       deadline = Math.min(now + offlineDays() * dayMs, term.endsAt)
     } else {
-      const {
-        rows: [trial],
-      } = await tx.execute({
-        sql: 'SELECT expires_at FROM licence_trial WHERE account_id=?',
-        args: [accountId],
-      })
-      if (membership.role !== 'owner' || (!trial && action === 'refresh')) {
+      const trial = await workspaceTrialAccess(tx, accountId, userId, now)
+      if (!trial.eligible || (action === 'refresh' && trial.expiresAt === null)) {
         const priorTerm = await tx.execute({
           sql: 'SELECT 1 FROM licence_term WHERE account_id=? LIMIT 1',
           args: [accountId],
         })
         return await refuse(priorTerm.rows.length ? 'term_ended' : 'no_seat')
       }
-      if (trial && Number(trial.expires_at) <= now) return await refuse('trial_ended')
-      if (
-        !trial &&
-        (!licenceTrialsEnabled() || (await trialAlreadyUsed(tx, userId, membership.account_type)))
-      ) {
-        return await refuse('trial_ended')
-      }
+      if (trial.expiresAt !== null && trial.expiresAt <= now) return await refuse('trial_ended')
+      if (trial.full) return await refuse('trial_full')
+      if (trial.expiresAt === null && !trial.canStart) return await refuse('trial_ended')
+      if (action === 'refresh' && !trial.participant) return await refuse('no_seat')
       kind = 'trial'
-      deadline = trial ? Number(trial.expires_at) : now + trialDuration
-      startsTrial = !trial
+      deadline = trial.expiresAt ?? now + trialDuration
+      startsTrial = trial.expiresAt === null
+      joinsFirmTrial = membership.account_type === 'organisation' && !trial.participant
     }
 
     const iat = Math.floor(now / 1000)
@@ -161,6 +161,12 @@ export async function issueDesktopLicence(
         ],
       })
     }
+    if (joinsFirmTrial) {
+      await tx.execute({
+        sql: 'INSERT INTO licence_trial_participant (account_id, user_id, joined_at) VALUES (?, ?, ?)',
+        args: [accountId, userId, now],
+      })
+    }
     const grant = signDesktopGrant(signingKey(), 'casepacket-licence+jwt', {
       iss: 'casepacket-licensing',
       aud: 'casepacket-desktop',
@@ -184,7 +190,5 @@ export async function issueDesktopLicence(
       serverTime: now,
       computerAdded: registration.added,
     }
-  } finally {
-    tx.close()
-  }
+  })
 }

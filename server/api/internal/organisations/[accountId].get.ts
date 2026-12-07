@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { applicationRoute, applicationFailure } from '../../../utils/application-error'
 import { client } from '../../../../lib/db'
 import { requireStaff } from '../../../utils/customer-account'
+import { getFirmTrialSummary } from '../../../utils/licence-trials'
 import { getOrganisationDetails } from '../../../utils/organisation-directory'
 
 export default applicationRoute('/api/internal/organisations/[accountId]', async (event) => {
@@ -16,5 +17,5 @@ export default applicationRoute('/api/internal/organisations/[accountId]', async
       VALUES (?, ?, 'staff.organisation_viewed', 'account', ?, 'Viewed organisation', ?)`,
     args: [randomUUID(), actor.id, accountId, Date.now()],
   })
-  return details
+  return { ...details, firmTrial: await getFirmTrialSummary(client, accountId) }
 })

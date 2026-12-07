@@ -5,9 +5,9 @@ import { createClient } from '@libsql/client'
 import { drizzle } from 'drizzle-orm/libsql'
 import { migrate } from 'drizzle-orm/libsql/migrator'
 import { activateDesktopTrial } from '../server/utils/desktop-trial-activation.ts'
-import { listDesktopTrialExpiries, trialDuration } from '../server/utils/licence-trials.ts'
+import { listDesktopTrialWorkspaces, trialDuration } from '../server/utils/licence-trials.ts'
 
-test('desktop starts one trial per person and preserves existing trial expiries', async (t) => {
+test('legacy personal activation preserves existing expiries and cannot activate a firm', async (t) => {
   const signing = generateKeyPairSync('ed25519')
   const env = {
     CASEPACKET_DESKTOP_TRIAL_SIGNING_KEY_ID: 'CASEPACKET_DESKTOP_TRIAL_SIGNING_KEY',
@@ -30,8 +30,8 @@ test('desktop starts one trial per person and preserves existing trial expiries'
   await db.batch(
     [
       "INSERT INTO user (id, email, name) VALUES ('owner', 'owner@example.test', 'Owner'), ('legacy-owner', 'legacy@example.test', 'Legacy owner'), ('member', 'member@example.test', 'Member')",
-      "INSERT INTO customer_account (id, name, account_type, created_at) VALUES ('new', 'New', 'organisation', 1), ('existing', 'Existing', 'organisation', 1), ('second', 'Second', 'organisation', 1)",
-      "INSERT INTO account_membership (account_id, user_id, role, created_at) VALUES ('new', 'owner', 'owner', 1), ('existing', 'owner', 'owner', 1), ('existing', 'legacy-owner', 'owner', 1), ('second', 'owner', 'owner', 1), ('new', 'member', 'member', 1)",
+      "INSERT INTO customer_account (id, name, account_type, created_at) VALUES ('new', 'New', 'personal', 1), ('existing', 'Existing', 'personal', 1), ('second', 'Second', 'personal', 1), ('firm', 'Firm', 'organisation', 1)",
+      "INSERT INTO account_membership (account_id, user_id, role, created_at) VALUES ('new', 'owner', 'owner', 1), ('existing', 'owner', 'owner', 1), ('existing', 'legacy-owner', 'owner', 1), ('second', 'owner', 'owner', 1), ('new', 'member', 'member', 1), ('firm', 'owner', 'owner', 1)",
     ],
     'write',
   )
@@ -48,7 +48,8 @@ test('desktop starts one trial per person and preserves existing trial expiries'
   await assert.rejects(activateDesktopTrial(db, 'new', 'member'), {
     code: 'ACCESS_DENIED',
   })
-  assert.equal((await listDesktopTrialExpiries(db, 'owner')).canStart, true)
+  await assert.rejects(activate('firm'), { code: 'ACCESS_DENIED' })
+  assert.equal((await listDesktopTrialWorkspaces(db, 'owner')).workspaces.new.canStart, true)
   const active = await activate('new')
   assert.equal(active.status, 'active')
   assert.equal(active.expiresAt - active.serverTime, trialDuration)
@@ -74,9 +75,11 @@ test('desktop starts one trial per person and preserves existing trial expiries'
     assert.equal(claims.installationKey, undefined)
     assert.equal(claims.expiresAt, active.expiresAt)
   }
-  const usage = await listDesktopTrialExpiries(db, 'owner')
-  assert.equal(usage.canStart, false)
-  assert.deepEqual(usage.expiries, { existing: earlierExpiry, new: active.expiresAt })
+  const usage = await listDesktopTrialWorkspaces(db, 'owner')
+  assert.equal(usage.workspaces.second.canStart, false)
+  assert.equal(usage.workspaces.new.expiresAt, active.expiresAt)
+  assert.equal(usage.workspaces.existing.expiresAt, earlierExpiry)
+  assert.equal(usage.workspaces.firm.canStart, true)
   assert.equal((await activate('second')).status, 'trial_ended')
   const activateExisting = () => activateDesktopTrial(db, 'existing', 'legacy-owner')
   assert.equal((await activate('existing')).expiresAt, earlierExpiry)

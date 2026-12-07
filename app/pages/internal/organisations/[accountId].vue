@@ -8,6 +8,7 @@ usePrivatePageSeo(
 )
 
 type Detail = {
+  firmTrial: { daysLeft: number | null; participants: { id: string; name: string }[] }
   organisation: { id: string; name: string; createdAt: number }
   members: { userId: string; name: string; email: string; role: string; joinedAt: number }[]
   invitations: {
@@ -43,6 +44,7 @@ const { data, error, refresh, pending } = useDashboardFetch<Detail>(
       <template v-if="data">
         <StaffLicenceTerms :account-id="accountId" />
         <ComputersPanel :account-id="accountId" staff />
+        <PortalFirmTrialParticipants :summary="data.firmTrial" class="mt-10" />
         <section class="mt-10">
           <h2 class="font-heading text-xl font-semibold">Members</h2>
           <div class="mt-5 overflow-x-auto border-y border-casepacket-rule">

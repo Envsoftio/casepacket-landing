@@ -1,5 +1,6 @@
 import { createHash, createPublicKey, randomBytes, randomUUID, verify } from 'node:crypto'
 import type { Client, Transaction } from '@libsql/client'
+import { runLicenceWrite } from './licence-write.ts'
 import { casePacketEnv } from '../../lib/casepacket-env.mjs'
 import { applicationFailure } from './application-error.ts'
 
@@ -25,8 +26,7 @@ export async function createComputerChallenge(
   const { publicKey, platform } = input
   canonicalBytes(publicKey, 32)
   if (typeof platform !== 'string' || !platforms.has(platform)) applicationFailure(422)
-  const tx = await db.transaction('write')
-  try {
+  return runLicenceWrite(db, async (tx) => {
     const member = await tx.execute({
       sql: 'SELECT 1 FROM account_membership WHERE account_id=? AND user_id=?',
       args: [accountId, userId],
@@ -49,9 +49,7 @@ export async function createComputerChallenge(
     if (!inserted.rowsAffected) applicationFailure(429)
     await tx.commit()
     return { challengeId: id, payload: `casepacket-computer-v1:${id}:${nonce}`, expiresAt }
-  } finally {
-    tx.close()
-  }
+  })
 }
 
 export async function verifyComputerChallenge(
@@ -102,7 +100,7 @@ export async function registerComputer(
 ) {
   const kind = assignmentId ? 'licence' : 'trial'
   const limit = assignmentId ? 2 : 1
-  const scopeId = assignmentId ? `seat:${assignmentId}` : `trial:${accountId}`
+  const scopeId = assignmentId ? `seat:${assignmentId}` : `trial:${accountId}:${userId}`
   const {
     rows: [existing],
   } = await tx.execute({
@@ -133,7 +131,7 @@ export async function registerComputer(
   })
   let retiring: string[] = []
   if (Number(usage?.active) >= limit) {
-    // A trial owner who signs in again after reinstalling or resetting the app has a new
+    // A trial participant who signs in again after reinstalling or resetting the app has a new
     // computer key. Move their trial to this computer instead of refusing it, within the
     // same replacement budget as a manual removal.
     if (kind !== 'trial' || !replaceOwnTrialComputer) return null
@@ -152,8 +150,8 @@ export async function registerComputer(
       rows: [recent],
     } = await tx.execute({
       sql: `SELECT COUNT(*) AS n FROM licence_computer WHERE account_id=? AND grant_kind=?
-        AND (?='trial' OR user_id=?) AND is_replacement=1 AND registered_at>=?`,
-      args: [accountId, kind, kind, userId, now - 30 * 24 * hourMs],
+        AND user_id=? AND is_replacement=1 AND registered_at>=?`,
+      args: [accountId, kind, userId, now - 30 * 24 * hourMs],
     })
     if (Number(recent?.n) >= budget) {
       const approval = await tx.execute({

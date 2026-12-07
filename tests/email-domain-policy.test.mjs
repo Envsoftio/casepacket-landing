@@ -13,7 +13,7 @@ import {
   isTemporaryDomain,
   refusesTemporarySignIn,
 } from '../server/utils/email-domain-policy.ts'
-import { trialAlreadyUsed } from '../server/utils/licence-trials.ts'
+import { personalTrialAlreadyUsed } from '../server/utils/licence-trials.ts'
 import { emailTypo } from '../app/utils/email-typo.ts'
 
 test('email normalisation preserves the login but canonicalises trial aliases', () => {
@@ -106,7 +106,7 @@ test('rule precedence, paid exception, domain-only records, and trial aliases on
     ('term','firm',2,0,9999999999999,'purchase','test','test','staff',0)`)
   assert.equal(await refusesTemporarySignIn(db, 'payer@temporary.example', domains), false)
   assert.equal(await refusesTemporarySignIn(db, 'new@allowed.temporary.example', domains), false)
-  assert.equal(await trialAlreadyUsed(db, 'alias', 'personal'), true)
+  assert.equal(await personalTrialAlreadyUsed(db, 'alias'), true)
   const before = {
     NODE_ENV: process.env.NODE_ENV,
     CASEPACKET_TRIAL_PER_INBOX: process.env.CASEPACKET_TRIAL_PER_INBOX,
@@ -119,10 +119,10 @@ test('rule precedence, paid exception, domain-only records, and trial aliases on
   })
   process.env.CASEPACKET_TRIAL_PER_INBOX = 'false'
   process.env.NODE_ENV = 'development'
-  assert.equal(await trialAlreadyUsed(db, 'alias', 'personal'), false)
-  assert.equal(await trialAlreadyUsed(db, 'starter', 'personal'), true)
+  assert.equal(await personalTrialAlreadyUsed(db, 'alias'), false)
+  assert.equal(await personalTrialAlreadyUsed(db, 'starter'), true)
   process.env.NODE_ENV = 'production'
-  assert.equal(await trialAlreadyUsed(db, 'alias', 'personal'), true)
+  assert.equal(await personalTrialAlreadyUsed(db, 'alias'), true)
 
   for (const [action, limit, duration] of [
     ['signup', 5, 3600000],

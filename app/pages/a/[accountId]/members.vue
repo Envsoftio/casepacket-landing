@@ -25,6 +25,7 @@ type Data = {
   account: { name: string; role: string }
   members: Member[]
   invitations: Invitation[]
+  firmTrial: { daysLeft: number | null; participants: { id: string; name: string }[] }
   allowedInviteRoles: string[]
 }
 const {
@@ -220,6 +221,7 @@ const assignable = computed(() =>
             Rename chamber or firm
           </button>
         </div>
+        <PortalFirmTrialParticipants :summary="data.firmTrial" class="mb-6" />
         <div class="grid grid-cols-1 gap-10 xl:grid-cols-[minmax(0,1fr)_310px]">
           <section class="min-w-0">
             <h2 class="font-heading text-xl font-semibold">Current members</h2>

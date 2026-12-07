@@ -4,6 +4,7 @@ import {
   ApplicationError,
 } from '../../utils/application-error'
 import { requireSamePortalOrigin } from '../../utils/portal-request-origin'
+import { firmTrialGuestLimit, getFirmTrialSummary } from '../../utils/licence-trials'
 import { endLicenceSeat } from '../../utils/licence-terms'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { invitationTokenHash as hash } from '../../../lib/invitation-preview'
@@ -199,6 +200,22 @@ export default applicationRoute('/api/membership/[...path]', async (event) => {
           sql: "UPDATE account_membership SET role = 'admin' WHERE account_id = ? AND user_id = ?",
           args: [String(invitation.account_id), String(invitation.invited_by_user_id)],
         })
+        // Ownership always reserves one trial place. Release the old owner's place if
+        // the new owner was not already among the participants.
+        await tx!.execute({
+          sql: `DELETE FROM licence_trial_participant
+            WHERE account_id = ? AND user_id = ? AND (
+              SELECT COUNT(*) FROM licence_trial_participant p
+              JOIN account_membership m ON m.account_id = p.account_id AND m.user_id = p.user_id
+              WHERE p.account_id = ? AND m.role IN ('admin','member')
+            ) > ?`,
+          args: [
+            String(invitation.account_id),
+            String(invitation.invited_by_user_id),
+            String(invitation.account_id),
+            firmTrialGuestLimit,
+          ],
+        })
         await audit(
           tx!,
           session.user.id,
@@ -326,7 +343,7 @@ export default applicationRoute('/api/membership/[...path]', async (event) => {
     }
     if (action === 'members' && parts.length === 3 && method === 'GET') {
       if (!canManage(account.role)) fail(403, 'Membership access denied')
-      const [members, invitations] = await Promise.all([
+      const [members, invitations, firmTrial] = await Promise.all([
         client.execute({
           sql: "SELECT m.user_id, m.role, m.created_at, u.name, u.email FROM account_membership m JOIN user u ON u.id = m.user_id WHERE m.account_id = ? ORDER BY CASE m.role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END, u.name",
           args: [id],
@@ -335,10 +352,12 @@ export default applicationRoute('/api/membership/[...path]', async (event) => {
           sql: "SELECT id, invitee_email, invited_role, invitation_type, invitation_status, created_at, expires_at FROM organisation_invitation WHERE account_id = ? AND invitation_status = 'pending' ORDER BY created_at DESC",
           args: [id],
         }),
+        getFirmTrialSummary(client, id, now),
       ])
       return {
         account,
         members: members.rows,
+        firmTrial,
         invitations: invitations.rows.map((row) => ({
           ...row,
           invitation_status: Number(row.expires_at) <= now ? 'expired' : row.invitation_status,
@@ -496,6 +515,12 @@ export default applicationRoute('/api/membership/[...path]', async (event) => {
             sql: 'UPDATE account_membership SET role = ? WHERE account_id = ? AND user_id = ?',
             args: [nextRole, id, target],
           })
+        if (method === 'DELETE' || nextRole === 'billing_manager') {
+          await tx.execute({
+            sql: 'DELETE FROM licence_trial_participant WHERE account_id = ? AND user_id = ?',
+            args: [id, target],
+          })
+        }
         await audit(
           tx,
           user.id,
