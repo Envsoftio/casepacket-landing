@@ -130,6 +130,73 @@ async function refreshDashboard() {
         </section>
 
         <div class="mt-9 grid items-start gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <section class="portal-detail" aria-labelledby="signup-funnel">
+            <h2 id="signup-funnel" class="font-heading text-xl font-semibold">Sign-up funnel</h2>
+            <p class="mt-2 text-sm text-casepacket-muted">
+              Customers who signed up during the selected activity period. Desktop sign-in counts
+              customers with a retained CasePacket Desktop OAuth grant.
+            </p>
+            <dl class="mt-4 grid gap-2 text-sm sm:grid-cols-3">
+              <div
+                v-for="{ label, count } in [
+                  { label: 'Just me', count: data.signupOverview.signups.personal },
+                  { label: 'Chamber or firm', count: data.signupOverview.signups.organisation },
+                  { label: 'Not recorded', count: data.signupOverview.signups.unrecorded },
+                ]"
+                :key="label"
+                class="rounded-lg border border-casepacket-rule p-3"
+              >
+                <dt>{{ label }}</dt>
+                <dd class="mt-1 text-lg font-semibold tabular-nums">{{ count }}</dd>
+              </div>
+            </dl>
+            <dl class="mt-4 divide-y divide-casepacket-rule text-sm" :aria-busy="pending">
+              <div
+                v-for="{ label, count } in [
+                  { label: 'Signed up', count: data.signupOverview.funnel.signedUp },
+                  { label: 'Email confirmed', count: data.signupOverview.funnel.verified },
+                  {
+                    label: 'First desktop sign-in recorded',
+                    count: data.signupOverview.funnel.desktopSignIn,
+                  },
+                  { label: 'Trial started', count: data.signupOverview.funnel.trialStarted },
+                  { label: 'Paid', count: data.signupOverview.funnel.paid },
+                ]"
+                :key="label"
+                class="flex justify-between gap-4 py-2"
+              >
+                <dt>{{ label }}</dt>
+                <dd class="font-semibold tabular-nums">{{ count }}</dd>
+              </div>
+            </dl>
+          </section>
+          <section class="portal-detail" aria-labelledby="firms-to-contact">
+            <h2 id="firms-to-contact" class="font-heading text-xl font-semibold">
+              Firms to contact
+            </h2>
+            <p class="mt-2 text-sm text-casepacket-muted">
+              Firms that signed up for more than 10 people and have no paid term yet.
+            </p>
+            <ul
+              v-if="data.signupOverview.firmsToContact.length"
+              class="mt-4 divide-y divide-casepacket-rule"
+            >
+              <li v-for="firm in data.signupOverview.firmsToContact" :key="firm.id" class="py-2">
+                <NuxtLink
+                  :to="`/internal/organisations/${firm.id}`"
+                  class="portal-link wrap-anywhere"
+                >
+                  {{ firm.name }}
+                </NuxtLink>
+              </li>
+            </ul>
+            <p v-else class="mt-4 text-sm text-casepacket-muted">
+              No firms to contact for this period.
+            </p>
+          </section>
+        </div>
+
+        <div class="mt-9 grid items-start gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           <section class="portal-detail" aria-labelledby="support-queue">
             <header class="flex flex-wrap items-start justify-between gap-2">
               <div>

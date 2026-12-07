@@ -6,6 +6,7 @@ import {
   businessOperations,
   customerIssues,
 } from '../../utils/customer-activity'
+import { signupOverview } from '../../utils/signup-overview'
 import { recentServiceFailures } from '../../utils/service-failure'
 
 export default applicationRoute('/api/internal/overview', async (event) => {
@@ -14,11 +15,13 @@ export default applicationRoute('/api/internal/overview', async (event) => {
   if (days !== '7' && days !== '30') applicationFailure(422)
   setHeader(event, 'Cache-Control', 'private, no-store')
   const now = Date.now()
-  const [counts, issues, failures] = await Promise.all([
-    businessOperations(client, now - Number(days) * 86_400_000),
+  const since = now - Number(days) * 86_400_000
+  const [counts, issues, failures, signups] = await Promise.all([
+    businessOperations(client, since),
     customerIssues(client),
     recentServiceFailures(client, now),
+    signupOverview(client, since, now),
   ])
   await auditActivityRead(client, actor.id)
-  return { counts, issues, failures, checkedAt: now }
+  return { counts, issues, failures, signupOverview: signups, checkedAt: now }
 })

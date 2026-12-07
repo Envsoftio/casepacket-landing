@@ -3,6 +3,18 @@ import type { Client } from '@libsql/client'
 export const customerPageSize = 25
 
 export type CustomerTrialFilter = 'used' | 'active' | 'ending-soon'
+export type CustomerSignupFilter = 'personal' | 'organisation' | 'unrecorded'
+
+export function customerSignupDetails(row: Record<string, unknown>) {
+  return {
+    signupType:
+      row.signup_account_type === 'personal' || row.signup_account_type === 'organisation'
+        ? row.signup_account_type
+        : ('unrecorded' as const),
+    teamSize: typeof row.signup_team_size === 'string' ? row.signup_team_size : null,
+    mobile: typeof row.contact_mobile === 'string' ? row.contact_mobile : null,
+  }
+}
 const trialOutreachWindow = 7 * 24 * 60 * 60 * 1000
 
 export async function listCustomers(
@@ -11,6 +23,7 @@ export async function listCustomers(
   page: number,
   filter?: CustomerTrialFilter,
   now = Date.now(),
+  signup?: CustomerSignupFilter,
 ) {
   const term = search.toLowerCase()
   const cutoff = now + trialOutreachWindow
@@ -18,6 +31,7 @@ export async function listCustomers(
   const [result, summary] = await Promise.all([
     db.execute({
       sql: `SELECT u.id, u.name, u.email, u.email_verified, u.created_at,
+        u.signup_account_type, u.signup_team_size, u.contact_mobile,
         COUNT(m.account_id) AS account_count,
         trial.last_expiry,
         trial.next_expiry,
@@ -34,6 +48,7 @@ export async function listCustomers(
           AND (?3 != 'used' OR trial.last_expiry IS NOT NULL)
           AND (?3 != 'active' OR trial.next_expiry IS NOT NULL)
           AND (?3 != 'ending-soon' OR trial.next_expiry <= ?4)
+          AND (?8 = '' OR COALESCE(u.signup_account_type, 'unrecorded') = ?8)
         GROUP BY u.id
         ORDER BY CASE WHEN ?5 = 1 THEN trial.next_expiry END, u.created_at DESC, u.id DESC
         LIMIT ?6 OFFSET ?7`,
@@ -45,6 +60,7 @@ export async function listCustomers(
         Number(prioritizeExpiry),
         customerPageSize + 1,
         (page - 1) * customerPageSize,
+        signup ?? '',
       ],
     }),
     db.execute({
@@ -60,6 +76,7 @@ export async function listCustomers(
   return {
     customers: result.rows.slice(0, customerPageSize).map((row) => ({
       id: String(row.id),
+      ...customerSignupDetails(row),
       name: String(row.name),
       email: String(row.email),
       emailVerified: Boolean(row.email_verified),

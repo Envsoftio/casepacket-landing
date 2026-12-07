@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ArrowLeft, ArrowRight, CircleCheck, CircleMinus, ContactRound } from '@lucide/vue'
 import { parseApiError } from '~/utils/api-error'
+import { signupTeamSizeLabel, signupTypeLabel, type CustomerSignup } from '~/utils/customer-signup'
 
 definePageMeta({ layout: false, pageTransition: false })
 usePrivatePageSeo(
@@ -9,7 +10,13 @@ usePrivatePageSeo(
 )
 
 type Detail = {
-  customer: { id: string; name: string; email: string; emailVerified: boolean; createdAt: number }
+  customer: CustomerSignup & {
+    id: string
+    name: string
+    email: string
+    emailVerified: boolean
+    createdAt: number
+  }
   trials: {
     accountId: string
     accountName: string
@@ -96,6 +103,18 @@ const accounts = computed(() => {
               <dd class="mt-1 font-medium">
                 <NuxtTime :datetime="data.customer.createdAt" date-style="medium" />
               </dd>
+            </div>
+            <div>
+              <dt class="record-label">Signed up as</dt>
+              <dd class="mt-1 font-medium">{{ signupTypeLabel[data.customer.signupType] }}</dd>
+            </div>
+            <div>
+              <dt class="record-label">Team size</dt>
+              <dd class="mt-1 font-medium">{{ signupTeamSizeLabel(data.customer.teamSize) }}</dd>
+            </div>
+            <div>
+              <dt class="record-label">Mobile</dt>
+              <dd class="mt-1 font-medium">{{ data.customer.mobile || '—' }}</dd>
             </div>
           </dl>
         </section>

@@ -11,6 +11,10 @@ export default applicationRoute('/api/internal/customers', async (event) => {
   if (
     (query.search !== undefined && typeof query.search !== 'string') ||
     (query.page !== undefined && typeof query.page !== 'string') ||
+    (query.signup !== undefined &&
+      query.signup !== 'personal' &&
+      query.signup !== 'organisation' &&
+      query.signup !== 'unrecorded') ||
     (query.trial !== undefined &&
       query.trial !== 'used' &&
       query.trial !== 'active' &&
@@ -22,7 +26,7 @@ export default applicationRoute('/api/internal/customers', async (event) => {
   if (search.length > 100 || !Number.isSafeInteger(page) || page < 1 || page > 1000)
     applicationFailure(422)
 
-  const result = await listCustomers(client, search, page, query.trial)
+  const result = await listCustomers(client, search, page, query.trial, Date.now(), query.signup)
   await client.execute({
     sql: `INSERT INTO audit_event
       (id, actor_user_id, event_type, subject_type, subject_id, event_detail, created_at)

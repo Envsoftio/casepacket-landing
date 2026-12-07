@@ -1,7 +1,7 @@
 import { client } from './db'
 
-// Keep the public client ID in sync with desktop_account.rs.
-export const builtInDesktopClientId = 'casepacket-desktop'
+import { builtInDesktopClientId } from './registered-desktop-client-id'
+export { builtInDesktopClientId } from './registered-desktop-client-id'
 const loopbackRedirectUri = 'http://127.0.0.1:3018/oauth/callback'
 
 function localTrialCallbackEnabled() {

@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { Mail } from '@lucide/vue'
 import { parseApiError } from '~/utils/api-error'
+import { signupTeamSizeLabel, signupTypeLabel, type CustomerSignup } from '~/utils/customer-signup'
 
 definePageMeta({ layout: false, pageTransition: false })
 usePrivatePageSeo('Customers', 'Find customer accounts in the staff workspace.')
 
-type Customer = {
+type Customer = CustomerSignup & {
   id: string
   name: string
   email: string
@@ -24,10 +25,18 @@ const trial = computed(() => {
   const value = route.query.trial
   return value === 'used' || value === 'active' || value === 'ending-soon' ? value : undefined
 })
+const signup = computed(() => {
+  const value = route.query.signup
+  return value === 'personal' || value === 'organisation' || value === 'unrecorded'
+    ? value
+    : undefined
+})
+const signupFilter = ref(signup.value ?? 'all')
 const trialFilter = ref(trial.value ?? 'all')
-watch([search, trial], () => {
+watch([search, trial, signup], () => {
   searchInput.value = search.value
   trialFilter.value = trial.value ?? 'all'
+  signupFilter.value = signup.value ?? 'all'
 })
 const page = computed(() => {
   const value = Number(route.query.page || 1)
@@ -39,8 +48,8 @@ const { data, error, pending, refresh } = useDashboardFetch<{
   page: number
   hasMore: boolean
 }>('/api/internal/customers', {
-  query: { search, trial, page },
-  watch: [search, trial, page],
+  query: { search, trial, signup, page },
+  watch: [search, trial, signup, page],
 })
 
 function submitSearch() {
@@ -49,6 +58,7 @@ function submitSearch() {
     query: {
       search: searchInput.value.trim() || undefined,
       trial: trialFilter.value === 'all' ? undefined : trialFilter.value,
+      signup: signupFilter.value === 'all' ? undefined : signupFilter.value,
     },
   })
 }
@@ -120,7 +130,12 @@ async function sendReminder() {
 function goToPage(nextPage: number) {
   navigateTo({
     path: '/internal/customers',
-    query: { search: search.value || undefined, trial: trial.value, page: String(nextPage) },
+    query: {
+      search: search.value || undefined,
+      trial: trial.value,
+      signup: signup.value,
+      page: String(nextPage),
+    },
   })
 }
 </script>
@@ -164,7 +179,7 @@ function goToPage(nextPage: number) {
         </div>
       </section>
       <form
-        class="grid max-w-4xl grid-cols-[minmax(0,1fr)_auto] gap-3 sm:grid-cols-[minmax(0,1fr)_14rem_auto]"
+        class="grid max-w-4xl grid-cols-[minmax(0,1fr)_auto] gap-3 sm:grid-cols-[minmax(0,1fr)_12rem_12rem_auto]"
         @submit.prevent="submitSearch"
       >
         <label class="sr-only" for="customer-search">Search by name or email</label>
@@ -190,6 +205,16 @@ function goToPage(nextPage: number) {
             { value: 'ending-soon', label: 'Ends in the next 7 days' },
           ]"
         />
+        <label class="sr-only" for="customer-signup">Signed up as</label>
+        <CasePacketSelect
+          id="customer-signup"
+          v-model="signupFilter"
+          class="portal-input min-w-0 normal-case!"
+          :options="[
+            { value: 'all', label: 'Any sign-up type' },
+            ...Object.entries(signupTypeLabel).map(([value, label]) => ({ value, label })),
+          ]"
+        />
         <button class="portal-button" type="submit">Search</button>
       </form>
 
@@ -207,6 +232,9 @@ function goToPage(nextPage: number) {
               <tr>
                 <th scope="col" class="p-3">Customer</th>
                 <th scope="col" class="p-3">Email</th>
+                <th scope="col" class="p-3">Signed up as</th>
+                <th scope="col" class="p-3">Team size</th>
+                <th scope="col" class="p-3">Mobile</th>
                 <th scope="col" class="p-3">Accounts</th>
                 <th scope="col" class="p-3">Free trial</th>
                 <th scope="col" class="p-3">Joined</th>
@@ -231,6 +259,9 @@ function goToPage(nextPage: number) {
                     Unverified
                   </span>
                 </td>
+                <td class="p-3">{{ signupTypeLabel[customer.signupType] }}</td>
+                <td class="p-3 whitespace-nowrap">{{ signupTeamSizeLabel(customer.teamSize) }}</td>
+                <td class="p-3 whitespace-nowrap">{{ customer.mobile || '—' }}</td>
                 <td class="p-3 tabular-nums">{{ customer.accountCount }}</td>
                 <td class="p-3">
                   <span
@@ -282,7 +313,9 @@ function goToPage(nextPage: number) {
             </tbody>
           </table>
           <p v-if="!data.customers.length" class="p-5 text-sm text-casepacket-muted">
-            {{ search || trial ? 'No customers match these filters.' : 'No customers yet.' }}
+            {{
+              search || trial || signup ? 'No customers match these filters.' : 'No customers yet.'
+            }}
           </p>
         </div>
         <nav

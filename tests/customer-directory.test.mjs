@@ -11,7 +11,7 @@ test('customer directory filters safely, counts memberships, and pages without r
   const db = createClient({ url: 'file::memory:' })
   try {
     await db.execute(
-      'CREATE TABLE user (id TEXT PRIMARY KEY, name TEXT, email TEXT, email_verified INTEGER, created_at INTEGER)',
+      'CREATE TABLE user (id TEXT PRIMARY KEY, name TEXT, email TEXT, email_verified INTEGER, created_at INTEGER, signup_account_type TEXT, signup_team_size TEXT, contact_mobile TEXT)',
     )
     await db.execute('CREATE TABLE account_membership (account_id TEXT, user_id TEXT)')
     await db.execute('CREATE TABLE staff_access (user_id TEXT PRIMARY KEY, active INTEGER)')
@@ -22,17 +22,39 @@ test('customer directory filters safely, counts memberships, and pages without r
     for (let index = 0; index < 27; index++) {
       const id = `user_${String(index).padStart(2, '0')}`
       await db.execute({
-        sql: 'INSERT INTO user VALUES (?, ?, ?, ?, ?)',
+        sql: 'INSERT INTO user (id, name, email, email_verified, created_at) VALUES (?, ?, ?, ?, ?)',
         args: [id, `Customer ${index}`, `customer${index}@example.test`, index % 2, index],
       })
     }
     await db.execute("INSERT INTO account_membership VALUES ('a', 'user_26'), ('b', 'user_26')")
-    await db.execute("INSERT INTO user VALUES ('staff', 'Staff', 'staff@example.test', 1, 28)")
+    await db.execute(
+      "INSERT INTO user (id, name, email, email_verified, created_at) VALUES ('staff', 'Staff', 'staff@example.test', 1, 28)",
+    )
     await db.execute("INSERT INTO staff_access VALUES ('staff', 1)")
 
     await db.execute("INSERT INTO customer_account VALUES ('a', 'Solo'), ('old', 'Former firm')")
     await db.execute(
       "INSERT INTO licence_trial VALUES ('a', 'user_26', 100, 200), ('old', 'user_01', 10, 100), ('staff-account', 'staff', 100, 200)",
+    )
+
+    await db.execute(
+      "UPDATE user SET signup_account_type='organisation', signup_team_size='11+', contact_mobile='+919876543210' WHERE id='user_26'",
+    )
+    await db.execute("UPDATE user SET signup_account_type='personal' WHERE id='user_01'")
+    const firms = await listCustomers(db, '', 1, 'used', 100, 'organisation')
+    assert.equal(firms.customers.length, 1)
+    assert.equal(firms.customers[0].signupType, 'organisation')
+    assert.equal(firms.customers[0].teamSize, '11+')
+    assert.equal(firms.customers[0].mobile, '+919876543210')
+    assert.deepEqual(
+      (await listCustomers(db, '', 1, undefined, 100, 'personal')).customers.map(({ id }) => id),
+      ['user_01'],
+    )
+    assert.deepEqual(
+      (await listCustomers(db, 'Customer 0', 1, undefined, 100, 'unrecorded')).customers.map(
+        ({ id }) => id,
+      ),
+      ['user_00'],
     )
 
     const first = await listCustomers(db, '', 1)
