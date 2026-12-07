@@ -134,10 +134,9 @@ export function renderProductMarkdown(config) {
     ]),
     '## Availability',
     '',
-    'The [early access section](' +
-      homepage +
-      '#early-access) shows whether registration is open. ' +
-      'Early access signups receive launch updates and are offered one month free after launch.',
+    '[Start a free 7-day trial](' +
+      new URL('/sign-up', homepage).href +
+      '). Your trial begins when you open the desktop app. No payment details are needed.',
     '',
     '## Frequently asked questions',
     '',
@@ -182,10 +181,10 @@ export function renderLlmsIndex(config) {
     '- [Product website](' + homepage + '): Public feature descriptions and interactive examples.',
     '- [Frequently asked questions](' +
       homepage +
-      '#faq): Bundle exports, OCR, document privacy and early access.',
-    '- [Early access](' +
-      homepage +
-      '#early-access): Current registration availability and terms of the early access offer.',
+      '#faq): Bundle exports, OCR, document privacy and the free trial.',
+    '- [Start free 7-day trial](' +
+      new URL('/sign-up', homepage).href +
+      '): Create an account and download CasePacket.',
     '',
     '## Feature guides',
     '',

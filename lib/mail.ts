@@ -5,13 +5,24 @@ import Handlebars from 'handlebars'
 import nodemailer, { type SendMailOptions } from 'nodemailer'
 
 type AccountEmail =
-  | { kind: 'password-reset' | 'computer-added' }
+  | { kind: 'password-reset' | 'computer-added' | 'desktop-download-link' }
   | { kind: 'verification'; code: string }
   | { kind: 'welcome'; organisationName?: string }
   | { kind: 'invitation' | 'ownership-transfer'; organisationName: string }
 
 function accountEmailContent(email: AccountEmail) {
   switch (email.kind) {
+    case 'desktop-download-link':
+      return {
+        subject: 'Download CasePacket on your computer',
+        preheader: 'Open your download page when you are back at your computer.',
+        heading: 'Download CasePacket',
+        message:
+          'Open this link on your computer, then sign in to download CasePacket for Windows or macOS.',
+        action: 'Open your download page',
+        footer:
+          'You received this email because you asked CasePacket to send you the download link.',
+      }
     case 'computer-added':
       return {
         subject: 'A computer was added to CasePacket',

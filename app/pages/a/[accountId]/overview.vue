@@ -116,6 +116,12 @@ const workspaceLinks = computed(() => {
           </NuxtLink>
         </div>
 
+        <PortalEmailDesktopDownload
+          v-if="!data.showFirmSetup"
+          :account-id="accountId"
+          class="mb-6"
+        />
+
         <div class="dashboard-overview">
           <div class="dashboard-main">
             <section
@@ -129,6 +135,7 @@ const workspaceLinks = computed(() => {
                   <NuxtLink :to="`${accountPath}/download`" class="portal-link"
                     >Download CasePacket</NuxtLink
                   >
+                  <PortalEmailDesktopDownload :account-id="accountId" class="mt-3" />
                 </li>
                 <li>
                   {{

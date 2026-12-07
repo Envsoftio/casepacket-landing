@@ -21,7 +21,7 @@
     "alt": "CasePacket court bundle software for advocates on Windows and macOS"
   },
   "summary": "CasePacket is court bundle and legal PDF software for advocates, chambers and legal teams. Its optional local AI helps you search case papers, summarise PDFs and build a chronology from events you review.",
-  "status": "Early access",
+  "status": "Available with a free trial",
   "platforms": ["Windows", "macOS"],
   "faq": [
     {
@@ -63,7 +63,7 @@
     },
     {
       "question": "Are case files uploaded to CasePacket’s servers?",
-      "answer": "No. Case files, recognised text and finished bundles stay on your computer. Early access, account services and support run through the website.",
+      "answer": "No. Case files, recognised text and finished bundles stay on your computer. Account services and support run through the website.",
       "link": { "label": "Read the Privacy Policy", "path": "/privacy/" }
     },
     {
@@ -76,15 +76,15 @@
       "answer": "CasePacket is built for Windows and macOS."
     },
     {
-      "question": "How can I get early access to CasePacket?",
-      "answer": "Check whether early access registration is open. You can sign up without entering payment details. Signups get launch updates and one month free after launch.",
-      "link": { "label": "Check early access availability", "path": "/#early-access" }
+      "question": "How do I start a free CasePacket trial?",
+      "answer": "Create an account, confirm your email and install CasePacket on your computer. Your free 7-day trial starts when you open the desktop app. No payment details are needed.",
+      "link": { "label": "Start free 7-day trial", "path": "/sign-up" }
     }
   ],
   "qualifications": [
     "Website demonstrations use fictional documents and sample data. They do not process or upload a real legal matter.",
-    "Early access registration does not require payment details or include a checkout step.",
-    "The account portal, early access and support use a network connection. The desktop document workflow keeps case files and bundles on your device.",
+    "The free 7-day trial does not require payment details.",
+    "The account portal and support use a network connection. The desktop document workflow keeps case files and bundles on your device.",
     "OCR output is editable recognised text; it is not a promise of generative legal drafting or error-free recognition.",
     "Review signature indicators and preserve signed originals. Verify signatures and check the applicable filing requirements separately.",
     "Users must review document content, ordering, page ranges, indexes, bookmarks and other outputs before use or filing."

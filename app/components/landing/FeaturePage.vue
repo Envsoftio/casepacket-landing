@@ -38,7 +38,7 @@ useSiteSeo(page, { marketing: true })
           </h1>
           <p class="mt-5 max-w-2xl text-lg leading-relaxed text-pretty">{{ copy.intro }}</p>
           <div class="mt-6 flex flex-wrap items-center gap-4">
-            <a href="/#early-access" class="action primary">Early access</a>
+            <NuxtLink to="/sign-up" class="action primary">Start free 7-day trial</NuxtLink>
             <a v-if="workedExample" href="#worked-example" class="underline underline-offset-4">
               See the worked example
             </a>
@@ -149,7 +149,7 @@ useSiteSeo(page, { marketing: true })
             </li>
           </ul>
         </nav>
-        <a href="/#early-access" class="action primary">Early access</a>
+        <NuxtLink to="/sign-up" class="action primary">Start free 7-day trial</NuxtLink>
       </article>
     </main>
     <LandingFooter />

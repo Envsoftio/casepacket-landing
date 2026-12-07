@@ -8,8 +8,8 @@ Desktop platforms: Windows and macOS. Website examples use fictional data. The d
 
 - [Product overview in Markdown](https://casepacket.legal/index.md): Product workflows, examples and limitations.
 - [Product website](https://casepacket.legal/): Public feature descriptions and interactive examples.
-- [Frequently asked questions](https://casepacket.legal/#faq): Bundle exports, OCR, document privacy and early access.
-- [Early access](https://casepacket.legal/#early-access): Current registration availability and terms of the early access offer.
+- [Frequently asked questions](https://casepacket.legal/#faq): Bundle exports, OCR, document privacy and the free trial.
+- [Start free 7-day trial](https://casepacket.legal/sign-up): Create an account and download CasePacket.
 
 ## Feature guides
 

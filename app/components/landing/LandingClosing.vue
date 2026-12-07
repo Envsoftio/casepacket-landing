@@ -7,11 +7,11 @@ import { ArrowRight } from '@lucide/vue'
     <div class="frame">
       <div class="closing-card">
         <h2 id="closing-title">Prepare your next court bundle with CasePacket</h2>
-        <p>Bring the case papers together and check the page references before you export.</p>
-        <a class="action primary" href="#early-access">
-          Get early access
+        <p>Try CasePacket on your computer. Your trial starts when you open the desktop app.</p>
+        <NuxtLink class="action primary" to="/sign-up">
+          Start free 7-day trial
           <ArrowRight aria-hidden="true" />
-        </a>
+        </NuxtLink>
       </div>
     </div>
   </section>

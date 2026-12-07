@@ -304,6 +304,10 @@
 }
 
 .header-portal-link {
+  width: auto;
+  padding-inline: 12px;
+  font-size: 14px;
+  font-weight: 600;
   display: grid;
   place-items: center;
 }

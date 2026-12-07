@@ -7,6 +7,7 @@ import { createClient } from '@libsql/client'
 import { drizzle } from 'drizzle-orm/libsql'
 import { migrate } from 'drizzle-orm/libsql/migrator'
 import { canUseOrganisationAsPersonal, ensureInitialAccount } from '../lib/customer-accounts.ts'
+import { reserveDownloadLinkEmail } from '../lib/download-link-email.ts'
 import { signupDetails } from '../lib/signup-details.ts'
 import { reserveVerificationEmail } from '../lib/verification-email.ts'
 
@@ -183,4 +184,29 @@ test('invitation previews distinguish pending, expired, revoked and unknown link
   }
   assert.equal(await invitationPreview(db, 'unknown'.padEnd(43, '_'), now), null)
   assert.equal(await invitationPreview(db, 'invalid', now), null)
+})
+
+test('download link emails allow three requests per recipient on each UTC day', async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'casepacket-download-link-'))
+  const url = `file:${join(directory, 'portal.db')}`
+  const db = createClient({ url })
+  const second = createClient({ url })
+  t.after(() => {
+    second.close()
+    db.close()
+    rmSync(directory, { recursive: true, force: true })
+  })
+  await migrate(drizzle(db), { migrationsFolder: './drizzle' })
+  await db.execute(
+    "INSERT INTO user (id, name, email) VALUES ('u','User','u@example.test'),('v','Other','v@example.test')",
+  )
+  const day = 86_400_000
+  const attempts = await Promise.all(
+    Array.from({ length: 4 }, (_, index) =>
+      reserveDownloadLinkEmail(index % 2 ? db : second, 'u', day - 1),
+    ),
+  )
+  assert.equal(attempts.filter(Boolean).length, 3)
+  assert.equal(await reserveDownloadLinkEmail(second, 'v', day - 1), true)
+  assert.equal(await reserveDownloadLinkEmail(db, 'u', day), true)
 })

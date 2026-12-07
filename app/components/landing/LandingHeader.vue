@@ -7,7 +7,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from 'reka-ui'
-import { ArrowUpRight, Menu, UserRound, X, Zap } from '@lucide/vue'
+import { ArrowUpRight, Menu, X, Zap } from '@lucide/vue'
 import site from '~~/content/site.json'
 
 const links = [
@@ -70,18 +70,16 @@ onBeforeUnmount(() => {
         </a>
       </nav>
       <div class="header-actions">
-        <a
+        <NuxtLink
           class="action primary header-access"
           :class="{ 'header-access-hidden': !heroPassed }"
-          href="#early-access"
+          to="/sign-up"
         >
           <Zap aria-hidden="true" />
-          Early access
-        </a>
-        <ThemeToggle />
-        <NuxtLink to="/portal" class="header-portal-link" aria-label="Account portal">
-          <UserRound :size="17" aria-hidden="true" />
+          Start free 7-day trial
         </NuxtLink>
+        <ThemeToggle />
+        <NuxtLink to="/sign-in" class="header-portal-link">Sign in</NuxtLink>
         <DropdownMenuRoot>
           <DropdownMenuTrigger class="mobile-links-trigger" aria-label="Navigation">
             <Menu :size="20" aria-hidden="true" />
@@ -111,8 +109,8 @@ onBeforeUnmount(() => {
               </DropdownMenuItem>
               <DropdownMenuSeparator class="menu-divider" />
               <DropdownMenuItem as-child>
-                <NuxtLink to="/portal" class="casepacket-option">
-                  Account portal
+                <NuxtLink to="/sign-in" class="casepacket-option">
+                  Sign in
                   <ArrowUpRight :size="14" />
                 </NuxtLink>
               </DropdownMenuItem>

@@ -16,7 +16,7 @@ const { homepage, faq, name, shortName, publisher, socialImage } = settings.fact
 const pages = publicPages(settings)
 const canonical = new URL(homepage.path, settings.siteUrl).href
 const socialUrl = new URL(socialImage.path, settings.siteUrl).href
-const retiredBrand = /matter[\s._-]*draft|forms\.gle\/oZ4ziNTZoQ3QWEoh6/i
+const retiredBrand = /matter[\s._-]*draft/i
 
 for (const entry of await readdir(dist, { recursive: true, withFileTypes: true })) {
   if (
@@ -51,7 +51,11 @@ for (const { path: route, slug, title, description, markdownPath } of pages) {
   assert(!descriptions.has(description), `Duplicate page description on ${route}`)
   titles.add(pageTitle)
   descriptions.add(description)
-  assert.doesNotMatch(html, copyPlaceholderPattern, `Publication placeholder on ${route}`)
+  assert.doesNotMatch(
+    html.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, ''),
+    copyPlaceholderPattern,
+    `Publication placeholder on ${route}`,
+  )
   const canonicalLinks = [...head.matchAll(/<link\b[^>]*>/g)]
     .filter(([tag]) => tag.includes('rel="canonical"'))
     .map(([tag]) => tag.match(/\bhref="([^"]+)"/)?.[1])
@@ -88,7 +92,7 @@ for (const { path: route, slug, title, description, markdownPath } of pages) {
   if (slug) {
     assert.match(html, /<strong>Effective date:<\/strong> \d{1,2} \w+ \d{4}/)
     assert.match(html, /<strong>Last updated:<\/strong> \d{1,2} \w+ \d{4}/)
-    assert(html.includes('Envsoft Solutions LLP') && html.includes('Neha Sharma (CEO)'))
+    assert(html.includes('Envsoft Solutions LLP') && /Neha Sharma\s+\(CEO\)/.test(html))
     assert(html.includes(`${supportHref}>${settings.supportEmail}</a>`))
     const markdown = await readFile(join(dist, markdownPath), 'utf8')
     assert(markdown.includes(`[${settings.supportEmail}](mailto:${settings.supportEmail})`))
@@ -122,7 +126,7 @@ for (const { path: route, slug, title, description, markdownPath } of pages) {
     for (const [question, answer] of copy.faq) {
       assert(html.includes(escapeXml(question)) && html.includes(escapeXml(answer)))
     }
-    assert(html.includes('href="/#early-access"'))
+    assert(html.includes('href="/sign-up"'))
     assert(html.includes(`href="/#${copy.exampleAnchor}"`))
     assert(homepageHtml.includes(`id="${copy.exampleAnchor}"`))
     for (const related of copy.related) {
@@ -187,7 +191,6 @@ for (const { path: route, slug, title, description, markdownPath } of pages) {
 }
 const home = homepageHtml
 for (const id of [
-  'early-access',
   'product',
   'matter-workspace',
   'pdf-engine',
@@ -205,7 +208,7 @@ for (const id of [
   assert(home.includes(`<section id="${id}"`), `Missing landing page section: ${id}`)
 
 const header = home.match(/<header class="casepacket-header"[\s\S]*?<\/header>/)?.[0]
-assert.match(header ?? '', /class="[^"]*\bheader-access-hidden\b[^"]*" href="#early-access"/)
+assert(header?.includes('href="/sign-up"') && header.includes('href="/sign-in"'))
 for (const href of [
   '#product',
   '#pdf-engine',
@@ -223,8 +226,8 @@ const hero = home.match(/<section class="casepacket-hero"[\s\S]*?<\/section>/)?.
 assert(hero?.includes('Desktop document preparation for advocates and chambers'))
 assert.match(hero ?? '', /CasePacket turns your PDFs and scans into a court bundle/)
 assert.match(hero ?? '', /linked index\s+and bookmarks/)
-assert(hero.includes('href="#early-access"') && hero.includes('href="#workflow"'))
-assert(hero.includes('one month free after launch'))
+assert(hero.includes('href="/sign-up"') && hero.includes('href="#workflow"'))
+assert(hero.includes('No payment details needed.'))
 const shortcuts = home.match(/<nav class="bundle-shortcuts"[\s\S]*?<\/nav>/)?.[0]
 assert.deepEqual(
   [...(shortcuts?.matchAll(/<a href="(#[^"]+)"/g) ?? [])].map((match) => match[1]),
@@ -239,12 +242,10 @@ assert.deepEqual(
     '#export',
   ],
 )
-const signup = home.match(/<section id="early-access"[\s\S]*?<\/section>/)?.[0]
-assert(signup?.includes('<h3>One month free after launch</h3>'))
 const closing = home.match(/<section id="product-overview"[\s\S]*?<\/section>/)?.[0]
-assert(closing?.includes('href="#early-access"'))
-assert(home.indexOf('id="workspace-preview"') < home.indexOf('id="early-access"'))
-assert(home.indexOf('id="early-access"') < home.indexOf('id="workflow"'))
+assert(closing?.includes('href="/sign-up"'))
+assert(home.indexOf('id="workspace-preview"') < home.indexOf('id="workflow"'))
+assert(!home.includes('id="early-access"') && !home.includes('one month free after launch'))
 assert(home.indexOf('id="workflow"') < home.indexOf('id="matter-workspace"'))
 const collation = home.match(/<section id="automation"[\s\S]*?<\/section>/)?.[0]
 assert(collation?.includes('Agreement.pdf starts on page <strong>43</strong>'))
@@ -260,12 +261,8 @@ assert(
     'without uploading your documents, recognised text or finished bundles to our servers.',
   ),
 )
-for (const required of [
-  'Early access registration',
-  'one month free after launch',
-  settings.earlyAccessEnabled ? 'Join early access' : 'Registration isn’t open yet',
-])
-  assert(home.includes(required), `Missing early access content: ${required}`)
+assert(home.includes('Start free 7-day trial'), 'Missing public trial copy')
+assert(home.includes(settings.facts.advocateSurveyUrl), 'Missing the configured advocate survey')
 assert(
   !home.includes('Request a demo') && !home.includes('data-demo') && !home.includes('demo-dialog'),
   'Demo request UI must be absent',
@@ -397,10 +394,8 @@ for (const { question, answer, link } of faq) {
     }
   }
 }
-for (const anchor of [
-  ...settings.facts.capabilities.map((capability) => capability.anchor),
-  'early-access',
-]) {
+assert(product.includes(new URL('/sign-up', canonical).href))
+for (const { anchor } of settings.facts.capabilities) {
   assert(home.includes(`id="${anchor}"`), `Markdown points to a missing homepage anchor: ${anchor}`)
   assert(
     product.includes(canonical + '#' + anchor),

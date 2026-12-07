@@ -101,10 +101,10 @@ function finishGesture(event: PointerEvent) {
         to find key facts and check suggested chronology events against the original pages.
       </p>
       <div class="hero-actions">
-        <a href="#early-access" class="action primary">
+        <NuxtLink to="/sign-up" class="action primary">
           <Zap aria-hidden="true" />
-          Early access
-        </a>
+          Start free 7-day trial
+        </NuxtLink>
         <a href="#workflow" class="action secondary">
           Explore the workflow
           <ArrowDown aria-hidden="true" />
@@ -121,7 +121,7 @@ function finishGesture(event: PointerEvent) {
       </p>
       <p class="hero-offer">
         <BadgeCheck :size="16" aria-hidden="true" />
-        <span>Early access signups get <strong>one month free after launch.</strong></span>
+        <span>No payment details needed.</span>
       </p>
       <p class="hero-survey">
         <a

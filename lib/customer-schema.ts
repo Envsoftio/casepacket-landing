@@ -900,3 +900,16 @@ export const accountAuthRequestLimit = sqliteTable(
     index('account_auth_request_limit_window_idx').on(table.windowStart),
   ],
 )
+
+export const downloadLinkEmailLimit = sqliteTable(
+  'download_link_email_limit',
+  {
+    userId: text('user_id')
+      .primaryKey()
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    calendarDay: integer('calendar_day').notNull(),
+    requestCount: integer('request_count').notNull(),
+  },
+  (table) => [check('download_link_email_count_check', sql`${table.requestCount} BETWEEN 1 AND 3`)],
+)

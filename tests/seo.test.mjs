@@ -167,7 +167,7 @@ test('published policies appear in discovery without listing private routes', ()
   assert.doesNotMatch(llms, /review drafts/)
   assert.match(llms, /\]\(https:\/\/example\.com\/index\.md\)/)
   assert.match(llms, /\]\(https:\/\/example\.com\/llms-full\.txt\)/)
-  assert.match(llms, /\]\(https:\/\/example\.com\/#early-access\)/)
+  assert.match(llms, /\]\(https:\/\/example\.com\/sign-up\)/)
   assert.doesNotMatch(llms, /\/legal\/.*\.md/)
   assert.doesNotMatch(llms, /matterdraft\.legal/)
 })
@@ -300,10 +300,7 @@ test('generation prepares policy HTML and keeps the Markdown source intact', asy
   const product = await readFile(join(projectRoot, 'public/index.md'), 'utf8')
   assert.equal(await readFile(join(projectRoot, 'public/llms-full.txt'), 'utf8'), product)
   assert.match(product, /\(https:\/\/casepacket\.legal\/privacy\/\)/)
-  assert.match(
-    product,
-    /Early access registration does not require payment details or include a checkout step\./,
-  )
+  assert.match(product, /The free 7-day trial does not require payment details\./)
   assert.doesNotMatch(product, /The website does not offer checkout/i)
 })
 

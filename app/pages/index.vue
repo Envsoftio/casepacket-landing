@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import LandingHeader from '~/components/landing/LandingHeader.vue'
 import LandingHero from '~/components/landing/LandingHero.vue'
-import LandingEarlyAccess from '~/components/landing/LandingEarlyAccess.vue'
 import LandingFeatures from '~/components/landing/LandingFeatures.vue'
 import LandingFooter from '~/components/landing/LandingFooter.vue'
 import site from '~~/content/site.json'
@@ -83,7 +82,6 @@ useHead({
     <LandingHeader />
     <main id="main">
       <LandingHero />
-      <LandingEarlyAccess />
       <LandingFeatures />
     </main>
     <LandingFooter />
