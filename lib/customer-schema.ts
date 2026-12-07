@@ -851,3 +851,38 @@ export const ocrRecoveryPolicy = sqliteTable(
     check('ocr_recovery_policy_execution_boolean', sql`${table.executionEnabled} IN (0, 1)`),
   ],
 )
+
+export const emailDomainRule = sqliteTable('email_domain_rule', {
+  domain: text('domain').primaryKey().notNull(),
+  rule: text('rule', { enum: ['allow', 'block'] }).notNull(),
+  reason: text('reason').notNull(),
+  createdByUserId: text('created_by_user_id')
+    .notNull()
+    .references(() => user.id),
+  createdAt: integer('created_at').notNull(),
+})
+
+export const emailDomainRefusal = sqliteTable(
+  'email_domain_refusal',
+  {
+    id: text('id').primaryKey().notNull(),
+    domain: text('domain').notNull(),
+    reason: text('reason', { enum: ['temporary', 'undeliverable'] }).notNull(),
+    createdAt: integer('created_at').notNull(),
+  },
+  (table) => [index('email_domain_refusal_created_idx').on(table.createdAt)],
+)
+
+export const accountAuthRequestLimit = sqliteTable(
+  'account_auth_request_limit',
+  {
+    action: text('action').notNull(),
+    subjectHash: text('subject_hash').notNull(),
+    windowStart: integer('window_start').notNull(),
+    requestCount: integer('request_count').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.action, table.subjectHash, table.windowStart] }),
+    index('account_auth_request_limit_window_idx').on(table.windowStart),
+  ],
+)

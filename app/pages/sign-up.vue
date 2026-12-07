@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { FormRoot } from 'reka-ui'
 import { authClient } from '~~/lib/auth-client'
+import { emailTypo } from '~/utils/email-typo'
 import { authReturnTo } from '~/utils/auth-return-to'
 
 definePageMeta({ layout: false })
@@ -31,6 +32,11 @@ if (import.meta.client && route.query.differentEmail === '1') {
 }
 const busy = ref(false)
 const error = ref('')
+const emailError = ref('')
+const suggestedEmail = computed(() => emailTypo(email.value))
+watch(email, () => {
+  emailError.value = ''
+})
 
 async function submit() {
   if (!invited.value && !accountType.value) {
@@ -41,6 +47,7 @@ async function submit() {
   }
   busy.value = true
   error.value = ''
+  emailError.value = ''
   try {
     const result = await authClient.signUp.email({
       signupAccountType: invited.value ? undefined : accountType.value,
@@ -53,7 +60,9 @@ async function submit() {
       callbackURL: router.resolve(signIn.value).href,
     })
     if (result.error) {
-      error.value = result.error.message || 'We could not create your account.'
+      if (['TEMPORARY_EMAIL', 'UNDELIVERABLE_EMAIL'].includes(result.error.code || '')) {
+        emailError.value = result.error.message || 'Enter your work or personal email.'
+      } else error.value = result.error.message || 'We could not create your account.'
       return
     }
     Object.assign(draft.value, {
@@ -171,8 +180,20 @@ async function submit() {
         label="Email address"
         type="email"
         autocomplete="email"
+        :aria-invalid="Boolean(emailError)"
+        :aria-describedby="
+          emailError ? 'signup-email-error' : suggestedEmail ? 'signup-email-suggestion' : undefined
+        "
         required
       />
+      <p v-if="emailError" id="signup-email-error" role="alert" class="portal-error">
+        {{ emailError }}
+      </p>
+      <p v-if="suggestedEmail" id="signup-email-suggestion" class="text-sm">
+        Did you mean
+        <button class="portal-link" type="button" @click="email = suggestedEmail">
+          {{ suggestedEmail }}</button>?
+      </p>
       <PortalAuthField
         id="password"
         v-model="password"

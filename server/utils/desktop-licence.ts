@@ -117,7 +117,10 @@ export async function issueDesktopLicence(
         return await refuse(priorTerm.rows.length ? 'term_ended' : 'no_seat')
       }
       if (trial && Number(trial.expires_at) <= now) return await refuse('trial_ended')
-      if (!trial && (!licenceTrialsEnabled() || (await trialAlreadyUsed(tx, userId)))) {
+      if (
+        !trial &&
+        (!licenceTrialsEnabled() || (await trialAlreadyUsed(tx, userId, membership.account_type)))
+      ) {
         return await refuse('trial_ended')
       }
       kind = 'trial'

@@ -10,6 +10,10 @@ import * as schema from './auth-schema'
 import { sendAccountEmail } from './mail'
 import { signupDetails } from './signup-details'
 import { reserveVerificationEmail } from './verification-email'
+import { canonicalEmail, normaliseEmail } from './email-address'
+import { allowAuthRequest, authRequestIp } from './account-auth-limits'
+import { checkEmailAddress, refusesTemporarySignIn } from '../server/utils/email-domain-policy'
+import { casePacketEnv } from './casepacket-env.mjs'
 import { getStaffAccess } from './staff-access'
 import { isRegisteredDesktopClient } from './registered-desktop-client'
 import { portalBaseUrl, portalOrigins } from './portal-origins'
@@ -48,7 +52,18 @@ async function sendWelcomeEmail(user: {
   }
 }
 
-async function requireDesktopCustomer(user?: { id: string; emailVerified: boolean } | null) {
+function temporarySignInError() {
+  const support = normaliseEmail(casePacketEnv('SUPPORT_EMAIL') || '')?.email
+  const contact = support ? ` (${support})` : ''
+  return new APIError('FORBIDDEN', {
+    code: 'TEMPORARY_EMAIL',
+    message: `Temporary email addresses can't be used with CasePacket. Contact support${contact} to move your account to another email.`,
+  })
+}
+
+async function requireDesktopCustomer(
+  user?: { id: string; email: string; emailVerified: boolean } | null,
+) {
   if (!user?.emailVerified || (await getStaffAccess(user.id))) {
     const message = 'Use a verified customer account to connect the desktop app.'
     throw new APIError('FORBIDDEN', {
@@ -57,6 +72,7 @@ async function requireDesktopCustomer(user?: { id: string; emailVerified: boolea
       message,
     })
   }
+  if (await refusesTemporarySignIn(client, user.email)) throw temporarySignInError()
 }
 
 export const auth = betterAuth({
@@ -72,6 +88,14 @@ export const auth = betterAuth({
       signupTeamSize: { type: 'string', required: false },
       contactMobile: { type: 'string', required: false },
       signupAccountId: { type: 'string', required: false, input: false },
+      canonicalEmail: { type: 'string', required: false, input: false, returned: false },
+    },
+  },
+  databaseHooks: {
+    user: {
+      create: {
+        before: async (user) => ({ data: { ...user, canonicalEmail: canonicalEmail(user.email) } }),
+      },
     },
   },
   emailAndPassword: {
@@ -105,7 +129,67 @@ export const auth = betterAuth({
     '/email-otp/change-email',
   ],
   hooks: {
-    before: createAuthMiddleware(async ({ path, query, body, json }) => {
+    before: createAuthMiddleware(async ({ path, query, body, json, request, headers, context }) => {
+      const action =
+        path === '/sign-up/email'
+          ? 'signup'
+          : path === '/sign-in/email'
+            ? 'signin'
+            : path === '/email-otp/send-verification-otp'
+              ? 'verification'
+              : null
+      if (action && body && typeof body.email === 'string') {
+        const address = normaliseEmail(body.email)
+        if (!address)
+          throw new APIError('BAD_REQUEST', {
+            code: 'INVALID_EMAIL',
+            message: 'Enter a valid email address.',
+          })
+        if (
+          !(await allowAuthRequest(
+            client,
+            action,
+            authRequestIp(request?.headers ?? headers),
+            address.email,
+            context.secret,
+          ))
+        ) {
+          throw new APIError('TOO_MANY_REQUESTS', {
+            message: 'Too many requests. Wait before trying again.',
+          })
+        }
+        if (action === 'signin') {
+          if (await refusesTemporarySignIn(client, address.email)) throw temporarySignInError()
+        } else {
+          const refusal = await checkEmailAddress(client, address)
+          if (refusal === 'temporary')
+            throw new APIError('BAD_REQUEST', {
+              code: 'TEMPORARY_EMAIL',
+              message: "Use your work or personal email. Temporary email addresses can't be used.",
+            })
+          if (refusal === 'undeliverable')
+            throw new APIError('BAD_REQUEST', {
+              code: 'UNDELIVERABLE_EMAIL',
+              message: `We can't deliver email to ${address.domain}. Check the address.`,
+            })
+        }
+        if (
+          action === 'signup' &&
+          !(await allowAuthRequest(
+            client,
+            'verification',
+            authRequestIp(request?.headers ?? headers),
+            address.email,
+            context.secret,
+          ))
+        ) {
+          throw new APIError('TOO_MANY_REQUESTS', {
+            message: 'Too many requests. Wait before trying again.',
+          })
+        }
+        body.email = address.email
+      }
+
       if (path === '/email-otp/send-verification-otp' && body) {
         if (body.type !== 'email-verification') {
           throw new APIError('BAD_REQUEST', { message: 'Choose email verification.' })

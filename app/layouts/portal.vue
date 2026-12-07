@@ -277,6 +277,13 @@ async function signOut() {
             >
             <NuxtLink
               v-if="context?.staffRole === 'super_admin'"
+              to="/internal/email-domains"
+              class="portal-nav-link"
+              exact-active-class="portal-nav-active"
+              >Email domains</NuxtLink
+            >
+            <NuxtLink
+              v-if="context?.staffRole === 'super_admin'"
               to="/internal/downloads"
               class="portal-nav-link"
               exact-active-class="portal-nav-active"

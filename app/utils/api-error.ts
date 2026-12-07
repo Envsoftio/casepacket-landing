@@ -15,6 +15,7 @@ const messages: Record<string, string> = {
   NOT_FOUND: 'This item is unavailable.',
   CONFLICT: 'This has changed. Refresh and review the current state.',
   INVALID_INPUT: 'Check the information entered and try again.',
+  INVITEE_EMAIL_UNAVAILABLE: "Use your colleague's work or personal email.",
   RATE_LIMITED: 'Too many requests. Wait before trying again.',
   INTERNAL_ERROR: 'We could not complete this request. Try again later.',
   DEPENDENCY_UNAVAILABLE: 'This service is temporarily unavailable. Try again shortly.',

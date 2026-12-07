@@ -1,9 +1,15 @@
-import { applicationRoute, applicationFailure } from '../../utils/application-error'
+import {
+  applicationRoute,
+  applicationFailure,
+  ApplicationError,
+} from '../../utils/application-error'
 import { requireSamePortalOrigin } from '../../utils/portal-request-origin'
 import { endLicenceSeat } from '../../utils/licence-terms'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { client } from '../../../lib/db'
 import { canUseOrganisationAsPersonal } from '../../../lib/customer-accounts'
+import { normaliseEmail } from '../../../lib/email-address'
+import { checkEmailAddress } from '../../utils/email-domain-policy'
 import { organisationName } from '../../../lib/signup-details'
 import { sendAccountEmail } from '../../../lib/mail'
 import {
@@ -351,11 +357,14 @@ export default applicationRoute('/api/membership/[...path]', async (event) => {
     }
     if (action === 'invitations' && parts.length === 3 && method === 'POST') {
       if (!canManage(account.role)) fail(403, 'Invitation access denied')
-      const email = emailOf(body.email)
+      const address = normaliseEmail(emailOf(body.email))
+      const email = address?.email || ''
       const role = roleOf(body.role)
       if (!isEmail(email) || role === 'owner' || !canAssign(account.role, role))
         fail(422, 'Email or role is not allowed')
       if (role === 'admin' || role === 'billing_manager') recent(await requireUser(event))
+      if (await checkEmailAddress(client, address))
+        throw new ApplicationError('INVITEE_EMAIL_UNAVAILABLE')
       const token = randomBytes(32).toString('base64url')
       const invitationId = randomUUID()
       const tx = await client.transaction('write')
@@ -509,19 +518,28 @@ export default applicationRoute('/api/membership/[...path]', async (event) => {
       const targetUserId = String(body.userId || '')
       if (!validUserId(targetUserId) || targetUserId === user.id)
         fail(422, 'Choose another verified member')
+      const recipientQuery = {
+        sql: 'SELECT u.email, m.role FROM account_membership m JOIN user u ON u.id = m.user_id WHERE m.account_id = ? AND m.user_id = ? AND u.email_verified = 1',
+        args: [id, targetUserId],
+      }
+      const recipient = (await client.execute(recipientQuery)).rows[0]
+      if (!recipient || recipient.role === 'owner') fail(422, 'Choose a verified non-owner member')
+      const address = normaliseEmail(String(recipient!.email))
+      if (await checkEmailAddress(client, address))
+        throw new ApplicationError('INVITEE_EMAIL_UNAVAILABLE')
+      const email = address!.email
       const token = randomBytes(32).toString('base64url')
       const invitationId = randomUUID()
       const tx = await client.transaction('write')
-      let email = ''
       try {
         if ((await currentRole(tx, id, user.id)) !== 'owner') fail(403, 'Ownership access changed')
-        const targetMember = await tx.execute({
-          sql: 'SELECT u.email, m.role FROM account_membership m JOIN user u ON u.id = m.user_id WHERE m.account_id = ? AND m.user_id = ? AND u.email_verified = 1',
-          args: [id, targetUserId],
-        })
-        if (!targetMember.rows[0] || targetMember.rows[0].role === 'owner')
-          fail(422, 'Choose a verified non-owner member')
-        email = String(targetMember.rows[0]!.email)
+        const currentRecipient = (await tx.execute(recipientQuery)).rows[0]
+        if (
+          !currentRecipient ||
+          currentRecipient.role === 'owner' ||
+          normaliseEmail(String(currentRecipient.email))?.email !== email
+        )
+          fail(409, 'The transfer recipient changed')
         const existing = await tx.execute({
           sql: "SELECT 1 FROM organisation_invitation WHERE account_id = ? AND invitation_type = 'transfer' AND invitation_status = 'pending' AND expires_at > ?",
           args: [id, now],

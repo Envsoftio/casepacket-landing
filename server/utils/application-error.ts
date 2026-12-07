@@ -24,6 +24,11 @@ const catalogue = {
     message: 'Check the information entered and try again.',
     retryable: false,
   },
+  INVITEE_EMAIL_UNAVAILABLE: {
+    status: 422,
+    message: "Use your colleague's work or personal email.",
+    retryable: false,
+  },
   RATE_LIMITED: {
     status: 429,
     message: 'Too many requests. Wait before trying again.',

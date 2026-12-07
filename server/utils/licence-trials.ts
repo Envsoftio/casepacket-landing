@@ -28,10 +28,23 @@ export async function getLicenceTrial(db: Client, accountId: string, now = Date.
   return trialView(rows[0], now)
 }
 
-export async function trialAlreadyUsed(db: Pick<Client, 'execute'>, userId: string) {
+export async function trialAlreadyUsed(
+  db: Pick<Client, 'execute'>,
+  userId: string,
+  accountType?: unknown,
+) {
+  const matchInbox =
+    accountType !== 'organisation' &&
+    (process.env.NODE_ENV === 'production' || casePacketEnv('TRIAL_PER_INBOX') !== 'false')
   const { rows } = await db.execute({
-    sql: 'SELECT 1 FROM licence_trial WHERE started_by_user_id=? LIMIT 1',
-    args: [userId],
+    sql: `SELECT 1 FROM licence_trial t
+      JOIN user starter ON starter.id = t.started_by_user_id
+      JOIN customer_account a ON a.id = t.account_id
+      WHERE t.started_by_user_id = ? OR (
+        ? = 1 AND a.account_type = 'personal' AND starter.canonical_email =
+          (SELECT canonical_email FROM user WHERE id = ?)
+      ) LIMIT 1`,
+    args: [userId, Number(matchInbox), userId],
   })
   return rows.length > 0
 }

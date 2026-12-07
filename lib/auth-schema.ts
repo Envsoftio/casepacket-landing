@@ -19,6 +19,7 @@ export const user = sqliteTable("user", {
   signupOrganisationName: text("signup_organisation_name"),
   signupTeamSize: text("signup_team_size"),
   contactMobile: text("contact_mobile"),
+  canonicalEmail: text("canonical_email"),
   verificationEmailSentAt: integer("verification_email_sent_at"),
   signupAccountId: text("signup_account_id"),
   createdAt: integer("created_at", { mode: "timestamp_ms" })
@@ -28,7 +29,7 @@ export const user = sqliteTable("user", {
     .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
     .$onUpdate(() => /* @__PURE__ */ new Date())
     .notNull(),
-});
+}, (table) => [index("user_canonical_email_idx").on(table.canonicalEmail)]);
 
 export const session = sqliteTable(
   "session",

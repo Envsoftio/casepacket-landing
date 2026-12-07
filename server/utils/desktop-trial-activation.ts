@@ -30,7 +30,8 @@ export async function activateDesktopTrial(db: Client, accountId: string, userId
   try {
     const now = Date.now()
     const owner = await tx.execute({
-      sql: "SELECT 1 FROM account_membership WHERE account_id = ? AND user_id = ? AND role = 'owner'",
+      sql: `SELECT a.account_type FROM account_membership m JOIN customer_account a ON a.id = m.account_id
+        WHERE m.account_id = ? AND m.user_id = ? AND m.role = 'owner'`,
       args: [accountId, userId],
     })
     if (!owner.rows.length) applicationFailure(403)
@@ -46,7 +47,7 @@ export async function activateDesktopTrial(db: Client, accountId: string, userId
       return { status: 'trial_ended' as const, expiresAt, serverTime: now }
     }
     if (!trial) {
-      if (await trialAlreadyUsed(tx, userId)) {
+      if (await trialAlreadyUsed(tx, userId, owner.rows[0]?.account_type)) {
         await tx.commit()
         return { status: 'trial_ended' as const, expiresAt: now, serverTime: now }
       }
