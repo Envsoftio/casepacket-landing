@@ -7,7 +7,6 @@ import site from '~~/content/site.json'
 
 const { homepage, name, language } = site
 useSiteSeo(homepage, { marketing: true })
-useLandingExperience()
 
 const origin = useAppConfig().publicSeo.siteUrl
 const canonical = new URL(homepage.path, origin).href

@@ -88,13 +88,17 @@ export default defineNuxtConfig({
           crossorigin: '',
         },
       ],
-      script: [{ key: 'casepacket-theme-init', src: '/theme-init.js' }],
+      script: [
+        { key: 'casepacket-theme-init', src: '/theme-init.js' },
+        { key: 'casepacket-motion-init', src: '/motion-init.js' },
+      ],
     },
-    pageTransition: { name: 'page', mode: 'out-in' },
+    pageTransition: false,
+    viewTransition: true,
   },
   // Component traces in the browser can contain private session route parameters.
   features: { inlineStyles: false, devLogs: false },
-  experimental: { payloadExtraction: true },
+  experimental: { payloadExtraction: true, viewTransition: true },
   hooks: {
     'nitro:init'(nitro) {
       nitro.hooks.hook('prerender:generate', async (page) => {

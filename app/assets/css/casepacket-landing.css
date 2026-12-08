@@ -302,7 +302,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .header-access:not(.header-access-hidden) {
+  .motion-ready .header-access:not(.header-access-hidden) {
     animation: casepacket-feedback-in 500ms var(--landing-ease);
   }
 }
@@ -375,7 +375,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .landing-mobile-nav[data-state='open'] .casepacket-option {
+  .motion-ready .landing-mobile-nav[data-state='open'] .casepacket-option {
     animation: casepacket-feedback-in 240ms var(--landing-ease) var(--nav-delay, 180ms) both;
   }
 }
@@ -1590,6 +1590,9 @@
   inset: 0 0 auto;
   height: 3px;
   background: var(--accent);
+}
+
+.motion-ready .scanning::after {
   animation: scan-document 0.7s linear;
 }
 
@@ -2298,33 +2301,30 @@ html[data-theme='dark'] .landing-page .casepacket-footer {
     filter: brightness(0.92);
   }
 
-  .arrived {
-    animation: casepacket-arrive 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  }
-
-  .sample-paper {
+  .motion-ready .sample-paper {
     animation: document-appear 0.18s ease-out;
   }
 
-  :is(.casepacket-options, .casepacket-popover, .casepacket-dialog)[data-state='open'],
-  .matter-table [role='tabpanel'][data-state='active'],
-  .casepacket-landing :is(.signup-status, .signup-error, .signup-field-error),
-  .casepacket-volume-enter-active {
+  .motion-ready
+    :is(.casepacket-options, .casepacket-popover, .casepacket-dialog)[data-state='open'],
+  .motion-ready .matter-table [role='tabpanel'][data-state='active'],
+  .motion-ready .casepacket-landing :is(.signup-status, .signup-error, .signup-field-error),
+  .motion-ready .casepacket-volume-enter-active {
     animation: casepacket-feedback-in 180ms ease-out;
   }
 
-  .casepacket-overlay[data-state='open'],
-  .casepacket-landing .theme-toggle .icon,
-  .signup-consent [role='checkbox'][data-state='checked'] > span {
+  .motion-ready .casepacket-overlay[data-state='open'],
+  .motion-ready .signup-consent [role='checkbox'][data-state='checked'] > span {
     animation: document-appear 160ms ease-out;
   }
 
-  :is(
-    .casepacket-options,
-    .casepacket-popover,
-    .casepacket-dialog,
-    .casepacket-overlay
-  )[data-state='closed'] {
+  .motion-ready
+    :is(
+      .casepacket-options,
+      .casepacket-popover,
+      .casepacket-dialog,
+      .casepacket-overlay
+    )[data-state='closed'] {
     animation: casepacket-feedback-out 120ms ease-in;
   }
 
@@ -2343,16 +2343,7 @@ html[data-theme='dark'] .landing-page .casepacket-footer {
       opacity: 0;
     }
   }
-  @keyframes casepacket-arrive {
-    from {
-      opacity: 0.18;
-      transform: translateY(14px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
+
   @keyframes document-appear {
     from {
       opacity: 0.4;

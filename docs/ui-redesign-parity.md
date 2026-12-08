@@ -264,3 +264,23 @@ for role changes, removal and transfer. Payment checkout, less common permission
 branches, and retry and error states were reviewed in source. The tracked portal
 verifier still times out at its baseline sign-up step, which omits the required
 account type and expects the earlier verification-link flow.
+
+## Stage 6 verification
+
+The shared motion bootstrap and composable keep server-rendered content visible.
+Public navigation uses native view transitions where supported and a short content
+fade otherwise. Dashboard navigation leaves the shell interactive while route data
+loads. Sidebar, table, dialog, chart, report tab and conversation changes preserve
+the existing controls, roles and focus behavior.
+
+Chrome verified the homepage at 375px and 1440px with JavaScript disabled, and
+confirmed that the bootstrap resets when hydration fails. The guarded loopback
+browser run covered theme changes, route transitions, the sidebar, installer dialog
+focus return, and reduced motion. The public scroll trace at 4× CPU throttling
+recorded zero layout shift, no dropped-frame events and no tasks of 50ms or longer.
+A synthetic marquee fixture paused on hover, when offscreen and when the document
+was hidden, and stayed static under reduced motion.
+
+The full portal verifier still times out at its baseline sign-up step, which omits
+the required account-type selection. Focused browser checks covered the existing
+dashboard interactions on the disposable file database.

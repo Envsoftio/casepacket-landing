@@ -68,7 +68,7 @@ function goToPage(next: number) {
                 <th scope="col">Updated</th>
               </tr>
             </thead>
-            <tbody>
+            <TransitionGroup tag="tbody" name="motion-row" appear>
               <tr v-for="ticket in data.tickets" :key="ticket.id">
                 <td>
                   <NuxtLink class="ui-data-link" :to="`/internal/tickets/${ticket.id}`">{{
@@ -81,6 +81,7 @@ function goToPage(next: number) {
                 <td>
                   <span
                     class="ui-badge capitalize"
+                    :data-live-status="ticket.status === 'open' ? '' : undefined"
                     :class="{
                       'ui-status--warning': ticket.status === 'awaiting_support',
                       'ui-status--info':
@@ -92,7 +93,7 @@ function goToPage(next: number) {
                 </td>
                 <td><NuxtTime :datetime="ticket.updatedAt" date-style="short" /></td>
               </tr>
-            </tbody>
+            </TransitionGroup>
           </table>
         </div>
         <nav

@@ -174,7 +174,12 @@ async function changeStatus() {
             <p v-if="data.hasMoreMessages" class="text-sm text-casepacket-muted">
               Showing the 500 most recent messages.
             </p>
-            <ol class="space-y-4" :class="{ 'mt-4 support-messages': !staff }">
+            <TransitionGroup
+              tag="ol"
+              name="motion-message"
+              class="space-y-4"
+              :class="{ 'mt-4 support-messages': !staff }"
+            >
               <li
                 v-for="message in data.messages"
                 :key="message.id"
@@ -198,7 +203,7 @@ async function changeStatus() {
                   <p class="mt-3 whitespace-pre-wrap break-words text-sm">{{ message.body }}</p>
                 </div>
               </li>
-            </ol>
+            </TransitionGroup>
           </section>
           <form
             v-if="!['resolved', 'closed'].includes(data.ticket.status)"

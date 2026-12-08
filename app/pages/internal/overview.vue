@@ -108,25 +108,25 @@ async function refreshDashboard() {
           <dl class="staff-kpis" :aria-busy="pending">
             <div class="ui-stat">
               <dt class="text-sm text-casepacket-muted">Total solo accounts</dt>
-              <dd class="ui-stat__value">
+              <dd class="ui-stat__value" data-countup>
                 {{ data.counts.personal }}
               </dd>
             </div>
             <div class="ui-stat">
               <dt class="text-sm text-casepacket-muted">Total law firms</dt>
-              <dd class="ui-stat__value">
+              <dd class="ui-stat__value" data-countup>
                 {{ data.counts.organisations }}
               </dd>
             </div>
             <div class="ui-stat">
               <dt class="text-sm text-casepacket-muted">Accounts with activity</dt>
-              <dd class="ui-stat__value">
+              <dd class="ui-stat__value" data-countup>
                 {{ pending ? '…' : data.counts.activeAccounts }}
               </dd>
             </div>
             <div class="ui-stat">
               <dt class="text-sm text-casepacket-muted">Tickets opened</dt>
-              <dd class="ui-stat__value">
+              <dd class="ui-stat__value" data-countup>
                 {{ pending ? '…' : data.counts.newTickets }}
               </dd>
             </div>
@@ -313,7 +313,7 @@ async function refreshDashboard() {
                   <th scope="col">Support</th>
                 </tr>
               </thead>
-              <tbody>
+              <TransitionGroup tag="tbody" name="motion-row" appear>
                 <tr v-for="account in activity.accounts" :key="account.id">
                   <td>
                     <NuxtLink
@@ -334,7 +334,7 @@ async function refreshDashboard() {
                     <span v-else aria-hidden="true">—</span>
                   </td>
                 </tr>
-              </tbody>
+              </TransitionGroup>
             </table>
           </div>
           <nav

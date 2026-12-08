@@ -4,6 +4,7 @@ import '~/assets/css/customer-pages.css'
 import '~/assets/css/portal-page-header.css'
 import '~/assets/css/staff.css'
 import { parseApiError } from '~/utils/api-error'
+import { playMotion } from '~/composables/useMotion'
 import {
   DropdownMenuRoot,
   DropdownMenuTrigger,
@@ -68,7 +69,38 @@ const mobileOpen = ref(false)
 const desktopNavigation = ref(false)
 const sidebarCollapsed = useState('portal-sidebar-collapsed', () => false)
 const navigationTrigger = ref<HTMLButtonElement | null>(null)
+const sidebar = ref<HTMLElement | null>(null)
+const shellMain = ref<HTMLElement | null>(null)
 const signOutError = ref('')
+let collapseAnimation: Animation | undefined
+let sidebarAnimation: Animation | undefined
+
+async function toggleSidebar() {
+  const previousLeft = shellMain.value?.getBoundingClientRect().left
+  collapseAnimation?.cancel()
+  sidebarAnimation?.cancel()
+  sidebarCollapsed.value = !sidebarCollapsed.value
+  await nextTick()
+  if (previousLeft === undefined || !shellMain.value || !sidebar.value) return
+  const shift = previousLeft - shellMain.value.getBoundingClientRect().left
+  if (shift) {
+    // Commit the new grid once, then animate the position without resizing the grid per frame.
+    collapseAnimation = playMotion(shellMain.value, [
+      { translate: shift + 'px 0' },
+      { translate: 'none' },
+    ])
+    if (shift < 0)
+      sidebarAnimation = playMotion(sidebar.value, [
+        { clipPath: 'inset(0 ' + -shift + 'px 0 0)' },
+        { clipPath: 'inset(0)' },
+      ])
+  }
+}
+
+onBeforeUnmount(() => {
+  collapseAnimation?.cancel()
+  sidebarAnimation?.cancel()
+})
 onMounted(() => {
   const media = window.matchMedia('(min-width: 1024px)')
   const update = () => {
@@ -221,7 +253,7 @@ async function signOut() {
     <div v-else class="portal-shell" :data-collapsed="sidebarCollapsed">
       <div
         v-if="mobileOpen"
-        class="fixed inset-0 z-30 bg-[var(--scrim)] lg:hidden"
+        class="portal-mobile-scrim fixed inset-0 z-30 bg-[var(--scrim)] lg:hidden"
         @click="closeNavigation"
       />
       <FocusScope
@@ -233,6 +265,7 @@ async function signOut() {
       >
         <aside
           id="portal-navigation"
+          ref="sidebar"
           :inert="!desktopNavigation && !mobileOpen"
           :role="mobileOpen ? 'dialog' : undefined"
           :aria-modal="mobileOpen || undefined"
@@ -351,7 +384,7 @@ async function signOut() {
               :title="sidebarCollapsed ? 'Expand navigation' : 'Collapse navigation'"
               :aria-expanded="!sidebarCollapsed"
               aria-controls="portal-navigation"
-              @click="sidebarCollapsed = !sidebarCollapsed"
+              @click="toggleSidebar"
             >
               <ChevronsRight v-if="sidebarCollapsed" :size="18" aria-hidden="true" />
               <ChevronsLeft v-else :size="18" aria-hidden="true" />
@@ -361,7 +394,7 @@ async function signOut() {
         </aside>
       </FocusScope>
 
-      <div class="portal-shell-main" :inert="mobileOpen">
+      <div ref="shellMain" class="portal-shell-main" :inert="mobileOpen">
         <header
           class="portal-topbar portal-page-header sticky top-0 z-20 border-b border-casepacket-rule"
         >

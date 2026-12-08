@@ -146,6 +146,7 @@ const workspaceLinks = computed(() => {
                   v-if="accessStatus"
                   class="dashboard-access-status ui-badge caption-3"
                   :class="trial?.status"
+                  :data-live-status="trial?.status === 'active' ? '' : undefined"
                 >
                   <Check v-if="trial?.status === 'active'" :size="14" aria-hidden="true" />{{
                     accessStatus

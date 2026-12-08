@@ -170,7 +170,7 @@ function goToPage(nextPage: number) {
             class="ui-stat"
           >
             <span class="text-sm text-casepacket-muted">{{ metric.label }}</span>
-            <span class="ui-stat__value">{{ metric.count }}</span>
+            <span class="ui-stat__value" data-countup>{{ metric.count }}</span>
           </NuxtLink>
         </div>
       </section>
@@ -236,7 +236,7 @@ function goToPage(nextPage: number) {
                 <th scope="col" class="p-3">Joined</th>
               </tr>
             </thead>
-            <tbody>
+            <TransitionGroup tag="tbody" name="motion-row" appear>
               <tr
                 v-for="customer in data.customers"
                 :key="customer.id"
@@ -308,7 +308,7 @@ function goToPage(nextPage: number) {
                 </td>
                 <td class="p-3"><NuxtTime :datetime="customer.createdAt" date-style="short" /></td>
               </tr>
-            </tbody>
+            </TransitionGroup>
           </table>
           <p v-if="!data.customers.length" class="staff-list-empty">
             {{

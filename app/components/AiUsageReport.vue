@@ -1,10 +1,38 @@
 <script setup lang="ts">
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui'
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import AiDailyChart from './AiDailyChart.vue'
+import { playMotion } from '~/composables/useMotion'
 import type { readAiReportUsage } from '~~/server/utils/ai-reporting'
 
 const props = defineProps<{ usage: Awaited<ReturnType<typeof readAiReportUsage>> }>()
+const sectionTabs = ref<{ $el: HTMLElement }>()
+let indicatorMotion: Animation | undefined
+
+async function moveTabIndicator() {
+  const current = () => sectionTabs.value?.$el.querySelector('[role="tab"][aria-selected="true"]')
+  const previous = current()?.getBoundingClientRect()
+  await nextTick()
+  const selected = current()
+  if (!previous || !selected) return
+  const next = selected.getBoundingClientRect()
+  if (!next.width || (previous.left === next.left && previous.top === next.top)) return
+  indicatorMotion?.cancel()
+  indicatorMotion = playMotion(
+    selected,
+    [
+      {
+        translate: `${previous.left - next.left}px ${previous.top - next.top}px`,
+        scale: `${previous.width / next.width} 1`,
+      },
+      { translate: 'none', scale: 'none' },
+    ],
+    200,
+    '::after',
+  )
+}
+
+onBeforeUnmount(() => indicatorMotion?.cancel())
 
 const features: Record<string, string> = {
   'AI-01': 'Organize documents',
@@ -213,10 +241,12 @@ const sections = ['Features', 'Models', 'Health', 'Coverage']
     <TabsRoot
       default-value="Features"
       class="min-w-0 rounded-xl border border-casepacket-rule bg-casepacket-surface"
+      @update:model-value="moveTabIndicator"
     >
       <TabsList
+        ref="sectionTabs"
         aria-label="AI report sections"
-        class="flex flex-wrap gap-x-2 border-b border-casepacket-rule px-2 sm:px-4"
+        class="motion-report-tabs flex flex-wrap gap-x-2 border-b border-casepacket-rule px-2 sm:px-4"
       >
         <TabsTrigger
           v-for="section in sections"

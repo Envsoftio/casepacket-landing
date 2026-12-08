@@ -104,11 +104,11 @@
   color: var(--brand-hover);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .ui-action-link > svg:last-child {
+  .motion-ready .ui-action-link > svg:last-child {
     transition: transform var(--dur-1) var(--ease-out);
   }
-  .ui-action-link:is(:hover, :focus-visible) > svg:last-child {
-    transform: translateX(2px);
+  .motion-ready .ui-action-link:is(:hover, :focus-visible) > svg:last-child {
+    transform: translateX(3px);
   }
 }
 

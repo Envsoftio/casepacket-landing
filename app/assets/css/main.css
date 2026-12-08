@@ -2,6 +2,7 @@
 @import './casepacket-theme.css';
 @import './ui.css';
 @import './casepacket-landing.css';
+@import './motion.css';
 @theme inline {
   --color-casepacket-muted: var(--body-text);
   --color-casepacket-heading: var(--heading);
@@ -82,31 +83,8 @@ select {
   border-color: var(--danger);
   outline-color: var(--danger);
 }
-.page-enter-active,
-.page-leave-active {
-  transition: opacity 140ms ease;
-}
-.page-enter-from,
-.page-leave-to {
-  opacity: 0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto !important;
-  }
-  .page-enter-active,
-  .page-leave-active {
-    transition: none;
-  }
-}
-
 body {
   -webkit-font-smoothing: antialiased;
-}
-html {
-  scroll-behavior: smooth;
-  scroll-padding-top: 76px;
 }
 button:not(:disabled),
 [role='button']:not([data-disabled]) {

@@ -81,7 +81,7 @@ function goToPage(nextPage: number) {
                 <th scope="col" class="p-3">Created</th>
               </tr>
             </thead>
-            <tbody>
+            <TransitionGroup tag="tbody" name="motion-row" appear>
               <tr
                 v-for="item in data.organisations"
                 :key="item.id"
@@ -95,7 +95,7 @@ function goToPage(nextPage: number) {
                 <td class="ui-table__number">{{ item.memberCount }}</td>
                 <td class="p-3"><NuxtTime :datetime="item.createdAt" date-style="short" /></td>
               </tr>
-            </tbody>
+            </TransitionGroup>
           </table>
           <p v-if="!data.organisations.length" class="staff-list-empty">
             {{ search ? 'No organisations match this search.' : 'No organisations yet.' }}
