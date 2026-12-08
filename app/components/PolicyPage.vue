@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ArrowLeft } from '@lucide/vue'
 import LandingFooter from '~/components/landing/LandingFooter.vue'
 import site from '~~/content/site.json'
 
@@ -32,9 +33,11 @@ useSiteSeo({
           <NuxtLink
             to="/"
             :prefetch="false"
-            class="text-sm font-medium text-brand underline-offset-4 hover:underline"
+            class="ui-action-link text-sm"
             aria-label="Back to the workspace"
-            ><span class="policy-back-full">Back to the workspace</span
+          >
+            <ArrowLeft :size="16" aria-hidden="true" />
+            <span class="policy-back-full">Back to the workspace</span
             ><span class="policy-back-short">Back</span></NuxtLink
           >
           <ThemeToggle />
@@ -55,14 +58,14 @@ useSiteSeo({
 
 <style>
 .policy-prose {
-  color: #3e4f65;
+  color: var(--text-muted);
   font-size: 15px;
   line-height: 1.8;
   overflow-wrap: anywhere;
 }
 .policy-prose h2 {
   margin: 2.5rem 0 1rem;
-  color: #14263d;
+  color: var(--text);
   font-size: 1.55rem;
   line-height: 1.35;
   letter-spacing: -0.025em;
@@ -70,7 +73,7 @@ useSiteSeo({
 }
 .policy-prose h3 {
   margin: 1.75rem 0 0.75rem;
-  color: #14263d;
+  color: var(--text);
   font-size: 1.15rem;
   line-height: 1.4;
   font-weight: 600;
@@ -93,13 +96,8 @@ useSiteSeo({
   margin: 0.5rem 0;
 }
 .policy-prose strong {
-  color: #14263d;
+  color: var(--text);
   font-weight: 600;
-}
-.policy-prose a {
-  color: #217bff;
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 .policy-prose table {
   width: 100%;
@@ -109,24 +107,24 @@ useSiteSeo({
 }
 .policy-prose th,
 .policy-prose td {
-  border: 1px solid #dce4ee;
+  border: 1px solid var(--border);
   padding: 0.75rem;
   text-align: left;
   vertical-align: top;
 }
 .policy-prose th {
-  color: #14263d;
-  background: #f5f7fb;
+  color: var(--text);
+  background: var(--bg-subtle);
   font-weight: 600;
 }
 .policy-prose blockquote {
   margin: 1rem 0;
-  border-left: 3px solid #c8d6eb;
+  border-left: 3px solid var(--border-strong);
   padding-left: 1rem;
 }
 .policy-prose code {
   font-size: 0.9em;
-  background: #f0f4f9;
+  background: var(--bg-subtle);
   border-radius: 4px;
   padding: 0.1em 0.3em;
 }

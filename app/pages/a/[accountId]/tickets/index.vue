@@ -106,7 +106,7 @@ async function checkTickets() {
             <ul v-else class="support-tickets">
               <li v-for="ticket in data.tickets" :key="ticket.id" class="support-ticket">
                 <div class="support-ticket-subject">
-                  <NuxtLink class="title-4" :to="`/a/${accountId}/tickets/${ticket.id}`">{{
+                  <NuxtLink class="ui-data-link title-4" :to="`/a/${accountId}/tickets/${ticket.id}`">{{
                     ticket.subject
                   }}</NuxtLink>
                   <span class="body-6">{{ supportCategoryLabel(ticket.category) }}</span>

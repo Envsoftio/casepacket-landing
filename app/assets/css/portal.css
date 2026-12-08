@@ -3,6 +3,8 @@
 .portal-menu,
 .portal-member-dialog {
   font-family: var(--font-sans);
+  font-size: var(--type-14);
+  line-height: var(--leading-dashboard);
 }
 .portal .font-heading,
 .portal-auth .font-heading,
@@ -66,7 +68,7 @@
 }
 .portal-button {
   background: var(--primary-fill);
-  color: #fff;
+  color: var(--brand-contrast);
 }
 .portal-button:hover {
   filter: brightness(1.08);
@@ -87,8 +89,6 @@
 .portal-link {
   color: var(--accent);
   font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 .portal-link:hover {
   color: var(--heading);
@@ -363,7 +363,9 @@
   background: var(--surface);
 }
 .portal-auth-aside {
-  background: radial-gradient(ellipse at 0 10%, #164479, transparent 65%), #0a2a54;
+  background:
+    radial-gradient(ellipse at 0 10%, var(--brand-backdrop-light), transparent 65%),
+    var(--brand-backdrop);
 }
 .portal-auth .portal-wordmark .brand-logo {
   width: 210px;
@@ -588,14 +590,14 @@
   justify-content: center;
   gap: 8px;
   border-radius: 8px;
-  background: #1456cc;
+  background: var(--brand);
   padding: 8px 12px;
-  color: #fff;
+  color: var(--brand-contrast);
   font-weight: 600;
 }
 
 .workspace-primary:hover:not(:disabled) {
-  background: #1049af;
+  background: var(--brand-hover);
 }
 
 .workspace-primary:active:not(:disabled) {

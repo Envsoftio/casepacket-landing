@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ArrowRight } from '@lucide/vue'
 import { featureHeadings } from '~/data/feature-headings'
 import SectionHeading from './SectionHeading.vue'
 const protections = [
@@ -18,11 +19,9 @@ const protections = [
     <div class="frame two-col local-grid">
       <div>
         <SectionHeading v-bind="featureHeadings.local" layout="stack" />
-        <NuxtLink
-          class="mt-3 inline-block text-sm text-casepacket-accent underline underline-offset-4"
-          to="/privacy/"
-        >
+        <NuxtLink class="ui-action-link mt-3 text-sm" to="/privacy/">
           Read the Privacy Policy
+          <ArrowRight :size="16" aria-hidden="true" />
         </NuxtLink>
       </div>
       <dl class="panel privacy-panel" data-enter>

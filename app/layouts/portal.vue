@@ -186,7 +186,7 @@ async function signOut() {
     >
       <div
         v-if="mobileOpen"
-        class="fixed inset-0 z-30 bg-[#06152b]/50 lg:hidden"
+        class="fixed inset-0 z-30 bg-[var(--scrim)] lg:hidden"
         @click="closeNavigation"
       />
       <FocusScope

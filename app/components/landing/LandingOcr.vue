@@ -25,7 +25,7 @@ onBeforeUnmount(() => clearTimeout(timer))
             <span class="code-tag">Original preserved</span>
           </header>
           <div class="scan-sheet" :class="{ scanning: state === 'scanning' }">
-            <h4>Supply agreement · Clause 3.2</h4>
+            <h3 class="demo-subheading">Supply agreement · Clause 3.2</h3>
             <p>{{ agreementRecordsClause }}</p>
           </div>
           <footer>
@@ -41,7 +41,7 @@ onBeforeUnmount(() => clearTimeout(timer))
             </span>
           </header>
           <div v-animate-change="state === 'done'" class="ocr-result" aria-live="polite">
-            <h4>Supply agreement · Clause 3.2</h4>
+            <h3 class="demo-subheading">Supply agreement · Clause 3.2</h3>
             <p>{{ agreementRecordsClause }}</p>
             <small class="positive">
               <BadgeCheck :size="13" />

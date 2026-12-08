@@ -4,8 +4,13 @@
   font-family: var(--font-sans);
   color: var(--body-text);
   background: var(--canvas);
-  font-size: 14px;
-  line-height: 1.6;
+  font-size: var(--type-14);
+  line-height: var(--leading-dashboard);
+}
+
+.casepacket-landing {
+  font-size: var(--type-16);
+  line-height: var(--leading-marketing);
 }
 
 .frame {
@@ -20,7 +25,7 @@
 }
 
 .casepacket-landing h2 {
-  font-size: 36px;
+  font-size: var(--type-36);
   font-weight: 600;
   line-height: 40px;
   letter-spacing: -0.03em;
@@ -31,10 +36,10 @@
   font-size: 18px;
   font-weight: 600;
   line-height: 24px;
-  letter-spacing: -0.18px;
+  letter-spacing: var(--heading-tracking);
 }
 
-.casepacket-landing h4 {
+.casepacket-landing h3.demo-subheading {
   font-weight: 600;
   font-size: 14px;
   line-height: 1.6;
@@ -139,16 +144,16 @@
 }
 
 .action.primary {
-  color: #fff;
+  color: var(--brand-contrast);
   background: var(--primary-fill);
-  box-shadow: 0 4px 10px #165bce33;
+  box-shadow: var(--shadow-sm);
 }
 
 .action.secondary {
   background: var(--surface);
   color: var(--heading);
   border: 1px solid var(--rule);
-  box-shadow: 0 2px 3px #0a2a540c;
+  box-shadow: var(--shadow-sm);
 }
 
 .action:hover,
@@ -169,7 +174,7 @@
 .mini-action {
   min-height: 36px;
   border-radius: 6px;
-  color: #fff;
+  color: var(--brand-contrast);
   background: var(--action);
   font-size: 12px;
   font-weight: 600;
@@ -273,8 +278,7 @@
 }
 
 .casepacket-nav .current {
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  box-shadow: 0 2px var(--brand);
 }
 
 .landing-page .header-access.action {
@@ -395,8 +399,8 @@
 }
 
 .landing-mobile-nav .casepacket-option[aria-current='location'] {
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  background: var(--brand-soft);
+  color: var(--brand);
 }
 
 .menu-divider {
@@ -417,7 +421,7 @@
   position: fixed;
   inset: 0;
   z-index: 60;
-  background: #04132795;
+  background: var(--scrim);
 }
 
 .casepacket-dialog {
@@ -554,8 +558,6 @@
   color: var(--accent);
   font-weight: 600;
   text-align: left;
-  text-decoration: underline;
-  text-underline-offset: 4px;
 }
 
 .hero-privacy svg {
@@ -590,13 +592,6 @@
   align-items: center;
   gap: 8px;
   font-weight: 600;
-}
-
-.survey-link,
-.workflow-grid .text-action,
-.faq-answer .text-action {
-  text-decoration: underline;
-  text-underline-offset: 4px;
 }
 
 @media (min-width: 1024px) {
@@ -674,15 +669,15 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #fb5274;
+  background: var(--window-close);
 }
 
 .traffic-lights i:nth-child(2) {
-  background: #ffb635;
+  background: var(--window-minimize);
 }
 
 .traffic-lights i:nth-child(3) {
-  background: #40b8a8;
+  background: var(--window-expand);
 }
 
 .local-state {
@@ -778,13 +773,13 @@
 }
 
 .document-item[data-state='on'] {
-  color: #fff;
+  color: var(--text);
   background: var(--selected);
   border-color: var(--action);
 }
 
 .document-item[data-state='on'] svg {
-  color: #eef2f5;
+  color: var(--brand);
 }
 
 .document-item strong {
@@ -1010,7 +1005,7 @@
   min-height: 36px;
   border-radius: 8px;
   background: var(--action);
-  color: white;
+  color: var(--brand-contrast);
   font-size: 12px;
   font-weight: 600;
 }
@@ -1054,7 +1049,7 @@
 
 .bundle-shortcuts li:last-child a {
   background: var(--primary-fill);
-  color: #fff;
+  color: var(--brand-contrast);
 }
 
 .bundle-shortcuts li:last-child a:hover {
@@ -1262,18 +1257,12 @@
 
 .signup-consent button[data-state='checked'] {
   border-color: transparent;
-  color: white;
+  color: var(--brand-contrast);
   background: var(--action);
 }
 
 .signup-privacy {
   margin-top: 4px;
-}
-
-.signup-privacy a {
-  color: var(--accent);
-  text-decoration: underline;
-  text-underline-offset: 2px;
 }
 
 .signup-field-error {
@@ -1364,7 +1353,7 @@
   background: var(--surface);
   color: var(--heading);
   border-color: var(--rule);
-  box-shadow: 0 1px 2px #0001;
+  box-shadow: var(--shadow-sm);
 }
 
 .table-scroll {
@@ -1501,7 +1490,7 @@
 
 .pdf-toolbar [aria-pressed='true'] {
   background: var(--action);
-  color: white;
+  color: var(--brand-contrast);
 }
 
 .pdf-paper,
@@ -1549,7 +1538,7 @@
   padding: 16px;
 }
 
-.pdf-notes h4 {
+.pdf-notes .demo-subheading {
   margin-bottom: 4px;
 }
 
@@ -1557,7 +1546,7 @@
   min-height: 304px;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 2px 3px #0a2a540a;
+  box-shadow: var(--shadow-sm);
 }
 
 .ocr-card header,
@@ -1593,11 +1582,6 @@
   padding: 19px;
   margin: 16px 0 24px;
   overflow: hidden;
-}
-
-.scan-sheet {
-  font-family: Georgia, serif;
-  color: var(--heading);
 }
 
 .scanning::after {
@@ -1669,7 +1653,7 @@
   padding: 16px 8px;
   background: var(--surface);
   border: 1px solid var(--rule-soft);
-  box-shadow: 0 2px 3px #0a2a5408;
+  box-shadow: var(--shadow-sm);
   border-radius: 12px;
   text-align: center;
 }
@@ -1892,7 +1876,7 @@
 
 .target-row button[data-state='on'] {
   background: var(--action);
-  color: #fff;
+  color: var(--brand-contrast);
 }
 
 .volume-grid {
@@ -2211,11 +2195,13 @@
 }
 
 .closing-card {
-  --heading: #f8fafc;
+  --heading: var(--on-navy);
   padding: 48px 24px;
   border-radius: 16px;
-  background: radial-gradient(ellipse at 100% 100%, #153f79, transparent 64%), #0a2448;
-  color: #dbeafe;
+  background:
+    radial-gradient(ellipse at 100% 100%, var(--brand-backdrop-light), transparent 64%),
+    var(--brand-backdrop);
+  color: var(--on-navy-muted);
   text-align: center;
 }
 
@@ -2273,11 +2259,6 @@ html[data-theme='dark'] .landing-page .casepacket-footer {
 
 .footer-baseline span:last-child {
   font: 500 12px/20px var(--code);
-}
-
-.casepacket-footer a:hover,
-.text-action:hover {
-  text-decoration: underline;
 }
 
 .landing-page .footer-baseline span:last-child {
@@ -2581,13 +2562,6 @@ html[data-theme='dark'] .landing-page .casepacket-footer {
 }
 
 @media (max-width: 640px) {
-  @font-face {
-    font-family: 'Manrope Hero';
-    src: url('/fonts/manrope-latin-variable.woff2') format('woff2');
-    font-weight: 400 800;
-    font-display: optional;
-  }
-
   .landing-utility {
     text-align: center;
     padding-inline: 0;
@@ -2634,9 +2608,6 @@ html[data-theme='dark'] .landing-page .casepacket-footer {
   }
 
   .casepacket-hero {
-    /* A late font swap can add a headline line and move the entire hero. */
-    --font-sans: 'Manrope Hero', ui-sans-serif, system-ui, sans-serif;
-    font-family: var(--font-sans);
     padding-block: 40px;
   }
 

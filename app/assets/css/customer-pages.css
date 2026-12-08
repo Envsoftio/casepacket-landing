@@ -152,8 +152,6 @@
   display: inline-block;
   margin-top: 32px;
   color: var(--body-text);
-  text-decoration: underline;
-  text-underline-offset: 4px;
 }
 .customer-back-link:hover {
   color: var(--accent);
@@ -608,11 +606,6 @@ li > .installation-warning {
 .support-ticket-subject a {
   overflow-wrap: anywhere;
   text-wrap: pretty;
-  text-underline-offset: 4px;
-}
-.support-ticket-subject a:hover {
-  color: var(--accent);
-  text-decoration: underline;
 }
 .support-ticket-subject > span {
   color: var(--body-text);

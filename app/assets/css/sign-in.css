@@ -1,81 +1,12 @@
 .sign-in {
-  --bg: #fdfdff;
-  --surface: #fff;
-  --input: #fff;
-  --text: #17263a;
-  --heading: #101e35;
-  --muted: #58677c;
-  --input-icon-color: #617188;
-  --line: #dce3ef;
-  --line-strong: #bdc9da;
-  --accent: #184acb;
-  --focus: #225de1;
-  --left: #edf3ff;
-  --left-end: #f6f8fd;
-  --left-text: #102747;
-  --left-muted: #526985;
-  --left-line: #d5e0f0;
-  --left-soft: #e2ebfb;
-  --left-accent: #2258bd;
-  --panel: #f9fbff;
-  --panel-head: #eff4fb;
-  --panel-text: #263c59;
-  --panel-muted: #62748d;
-  --panel-line: #dce5f2;
-  --panel-selection: #e7eeff;
-  --panel-active: #245ad7;
-  --good: #15704f;
-  --danger: #b42338;
-  --danger-bg: #fff2f4;
-  --shadow: 0 16px 42px -14px #243e7430, 0 2px 7px #172f5a0e;
-  --button: #174acb;
-  --button-end: #5330c6;
-  --paper: #fff;
-  --paper-text: #26354d;
-  --paper-muted: #62718a;
-  --paper-line: #dce3eb;
   display: grid;
   grid-template-columns: minmax(0, 55fr) minmax(0, 45fr);
   min-height: 100vh;
   min-height: 100dvh;
   background: var(--bg);
   color: var(--text);
-  font-size: 14px;
-}
-
-html[data-theme='dark'] .sign-in {
-  --bg: #0c1018;
-  --surface: #111725;
-  --input: #111827;
-  --text: #e9edf7;
-  --heading: #f6f8ff;
-  --muted: #aebbd0;
-  --input-icon-color: #8f9db2;
-  --line: #253247;
-  --line-strong: #3b4c66;
-  --accent: #51c8ff;
-  --focus: #69c8ff;
-  --left: #0d2446;
-  --left-end: #101a34;
-  --left-text: #f2f6ff;
-  --left-muted: #adc2df;
-  --left-line: #2d4564;
-  --left-soft: #1a3659;
-  --left-accent: #71caff;
-  --panel: #13253f;
-  --panel-head: #182f4e;
-  --panel-text: #e3edff;
-  --panel-muted: #9eb4d0;
-  --panel-line: #304866;
-  --panel-selection: #24446c;
-  --panel-active: #84b8ff;
-  --good: #9ce3c4;
-  --danger: #ffadb8;
-  --danger-bg: #341b27;
-  --shadow: 0 20px 45px -10px #040c1f80, 0 2px 6px #03091655;
-  --button: #2055d9;
-  --button-end: #5b35ce;
-  --paper: #f4f6fb;
+  font-size: var(--type-14);
+  line-height: var(--leading-dashboard);
 }
 
 .sign-in-intro {
@@ -89,7 +20,11 @@ html[data-theme='dark'] .sign-in {
   padding: clamp(28px, 3.8vw, 64px) clamp(30px, 3.8vw, 68px);
   border-inline-end: 1px solid var(--left-line);
   background:
-    radial-gradient(ellipse at 7% 2%, #77a5f01c, transparent 51%),
+    radial-gradient(
+      ellipse at 7% 2%,
+      color-mix(in srgb, var(--brand) 11%, transparent),
+      transparent 51%
+    ),
     linear-gradient(150deg, var(--left), var(--left-end));
   color: var(--left-text);
 }
@@ -102,7 +37,7 @@ html[data-theme='dark'] .sign-in {
     linear-gradient(var(--left-line) 1px, transparent 1px),
     linear-gradient(90deg, var(--left-line) 1px, transparent 1px);
   background-size: 48px 48px;
-  mask-image: linear-gradient(transparent 12%, #000 45%, transparent 94%);
+  mask-image: linear-gradient(transparent 12%, black 45%, transparent 94%);
   opacity: 0.18;
   pointer-events: none;
   content: '';
@@ -227,7 +162,7 @@ html[data-theme='dark'] .sign-in {
   border-radius: 12px;
   background: var(--surface);
   color: var(--accent);
-  box-shadow: 0 4px 12px #1227460a;
+  box-shadow: var(--shadow-sm);
 }
 
 .sign-in-content h1 {
@@ -284,11 +219,6 @@ html[data-theme='dark'] .sign-in {
   text-decoration: none;
 }
 
-.sign-in .portal-link:hover {
-  color: var(--accent);
-  text-decoration: underline;
-}
-
 .sign-in :deep(:is(a, button):focus-visible) {
   outline: 2px solid var(--focus);
   outline-offset: 3px;
@@ -299,8 +229,8 @@ html[data-theme='dark'] .sign-in {
   width: 100%;
   min-height: 50px;
   margin-top: 6px;
-  background: linear-gradient(105deg, var(--button), var(--button-end));
-  box-shadow: 0 5px 14px #2d4cca25;
+  background: var(--brand);
+  box-shadow: var(--shadow-sm);
 }
 
 .sign-in-button svg {
@@ -337,11 +267,6 @@ html[data-theme='dark'] .sign-in {
 .sign-in-footer a {
   color: var(--muted);
   text-underline-offset: 3px;
-}
-
-.sign-in-footer a:hover,
-.sign-in-footer a:focus-visible {
-  text-decoration: underline;
 }
 
 @media (min-width: 901px) and (max-height: 950px) {

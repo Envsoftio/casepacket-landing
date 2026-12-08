@@ -53,16 +53,6 @@ export function useSiteSeo(page: PageSeo, { marketing = false } = {}): void {
   if (marketing) {
     useHead({
       bodyAttrs: { class: 'landing-page' },
-      link: [
-        {
-          key: 'body-font',
-          rel: 'preload',
-          href: '/fonts/manrope-latin-variable.woff2',
-          as: 'font',
-          type: 'font/woff2',
-          crossorigin: '',
-        },
-      ],
     })
   }
 

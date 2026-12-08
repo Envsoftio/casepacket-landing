@@ -72,14 +72,14 @@ function apply(tool: string) {
           </article>
           <div class="pdf-notes">
             <article>
-              <h4>Bring different source formats together</h4>
+              <h3 class="demo-subheading">Bring different source formats together</h3>
               <p>
                 Import PDFs and images. Save a Word document as a PDF before adding it to the
                 matter.
               </p>
             </article>
             <article>
-              <h4>Prepare the output you need</h4>
+              <h3 class="demo-subheading">Prepare the output you need</h3>
               <p>
                 Compare PDF sizes before and after compression and review the working copy before
                 including it in the bundle.

@@ -2,8 +2,6 @@
    Customer-only layout rules must not redefine colours used by the admin portal. */
 .customer-portal,
 .customer-menu {
-  --font-sans: Manrope, ui-sans-serif, system-ui, sans-serif;
-  --dashboard-ease: cubic-bezier(0.22, 1, 0.36, 1);
   font-family: var(--font-sans);
 }
 
@@ -151,8 +149,6 @@
 }
 .customer-footer a:hover {
   color: var(--accent);
-  text-decoration: underline;
-  text-underline-offset: 4px;
 }
 
 .customer-portal .workspace-primary {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ArrowRight } from '@lucide/vue'
 import featureCopy from '~~/content/feature-copy.json'
 import features from '~~/content/features.json'
 
@@ -24,7 +25,7 @@ useSiteSeo(page, { marketing: true })
     <main id="main" class="frame px-4 pb-16 text-casepacket-muted">
       <nav class="pt-8 text-sm" aria-label="Breadcrumb">
         <ol class="flex flex-wrap items-center gap-x-2">
-          <li><NuxtLink to="/" class="underline">Home</NuxtLink></li>
+          <li><NuxtLink to="/" class="ui-nav-link">Home</NuxtLink></li>
           <li aria-hidden="true">/</li>
           <li aria-current="page">{{ page.breadcrumbName }}</li>
         </ol>
@@ -39,11 +40,13 @@ useSiteSeo(page, { marketing: true })
           <p class="mt-5 max-w-2xl text-lg leading-relaxed text-pretty">{{ copy.intro }}</p>
           <div class="mt-6 flex flex-wrap items-center gap-4">
             <NuxtLink to="/sign-up" class="action primary">Start free 7-day trial</NuxtLink>
-            <a v-if="workedExample" href="#worked-example" class="underline underline-offset-4">
+            <a v-if="workedExample" href="#worked-example" class="ui-action-link">
               See the worked example
+              <ArrowRight :size="16" aria-hidden="true" />
             </a>
-            <a v-else :href="'/#' + copy.exampleAnchor" class="underline underline-offset-4">
+            <a v-else :href="'/#' + copy.exampleAnchor" class="ui-action-link">
               {{ copy.exampleLabel }}
+              <ArrowRight :size="16" aria-hidden="true" />
             </a>
           </div>
         </header>
@@ -102,11 +105,9 @@ useSiteSeo(page, { marketing: true })
                 </tr>
               </tbody>
             </table>
-            <a
-              :href="'/#' + copy.exampleAnchor"
-              class="mt-6 inline-block underline underline-offset-4"
-            >
+            <a :href="'/#' + copy.exampleAnchor" class="ui-action-link mt-6">
               {{ copy.exampleLabel }}
+              <ArrowRight :size="16" aria-hidden="true" />
             </a>
           </div>
         </section>
@@ -143,9 +144,10 @@ useSiteSeo(page, { marketing: true })
           </h2>
           <ul class="mt-3 flex flex-wrap gap-x-5 gap-y-2">
             <li v-for="feature in related" :key="feature.path">
-              <NuxtLink :to="feature.path" no-prefetch class="underline underline-offset-4">{{
-                feature.breadcrumbName
-              }}</NuxtLink>
+              <NuxtLink :to="feature.path" no-prefetch class="ui-action-link">
+                {{ feature.breadcrumbName }}
+                <ArrowRight :size="16" aria-hidden="true" />
+              </NuxtLink>
             </li>
           </ul>
         </nav>

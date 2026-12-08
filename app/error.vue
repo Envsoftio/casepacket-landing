@@ -28,14 +28,14 @@ const home = () => clearError({ redirect: accountArea ? '/portal' : '/' })
             : 'This page could not be loaded.'
         }}
       </h1>
-      <p class="mt-5 text-base leading-7 text-slate-600">
+      <p class="mt-5 text-base leading-7 text-casepacket-muted">
         {{
           accountArea
             ? 'Return to your accounts and try opening the page again.'
             : 'Return to CasePacket and try again.'
         }}
       </p>
-      <p v-if="reference" class="mt-4 text-sm text-slate-600">Support reference: {{ reference }}</p>
+      <p v-if="reference" class="mt-4 text-sm text-casepacket-muted">Support reference: {{ reference }}</p>
       <button type="button" class="action primary mt-8" @click="home">
         {{ accountArea ? 'Your accounts' : 'Back to CasePacket' }}
       </button>

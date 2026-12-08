@@ -320,7 +320,7 @@ const assignable = computed(() =>
         </div>
         <DialogRoot :open="Boolean(selected)" @update:open="selected = $event ? selected : null"
           ><DialogPortal
-            ><DialogOverlay class="fixed inset-0 z-50 bg-[#06152b]/50" /><DialogContent
+            ><DialogOverlay class="fixed inset-0 z-50 bg-[var(--scrim)]" /><DialogContent
               v-if="selected"
               class="portal-member-dialog fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-32px)] w-[calc(100%-32px)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-lg bg-casepacket-surface text-casepacket-heading p-6 shadow-xl"
               ><DialogTitle class="font-heading text-xl font-semibold"
@@ -369,7 +369,7 @@ const assignable = computed(() =>
                   Removing this member ends their access to the chamber or firm.
                 </p>
                 <button
-                  class="mt-4 text-sm font-semibold text-casepacket-danger underline"
+                  class="ui-button ui-button--danger mt-4"
                   :disabled="busy || uncertain"
                   @click="removeMember"
                 >

@@ -95,7 +95,7 @@ function finishGesture(event: PointerEvent) {
       <p class="hero-description">
         CasePacket turns your PDFs and scans into a court bundle with numbered pages, a linked index
         and bookmarks. On supported devices, use
-        <NuxtLink to="/local-ai-legal-document-review/" no-prefetch class="underline"
+        <NuxtLink to="/local-ai-legal-document-review/" no-prefetch class="ui-prose-link"
           >local AI</NuxtLink
         >
         to find key facts and check suggested chronology events against the original pages.
