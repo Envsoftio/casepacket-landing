@@ -128,31 +128,31 @@ Stage 0 inventory from the application templates, shared components and portal v
 
 ### /sign-in
 
-- [ ] Keep email/password, show password, Sign in/busy/failure, password recovery, create account with return query, CasePacket/home, Terms and Privacy.
+- [x] Keep email/password, show password, Sign in/busy/failure, password recovery, create account with return query, CasePacket/home, Terms and Privacy.
 
 ### /sign-up
 
-- [ ] Keep Just me / My chamber or firm, name and team size for firms, full name, email, password and optional mobile. Preserve missing choice, invitation lookup/inactive state, locked invitation email, typo suggestion, validation and submit failure. Keep Create account/busy, Terms, Privacy and sign-in with return query.
+- [x] Keep Just me / My chamber or firm, name and team size for firms, full name, email, password and optional mobile. Preserve missing choice, invitation lookup/inactive state, locked invitation email, typo suggestion, validation and submit failure. Keep Create account/busy, Terms, Privacy and sign-in with return query.
 
 ### /forgot-password
 
-- [ ] Keep Email address, submit/busy, mail-sent message and error, Back to sign in and shared home links.
+- [x] Keep Email address, submit/busy, mail-sent message and error, Back to sign in and shared home links.
 
 ### /reset-password
 
-- [ ] Keep New password/show password, save/busy, invalid or missing link, errors, success and Sign in, and request another reset link.
+- [x] Keep New password/show password, save/busy, invalid or missing link, errors, success and Sign in, and request another reset link.
 
 ### /verify-email
 
-- [ ] Keep email and six-digit confirmation code, Confirm email, Resend code and cooldown, Use a different email, mail link, other-tab verification/Continue, success routing, expiry, retry/attempt errors and busy status.
+- [x] Keep email and six-digit confirmation code, Confirm email, Resend code and cooldown, Use a different email, mail link, other-tab verification/Continue, success routing, expiry, retry/attempt errors and busy status.
 
 ### /consent
 
-- [ ] Keep request/client/scope review, allow and decline, loading, invalid/expired request and action failure.
+- [x] Keep request/client/scope review, allow and decline, loading, invalid/expired request and action failure.
 
 ### /invite/[token]
 
-- [ ] Keep checking, invalid/unavailable and pending/accepted/expired states, member vs ownership transfer content, signed-out sign-up/sign-in, unverified and wrong account handling, switch account, accept/open workspace and errors.
+- [x] Keep checking, invalid/unavailable and pending/accepted/expired states, member vs ownership transfer content, signed-out sign-up/sign-in, unverified and wrong account handling, switch account, accept/open workspace and errors.
 
 ### app/error.vue
 
@@ -166,11 +166,11 @@ Stage 0 inventory from the application templates, shared components and portal v
 
 ### Portal layout
 
-- [ ] Keep desktop/mobile navigation, active aria-current and Workspace accessible name, Open navigation, Escape/focus return, role-gated staff links, customer links, workspace switcher and Manage workspaces. Preserve profile dropdown links, password change, theme toggle, sign out/busy/error, footer legal links, opening skeleton and Workspace unavailable sign-in link.
+- [x] Keep desktop/mobile navigation, active aria-current and Workspace accessible name, Open navigation, Escape/focus return, role-gated staff links, customer links, workspace switcher and Manage workspaces. Preserve profile dropdown links, password change, theme toggle, sign out/busy/error, footer legal links, opening skeleton and Workspace unavailable sign-in link.
 
 ### AsyncContent, AuthField, AuthShell and SignInWorkflow
 
-- [ ] Keep labelled skeleton/pending content, field labels/hints/errors and show-password toggle, logo/home links, auth slots and accessible workflow illustration.
+- [x] Keep labelled skeleton/pending content, field labels/hints/errors and show-password toggle, logo/home links, auth slots and accessible workflow illustration.
 
 ### CatalogueFormDialog and LicencePlanForm
 
@@ -207,3 +207,17 @@ Stage 0 inventory from the application templates, shared components and portal v
 ### CasePacketField and CasePacketSelect
 
 - [ ] Keep associated labels/hints/error content, select trigger, options, placeholder, disabled/clearable behavior, keyboard actions and focus.
+
+## Stage 3 verification
+
+Review of the redesigned shell and auth templates confirmed that existing destinations, field
+bindings, accessible names, permissions and error messages were preserved. Browser checks on the
+guarded loopback portal covered the new sidebar widths, route-to-route collapse state, keyboard
+focus and Escape, workspace switching, staff navigation, profile actions, sign-in and password
+visibility, signup, email confirmation, password reset, invitation handoff and signed consent.
+The mobile workspace switcher stays in the header, so customers can use it without opening
+navigation first. Desktop places it in the sidebar.
+
+The full portal verifier still stops at the baseline signup step. It omits the required account type
+and expects the previous verification-link flow. Stage 3 used focused loopback checks for the
+current flow. The remaining checklist entries are reserved for their page redesign stages.

@@ -197,9 +197,9 @@ onUnmounted(() => {
 
 <template>
   <PortalAuthShell>
-    <h2 class="portal-auth-title">
+    <h1 class="portal-auth-title">
       {{ confirmedElsewhere || confirmedInAnotherTab ? 'Email confirmed' : 'Confirm your email' }}
-    </h2>
+    </h1>
     <template v-if="confirmedElsewhere || confirmedInAnotherTab">
       <p class="portal-auth-intro">
         {{
@@ -208,13 +208,13 @@ onUnmounted(() => {
             : 'Your email is confirmed. Go back to CasePacket on your computer and sign in.'
         }}
       </p>
-      <NuxtLink class="portal-link mt-6 inline-block" to="/portal">Open your workspace</NuxtLink>
+      <NuxtLink class="ui-action-link mt-6" to="/portal">Open your workspace</NuxtLink>
     </template>
     <template v-else>
       <p class="portal-auth-intro">
         Enter the six-digit code we sent{{ email ? ` to ${email}` : ' to your email address' }}.
       </p>
-      <FormRoot class="mt-8 space-y-5" method="post" @submit.prevent="confirm()">
+      <FormRoot class="auth-form" method="post" @submit.prevent="confirm()">
         <PortalAuthField
           v-if="!email || !continued"
           id="verification-email"
@@ -236,7 +236,11 @@ onUnmounted(() => {
         />
         <p v-if="message" role="status" class="portal-notice">{{ message }}</p>
         <p v-if="error" role="alert" class="portal-error">{{ error }}</p>
-        <button class="portal-button w-full" type="submit" :disabled="busy || !ready">
+        <button
+          class="ui-button ui-button--primary auth-submit"
+          type="submit"
+          :disabled="busy || !ready"
+        >
           {{ busy ? 'Please wait…' : 'Confirm email' }}
         </button>
       </FormRoot>
@@ -250,7 +254,7 @@ onUnmounted(() => {
         >
           {{ retryAfter ? `Resend in ${retryAfter}s` : 'Resend code' }}
         </button>
-        <NuxtLink class="portal-link" :to="differentEmail">Use a different email</NuxtLink>
+        <NuxtLink class="ui-action-link" :to="differentEmail">Use a different email</NuxtLink>
       </div>
     </template>
   </PortalAuthShell>

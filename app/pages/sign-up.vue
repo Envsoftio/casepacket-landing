@@ -113,7 +113,7 @@ async function submit() {
 <template>
   <PortalAuthShell>
     <p class="portal-eyebrow">Get started</p>
-    <h2 class="portal-auth-title">Create your account</h2>
+    <h1 class="portal-auth-title">Create your account</h1>
     <p class="portal-auth-intro">
       {{
         invited
@@ -131,16 +131,14 @@ async function submit() {
     </p>
     <FormRoot
       v-if="!invited || activeInvitation"
-      class="mt-9 space-y-5"
+      class="auth-form"
       method="post"
       @submit.prevent="submit"
     >
       <fieldset v-if="!invited" :aria-describedby="choiceError ? 'signup-choice-error' : undefined">
         <legend class="mb-3 font-semibold">Who is CasePacket for?</legend>
         <div class="grid gap-3 sm:grid-cols-2">
-          <label
-            class="flex cursor-pointer items-start gap-3 rounded-lg border border-casepacket-rule p-3 has-checked:border-current focus-within:outline-2"
-          >
+          <label class="auth-choice">
             <input
               ref="firstChoice"
               v-model="accountType"
@@ -155,9 +153,7 @@ async function submit() {
               ><span class="text-sm text-casepacket-muted">I practise on my own.</span></span
             >
           </label>
-          <label
-            class="flex cursor-pointer items-start gap-3 rounded-lg border border-casepacket-rule p-3 has-checked:border-current focus-within:outline-2"
-          >
+          <label class="auth-choice">
             <input
               v-model="accountType"
               type="radio"
@@ -249,12 +245,12 @@ async function submit() {
       <p v-if="error" role="alert" class="portal-error">{{ error }}</p>
       <p id="sign-up-legal" class="text-xs leading-5 text-casepacket-muted">
         By creating an account, you agree to the
-        <NuxtLink class="portal-link" to="/terms/" target="_blank">Terms and Conditions</NuxtLink>
+        <NuxtLink class="ui-prose-link" to="/terms/" target="_blank">Terms and Conditions</NuxtLink>
         and confirm that you have read the
-        <NuxtLink class="portal-link" to="/privacy/" target="_blank">Privacy Policy</NuxtLink>.
+        <NuxtLink class="ui-prose-link" to="/privacy/" target="_blank">Privacy Policy</NuxtLink>.
       </p>
       <button
-        class="portal-button w-full"
+        class="ui-button ui-button--primary auth-submit"
         type="submit"
         :disabled="busy"
         aria-describedby="sign-up-legal"
@@ -269,7 +265,7 @@ async function submit() {
       </button>
     </FormRoot>
     <p class="mt-7 text-center text-sm text-casepacket-muted">
-      Already have an account? <NuxtLink class="portal-link" :to="signIn">Sign in</NuxtLink>
+      Already have an account? <NuxtLink class="ui-action-link" :to="signIn">Sign in</NuxtLink>
     </p>
   </PortalAuthShell>
 </template>
