@@ -213,7 +213,7 @@ Dependencies are pinned with a lockfile: Nuxt `4.7.0`, Vue `3.5.46`, Vue Router 
 
 ## Fonts and licenses
 
-Inter is self-hosted at `public/fonts/inter-latin-variable.woff2`, preloaded locally and configured with `font-display: swap`. No Google Fonts request is needed. The font's **SIL Open Font License 1.1** and copyright notice are included in `public/fonts/OFL.txt` and copied into the static export. Preserve those notices when distributing the font.
+Manrope, Plus Jakarta Sans and JetBrains Mono are self-hosted in `public/fonts/`. The static export includes the fonts and their SIL Open Font License notices. Preserve the notices when distributing the fonts.
 
 The site uses local brand/social assets and inline SVG artwork. Third-party dependencies retain their respective
 licenses; the font license applies to the font software, not to CasePacket branding or product copy.

@@ -77,3 +77,18 @@ The [before folder](before/) contains 104 PNGs, covering 26 routes in both theme
 | staff-plans | 0 | 0 | 0 | 0 |
 | staff-tickets | 1 | 1 | 1 | 1 |
 | staff-ai-models | 15 | 15 | 15 | 15 |
+
+## Stage 1 comparison
+
+The emitted JS and CSS files matched byte for byte, and every route’s initial asset budgets matched the baseline. The homepage inlined CSS and the referenced fonts were identical. The static export’s font files dropped from 1,406,912 to 146,944 bytes after six unused font files were removed. The five unused stylesheets accounted for 13,707 source lines.
+
+Both builds regenerated and verified their CSP. The inline scripts differed only in Nuxt’s generated build ID and prerender timestamp, so the cleanup carries no CSP source change.
+
+Typecheck, 116 tests, build, generate and SEO verification passed again. The portal verifier timed out at the same sign-up step. The repeat keyboard pass produced the same results, including the missing visible focus on the hero preview link.
+
+| Stage 1 Lighthouse route | Performance | Accessibility | Best practices | SEO | LCP | CLS | TBT |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `/` | 92 | 96 | 100 | 100 | 2.98s | 0.000 | 1ms |
+| `/court-bundle-software/` | 95 | 100 | 100 | 100 | 2.78s | 0.000 | 0ms |
+
+These lab reruns used the same simulated mobile settings. Timing differences reflect run-to-run variation with identical emitted JS and CSS.
