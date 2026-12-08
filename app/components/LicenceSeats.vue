@@ -39,7 +39,7 @@ async function update(
 <template>
   <section
     v-if="!summary || (data && !data.canManage && data.seatQuantity)"
-    class="mt-6 border border-casepacket-rule p-4 sm:p-6"
+    class="ui-card licence-seats-panel"
   >
     <h2 class="title-3">{{ data?.canManage ? 'Licence seats' : 'Your licence seat' }}</h2>
     <p v-if="error" class="portal-error mt-3" role="alert">{{ parseApiError(error).text }}</p>
@@ -61,17 +61,13 @@ async function update(
       </p>
       <p v-if="problem" class="portal-error mt-3" role="alert">{{ problem }}</p>
       <p v-if="notice" class="portal-notice mt-3" role="status">{{ notice }}</p>
-      <ul v-if="data.seatQuantity" class="mt-3 divide-y divide-casepacket-rule">
-        <li
-          v-for="seat in data.seats"
-          :key="seat.userId"
-          class="flex flex-wrap items-center gap-3 py-3 text-sm"
-        >
+      <ul v-if="data.seatQuantity" class="licence-seat-list mt-3 divide-y divide-casepacket-rule">
+        <li v-for="seat in data.seats" :key="seat.userId" class="licence-seat-row">
           <span class="font-semibold">{{ seat.name }}</span>
           <template v-if="seat.assigned">
             <button
               type="button"
-              class="portal-button-secondary"
+              class="ui-button ui-button--danger ui-button--sm"
               :disabled="busy"
               @click="update('revoke', seat.userId)"
             >
@@ -79,10 +75,11 @@ async function update(
             </button>
             <form
               v-if="available.length"
-              class="flex flex-wrap gap-2"
+              class="licence-seat-transfer"
               @submit.prevent="update('reassign', selection[seat.userId] || '', seat.userId)"
             >
               <select
+                class="ui-input"
                 v-model="selection[seat.userId]"
                 :aria-label="`Transfer ${seat.name}’s seat to`"
                 required
@@ -94,7 +91,7 @@ async function update(
               </select>
               <button
                 type="submit"
-                class="portal-button-secondary"
+                class="ui-button ui-button--secondary ui-button--sm"
                 :disabled="busy || !selection[seat.userId]"
               >
                 Transfer seat
@@ -104,7 +101,7 @@ async function update(
           <button
             v-else
             type="button"
-            class="portal-button-secondary"
+            class="ui-button ui-button--secondary ui-button--sm"
             :disabled="busy || assigned.length >= data.seatQuantity"
             @click="update('assign', seat.userId)"
           >

@@ -1,5 +1,14 @@
 <script setup lang="ts">
-import { Check, ChevronRight, CreditCard, Download, LifeBuoy, ScrollText, Users } from '@lucide/vue'
+import {
+  Check,
+  ChevronRight,
+  CreditCard,
+  Download,
+  LifeBuoy,
+  Monitor,
+  ScrollText,
+  Users,
+} from '@lucide/vue'
 
 definePageMeta({
   layout: false,
@@ -125,48 +134,17 @@ const workspaceLinks = computed(() => {
         <div class="dashboard-overview">
           <div class="dashboard-main">
             <section
-              v-if="data.showFirmSetup"
-              class="dashboard-management"
-              aria-labelledby="firm-setup"
+              class="dashboard-access"
+              :data-trial="trial?.status"
+              aria-labelledby="desktop-access-heading"
             >
-              <h2 id="firm-setup" class="title-3">Get your chamber started</h2>
-              <ol class="list-decimal space-y-3 py-3 pl-6">
-                <li>
-                  <NuxtLink :to="`${accountPath}/download`" class="portal-link"
-                    >Download CasePacket</NuxtLink
-                  >
-                  <PortalEmailDesktopDownload :account-id="accountId" class="mt-3" />
-                </li>
-                <li>
-                  {{
-                    accessStatus && trial?.status !== 'available'
-                      ? accessTitle
-                      : 'Your free trial starts when you open CasePacket'
-                  }}
-                </li>
-                <li>
-                  <NuxtLink :to="`${accountPath}/members`" class="portal-link"
-                    >Invite your team</NuxtLink
-                  >
-                </li>
-              </ol>
-              <button
-                v-if="data.canSwitchToPersonal"
-                class="portal-link"
-                :disabled="switching"
-                @click="usePersonalWorkspace"
-              >
-                {{ switching ? 'Switching workspace…' : 'Use CasePacket just for me' }}
-              </button>
-              <p v-if="switchError" class="portal-error" role="alert">{{ switchError }}</p>
-            </section>
-            <LicenceSeats :account-id="accountId" summary />
-            <section class="dashboard-access" aria-labelledby="desktop-access-heading">
               <div class="dashboard-access-header">
-                <h2 id="desktop-access-heading" class="title-3">Desktop access</h2>
+                <h2 id="desktop-access-heading" class="dashboard-access-title">
+                  <Monitor :size="20" aria-hidden="true" />Desktop access
+                </h2>
                 <span
                   v-if="accessStatus"
-                  class="dashboard-access-status caption-3"
+                  class="dashboard-access-status ui-badge caption-3"
                   :class="trial?.status"
                 >
                   <Check v-if="trial?.status === 'active'" :size="14" aria-hidden="true" />{{
@@ -217,12 +195,50 @@ const workspaceLinks = computed(() => {
                 <NuxtLink
                   v-if="trial?.status === 'ended' && data.canBill"
                   :to="`${accountPath}/billing`"
-                  class="workspace-primary button-sm"
+                  class="ui-button ui-button--primary"
                 >
                   View plans
                 </NuxtLink>
               </div>
             </section>
+
+            <section
+              v-if="data.showFirmSetup"
+              class="ui-card dashboard-setup"
+              aria-labelledby="firm-setup"
+            >
+              <h2 id="firm-setup" class="title-3">Get your chamber started</h2>
+              <ol class="dashboard-setup-steps mt-4">
+                <li>
+                  <NuxtLink :to="`${accountPath}/download`" class="ui-action-link"
+                    >Download CasePacket</NuxtLink
+                  >
+                  <PortalEmailDesktopDownload :account-id="accountId" class="mt-3" />
+                </li>
+                <li>
+                  {{
+                    accessStatus && trial?.status !== 'available'
+                      ? accessTitle
+                      : 'Your free trial starts when you open CasePacket'
+                  }}
+                </li>
+                <li>
+                  <NuxtLink :to="`${accountPath}/members`" class="ui-action-link"
+                    >Invite your team</NuxtLink
+                  >
+                </li>
+              </ol>
+              <button
+                v-if="data.canSwitchToPersonal"
+                class="ui-button ui-button--secondary mt-4"
+                :disabled="switching"
+                @click="usePersonalWorkspace"
+              >
+                {{ switching ? 'Switching workspace…' : 'Use CasePacket just for me' }}
+              </button>
+              <p v-if="switchError" class="portal-error" role="alert">{{ switchError }}</p>
+            </section>
+            <LicenceSeats :account-id="accountId" summary />
 
             <PortalFirmTrialParticipants v-if="data.firmTrial" :summary="data.firmTrial" />
 
@@ -230,7 +246,7 @@ const workspaceLinks = computed(() => {
               <h2 id="workspace-management" class="title-3">Account management</h2>
               <ul class="dashboard-links">
                 <li v-for="link in workspaceLinks" :key="link.path">
-                  <NuxtLink :to="`${accountPath}/${link.path}`" class="dashboard-link">
+                  <NuxtLink :to="`${accountPath}/${link.path}`" class="ui-card dashboard-link">
                     <component
                       :is="link.icon"
                       :size="20"
@@ -248,7 +264,7 @@ const workspaceLinks = computed(() => {
             </section>
           </div>
 
-          <aside class="dashboard-details" aria-labelledby="workspace-details-heading">
+          <aside class="dashboard-details ui-card" aria-labelledby="workspace-details-heading">
             <h2 id="workspace-details-heading" class="title-3">Workspace details</h2>
             <dl class="dashboard-facts body-6">
               <div>
@@ -291,10 +307,7 @@ const workspaceLinks = computed(() => {
               : parseApiError(error).text
           }}
         </p>
-        <NuxtLink
-          v-if="error?.statusCode === 404"
-          to="/portal"
-          class="portal-link mt-6 inline-block"
+        <NuxtLink v-if="error?.statusCode === 404" to="/portal" class="ui-action-link mt-6"
           >Go to your workspace</NuxtLink
         >
         <button v-else class="portal-button mt-6" @click="refresh()">Try again</button>

@@ -69,60 +69,60 @@ Stage 0 inventory from the application templates, shared components and portal v
 
 ### /a/[accountId]/overview
 
-- [ ] Keep workspace greeting and download action, firm setup with download/members links, optional personal workspace switch and switch error.
-- [ ] Keep Desktop access, Current licence and seat assignment, active/ended trial, capacity, join/activate instructions and billing link when allowed. Preserve firm participant summary, account management links and workspace details.
-- [ ] Keep loading, 404/workspace chooser and refresh on other failures.
+- [x] Keep workspace greeting and download action, firm setup with download/members links, optional personal workspace switch and switch error.
+- [x] Keep Desktop access, Current licence and seat assignment, active/ended trial, capacity, join/activate instructions and billing link when allowed. Preserve firm participant summary, account management links and workspace details.
+- [x] Keep loading, 404/workspace chooser and refresh on other failures.
 
 ### /a/[accountId]/download
 
-- [ ] Keep platform/installer selection, Download installer and Install CasePacket dialog, platform-specific installation, Close and focus return. Keep How to install region, Mac choice/compatibility help and link to support.
-- [ ] Keep installer request feedback, retry where allowed, loading, error and Try again, unavailable installers and support link, and return to overview.
+- [x] Keep platform/installer selection, Download installer and Install CasePacket dialog, platform-specific installation, Close and focus return. Keep How to install region, Mac choice/compatibility help and link to support.
+- [x] Keep installer request feedback, retry where allowed, loading, error and Try again, unavailable installers and support link, and return to overview.
 
 ### /a/[accountId]/computers
 
-- [ ] Keep Computers panel, current devices, eligible removal review and reason, confirm/cancel, no devices, loading, error and success.
+- [x] Keep Computers panel, current devices, eligible removal review and reason, confirm/cancel, no devices, loading, error and success.
 
 ### /a/[accountId]/ai-reporting
 
-- [ ] Keep reporting status per installation, how to turn off reporting, delete reports confirmation, confirm/cancel, busy, success and failure. Preserve initial loading, error/try again and no installations.
+- [x] Keep reporting status per installation, how to turn off reporting, delete reports confirmation, confirm/cancel, busy, success and failure. Preserve initial loading, error/try again and no installations.
 
 ### /a/[accountId]/billing
 
-- [ ] Keep current licence and ended staff grant, payment status and coupon/paid-through detail, resume and check payment, trial active/ended status.
-- [ ] Keep plans, seat count where applicable, duration, coupon entry/apply/remove and feedback, price/discount quote, purchase review and checkout, seat conflicts, pending purchase guard and support link for unavailable checkout.
-- [ ] Preserve loading, retry, no plans, errors and notices, and read-only behavior for members without billing permission.
+- [x] Keep current licence and ended staff grant, payment status and coupon/paid-through detail, resume and check payment, trial active/ended status.
+- [x] Keep plans, seat count where applicable, duration, coupon entry/apply/remove and feedback, price/discount quote, purchase review and checkout, seat conflicts, pending purchase guard and support link for unavailable checkout.
+- [x] Preserve loading, retry, no plans, errors and notices, and read-only behavior for members without billing permission.
 
 ### /a/[accountId]/members
 
-- [ ] Keep firm rename form and cancel, current member table with permitted Review controls, pending invitations and revoke, the no-invites state and activity link.
-- [ ] Keep Invite member email/role form, review dialog, role update, removal, owner-only transfer, and cancel/close. Preserve allowed roles and owner restrictions, loading/unavailable, validation, operation errors/success and uncertain-result Check current state.
+- [x] Keep firm rename form and cancel, current member table with permitted Review controls, pending invitations and revoke, the no-invites state and activity link.
+- [x] Keep Invite member email/role form, review dialog, role update, removal, owner-only transfer, and cancel/close. Preserve allowed roles and owner restrictions, loading/unavailable, validation, operation errors/success and uncertain-result Check current state.
 
 ### /a/[accountId]/activity
 
-- [ ] Keep members link, event list, actor/action information, loading, empty history and Try again.
+- [x] Keep members link, event list, actor/action information, loading, empty history and Try again.
 
 ### /a/[accountId]/tickets
 
-- [ ] Keep tickets, linked details, pagination, loading, error/retry and No tickets yet.
-- [ ] Keep Contact support with Category, Subject, Description and submit. Preserve submitting, validation/failure and ambiguous submission check.
+- [x] Keep tickets, linked details, pagination, loading, error/retry and No tickets yet.
+- [x] Keep Contact support with Category, Subject, Description and submit. Preserve submitting, validation/failure and ambiguous submission check.
 
 ### /a/[accountId]/tickets/[ticketId]
 
-- [ ] Keep Your tickets back link, ticket metadata, replies and the conversation states below. Preserve closed/resolved reply restrictions.
+- [x] Keep Your tickets back link, ticket metadata, replies and the conversation states below. Preserve closed/resolved reply restrictions.
 
 ## Account
 
 ### /portal
 
-- [ ] Keep Opening workspace/pending and routing to staff overview, the first customer workspace or Manage workspaces. Preserve the shared layout failure and sign-in recovery.
+- [x] Keep Opening workspace/pending and routing to staff overview, the first customer workspace or Manage workspaces. Preserve the shared layout failure and sign-in recovery.
 
 ### /portal/accounts
 
-- [ ] Keep account links, names/roles and organisation badges, empty workspace list and staff isolation. Keep Chamber or firm name, Create workspace, busy, validation, error and uncertain Check workspaces; successful creation opens Members.
+- [x] Keep account links, names/roles and organisation badges, empty workspace list and staff isolation. Keep Chamber or firm name, Create workspace, busy, validation, error and uncertain Check workspaces; successful creation opens Members.
 
 ### /portal/security
 
-- [ ] Keep current, new and confirmation password fields, show-password controls, password change and forgotten-password link. Preserve loading, Try again, validation/failure, busy, success and workspace return.
+- [x] Keep current, new and confirmation password fields, show-password controls, password change and forgotten-password link. Preserve loading, Try again, validation/failure, busy, success and workspace return.
 
 ## Authentication and standalone
 
@@ -186,7 +186,7 @@ Stage 0 inventory from the application templates, shared components and portal v
 
 ### EmailDesktopDownload, InstallationGuide and FirmTrialParticipants
 
-- [ ] Keep send desktop link, busy/sent/failure; Mac, Windows and Linux instructions, warnings for unsigned or unnotarized packages and support link; and trial remaining time, participants and empty/activation state.
+- [x] Keep send desktop link, busy/sent/failure; Mac, Windows and Linux instructions, warnings for unsigned or unnotarized packages and support link; and trial remaining time, participants and empty/activation state.
 
 ### SupportConversation
 
@@ -194,7 +194,7 @@ Stage 0 inventory from the application templates, shared components and portal v
 
 ### ComputersPanel and LicenceSeats
 
-- [ ] Keep embedded and standalone modes, loading/error/empty, review and confirm removal with reason where required, staff replacement approval, success/failure. Preserve seat state, assignment/revocation/transfer, over-allocation and no-licence states, and role restrictions.
+- [x] Keep embedded and standalone modes, loading/error/empty, review and confirm removal with reason where required, staff replacement approval, success/failure. Preserve seat state, assignment/revocation/transfer, over-allocation and no-licence states, and role restrictions.
 
 ### AiUsageReport and AiDailyChart
 
@@ -241,3 +241,26 @@ The reminder endpoint returned its expected service error with SMTP unset. The c
 state was exercised with a synthetic response. External artifact metadata lookup and rare
 empty, pagination and permission branches were checked in source. The tracked portal verifier
 still stops at its baseline signup step. Customer page redesign remains pending.
+
+## Stage 5 verification
+
+Reviewed the customer and account templates against the checklist. Their scripts are
+unchanged apart from presentation imports. The review covered route targets, role
+gates, form bindings, request parameters, confirmation steps, and loading, empty,
+error and success states.
+
+The guarded loopback browser run verified workspace routing, a synthetic macOS
+installer download and dialog focus return, the granted licence view, computers and
+usage reporting navigation, support ticket creation and replies, member invitation
+and acceptance, member review and focus return, password validation and change, and
+creation of a chamber or firm workspace. All 11 customer and account screens were
+captured in light and dark mode at 375px, 768px, 1280px and 1440px. The browser
+reported no hydration mismatches or runtime exceptions across those captures.
+
+Home links to the activity log, and Billing shows the current licence and available
+payment records. Recent activity and invoice history are unavailable in the existing
+page responses. Members keeps the inline invite form and the existing review dialog
+for role changes, removal and transfer. Payment checkout, less common permission
+branches, and retry and error states were reviewed in source. The tracked portal
+verifier still times out at its baseline sign-up step, which omits the required
+account type and expects the earlier verification-link flow.

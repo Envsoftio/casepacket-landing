@@ -53,43 +53,49 @@ async function deleteReports() {
       </p>
       <section
         v-else-if="data"
-        class="customer-section customer-section-first"
+        class="ui-card usage-reporting-panel"
         aria-labelledby="reporting-installations"
       >
         <h2 id="reporting-installations" class="title-3">Your desktop installations</h2>
-        <p v-if="!data.installations.length" class="mt-2 text-sm">
+        <p v-if="!data.installations.length" class="ui-empty mt-3">
           You have no Usage reporting installations for this account.
         </p>
         <template v-else>
-          <ul class="mt-2 divide-y divide-casepacket-rule">
-            <li
-              v-for="installation in data.installations"
-              :key="installation.id"
-              class="py-3 text-sm"
-            >
-              <p class="font-semibold">Installation {{ installation.id.slice(0, 8) }}</p>
-              <p>
-                {{
-                  installation.lastReport
-                    ? `Last reported ${utcTime.format(installation.lastReport)} UTC`
-                    : 'No report on record'
-                }}
-              </p>
-            </li>
-          </ul>
+          <div class="ui-table-scroll mt-4" tabindex="0">
+            <table class="ui-table text-sm" aria-labelledby="reporting-installations">
+              <thead>
+                <tr>
+                  <th scope="col">Installation</th>
+                  <th scope="col">Last reported</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="installation in data.installations" :key="installation.id">
+                  <td class="font-semibold">Installation {{ installation.id.slice(0, 8) }}</td>
+                  <td>
+                    {{
+                      installation.lastReport
+                        ? `Last reported ${utcTime.format(installation.lastReport)} UTC`
+                        : 'No report on record'
+                    }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </template>
-        <p class="mt-2 text-sm">
+        <p class="usage-reporting-note text-sm">
           Signed in desktop workspaces report app activity, AI feature usage and setup diagnostics.
           Deleting clears the usage reports and daily summaries held by CasePacket. Future activity
           continues to be reported.
         </p>
         <p v-if="problem" class="portal-error mt-4" role="alert">{{ problem }}</p>
         <p v-if="notice" class="portal-notice mt-4" role="status">{{ notice }}</p>
-        <div class="mt-4 flex flex-wrap gap-3">
+        <div class="customer-form-actions mt-4">
           <button
             v-if="data.installations.length && !confirmDelete"
             type="button"
-            class="portal-button-secondary"
+            class="ui-button ui-button--danger"
             :disabled="busy"
             @click="confirmDelete = true"
           >
@@ -98,7 +104,7 @@ async function deleteReports() {
           <template v-if="confirmDelete">
             <button
               type="button"
-              class="portal-button-secondary"
+              class="ui-button ui-button--danger"
               :disabled="busy"
               @click="deleteReports()"
             >
@@ -106,7 +112,7 @@ async function deleteReports() {
             </button>
             <button
               type="button"
-              class="portal-link"
+              class="ui-button ui-button--secondary"
               :disabled="busy"
               @click="confirmDelete = false"
             >

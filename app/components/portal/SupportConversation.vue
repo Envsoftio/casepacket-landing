@@ -125,12 +125,7 @@ async function changeStatus() {
       </div>
     </template>
     <div class="portal-content" :class="staff ? 'staff-page' : 'customer-content customer-page'">
-      <NuxtLink
-        :to="backTo"
-        class="mb-6"
-        :class="staff ? 'ui-action-link' : 'portal-link inline-block'"
-        >{{ backLabel }}</NuxtLink
-      >
+      <NuxtLink :to="backTo" class="mb-6" :class="'ui-action-link'">{{ backLabel }}</NuxtLink>
       <div v-if="error" role="alert">
         <p class="portal-error mt-4">{{ parseApiError(error).text }}</p>
         <button class="portal-button-secondary mt-4" @click="refresh()">Try again</button>
@@ -170,12 +165,12 @@ async function changeStatus() {
             </button>
           </form>
         </aside>
-        <div :class="staff ? 'staff-detail-main ui-card staff-thread' : 'contents'">
+        <div :class="staff ? 'staff-detail-main ui-card staff-thread' : 'ui-card customer-chat'">
           <section
             aria-label="Conversation"
-            :class="staff ? 'staff-thread-messages' : 'mt-9 max-w-3xl support-thread'"
+            :class="staff ? 'staff-thread-messages' : 'support-thread'"
           >
-            <h2 v-if="staff" class="staff-title">Conversation</h2>
+            <h2 :class="staff ? 'staff-title' : 'title-3'">Conversation</h2>
             <p v-if="data.hasMoreMessages" class="text-sm text-casepacket-muted">
               Showing the 500 most recent messages.
             </p>
@@ -183,13 +178,13 @@ async function changeStatus() {
               <li
                 v-for="message in data.messages"
                 :key="message.id"
-                :class="staff ? 'staff-message' : 'portal-detail support-message'"
-                :data-author="staff ? message.authorType : undefined"
+                :class="staff ? 'staff-message' : 'support-message'"
+                :data-author="message.authorType"
               >
-                <span v-if="staff" class="ui-avatar" aria-hidden="true">
-                  {{ message.authorType === 'staff' ? 'S' : 'C' }}
+                <span class="ui-avatar" aria-hidden="true">
+                  {{ message.authorType === 'staff' ? 'S' : staff ? 'C' : 'Y' }}
                 </span>
-                <div :class="staff ? 'staff-message-body' : 'contents'">
+                <div :class="staff ? 'staff-message-body' : 'customer-chat-message'">
                   <p class="text-sm font-semibold">
                     {{ message.authorType === 'staff' ? 'Support' : staff ? 'Customer' : 'You' }}
                     <span class="font-normal text-casepacket-muted"
@@ -207,7 +202,7 @@ async function changeStatus() {
           </section>
           <form
             v-if="!['resolved', 'closed'].includes(data.ticket.status)"
-            :class="staff ? 'staff-reply' : 'mt-10 max-w-3xl support-reply'"
+            :class="staff ? 'staff-reply' : 'support-reply'"
             @submit.prevent="reply"
           >
             <label class="portal-label" for="ticket-reply">Reply</label
@@ -228,22 +223,23 @@ async function changeStatus() {
               confidential matter details out of replies.
             </p>
             <p v-if="replyError" role="alert" class="portal-error mt-4">{{ replyError }}</p>
-            <div :class="staff ? 'staff-reply-actions' : 'contents'">
-              <button
-                :class="staff ? 'ui-button ui-button--primary' : 'portal-button mt-5'"
-                :disabled="busy || uncertain"
-              >
+            <div :class="staff ? 'staff-reply-actions' : 'customer-chat-actions'">
+              <button class="ui-button ui-button--primary" :disabled="busy || uncertain">
                 {{ busy ? 'Sending…' : 'Send reply' }}</button><button
                 v-if="uncertain"
                 type="button"
-                :class="staff ? 'ui-button ui-button--secondary' : 'portal-link ml-4'"
+                class="ui-button ui-button--secondary"
                 @click="checkConversation"
               >
                 Check conversation
               </button>
             </div>
           </form>
-          <p v-else class="text-sm text-casepacket-muted" :class="staff ? 'staff-reply' : 'mt-8'">
+          <p
+            v-else
+            class="text-sm text-casepacket-muted"
+            :class="staff ? 'staff-reply' : 'support-reply'"
+          >
             This ticket is {{ data.ticket.status }}. Replies are unavailable.
           </p>
           <p
@@ -253,7 +249,7 @@ async function changeStatus() {
           >
             {{ replyError }}
           </p>
-          <p v-if="pending" role="status" class="mt-4 text-sm" :class="{ 'px-4 pb-4': staff }">
+          <p v-if="pending" role="status" class="mt-4 px-4 pb-4 text-sm">
             Refreshing conversation…
           </p>
         </div>

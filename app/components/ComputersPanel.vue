@@ -75,14 +75,22 @@ async function apply(body: Record<string, unknown>) {
     <p v-if="error" class="portal-error mt-3" role="alert">{{ parseApiError(error).text }}</p>
     <p v-else-if="pending && !data" class="mt-3 text-sm" role="status">Loading computers…</p>
     <template v-else-if="data">
-      <p v-if="!data.computers.length" class="mt-3 text-sm text-casepacket-muted">
+      <p
+        v-if="!data.computers.length"
+        :class="staff ? 'mt-3 text-sm text-casepacket-muted' : 'ui-empty mt-3'"
+      >
         No registered computers.
       </p>
-      <ul v-else class="mt-3 divide-y divide-casepacket-rule">
+      <ul
+        v-else
+        class="mt-3"
+        :class="staff ? 'divide-y divide-casepacket-rule' : 'customer-computer-list'"
+      >
         <li
           v-for="computer in data.computers"
           :key="computer.id"
           class="flex flex-wrap items-start justify-between gap-3 py-3 text-sm"
+          :class="{ 'customer-computer-entry': !staff }"
         >
           <div v-if="embedded" class="min-w-0">
             <p class="wrap-anywhere font-semibold">{{ computer.label }}</p>
@@ -104,7 +112,7 @@ async function apply(body: Record<string, unknown>) {
               </dd>
             </dl>
           </div>
-          <div v-else>
+          <div v-else class="min-w-0 wrap-anywhere">
             <p class="font-semibold">{{ computer.label }} · {{ computer.holder }}</p>
             <p>Registered <NuxtTime :datetime="computer.registeredAt" date-style="medium" /></p>
             <p>
@@ -132,7 +140,8 @@ async function apply(body: Record<string, unknown>) {
       </ul>
       <form
         v-if="selected"
-        class="mt-4 grid gap-3 border border-casepacket-rule p-4"
+        class="mt-4 grid gap-3 p-4"
+        :class="staff ? 'border border-casepacket-rule' : 'ui-callout ui-status--warning'"
         @submit.prevent="apply({ action: 'remove', computerId: selected.id, reason })"
       >
         <p class="font-semibold">Remove {{ selected.label }}?</p>
@@ -155,7 +164,13 @@ async function apply(body: Record<string, unknown>) {
           >
             Cancel
           </button>
-          <button type="submit" class="portal-button" :disabled="busy">Confirm removal</button>
+          <button
+            type="submit"
+            :class="staff ? 'portal-button' : 'ui-button ui-button--danger'"
+            :disabled="busy"
+          >
+            Confirm removal
+          </button>
         </div>
       </form>
       <component
