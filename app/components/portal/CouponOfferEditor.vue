@@ -145,8 +145,8 @@ function save() {
 </script>
 
 <template>
-  <section class="portal-detail mt-8" aria-labelledby="coupon-offers-heading">
-    <div class="flex flex-wrap items-start justify-between gap-4">
+  <section class="ui-card mt-6" aria-labelledby="coupon-offers-heading">
+    <div class="staff-section-header">
       <div>
         <h2 id="coupon-offers-heading" class="font-heading text-xl font-semibold">Coupon offers</h2>
         <p class="mt-1 text-sm text-casepacket-muted">
@@ -155,7 +155,7 @@ function save() {
       </div>
       <button
         type="button"
-        class="portal-button-secondary"
+        class="ui-button ui-button--secondary"
         :disabled="busy || !!editor"
         aria-haspopup="dialog"
         @click="edit($event)"
@@ -283,12 +283,12 @@ function save() {
         </details>
         <p v-if="problem" class="portal-error" role="alert">{{ problem }}</p>
         <div class="flex flex-wrap gap-3">
-          <button type="submit" class="portal-button" :disabled="busy">
+          <button type="submit" class="ui-button ui-button--primary" :disabled="busy">
             {{ editor.id ? 'Save offer' : 'Save draft offer' }}
           </button>
           <button
             type="button"
-            class="portal-button-secondary"
+            class="ui-button ui-button--secondary"
             :disabled="busy"
             @click="cancelEdit"
           >
@@ -327,7 +327,7 @@ function save() {
         <div class="flex flex-wrap gap-3">
           <button
             type="button"
-            class="portal-button-secondary"
+            class="ui-button ui-button--secondary"
             :disabled="busy || !!editor"
             :aria-label="`Edit ${offer.code}`"
             aria-haspopup="dialog"
@@ -337,7 +337,7 @@ function save() {
           </button>
           <button
             type="button"
-            class="portal-button-secondary"
+            class="ui-button ui-button--secondary"
             :disabled="busy || !!editor"
             :aria-label="`${offer.status === 'published' ? 'Pause' : 'Publish'} ${offer.code}`"
             @click="

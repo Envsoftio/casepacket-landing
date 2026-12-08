@@ -2,6 +2,7 @@
 import '~/assets/css/customer-dashboard.css'
 import '~/assets/css/customer-pages.css'
 import '~/assets/css/portal-page-header.css'
+import '~/assets/css/staff.css'
 import { parseApiError } from '~/utils/api-error'
 import {
   DropdownMenuRoot,
@@ -381,8 +382,8 @@ async function signOut() {
               <slot name="description">{{ description }}</slot>
             </div>
           </div>
+          <div v-if="slots.actions" class="portal-header-actions"><slot name="actions" /></div>
           <div class="portal-header-controls">
-            <div v-if="slots.actions" class="portal-header-actions"><slot name="actions" /></div>
             <div v-if="!isInternal" class="portal-mobile-picker">
               <PortalWorkspaceSwitch
                 :name="workspaceName"

@@ -6,64 +6,64 @@ Stage 0 inventory from the application templates, shared components and portal v
 
 ### /internal/overview
 
-- [ ] Keep Browse accounts, Browse customers who used a trial, Refresh dashboard and the activity period selector. Preserve the KPI cards, sign-up split and funnel, firms-to-contact links and the empty firms state.
-- [ ] Keep the Needs support queue, ticket detail links, all-tickets link and empty queue. Preserve System health, the desktop client ready/missing/error indicators and the unavailable failure-metrics state.
-- [ ] Keep activity search by name, account-type filter, Search, previous/next and links to account activity. Preserve support flags, activity loading, retry and no matches, plus dashboard loading and failure.
+- [x] Keep Browse accounts, Browse customers who used a trial, Refresh dashboard and the activity period selector. Preserve the KPI cards, sign-up split and funnel, firms-to-contact links and the empty firms state.
+- [x] Keep the Needs support queue, ticket detail links, all-tickets link and empty queue. Preserve System health, the desktop client ready/missing/error indicators and the unavailable failure-metrics state.
+- [x] Keep activity search by name, account-type filter, Search, previous/next and links to account activity. Preserve support flags, activity loading, retry and no matches, plus dashboard loading and failure.
 
 ### /internal/customers
 
-- [ ] Keep clickable trial metrics, name/email search, free-trial and sign-up filters, Search, pagination, linked customer rows, unverified badges and trial dates/status.
-- [ ] Keep Draft trial reminder for eligible trials. Preserve subject and message editing, Send, cancellation and focus return, sending state, send error, success and close.
-- [ ] Preserve initial loading, failed list and Try again, and empty results.
+- [x] Keep clickable trial metrics, name/email search, free-trial and sign-up filters, Search, pagination, linked customer rows, unverified badges and trial dates/status.
+- [x] Keep Draft trial reminder for eligible trials. Preserve subject and message editing, Send, cancellation and focus return, sending state, send error, success and close.
+- [x] Preserve initial loading, failed list and Try again, and empty results.
 
 ### /internal/customers/[userId]
 
-- [ ] Keep the Customers back link, profile and verification state, workspace memberships and trial history, including empty memberships and trials.
-- [ ] Keep staff licence term and computer tools where applicable, including review/confirmation, already purchased terms and inline feedback. Preserve loading and unavailable/refresh states.
+- [x] Keep the Customers back link, profile and verification state, workspace memberships and trial history, including empty memberships and trials.
+- [x] Keep staff licence term and computer tools where applicable, including review/confirmation, already purchased terms and inline feedback. Preserve loading and unavailable/refresh states.
 
 ### /internal/organisations
 
-- [ ] Keep name search, Search, pagination and organisation detail links. Preserve loading, failed list/retry and no matches.
+- [x] Keep name search, Search, pagination and organisation detail links. Preserve loading, failed list/retry and no matches.
 
 ### /internal/organisations/[accountId]
 
-- [ ] Keep the Organisations back link, organisation status and metadata, linked members and open invitations, including empty members and invitations.
-- [ ] Keep staff licence term and computer tools and their feedback. Preserve loading and organisation unavailable/retry.
+- [x] Keep the Organisations back link, organisation status and metadata, linked members and open invitations, including empty members and invitations.
+- [x] Keep staff licence term and computer tools and their feedback. Preserve loading and organisation unavailable/retry.
 
 ### /internal/activity/[accountId]
 
-- [ ] Keep the account activity back link, customer/organisation profile links, activity dates and actors, ticket links and previous/next controls. Preserve loading, empty history, unavailable and Try again.
+- [x] Keep the account activity back link, customer/organisation profile links, activity dates and actors, ticket links and previous/next controls. Preserve loading, empty history, unavailable and Try again.
 
 ### /internal/tickets
 
-- [ ] Keep ticket search, Search, ticket detail links and previous/next controls. Preserve ticket statuses, loading, empty results, failed list and Try again.
+- [x] Keep ticket search, Search, ticket detail links and previous/next controls. Preserve ticket statuses, loading, empty results, failed list and Try again.
 
 ### /internal/tickets/[ticketId]
 
-- [ ] Keep Support tickets back link, ticket metadata and account details, staff context, status select and update, replies and the conversation states listed below.
+- [x] Keep Support tickets back link, ticket metadata and account details, staff context, status select and update, replies and the conversation states listed below.
 
 ### /internal/plans
 
-- [ ] Keep New/Edit licence plan dialog and draft vs published save labels. Keep Publish, Archive and Delete with existing eligibility, confirmation/cancel and feedback.
-- [ ] Keep Add/Edit prepaid discount dialog and remove confirmation, and New/Edit coupon offer dialog plus publish/pause. Preserve all existing fields, defaults, client validation, eligibility, saving, success and failures. Preserve load/retry and empty catalogues.
+- [x] Keep New/Edit licence plan dialog and draft vs published save labels. Keep Publish, Archive and Delete with existing eligibility, confirmation/cancel and feedback.
+- [x] Keep Add/Edit prepaid discount dialog and remove confirmation, and New/Edit coupon offer dialog plus publish/pause. Preserve all existing fields, defaults, client validation, eligibility, saving, success and failures. Preserve load/retry and empty catalogues.
 
 ### /internal/ai-models
 
-- [ ] Keep model registry editor, artifact metadata lookup, save/cancel, release variants and transition controls, including download pause/enable and OCR recovery download/execution controls.
-- [ ] Keep on-demand app/AI report, date range, feature/model/release/platform/reporting-state filters, account filter and clear, pagination, device detail and activity/attempts. Preserve never-reported, disabled, stale and empty inventory/activity states, loading and errors.
+- [x] Keep model registry editor, artifact metadata lookup, save/cancel, release variants and transition controls, including download pause/enable and OCR recovery download/execution controls.
+- [x] Keep on-demand app/AI report, date range, feature/model/release/platform/reporting-state filters, account filter and clear, pagination, device detail and activity/attempts. Preserve never-reported, disabled, stale and empty inventory/activity states, loading and errors.
 
 ### /internal/ai-analytics
 
-- [ ] Keep 7/30/90-day selector, refresh, report tabs/chart controls, coverage and processing status, loading and error.
+- [x] Keep 7/30/90-day selector, refresh, report tabs/chart controls, coverage and processing status, loading and error.
 
 ### /internal/downloads
 
-- [ ] Keep installer-request history, linked customers, newest/older cursor controls, loading, empty history, error and Try again.
+- [x] Keep installer-request history, linked customers, newest/older cursor controls, loading, empty history, error and Try again.
 
 ### /internal/email-domains
 
-- [ ] Keep Domain, Action (Block, Allow, Remove rule), Reason and Save change. Preserve busy, validation, failure and saved feedback.
-- [ ] Keep domain rules and refusal counts, both empty states, and page load/error.
+- [x] Keep Domain, Action (Block, Allow, Remove rule), Reason and Save change. Preserve busy, validation, failure and saved feedback.
+- [x] Keep domain rules and refusal counts, both empty states, and page load/error.
 
 ## Customer
 
@@ -174,15 +174,15 @@ Stage 0 inventory from the application templates, shared components and portal v
 
 ### CatalogueFormDialog and LicencePlanForm
 
-- [ ] Keep dialog name/description, initial and restored focus, Escape/cancel, Plan name, Description, account eligibility and price/device fields, draft/published submit labels, errors and busy state.
+- [x] Keep dialog name/description, initial and restored focus, Escape/cancel, Plan name, Description, account eligibility and price/device fields, draft/published submit labels, errors and busy state.
 
 ### PrepaidDiscountEditor and CouponOfferEditor
 
-- [ ] Preserve minimum months, discount percentage, and delete/review controls. Preserve coupon code/discount, eligible plan/account/duration/purchase, start/end and redemption cap. Keep create/edit/cancel, publish/pause, empty lists, busy, errors and success.
+- [x] Preserve minimum months, discount percentage, and delete/review controls. Preserve coupon code/discount, eligible plan/account/duration/purchase, start/end and redemption cap. Keep create/edit/cancel, publish/pause, empty lists, busy, errors and success.
 
 ### AiModelRegistry and AiCatalogVariants
 
-- [ ] Keep create/edit, registry name/mode/ID, artifact URL/metadata/revision/size/hash/licence, fetch/save/cancel, download pause/enable and notices/errors. Keep variant channel/tier/platform/backend/quantization, engine/evidence, CPU approval, minimum version, mirror origins and reason, submission and transition/replacement confirmation, gate results and empty variant/release states.
+- [x] Keep create/edit, registry name/mode/ID, artifact URL/metadata/revision/size/hash/licence, fetch/save/cancel, download pause/enable and notices/errors. Keep variant channel/tier/platform/backend/quantization, engine/evidence, CPU approval, minimum version, mirror origins and reason, submission and transition/replacement confirmation, gate results and empty variant/release states.
 
 ### EmailDesktopDownload, InstallationGuide and FirmTrialParticipants
 
@@ -190,7 +190,7 @@ Stage 0 inventory from the application templates, shared components and portal v
 
 ### SupportConversation
 
-- [ ] Keep named conversation region, author/time/status, older-message indication, back link, loading and unavailable/retry. Staff can change status. Replies preserve pending, closed/resolved gating, error and ambiguous-result Check conversation.
+- [x] Keep named conversation region, author/time/status, older-message indication, back link, loading and unavailable/retry. Staff can change status. Replies preserve pending, closed/resolved gating, error and ambiguous-result Check conversation.
 
 ### ComputersPanel and LicenceSeats
 
@@ -221,3 +221,23 @@ navigation first. Desktop places it in the sidebar.
 The full portal verifier still stops at the baseline signup step. It omits the required account type
 and expects the previous verification-link flow. Stage 3 used focused loopback checks for the
 current flow. The remaining checklist entries are reserved for their page redesign stages.
+
+## Stage 4 verification
+
+Reviewed all staff templates and confirmed that their existing scripts differ only in
+presentation imports. The review covered route targets, role gates, form bindings, request
+parameters, confirmation steps and loading, empty, error and success branches. The model
+registry keeps its existing inline editor. Catalogue archive and removal retain their existing
+confirmation steps.
+
+The guarded browser run exercised overview and directory filters, 30-day period selection,
+activity and detail links, licence review, reminder focus and feedback, ticket replies and
+status changes, plan lifecycle, discount and coupon changes, model editor focus, AI report
+filters, installer history and email domain changes. It also verified that customer ticket
+replies remain available without exposing staff controls. All 13 staff routes were captured
+in both themes at 375px, 768px, 1280px and 1440px.
+
+The reminder endpoint returned its expected service error with SMTP unset. The confirmation
+state was exercised with a synthetic response. External artifact metadata lookup and rare
+empty, pagination and permission branches were checked in source. The tracked portal verifier
+still stops at its baseline signup step. Customer page redesign remains pending.

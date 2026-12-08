@@ -17,8 +17,8 @@ const { data, error, refresh, pending } = useDashboardFetch('/api/internal/ai-an
     description="Feature usage, outcomes and model health reported by CasePacket desktops."
     :pending="pending"
   >
-    <div class="portal-content space-y-5">
-      <div class="flex flex-wrap items-end justify-between gap-3">
+    <div class="portal-content staff-page space-y-5">
+      <div class="staff-toolbar justify-between">
         <div class="flex flex-wrap items-end gap-3">
           <label for="ai-report-period" class="grid gap-1 text-sm font-medium">
             Report period
@@ -30,7 +30,7 @@ const { data, error, refresh, pending } = useDashboardFetch('/api/internal/ai-an
           </label>
           <button
             type="button"
-            class="portal-button-secondary"
+            class="ui-button ui-button--secondary"
             :disabled="pending"
             @click="refresh()"
           >
@@ -48,11 +48,7 @@ const { data, error, refresh, pending } = useDashboardFetch('/api/internal/ai-an
         <template v-else-if="pending">
           <p class="sr-only" role="status">Loading AI activity</p>
           <div aria-hidden="true" class="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <div
-              v-for="card in 4"
-              :key="card"
-              class="h-28 rounded-xl border border-casepacket-rule bg-casepacket-tint motion-safe:animate-pulse"
-            />
+            <div v-for="card in 4" :key="card" class="ui-skeleton h-28" />
           </div>
         </template>
       </div>

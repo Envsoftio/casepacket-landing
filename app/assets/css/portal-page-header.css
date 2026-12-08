@@ -379,3 +379,27 @@
     display: none;
   }
 }
+
+.portal-page-header:has(.portal-header-actions) {
+  grid-template-areas: 'navigation heading controls' 'actions actions actions';
+}
+
+.portal-header-actions {
+  grid-area: actions;
+}
+
+@media (min-width: 1024px) {
+  .portal-page-header:has(.portal-header-actions) {
+    grid-template-areas: 'heading controls' 'actions actions';
+  }
+}
+
+@media (max-width: 767px) {
+  .portal-page-header:has(.portal-header-actions) {
+    grid-template-areas: 'navigation controls' 'heading heading' 'actions actions';
+  }
+
+  .portal-header-actions {
+    justify-content: start;
+  }
+}

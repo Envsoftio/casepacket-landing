@@ -663,7 +663,7 @@ li > .installation-warning {
 .customer-conversation .support-message + .support-message {
   border-top: 1px solid var(--rule-soft);
 }
-.customer-conversation .support-message > p:first-child {
+.customer-conversation .support-message > .contents > p:first-child {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
@@ -671,7 +671,7 @@ li > .installation-warning {
   font-size: 0.875rem;
   line-height: 1.25rem;
 }
-.customer-conversation .support-message > p:last-child {
+.customer-conversation .support-message > .contents > p:last-child {
   margin-top: 16px;
   font-size: 1rem;
   line-height: 1.5rem;
@@ -686,7 +686,7 @@ li > .installation-warning {
   line-height: 1.25rem;
   margin-bottom: 12px;
 }
-.customer-conversation .support-reply > button {
+.customer-conversation .support-reply > .contents > button {
   margin-top: 16px;
 }
 

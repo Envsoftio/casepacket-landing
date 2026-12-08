@@ -83,12 +83,12 @@ const emit = defineEmits<{ save: []; cancel: [] }>()
     </div>
     <p v-if="error" role="alert" class="portal-error">{{ error }}</p>
     <div class="flex flex-wrap gap-3">
-      <button type="submit" class="portal-button" :disabled="busy">
+      <button type="submit" class="ui-button ui-button--primary" :disabled="busy">
         {{ submitLabel }}
       </button>
       <button
         type="button"
-        class="portal-button-secondary"
+        class="ui-button ui-button--secondary"
         :disabled="busy"
         @click="emit('cancel')"
       >

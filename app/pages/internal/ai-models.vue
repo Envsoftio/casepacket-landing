@@ -115,10 +115,10 @@ function pageReports(offset: number) {
     title="AI models"
     description="Manage approved models and review desktop reports."
   >
-    <div class="portal-content">
+    <div class="portal-content staff-page">
       <div v-if="error" role="alert" class="portal-error">
         {{ parseApiError(error).text }}
-        <button type="button" class="portal-link ml-2" @click="refresh()">Try again</button>
+        <button type="button" class="ui-action-link ml-2" @click="refresh()">Try again</button>
       </div>
       <PortalAiModelRegistry
         v-else-if="data"
@@ -127,11 +127,7 @@ function pageReports(offset: number) {
         :solo-approval="data.soloApproval"
         :refresh="refresh"
       />
-      <section
-        v-if="data?.ocrRecovery"
-        class="mt-6 border border-casepacket-rule p-4 sm:p-6"
-        aria-labelledby="ocr-recovery-heading"
-      >
+      <section v-if="data?.ocrRecovery" class="ui-card mt-6" aria-labelledby="ocr-recovery-heading">
         <h2 id="ocr-recovery-heading" class="text-xl font-semibold">OCR recovery</h2>
         <div class="mt-4 flex flex-wrap items-center justify-between gap-4">
           <p class="text-sm">
@@ -139,7 +135,7 @@ function pageReports(offset: number) {
           </p>
           <button
             type="button"
-            class="portal-button-secondary"
+            class="ui-button ui-button--secondary"
             :disabled="ocrPending"
             @click="changeOcrRecovery('download', !data.ocrRecovery.download_enabled)"
           >
@@ -158,7 +154,7 @@ function pageReports(offset: number) {
           </div>
           <button
             type="button"
-            class="portal-button-secondary"
+            class="ui-button ui-button--secondary"
             :disabled="ocrPending"
             @click="changeOcrRecovery('execution', !data.ocrRecovery.execution_enabled)"
           >
@@ -167,10 +163,7 @@ function pageReports(offset: number) {
         </div>
         <p v-if="ocrError" role="alert" class="portal-error mt-4">{{ ocrError }}</p>
       </section>
-      <section
-        class="mt-6 border border-casepacket-rule p-4 sm:p-6"
-        aria-labelledby="ai-report-heading"
-      >
+      <section class="ui-card mt-6" aria-labelledby="ai-report-heading">
         <div class="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h2 id="ai-report-heading" class="text-xl font-semibold">App and AI usage</h2>
@@ -180,7 +173,7 @@ function pageReports(offset: number) {
           </div>
           <button
             type="button"
-            class="portal-button-secondary"
+            class="ui-button ui-button--secondary"
             :disabled="reportsPending"
             @click="viewReports()"
           >
@@ -194,7 +187,7 @@ function pageReports(offset: number) {
           <div class="mt-4 flex flex-wrap items-center gap-4 text-sm">
             <label>
               Reporting period
-              <select v-model="reportDays" @change="filterReports()">
+              <select class="ui-input" v-model="reportDays" @change="filterReports()">
                 <option value="7">Last 7 days</option>
                 <option value="30">Last 30 days</option>
                 <option value="90">Last 90 days</option>
@@ -211,13 +204,10 @@ function pageReports(offset: number) {
           </div>
           <AiUsageReport :usage="reports.usage" />
           <h3 class="mt-4 font-semibold">Last reported setup by device</h3>
-          <form
-            class="mt-3 flex flex-wrap items-end gap-3 text-sm"
-            @submit.prevent="filterReports()"
-          >
+          <form class="staff-toolbar mt-3 text-sm" @submit.prevent="filterReports()">
             <label class="grid gap-1">
               Feature
-              <select v-model="reportFeature">
+              <select class="ui-input" v-model="reportFeature">
                 <option value="">All features</option>
                 <option v-for="(label, id) in featureLabels" :key="id" :value="id">
                   {{ label }}
@@ -226,7 +216,7 @@ function pageReports(offset: number) {
             </label>
             <label class="grid gap-1">
               Reported model
-              <select v-model="reportModel">
+              <select class="ui-input" v-model="reportModel">
                 <option value="">All models</option>
                 <option v-for="(label, id) in modelFilters" :key="id" :value="id">
                   {{ label }}
@@ -235,11 +225,17 @@ function pageReports(offset: number) {
             </label>
             <label class="grid gap-1">
               Release SHA-256
-              <input v-model="reportRelease" type="text" maxlength="64" pattern="[a-f0-9]{64}" />
+              <input
+                class="ui-input"
+                v-model="reportRelease"
+                type="text"
+                maxlength="64"
+                pattern="[a-f0-9]{64}"
+              />
             </label>
             <label class="grid gap-1">
               Platform
-              <select v-model="reportPlatform">
+              <select class="ui-input" v-model="reportPlatform">
                 <option value="">All platforms</option>
                 <option value="macos-arm64">Apple Silicon</option>
                 <option value="macos-x64">Intel Mac</option>
@@ -249,20 +245,20 @@ function pageReports(offset: number) {
             </label>
             <label class="grid gap-1">
               Reporting state
-              <select v-model="reportState">
+              <select class="ui-input" v-model="reportState">
                 <option value="">All reporting states</option>
                 <option value="enabled">Enabled</option>
                 <option value="disabled">Disabled</option>
                 <option value="never">Never reported</option>
               </select>
             </label>
-            <button type="submit" class="portal-button-secondary" :disabled="reportsPending">
+            <button type="submit" class="ui-button ui-button--secondary" :disabled="reportsPending">
               Filter devices
             </button>
             <button
               v-if="reportAccount"
               type="button"
-              class="portal-link"
+              class="ui-action-link"
               :disabled="reportsPending"
               @click="filterReportsByAccount(null)"
             >
@@ -281,7 +277,7 @@ function pageReports(offset: number) {
               <div>
                 <button
                   type="button"
-                  class="portal-link font-semibold"
+                  class="ui-action-link font-semibold"
                   :disabled="reportsPending"
                   :aria-expanded="reportInstallation === entry.id"
                   @click="reportDetails(entry.id)"
@@ -290,7 +286,7 @@ function pageReports(offset: number) {
                 </button>
                 <button
                   type="button"
-                  class="portal-link block"
+                  class="ui-action-link block"
                   :disabled="reportsPending"
                   :aria-label="`Filter to account ${entry.account}`"
                   @click="filterReportsByAccount({ id: entry.accountId, name: entry.account })"
@@ -314,7 +310,7 @@ function pageReports(offset: number) {
           >
             <button
               type="button"
-              class="portal-button-secondary"
+              class="ui-button ui-button--secondary"
               :disabled="reports.page <= 1 || reportsPending"
               @click="pageReports(-1)"
             >
@@ -322,7 +318,7 @@ function pageReports(offset: number) {
             </button>
             <button
               type="button"
-              class="portal-button-secondary"
+              class="ui-button ui-button--secondary"
               :disabled="reports.installations.length < 100 || reportsPending"
               @click="pageReports(1)"
             >
@@ -378,7 +374,7 @@ function pageReports(offset: number) {
               aria-labelledby="reported-feature-usage"
               tabindex="0"
             >
-              <table class="w-full text-sm">
+              <table class="ui-table text-sm">
                 <caption id="reported-feature-usage" class="p-2 text-left font-semibold">
                   AI feature usage across installations
                 </caption>
