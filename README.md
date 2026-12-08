@@ -10,7 +10,7 @@ credentials when configured.
 
 ## Start locally
 
-Use **Node.js 26.13.0 LTS**, the version recorded in `.nvmrc`. The implementation and build checks for this delivery have also been run with **Node.js 24.22.1**. The package engine range is `^22.22.3 || ^24.15.0 || >=26.0.0`. Node is needed to develop or rebuild the site; static hosting does not need a Node server.
+Use **Node.js 26.14.0 LTS**, the version recorded in `.nvmrc`. The implementation and build checks for this delivery have also been run with **Node.js 24.22.1**. The package engine range is `^22.22.3 || ^24.15.0 || >=26.0.0`. Node is needed to develop or rebuild the site; static hosting does not need a Node server.
 
 For a new checkout, clone the CasePacket repository:
 

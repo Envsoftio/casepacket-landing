@@ -8,6 +8,10 @@ import { loadSiteConfig, publicPages, publicRedirects } from './scripts/site-con
 
 const settings = loadSiteConfig()
 const seoHeaders = discoveryHeaders(settings)
+function sourcePath(path: string) {
+  const nativePath = fileURLToPath(new URL(path, import.meta.url))
+  return process.platform === 'win32' ? nativePath.replaceAll('\\', '/') : nativePath
+}
 
 export default defineNuxtConfig({
   buildDir: casePacketEnv('LOCAL_TRIAL_BUILD_DIR') || '.nuxt',
@@ -124,7 +128,7 @@ export default defineNuxtConfig({
         pages.push({
           name: path.slice(1, -1),
           path,
-          file: fileURLToPath(new URL('./app/components/landing/FeaturePage.vue', import.meta.url)),
+          file: sourcePath('./app/components/landing/FeaturePage.vue'),
           meta: { key: path },
         })
       }
@@ -142,7 +146,7 @@ export default defineNuxtConfig({
   serverHandlers: [
     {
       route: '/.netlify/functions/early-access',
-      handler: fileURLToPath(new URL('./server/handlers/early-access.ts', import.meta.url)),
+      handler: sourcePath('./server/handlers/early-access.ts'),
     },
   ],
   routeRules: {
