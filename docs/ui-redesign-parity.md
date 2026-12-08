@@ -1,0 +1,209 @@
+# UI redesign parity checklist
+
+Stage 0 inventory from the application templates, shared components and portal verifier. Each unchecked item is a behavior to recheck when its page is redesigned.
+
+## Staff
+
+### /internal/overview
+
+- [ ] Keep Browse accounts, Browse customers who used a trial, Refresh dashboard and the activity period selector. Preserve the KPI cards, sign-up split and funnel, firms-to-contact links and the empty firms state.
+- [ ] Keep the Needs support queue, ticket detail links, all-tickets link and empty queue. Preserve System health, the desktop client ready/missing/error indicators and the unavailable failure-metrics state.
+- [ ] Keep activity search by name, account-type filter, Search, previous/next and links to account activity. Preserve support flags, activity loading, retry and no matches, plus dashboard loading and failure.
+
+### /internal/customers
+
+- [ ] Keep clickable trial metrics, name/email search, free-trial and sign-up filters, Search, pagination, linked customer rows, unverified badges and trial dates/status.
+- [ ] Keep Draft trial reminder for eligible trials. Preserve subject and message editing, Send, cancellation and focus return, sending state, send error, success and close.
+- [ ] Preserve initial loading, failed list and Try again, and empty results.
+
+### /internal/customers/[userId]
+
+- [ ] Keep the Customers back link, profile and verification state, workspace memberships and trial history, including empty memberships and trials.
+- [ ] Keep staff licence term and computer tools where applicable, including review/confirmation, already purchased terms and inline feedback. Preserve loading and unavailable/refresh states.
+
+### /internal/organisations
+
+- [ ] Keep name search, Search, pagination and organisation detail links. Preserve loading, failed list/retry and no matches.
+
+### /internal/organisations/[accountId]
+
+- [ ] Keep the Organisations back link, organisation status and metadata, linked members and open invitations, including empty members and invitations.
+- [ ] Keep staff licence term and computer tools and their feedback. Preserve loading and organisation unavailable/retry.
+
+### /internal/activity/[accountId]
+
+- [ ] Keep the account activity back link, customer/organisation profile links, activity dates and actors, ticket links and previous/next controls. Preserve loading, empty history, unavailable and Try again.
+
+### /internal/tickets
+
+- [ ] Keep ticket search, Search, ticket detail links and previous/next controls. Preserve ticket statuses, loading, empty results, failed list and Try again.
+
+### /internal/tickets/[ticketId]
+
+- [ ] Keep Support tickets back link, ticket metadata and account details, staff context, status select and update, replies and the conversation states listed below.
+
+### /internal/plans
+
+- [ ] Keep New/Edit licence plan dialog and draft vs published save labels. Keep Publish, Archive and Delete with existing eligibility, confirmation/cancel and feedback.
+- [ ] Keep Add/Edit prepaid discount dialog and remove confirmation, and New/Edit coupon offer dialog plus publish/pause. Preserve all existing fields, defaults, client validation, eligibility, saving, success and failures. Preserve load/retry and empty catalogues.
+
+### /internal/ai-models
+
+- [ ] Keep model registry editor, artifact metadata lookup, save/cancel, release variants and transition controls, including download pause/enable and OCR recovery download/execution controls.
+- [ ] Keep on-demand app/AI report, date range, feature/model/release/platform/reporting-state filters, account filter and clear, pagination, device detail and activity/attempts. Preserve never-reported, disabled, stale and empty inventory/activity states, loading and errors.
+
+### /internal/ai-analytics
+
+- [ ] Keep 7/30/90-day selector, refresh, report tabs/chart controls, coverage and processing status, loading and error.
+
+### /internal/downloads
+
+- [ ] Keep installer-request history, linked customers, newest/older cursor controls, loading, empty history, error and Try again.
+
+### /internal/email-domains
+
+- [ ] Keep Domain, Action (Block, Allow, Remove rule), Reason and Save change. Preserve busy, validation, failure and saved feedback.
+- [ ] Keep domain rules and refusal counts, both empty states, and page load/error.
+
+## Customer
+
+### /a/[accountId]/overview
+
+- [ ] Keep workspace greeting and download action, firm setup with download/members links, optional personal workspace switch and switch error.
+- [ ] Keep Desktop access, Current licence and seat assignment, active/ended trial, capacity, join/activate instructions and billing link when allowed. Preserve firm participant summary, account management links and workspace details.
+- [ ] Keep loading, 404/workspace chooser and refresh on other failures.
+
+### /a/[accountId]/download
+
+- [ ] Keep platform/installer selection, Download installer and Install CasePacket dialog, platform-specific installation, Close and focus return. Keep How to install region, Mac choice/compatibility help and link to support.
+- [ ] Keep installer request feedback, retry where allowed, loading, error and Try again, unavailable installers and support link, and return to overview.
+
+### /a/[accountId]/computers
+
+- [ ] Keep Computers panel, current devices, eligible removal review and reason, confirm/cancel, no devices, loading, error and success.
+
+### /a/[accountId]/ai-reporting
+
+- [ ] Keep reporting status per installation, how to turn off reporting, delete reports confirmation, confirm/cancel, busy, success and failure. Preserve initial loading, error/try again and no installations.
+
+### /a/[accountId]/billing
+
+- [ ] Keep current licence and ended staff grant, payment status and coupon/paid-through detail, resume and check payment, trial active/ended status.
+- [ ] Keep plans, seat count where applicable, duration, coupon entry/apply/remove and feedback, price/discount quote, purchase review and checkout, seat conflicts, pending purchase guard and support link for unavailable checkout.
+- [ ] Preserve loading, retry, no plans, errors and notices, and read-only behavior for members without billing permission.
+
+### /a/[accountId]/members
+
+- [ ] Keep firm rename form and cancel, current member table with permitted Review controls, pending invitations and revoke, the no-invites state and activity link.
+- [ ] Keep Invite member email/role form, review dialog, role update, removal, owner-only transfer, and cancel/close. Preserve allowed roles and owner restrictions, loading/unavailable, validation, operation errors/success and uncertain-result Check current state.
+
+### /a/[accountId]/activity
+
+- [ ] Keep members link, event list, actor/action information, loading, empty history and Try again.
+
+### /a/[accountId]/tickets
+
+- [ ] Keep tickets, linked details, pagination, loading, error/retry and No tickets yet.
+- [ ] Keep Contact support with Category, Subject, Description and submit. Preserve submitting, validation/failure and ambiguous submission check.
+
+### /a/[accountId]/tickets/[ticketId]
+
+- [ ] Keep Your tickets back link, ticket metadata, replies and the conversation states below. Preserve closed/resolved reply restrictions.
+
+## Account
+
+### /portal
+
+- [ ] Keep Opening workspace/pending and routing to staff overview, the first customer workspace or Manage workspaces. Preserve the shared layout failure and sign-in recovery.
+
+### /portal/accounts
+
+- [ ] Keep account links, names/roles and organisation badges, empty workspace list and staff isolation. Keep Chamber or firm name, Create workspace, busy, validation, error and uncertain Check workspaces; successful creation opens Members.
+
+### /portal/security
+
+- [ ] Keep current, new and confirmation password fields, show-password controls, password change and forgotten-password link. Preserve loading, Try again, validation/failure, busy, success and workspace return.
+
+## Authentication and standalone
+
+### /sign-in
+
+- [ ] Keep email/password, show password, Sign in/busy/failure, password recovery, create account with return query, CasePacket/home, Terms and Privacy.
+
+### /sign-up
+
+- [ ] Keep Just me / My chamber or firm, name and team size for firms, full name, email, password and optional mobile. Preserve missing choice, invitation lookup/inactive state, locked invitation email, typo suggestion, validation and submit failure. Keep Create account/busy, Terms, Privacy and sign-in with return query.
+
+### /forgot-password
+
+- [ ] Keep Email address, submit/busy, mail-sent message and error, Back to sign in and shared home links.
+
+### /reset-password
+
+- [ ] Keep New password/show password, save/busy, invalid or missing link, errors, success and Sign in, and request another reset link.
+
+### /verify-email
+
+- [ ] Keep email and six-digit confirmation code, Confirm email, Resend code and cooldown, Use a different email, mail link, other-tab verification/Continue, success routing, expiry, retry/attempt errors and busy status.
+
+### /consent
+
+- [ ] Keep request/client/scope review, allow and decline, loading, invalid/expired request and action failure.
+
+### /invite/[token]
+
+- [ ] Keep checking, invalid/unavailable and pending/accepted/expired states, member vs ownership transfer content, signed-out sign-up/sign-in, unverified and wrong account handling, switch account, accept/open workspace and errors.
+
+### app/error.vue
+
+- [ ] Keep status-based heading and copy, support reference where supplied, and home recovery.
+
+### public/maintenance.html
+
+- [ ] Keep maintenance heading, explanatory copy and Back to CasePacket.
+
+## Shared components
+
+### Portal layout
+
+- [ ] Keep desktop/mobile navigation, active aria-current and Workspace accessible name, Open navigation, Escape/focus return, role-gated staff links, customer links, workspace switcher and Manage workspaces. Preserve profile dropdown links, password change, theme toggle, sign out/busy/error, footer legal links, opening skeleton and Workspace unavailable sign-in link.
+
+### AsyncContent, AuthField, AuthShell and SignInWorkflow
+
+- [ ] Keep labelled skeleton/pending content, field labels/hints/errors and show-password toggle, logo/home links, auth slots and accessible workflow illustration.
+
+### CatalogueFormDialog and LicencePlanForm
+
+- [ ] Keep dialog name/description, initial and restored focus, Escape/cancel, Plan name, Description, account eligibility and price/device fields, draft/published submit labels, errors and busy state.
+
+### PrepaidDiscountEditor and CouponOfferEditor
+
+- [ ] Preserve minimum months, discount percentage, and delete/review controls. Preserve coupon code/discount, eligible plan/account/duration/purchase, start/end and redemption cap. Keep create/edit/cancel, publish/pause, empty lists, busy, errors and success.
+
+### AiModelRegistry and AiCatalogVariants
+
+- [ ] Keep create/edit, registry name/mode/ID, artifact URL/metadata/revision/size/hash/licence, fetch/save/cancel, download pause/enable and notices/errors. Keep variant channel/tier/platform/backend/quantization, engine/evidence, CPU approval, minimum version, mirror origins and reason, submission and transition/replacement confirmation, gate results and empty variant/release states.
+
+### EmailDesktopDownload, InstallationGuide and FirmTrialParticipants
+
+- [ ] Keep send desktop link, busy/sent/failure; Mac, Windows and Linux instructions, warnings for unsigned or unnotarized packages and support link; and trial remaining time, participants and empty/activation state.
+
+### SupportConversation
+
+- [ ] Keep named conversation region, author/time/status, older-message indication, back link, loading and unavailable/retry. Staff can change status. Replies preserve pending, closed/resolved gating, error and ambiguous-result Check conversation.
+
+### ComputersPanel and LicenceSeats
+
+- [ ] Keep embedded and standalone modes, loading/error/empty, review and confirm removal with reason where required, staff replacement approval, success/failure. Preserve seat state, assignment/revocation/transfer, over-allocation and no-licence states, and role restrictions.
+
+### AiUsageReport and AiDailyChart
+
+- [ ] Keep report sections, feature filtering and sorting, metric selection, day navigation/comparison, model/release/runtime breakdowns, flagged spikes, operational signals, reporting coverage and empty/unavailable data indicators.
+
+### StaffLicenceTerms
+
+- [ ] Keep grant/revise/revoke review, dates in device time zone, reason and reference, firm seat count, affected term, Back, confirm, busy, success and failure. Preserve history, revoked/ended by purchase, empty and loading/unavailable states.
+
+### CasePacketField and CasePacketSelect
+
+- [ ] Keep associated labels/hints/error content, select trigger, options, placeholder, disabled/clearable behavior, keyboard actions and focus.
