@@ -38,7 +38,7 @@ async function update(
 
 <template>
   <section
-    v-if="!summary || (data && !data.canManage)"
+    v-if="!summary || (data && !data.canManage && data.seatQuantity)"
     class="mt-6 border border-casepacket-rule p-4 sm:p-6"
   >
     <h2 class="title-3">{{ data?.canManage ? 'Licence seats' : 'Your licence seat' }}</h2>
@@ -115,9 +115,11 @@ async function update(
     </template>
     <p v-else-if="data" class="mt-2 text-sm">
       {{
-        data.seats[0]?.assigned
-          ? 'You have a seat for the current licence.'
-          : 'You have no seat for the current licence.'
+        !data.seatQuantity
+          ? 'This workspace has no licence yet.'
+          : data.seats[0]?.assigned
+            ? 'You have a seat for the current licence.'
+            : 'You have no seat for the current licence.'
       }}
     </p>
   </section>

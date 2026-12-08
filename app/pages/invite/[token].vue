@@ -23,6 +23,7 @@ const maskedEmail = computed(() => {
 })
 const busy = ref(false)
 const issue = ref('')
+const signedOutActions = ref<HTMLElement>()
 
 async function switchAccount() {
   busy.value = true
@@ -32,7 +33,9 @@ async function switchAccount() {
     if (result.error) throw new Error('Sign-out failed')
     await refreshNuxtData('portal-context')
     await refreshSession()
-    await navigateTo({ path: '/sign-in', query: returnQuery.value })
+    // Stay on the invitation, which now offers to create an account or sign in with the invited email.
+    await nextTick()
+    signedOutActions.value?.querySelector<HTMLElement>('a')?.focus()
   } catch {
     issue.value = 'We could not sign you out. Try again.'
   } finally {
@@ -98,7 +101,11 @@ async function openWorkspace() {
           Sign out and use that email
         </button>
       </div>
-      <div v-else-if="!session?.user.emailVerified" class="mt-6 flex flex-wrap items-center gap-4">
+      <div
+        v-else-if="!session?.user.emailVerified"
+        ref="signedOutActions"
+        class="mt-6 flex flex-wrap items-center gap-4"
+      >
         <NuxtLink
           v-if="data.type === 'member' && data.status === 'pending'"
           class="portal-button"

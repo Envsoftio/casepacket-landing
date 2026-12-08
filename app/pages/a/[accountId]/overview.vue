@@ -76,7 +76,7 @@ const workspaceLinks = computed(() => {
       },
       {
         label: 'Activity log',
-        description: 'Review changes to your organisation.',
+        description: 'Review changes to your chamber or firm.',
         path: 'activity',
         icon: ScrollText,
       },
@@ -199,7 +199,7 @@ const workspaceLinks = computed(() => {
                     {{
                       data.canBill
                         ? 'Review available plans for continued access.'
-                        : 'Ask your organisation administrator for help with access.'
+                        : 'Ask an owner or admin of your chamber or firm for help with access.'
                     }}
                   </p>
                   <p v-else class="body-3">
@@ -210,7 +210,7 @@ const workspaceLinks = computed(() => {
                         data.account.role === 'member'
                       "
                     >
-                      Ask your organisation administrator for help with access.
+                      Ask an owner or admin of your chamber or firm for help with access.
                     </template>
                   </p>
                 </div>
@@ -253,7 +253,9 @@ const workspaceLinks = computed(() => {
             <dl class="dashboard-facts body-6">
               <div>
                 <dt>Type</dt>
-                <dd>{{ data.account.accountType === 'personal' ? 'Personal' : 'Organisation' }}</dd>
+                <dd>
+                  {{ data.account.accountType === 'personal' ? 'Personal' : 'Chamber or firm' }}
+                </dd>
               </div>
               <div>
                 <dt>Your role</dt>

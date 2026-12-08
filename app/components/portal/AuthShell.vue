@@ -12,7 +12,7 @@
           Your account, in one place.
         </h1>
         <p class="mt-6 text-base leading-7 text-blue-100">
-          Manage your account and the organisations you belong to.
+          Manage your account and the chambers or firms you belong to.
         </p>
       </div>
     </aside>

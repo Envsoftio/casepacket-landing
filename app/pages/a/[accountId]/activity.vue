@@ -2,8 +2,8 @@
 import { parseApiError } from '~/utils/api-error'
 definePageMeta({ layout: false, pageTransition: false })
 usePrivatePageSeo(
-  'Organisation activity',
-  'Review recent membership and ownership changes for your organisation.',
+  'Activity log',
+  'Review recent membership and ownership changes for your chamber or firm.',
 )
 const route = useRoute()
 const id = String(route.params.accountId)
@@ -34,7 +34,7 @@ const eventLabels: Record<string, string> = {
     :pending="pending"
     name="portal"
     title="Activity"
-    description="Recent changes to this organisation."
+    description="Recent changes to this chamber or firm."
   >
     <div class="portal-content">
       <NuxtLink :to="`/a/${id}/members`" class="portal-link">← Members</NuxtLink>
@@ -49,7 +49,7 @@ const eventLabels: Record<string, string> = {
           class="flex flex-wrap justify-between gap-3 py-4 text-sm"
         >
           <span class="font-semibold">{{
-            eventLabels[item.event_type] || 'Organisation updated'
+            eventLabels[item.event_type] || 'Chamber or firm updated'
           }}</span><NuxtTime
             class="text-casepacket-muted"
             :datetime="item.created_at"

@@ -198,11 +198,15 @@ onUnmounted(() => {
 <template>
   <PortalAuthShell>
     <h2 class="portal-auth-title">
-      {{ confirmedElsewhere ? 'Email confirmed' : 'Confirm your email' }}
+      {{ confirmedElsewhere || confirmedInAnotherTab ? 'Email confirmed' : 'Confirm your email' }}
     </h2>
-    <template v-if="confirmedElsewhere">
+    <template v-if="confirmedElsewhere || confirmedInAnotherTab">
       <p class="portal-auth-intro">
-        Your email is confirmed. Go back to CasePacket on your computer and sign in.
+        {{
+          confirmedInAnotherTab
+            ? 'Your email is confirmed in another tab. You can close this one.'
+            : 'Your email is confirmed. Go back to CasePacket on your computer and sign in.'
+        }}
       </p>
       <NuxtLink class="portal-link mt-6 inline-block" to="/portal">Open your workspace</NuxtLink>
     </template>
