@@ -1,3 +1,7 @@
+<script setup lang="ts">
+import '~/assets/css/portal.css'
+</script>
+
 <template>
   <div class="portal-auth">
     <main class="portal-auth-main">

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import '~/assets/css/portal.css'
 import '~/assets/css/customer-dashboard.css'
 import '~/assets/css/customer-pages.css'
 import '~/assets/css/portal-page-header.css'

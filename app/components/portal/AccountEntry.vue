@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import '~/assets/css/portal.css'
+
 const props = defineProps<{
   title: string
   eyebrow: string
