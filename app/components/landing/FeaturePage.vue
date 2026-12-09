@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ArrowRight, ChevronRight, FileText, FolderOpen, ListChecks } from '@lucide/vue'
 import '~/assets/css/feature-page.css'
-import { agreementRecordsClause, categories, numberedDocuments } from '~/data/example-matter'
 import featureCopy from '~~/content/feature-copy.json'
 import features from '~~/content/features.json'
 
@@ -12,16 +11,6 @@ if (!page) throw createError({ statusCode: 404, statusMessage: 'Page not found' 
 const copy = featureCopy[page.path as keyof typeof featureCopy]
 const workedExample = 'workedExample' in copy ? copy.workedExample : undefined
 const related = features.filter(({ path }) => copy.related.includes(path))
-const excerpt = ['ocr', 'ai-review'].includes(copy.exampleAnchor)
-const workspace = copy.exampleAnchor === 'matter-workspace'
-const sampleRows =
-  workedExample?.index ??
-  numberedDocuments
-    .filter(({ name }) => ['Petition', 'Affidavit', 'Agreement'].includes(name))
-    .map((file) => [
-      file.name + '.pdf',
-      workspace ? categories[file.part] : file.start + '–' + file.end,
-    ])
 const sectionIcons = [FolderOpen, FileText, ListChecks]
 const transitionName = (path: string) => 'feature-' + path.split('/')[1]
 useSiteSeo(page, { marketing: true })
@@ -52,33 +41,12 @@ useSiteSeo(page, { marketing: true })
             </div>
             <figure class="feature-preview">
               <figcaption>
-                <span class="icon-tile"><FileText :size="22" aria-hidden="true" /></span>
-                {{
-                  excerpt
-                    ? 'Sample document excerpt'
-                    : workspace
-                      ? 'Fictional matter'
-                      : 'Sample bundle page ranges'
-                }}
+                <span class="icon-tile"><ListChecks :size="22" aria-hidden="true" /></span>
+                At a glance
               </figcaption>
-              <blockquote v-if="excerpt" class="feature-preview-excerpt">
-                <p>{{ agreementRecordsClause }}</p>
-                <footer>Agreement.pdf</footer>
-              </blockquote>
-              <table v-else class="feature-preview-table">
-                <thead>
-                  <tr>
-                    <th scope="col">Document</th>
-                    <th scope="col">{{ workspace ? 'Part' : 'Pages' }}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="[document, value] in sampleRows" :key="document">
-                    <th scope="row">{{ document }}</th>
-                    <td>{{ value }}</td>
-                  </tr>
-                </tbody>
-              </table>
+              <ul class="feature-preview-facts">
+                <li v-for="[heading] in copy.sections" :key="heading">{{ heading }}</li>
+              </ul>
               <a
                 :href="workedExample ? '#worked-example' : '/#' + copy.exampleAnchor"
                 class="feature-example-link ui-action-link"
