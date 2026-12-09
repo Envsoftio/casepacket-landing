@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Search } from '@lucide/vue'
 import { parseApiError } from '~/utils/api-error'
 
 definePageMeta({ layout: false, pageTransition: false })
@@ -52,29 +53,44 @@ async function refreshDashboard() {
     name="portal"
     title="Super Admin Dashboard"
   >
-    <div class="portal-content">
-      <div class="portal-page-actions">
-        <div class="flex flex-wrap items-center gap-4">
-          <a v-if="data && !error" class="portal-link text-sm" href="#account-activity"
-            >Browse accounts</a
-          >
-          <NuxtLink
-            v-if="data && !error"
-            class="portal-link text-sm"
-            :to="{ path: '/internal/customers', query: { trial: 'used' } }"
-          >
-            Browse customers who used a trial
-          </NuxtLink>
-          <button
-            class="portal-button-secondary"
-            :disabled="pending || loadingActivity"
-            @click="refreshDashboard()"
-          >
-            Refresh dashboard
-          </button>
+    <template v-if="data || error" #actions>
+      <a
+        v-if="data && !error"
+        href="#account-activity"
+        class="ui-button ui-button--secondary ui-button--sm"
+        >Browse accounts</a
+      >
+      <NuxtLink
+        v-if="data && !error"
+        :to="{ path: '/internal/customers', query: { trial: 'used' } }"
+        class="ui-button ui-button--secondary ui-button--sm"
+      >
+        Browse customers who used a trial
+      </NuxtLink>
+      <button
+        type="button"
+        class="ui-button ui-button--secondary ui-button--sm"
+        :disabled="pending || loadingActivity"
+        @click="refreshDashboard()"
+      >
+        Refresh dashboard
+      </button>
+      <template v-if="data && !error">
+        <div class="staff-period">
+          <label for="activity-period">Activity period</label>
+          <CasePacketSelect
+            id="activity-period"
+            v-model="days"
+            class="portal-input w-auto! normal-case!"
+            :options="[
+              { value: '7', label: 'Last 7 days' },
+              { value: '30', label: 'Last 30 days' },
+            ]"
+          />
         </div>
-      </div>
-
+      </template>
+    </template>
+    <div class="portal-content staff-page">
       <div v-if="error" role="alert" class="portal-error mt-8">
         {{
           error.statusCode === 403
@@ -83,54 +99,42 @@ async function refreshDashboard() {
         }}
       </div>
       <template v-else-if="data">
-        <section aria-labelledby="customer-metrics" class="mt-8">
+        <section aria-labelledby="customer-metrics">
           <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h2 id="customer-metrics" class="font-heading text-xl font-semibold">
               Customer activity
             </h2>
-            <div class="flex items-center gap-3 text-sm">
-              <label for="activity-period">Activity period</label>
-              <CasePacketSelect
-                id="activity-period"
-                v-model="days"
-                class="portal-input w-auto! normal-case!"
-                :options="[
-                  { value: '7', label: 'Last 7 days' },
-                  { value: '30', label: 'Last 30 days' },
-                ]"
-              />
-            </div>
           </div>
-          <dl class="portal-counts mt-0!" :aria-busy="pending">
-            <div class="flex flex-col justify-between">
+          <dl class="staff-kpis" :aria-busy="pending">
+            <div class="ui-stat">
               <dt class="text-sm text-casepacket-muted">Total solo accounts</dt>
-              <dd class="mt-2 font-heading text-3xl font-semibold tabular-nums">
+              <dd class="ui-stat__value" data-countup>
                 {{ data.counts.personal }}
               </dd>
             </div>
-            <div class="flex flex-col justify-between">
+            <div class="ui-stat">
               <dt class="text-sm text-casepacket-muted">Total law firms</dt>
-              <dd class="mt-2 font-heading text-3xl font-semibold tabular-nums">
+              <dd class="ui-stat__value" data-countup>
                 {{ data.counts.organisations }}
               </dd>
             </div>
-            <div class="flex flex-col justify-between">
+            <div class="ui-stat">
               <dt class="text-sm text-casepacket-muted">Accounts with activity</dt>
-              <dd class="mt-2 font-heading text-3xl font-semibold tabular-nums">
+              <dd class="ui-stat__value" data-countup>
                 {{ pending ? '…' : data.counts.activeAccounts }}
               </dd>
             </div>
-            <div class="flex flex-col justify-between">
+            <div class="ui-stat">
               <dt class="text-sm text-casepacket-muted">Tickets opened</dt>
-              <dd class="mt-2 font-heading text-3xl font-semibold tabular-nums">
+              <dd class="ui-stat__value" data-countup>
                 {{ pending ? '…' : data.counts.newTickets }}
               </dd>
             </div>
           </dl>
         </section>
 
-        <div class="mt-9 grid items-start gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-          <section class="portal-detail" aria-labelledby="signup-funnel">
+        <div class="staff-overview-columns mt-5">
+          <section class="ui-card" aria-labelledby="signup-funnel">
             <h2 id="signup-funnel" class="font-heading text-xl font-semibold">Sign-up funnel</h2>
             <p class="mt-2 text-sm text-casepacket-muted">
               Customers who signed up during the selected activity period. Desktop sign-in counts
@@ -144,33 +148,19 @@ async function refreshDashboard() {
                   { label: 'Not recorded', count: data.signupOverview.signups.unrecorded },
                 ]"
                 :key="label"
-                class="rounded-lg border border-casepacket-rule p-3"
+                class="ui-stat p-3"
               >
                 <dt>{{ label }}</dt>
                 <dd class="mt-1 text-lg font-semibold tabular-nums">{{ count }}</dd>
               </div>
             </dl>
-            <dl class="mt-4 divide-y divide-casepacket-rule text-sm" :aria-busy="pending">
-              <div
-                v-for="{ label, count } in [
-                  { label: 'Signed up', count: data.signupOverview.funnel.signedUp },
-                  { label: 'Email confirmed', count: data.signupOverview.funnel.verified },
-                  {
-                    label: 'First desktop sign-in recorded',
-                    count: data.signupOverview.funnel.desktopSignIn,
-                  },
-                  { label: 'Trial started', count: data.signupOverview.funnel.trialStarted },
-                  { label: 'Paid', count: data.signupOverview.funnel.paid },
-                ]"
-                :key="label"
-                class="flex justify-between gap-4 py-2"
-              >
-                <dt>{{ label }}</dt>
-                <dd class="font-semibold tabular-nums">{{ count }}</dd>
-              </div>
-            </dl>
+            <PortalStaffSignupFunnel
+              class="mt-5"
+              :counts="data.signupOverview.funnel"
+              :aria-busy="pending"
+            />
           </section>
-          <section class="portal-detail" aria-labelledby="firms-to-contact">
+          <section class="ui-card" aria-labelledby="firms-to-contact">
             <h2 id="firms-to-contact" class="font-heading text-xl font-semibold">
               Firms to contact
             </h2>
@@ -184,7 +174,7 @@ async function refreshDashboard() {
               <li v-for="firm in data.signupOverview.firmsToContact" :key="firm.id" class="py-2">
                 <NuxtLink
                   :to="`/internal/organisations/${firm.id}`"
-                  class="portal-link wrap-anywhere"
+                  class="ui-data-link wrap-anywhere"
                 >
                   {{ firm.name }}
                 </NuxtLink>
@@ -196,8 +186,8 @@ async function refreshDashboard() {
           </section>
         </div>
 
-        <div class="mt-9 grid items-start gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-          <section class="portal-detail" aria-labelledby="support-queue">
+        <div class="staff-overview-columns mt-5">
+          <section class="ui-card" aria-labelledby="support-queue">
             <header class="flex flex-wrap items-start justify-between gap-2">
               <div>
                 <h2 id="support-queue" class="font-heading text-xl font-semibold">Needs support</h2>
@@ -205,7 +195,7 @@ async function refreshDashboard() {
                   {{ data.counts.needsSupport }} awaiting a response or open
                 </p>
               </div>
-              <NuxtLink class="portal-link text-sm" to="/internal/tickets"
+              <NuxtLink class="ui-action-link text-sm" to="/internal/tickets"
                 >All support tickets</NuxtLink
               >
             </header>
@@ -214,10 +204,7 @@ async function refreshDashboard() {
             </p>
             <ul v-else class="mt-4 divide-y divide-casepacket-rule border-t border-casepacket-rule">
               <li v-for="issue in data.issues" :key="issue.id" class="py-3 last:pb-0">
-                <NuxtLink
-                  class="portal-link break-words font-semibold"
-                  :to="`/internal/tickets/${issue.id}`"
-                >
+                <NuxtLink class="ui-data-link wrap-anywhere" :to="`/internal/tickets/${issue.id}`">
                   {{ issue.subject }}
                 </NuxtLink>
                 <p class="mt-1 break-words text-sm text-casepacket-muted">
@@ -228,7 +215,7 @@ async function refreshDashboard() {
             </ul>
           </section>
 
-          <section class="portal-detail" aria-labelledby="system-health">
+          <section class="ui-card" aria-labelledby="system-health">
             <h2 id="system-health" class="font-heading text-xl font-semibold">System health</h2>
             <dl class="mt-4 space-y-3 text-sm">
               <div class="flex items-baseline justify-between gap-3">
@@ -275,19 +262,22 @@ async function refreshDashboard() {
           <p class="mt-1 text-sm text-casepacket-muted">
             Account creation, membership changes and customer support messages.
           </p>
-          <form class="mt-4 flex flex-col gap-3 sm:flex-row" @submit.prevent="filterActivity()">
+          <form class="staff-toolbar mt-4" @submit.prevent="filterActivity()">
             <label class="sr-only" for="activity-search"
               >Search by account name or solo owner's email</label
             >
-            <CasePacketField
-              ><input
-                id="activity-search"
-                v-model="searchInput"
-                class="portal-input min-w-0 sm:max-w-sm"
-                type="search"
-                maxlength="100"
-                placeholder="Account name or solo email"
-            /></CasePacketField>
+            <div class="ui-search">
+              <Search :size="16" aria-hidden="true" />
+              <CasePacketField
+                ><input
+                  id="activity-search"
+                  v-model="searchInput"
+                  class="ui-input"
+                  type="search"
+                  maxlength="100"
+                  placeholder="Account name or solo email"
+              /></CasePacketField>
+            </div>
             <label class="sr-only" for="activity-type">Account type</label>
             <CasePacketSelect
               id="activity-type"
@@ -299,12 +289,12 @@ async function refreshDashboard() {
                 { value: 'personal', label: 'Solo advocates' },
               ]"
             />
-            <button class="portal-button-secondary">Search</button>
+            <button class="ui-button ui-button--primary">Search</button>
           </form>
 
           <div v-if="activityError" role="alert" class="mt-4">
             <p class="portal-error">{{ parseApiError(activityError).text }}</p>
-            <button class="portal-button-secondary mt-3" @click="refreshActivity()">
+            <button class="ui-button ui-button--secondary mt-3" @click="refreshActivity()">
               Try again
             </button>
           </div>
@@ -314,40 +304,46 @@ async function refreshDashboard() {
           <p v-else-if="!activity?.accounts.length" class="mt-4 text-sm text-casepacket-muted">
             {{ search || type ? 'No accounts match this search.' : 'No customer accounts yet.' }}
           </p>
-          <ul v-else class="mt-5 divide-y divide-casepacket-rule border-y border-casepacket-rule">
-            <li
-              v-for="account in activity.accounts"
-              :key="account.id"
-              class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3.5"
-            >
-              <div class="min-w-0">
-                <NuxtLink
-                  class="portal-link break-words font-semibold"
-                  :to="`/internal/activity/${account.id}`"
-                >
-                  {{ account.name }}
-                </NuxtLink>
-                <p class="mt-0.5 text-sm text-casepacket-muted">
-                  {{ account.accountType === 'personal' ? 'Solo advocate' : 'Law firm' }}
-                </p>
-              </div>
-              <div class="flex flex-wrap gap-x-5 gap-y-1 text-sm text-casepacket-muted">
-                <span v-if="account.needsSupport" class="font-semibold text-casepacket-heading"
-                  >{{ account.needsSupport }} need support</span
-                >
-                <span
-                  >Last activity <NuxtTime :datetime="account.lastActivityAt" date-style="medium"
-                /></span>
-              </div>
-            </li>
-          </ul>
+          <div v-else class="ui-table-scroll staff-table-wrap mt-5" tabindex="0">
+            <table class="ui-table" aria-labelledby="accounts-heading">
+              <thead>
+                <tr>
+                  <th scope="col">Account</th>
+                  <th scope="col">Last activity</th>
+                  <th scope="col">Support</th>
+                </tr>
+              </thead>
+              <TransitionGroup tag="tbody" name="motion-row" appear>
+                <tr v-for="account in activity.accounts" :key="account.id">
+                  <td>
+                    <NuxtLink
+                      class="ui-data-link wrap-anywhere"
+                      :to="`/internal/activity/${account.id}`"
+                    >
+                      {{ account.name }}
+                    </NuxtLink>
+                    <span class="ui-table__detail">
+                      {{ account.accountType === 'personal' ? 'Solo advocate' : 'Law firm' }}
+                    </span>
+                  </td>
+                  <td><NuxtTime :datetime="account.lastActivityAt" date-style="medium" /></td>
+                  <td>
+                    <span v-if="account.needsSupport" class="ui-badge ui-status--warning">
+                      {{ account.needsSupport }} need support
+                    </span>
+                    <span v-else aria-hidden="true">—</span>
+                  </td>
+                </tr>
+              </TransitionGroup>
+            </table>
+          </div>
           <nav
             v-if="activity && (page > 1 || activity.hasMore)"
             aria-label="Account pages"
-            class="mt-5 flex items-center gap-3"
+            class="ui-pagination mt-5"
           >
             <button
-              class="portal-button-secondary"
+              class="ui-button ui-button--secondary"
               :disabled="page === 1 || loadingActivity"
               @click="filterActivity(page - 1)"
             >
@@ -355,7 +351,7 @@ async function refreshDashboard() {
             </button>
             <span>Page {{ page }}</span>
             <button
-              class="portal-button-secondary"
+              class="ui-button ui-button--secondary"
               :disabled="!activity.hasMore || loadingActivity"
               @click="filterActivity(page + 1)"
             >
@@ -364,7 +360,7 @@ async function refreshDashboard() {
           </nav>
         </section>
       </template>
-      <p v-else-if="pending" role="status" class="mt-8 text-sm text-casepacket-muted">
+      <p v-else-if="pending" role="status" class="mt-6 text-sm text-casepacket-muted">
         Loading dashboard…
       </p>
     </div>

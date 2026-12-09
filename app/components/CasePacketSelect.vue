@@ -46,7 +46,7 @@ function optionLabel(value: string) {
 
 <template>
   <SelectRoot v-model="selection" :disabled="disabled" :name="name">
-    <SelectTrigger :id="id" v-bind="$attrs" class="casepacket-select">
+    <SelectTrigger :id="id" v-bind="$attrs" class="casepacket-select ui-input">
       <SelectValue v-if="displayLabel" class="casepacket-select-value">{{
         displayLabel
       }}</SelectValue>

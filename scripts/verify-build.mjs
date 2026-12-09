@@ -178,6 +178,20 @@ for (const { path: route, slug, title, description, markdownPath } of pages) {
   } else {
     assert(!homepageStyles, `Homepage stylesheet was inlined on ${route}`)
   }
+  const prerenderedStyles = [
+    ...head.matchAll(
+      /<style data-prerendered-styles="(\/_nuxt\/[\w.-]+\.css)">([\s\S]*?)<\/style>/g,
+    ),
+  ]
+  const sources = new Set(homepageStyles ? [homepageStyles[1]] : [])
+  for (const [, source, styles] of prerenderedStyles) {
+    assert(!sources.has(source), `Duplicate inline stylesheet on ${route}`)
+    sources.add(source)
+    const file = await readFile(join(dist, source), 'utf8')
+    assert.equal(styles, file.replace(/<\/style/gi, '<\\/style'))
+    assert(!initialAssets.includes(source), `Should not request an inlined stylesheet on ${route}`)
+    inlineCssGzipBytes += gzipSync(styles).length
+  }
   const initialCssGzipBytes = (await gzipBytesFor('.css')) + inlineCssGzipBytes
   assert(initialJsGzipBytes < 180 * 1024, `Initial JS gzip budget exceeded on ${route}`)
   assert(initialCssGzipBytes < 24 * 1024, `Initial CSS gzip budget exceeded on ${route}`)

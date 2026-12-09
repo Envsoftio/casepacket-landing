@@ -4,7 +4,7 @@ defineProps<{ loading?: boolean; pending?: boolean; customer?: boolean }>()
 
 <template>
   <div class="portal-async-content" :aria-busy="loading || pending">
-    <Transition name="portal-result" appear>
+    <Transition name="portal-result">
       <div
         v-if="loading"
         key="loading"
@@ -31,21 +31,21 @@ defineProps<{ loading?: boolean; pending?: boolean; customer?: boolean }>()
   position: relative;
 }
 .portal-loaded-content {
-  transition: opacity 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity var(--dur-2) var(--ease-out);
 }
 .portal-loaded-content.is-refreshing {
   opacity: 0.65;
 }
 .portal-result-enter-active {
   transition:
-    opacity 300ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+    opacity var(--dur-2) var(--ease-out),
+    transform var(--dur-2) var(--ease-out);
 }
 .portal-result-leave-active {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity var(--dur-2) var(--ease-out);
 }
 .portal-result-enter-from {
   opacity: 0;

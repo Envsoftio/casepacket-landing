@@ -66,17 +66,15 @@ async function changePassword() {
     description="Update the password you use to sign in to CasePacket."
     :loading="!context && !loadError"
   >
-    <div class="portal-content customer-content">
+    <div class="portal-content customer-content customer-page security-page">
       <div v-if="loadError" role="alert" class="portal-error max-w-lg">
         {{ parseApiError(loadError).text }}
         <button type="button" class="portal-link ml-2" @click="refresh()">Try again</button>
       </div>
-      <div v-else-if="context" class="portal-detail max-w-lg">
+      <div v-else-if="context" class="ui-card security-panel max-w-lg">
         <template v-if="saved">
           <p role="status" class="portal-notice">Your password has been changed.</p>
-          <NuxtLink class="portal-link mt-5 inline-block text-sm" to="/portal"
-            >Return to workspace</NuxtLink
-          >
+          <NuxtLink class="ui-action-link mt-5 text-sm" to="/portal">Return to workspace</NuxtLink>
         </template>
         <FormRoot
           v-else
@@ -131,10 +129,12 @@ async function changePassword() {
           </p>
           <p v-if="error" role="alert" class="portal-error">{{ error }}</p>
           <div class="flex flex-wrap items-center gap-x-5 gap-y-3">
-            <button class="portal-button" type="submit" :disabled="busy">
+            <button class="ui-button ui-button--primary" type="submit" :disabled="busy">
               {{ busy ? 'Saving…' : 'Save new password' }}
             </button>
-            <NuxtLink class="portal-link text-sm" to="/forgot-password">Forgot password?</NuxtLink>
+            <NuxtLink class="ui-action-link text-sm" to="/forgot-password"
+              >Forgot password?</NuxtLink
+            >
           </div>
         </FormRoot>
       </div>

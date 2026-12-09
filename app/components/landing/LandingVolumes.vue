@@ -37,7 +37,7 @@ function description(index: number, pages: number) {
 <template>
   <section id="volumes" class="casepacket-section">
     <div class="frame">
-      <SectionHeading v-bind="featureHeadings.volumes" layout="stack" />
+      <SectionHeading v-bind="featureHeadings.volumes" layout="stack" topic="Volume allocation" />
       <div class="target-row">
         <strong>Page target for this {{ totalPages }}-page example</strong>
         <ToggleGroupRoot
@@ -59,7 +59,8 @@ function description(index: number, pages: number) {
         name="casepacket-volume"
         tag="div"
         class="volume-grid"
-        data-enter
+        data-reveal="fade-left"
+        data-tilt
         aria-live="polite"
       >
         <article v-for="(volume, i) in volumes" :key="i" class="volume-card panel">

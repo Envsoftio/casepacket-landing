@@ -105,7 +105,18 @@ async function changeStatus() {
     <template v-if="data && !error" #description>
       <div class="support-conversation-meta">
         <span
-          :class="!staff ? ['customer-status', 'caption-3', `ticket-${data.ticket.status}`] : ''"
+          :class="
+            staff
+              ? [
+                  'ui-badge',
+                  {
+                    'ui-status--info': ['open', 'awaiting_customer'].includes(data.ticket.status),
+                    'ui-status--warning': data.ticket.status === 'awaiting_support',
+                    'ui-status--success': data.ticket.status === 'resolved',
+                  },
+                ]
+              : ['customer-status', 'caption-3', `ticket-${data.ticket.status}`]
+          "
         >
           {{ supportStatusLabel(data.ticket.status) }}
         </span>
@@ -113,108 +124,140 @@ async function changeStatus() {
         <span>Created <NuxtTime :datetime="data.ticket.createdAt" date-style="medium" /></span>
       </div>
     </template>
-    <div class="portal-content" :class="{ 'customer-content customer-page': !staff }">
-      <NuxtLink :to="backTo" class="portal-link mb-6 inline-block">{{ backLabel }}</NuxtLink>
+    <div class="portal-content" :class="staff ? 'staff-page' : 'customer-content customer-page'">
+      <NuxtLink :to="backTo" class="mb-6" :class="'ui-action-link'">{{ backLabel }}</NuxtLink>
       <div v-if="error" role="alert">
         <p class="portal-error mt-4">{{ parseApiError(error).text }}</p>
         <button class="portal-button-secondary mt-4" @click="refresh()">Try again</button>
       </div>
       <div v-else-if="pending && !data" role="status">Loading conversation…</div>
-      <div v-else-if="data" :class="{ 'customer-conversation': !staff }">
-        <p v-if="staff" class="mt-2 text-sm text-casepacket-muted">
-          {{ data.ticket.accountName }} · {{ data.ticket.creatorEmail }}
-        </p>
-        <form
-          v-if="staff"
-          class="mt-7 flex max-w-xl flex-wrap items-end gap-3"
-          @submit.prevent="changeStatus"
-        >
-          <div>
-            <label class="portal-label" for="ticket-status">Status</label
-            ><CasePacketSelect
-              id="ticket-status"
-              v-model="status"
-              class="portal-input"
-              :options="['open', 'awaiting_support', 'awaiting_customer', 'resolved', 'closed']"
-            />
-          </div>
-          <button
-            class="portal-button-secondary"
-            :disabled="busy || !status || status === data.ticket.status"
+      <div v-else-if="data" :class="staff ? 'staff-detail-grid' : 'customer-conversation'">
+        <aside v-if="staff" class="ui-card staff-summary" aria-labelledby="staff-ticket-details">
+          <h2 id="staff-ticket-details" class="staff-title">Ticket details</h2>
+          <dl class="staff-summary-list mt-4">
+            <div>
+              <dt>Account</dt>
+              <dd>{{ data.ticket.accountName }}</dd>
+            </div>
+            <div>
+              <dt>Customer email</dt>
+              <dd>{{ data.ticket.creatorEmail }}</dd>
+            </div>
+          </dl>
+          <form
+            class="mt-5 grid gap-3 border-t border-casepacket-rule pt-4"
+            @submit.prevent="changeStatus"
           >
-            Update status
-          </button>
-        </form>
-        <section
-          aria-label="Conversation"
-          class="mt-9 max-w-3xl"
-          :class="{ 'support-thread': !staff }"
-        >
-          <p v-if="data.hasMoreMessages" class="text-sm text-casepacket-muted">
-            Showing the 500 most recent messages.
-          </p>
-          <ol class="mt-4 space-y-4" :class="{ 'support-messages': !staff }">
-            <li
-              v-for="message in data.messages"
-              :key="message.id"
-              class="portal-detail"
-              :class="{ 'support-message': !staff }"
+            <div>
+              <label class="portal-label" for="ticket-status">Status</label
+              ><CasePacketSelect
+                id="ticket-status"
+                v-model="status"
+                class="portal-input"
+                :options="['open', 'awaiting_support', 'awaiting_customer', 'resolved', 'closed']"
+              />
+            </div>
+            <button
+              class="ui-button ui-button--secondary"
+              :disabled="busy || !status || status === data.ticket.status"
             >
-              <p class="text-sm font-semibold">
-                {{ message.authorType === 'staff' ? 'Support' : staff ? 'Customer' : 'You' }}
-                <span class="font-normal text-casepacket-muted"
-                  ><template v-if="staff">· </template
-                  ><NuxtTime :datetime="message.createdAt" date-style="short" time-style="medium"
-                /></span>
-              </p>
-              <p class="mt-3 whitespace-pre-wrap break-words text-sm">{{ message.body }}</p>
-            </li>
-          </ol>
-        </section>
-        <form
-          v-if="!['resolved', 'closed'].includes(data.ticket.status)"
-          class="mt-10 max-w-3xl"
-          :class="{ 'support-reply': !staff }"
-          @submit.prevent="reply"
-        >
-          <label class="portal-label" for="ticket-reply">Reply</label
-          ><CasePacketField>
-            <textarea
-              id="ticket-reply"
-              v-model="body"
-              :readonly="busy || uncertain"
-              class="portal-input min-h-36"
-              aria-describedby="reply-privacy"
-              required
-              maxlength="10000"
-            />
-          </CasePacketField>
-          <p id="reply-privacy" class="mt-1 text-xs text-casepacket-muted">
-            Replies are visible to the ticket creator and support staff. Keep case files and
-            confidential matter details out of replies.
-          </p>
-          <p v-if="replyError" role="alert" class="portal-error mt-4">{{ replyError }}</p>
-          <button class="portal-button mt-5" :disabled="busy || uncertain">
-            {{ busy ? 'Sending…' : 'Send reply' }}</button><button
-            v-if="uncertain"
-            type="button"
-            class="portal-link ml-4"
-            @click="checkConversation"
+              Update status
+            </button>
+          </form>
+        </aside>
+        <div :class="staff ? 'staff-detail-main ui-card staff-thread' : 'ui-card customer-chat'">
+          <section
+            aria-label="Conversation"
+            :class="staff ? 'staff-thread-messages' : 'support-thread'"
           >
-            Check conversation
-          </button>
-        </form>
-        <p v-else class="mt-8 text-sm text-casepacket-muted">
-          This ticket is {{ data.ticket.status }}. Replies are unavailable.
-        </p>
-        <p
-          v-if="replyError && ['resolved', 'closed'].includes(data.ticket.status)"
-          role="alert"
-          class="portal-error mt-4"
-        >
-          {{ replyError }}
-        </p>
-        <p v-if="pending" role="status" class="mt-4 text-sm">Refreshing conversation…</p>
+            <h2 :class="staff ? 'staff-title' : 'title-3'">Conversation</h2>
+            <p v-if="data.hasMoreMessages" class="text-sm text-casepacket-muted">
+              Showing the 500 most recent messages.
+            </p>
+            <TransitionGroup
+              tag="ol"
+              name="motion-message"
+              class="space-y-4"
+              :class="{ 'mt-4 support-messages': !staff }"
+            >
+              <li
+                v-for="message in data.messages"
+                :key="message.id"
+                :class="staff ? 'staff-message' : 'support-message'"
+                :data-author="message.authorType"
+              >
+                <span class="ui-avatar" aria-hidden="true">
+                  {{ message.authorType === 'staff' ? 'S' : staff ? 'C' : 'Y' }}
+                </span>
+                <div :class="staff ? 'staff-message-body' : 'customer-chat-message'">
+                  <p class="text-sm font-semibold">
+                    {{ message.authorType === 'staff' ? 'Support' : staff ? 'Customer' : 'You' }}
+                    <span class="font-normal text-casepacket-muted"
+                      ><template v-if="staff">· </template
+                      ><NuxtTime
+                        :datetime="message.createdAt"
+                        date-style="short"
+                        time-style="medium"
+                    /></span>
+                  </p>
+                  <p class="mt-3 whitespace-pre-wrap break-words text-sm">{{ message.body }}</p>
+                </div>
+              </li>
+            </TransitionGroup>
+          </section>
+          <form
+            v-if="!['resolved', 'closed'].includes(data.ticket.status)"
+            :class="staff ? 'staff-reply' : 'support-reply'"
+            @submit.prevent="reply"
+          >
+            <label class="portal-label" for="ticket-reply">Reply</label
+            ><CasePacketField>
+              <textarea
+                id="ticket-reply"
+                v-model="body"
+                :readonly="busy || uncertain"
+                class="portal-input"
+                :class="{ 'min-h-36': !staff }"
+                aria-describedby="reply-privacy"
+                required
+                maxlength="10000"
+              />
+            </CasePacketField>
+            <p id="reply-privacy" class="mt-1 text-xs text-casepacket-muted">
+              Replies are visible to the ticket creator and support staff. Keep case files and
+              confidential matter details out of replies.
+            </p>
+            <p v-if="replyError" role="alert" class="portal-error mt-4">{{ replyError }}</p>
+            <div :class="staff ? 'staff-reply-actions' : 'customer-chat-actions'">
+              <button class="ui-button ui-button--primary" :disabled="busy || uncertain">
+                {{ busy ? 'Sending…' : 'Send reply' }}</button><button
+                v-if="uncertain"
+                type="button"
+                class="ui-button ui-button--secondary"
+                @click="checkConversation"
+              >
+                Check conversation
+              </button>
+            </div>
+          </form>
+          <p
+            v-else
+            class="text-sm text-casepacket-muted"
+            :class="staff ? 'staff-reply' : 'support-reply'"
+          >
+            This ticket is {{ data.ticket.status }}. Replies are unavailable.
+          </p>
+          <p
+            v-if="replyError && ['resolved', 'closed'].includes(data.ticket.status)"
+            role="alert"
+            class="portal-error mt-4"
+          >
+            {{ replyError }}
+          </p>
+          <p v-if="pending" role="status" class="mt-4 px-4 pb-4 text-sm">
+            Refreshing conversation…
+          </p>
+        </div>
       </div>
     </div>
   </NuxtLayout>

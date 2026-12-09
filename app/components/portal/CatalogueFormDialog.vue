@@ -27,9 +27,9 @@ function restoreFocus(event: Event) {
 <template>
   <DialogRoot :open="open" @update:open="emit('dismiss')">
     <DialogPortal>
-      <DialogOverlay class="fixed inset-0 z-50 bg-[#06152b]/60" />
+      <DialogOverlay class="ui-overlay staff-catalogue-overlay" />
       <DialogContent
-        class="portal-member-dialog fixed top-1/2 left-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] -translate-1/2 overflow-y-auto rounded-xl bg-casepacket-surface p-4 text-casepacket-heading shadow-xl sm:p-6"
+        class="portal-member-dialog ui-dialog staff-catalogue-dialog"
         :class="wide ? 'max-w-2xl' : 'max-w-lg'"
         v-bind="description ? {} : { 'aria-describedby': undefined }"
         @pointer-down-outside.prevent

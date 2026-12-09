@@ -1,6 +1,31 @@
 @import 'tailwindcss';
 @import './casepacket-theme.css';
+@import './ui.css';
 @import './casepacket-landing.css';
+@import './motion.css';
+@font-face {
+  font-family: 'CasePacket Arial';
+  src: local('Arial');
+  font-weight: 400 600;
+  size-adjust: 103%;
+  ascent-override: 94%;
+  descent-override: 25%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'CasePacket Arial';
+  src: local('Arial Bold');
+  font-weight: 700 800;
+  size-adjust: 103%;
+  ascent-override: 94%;
+  descent-override: 25%;
+  line-gap-override: 0%;
+}
+@media (max-width: 767px) {
+  .landing-page :is(.casepacket-landing, .casepacket-footer) {
+    --font-sans: 'CasePacket Arial', ui-sans-serif, system-ui, sans-serif;
+  }
+}
 @theme inline {
   --color-casepacket-muted: var(--body-text);
   --color-casepacket-heading: var(--heading);
@@ -12,22 +37,6 @@
   --color-casepacket-rule: var(--rule-soft);
   --color-casepacket-danger: var(--danger);
 }
-@theme {
-  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
-  --color-brand: #217bff;
-  --color-ink: #14263d;
-  --color-navy: #071b37;
-  --color-mist: #f5f7fb;
-}
-
-@font-face {
-  font-family: 'Plus Jakarta Sans';
-  font-style: normal;
-  font-weight: 400 800;
-  font-display: swap;
-  src: url('/fonts/plus-jakarta-sans-latin-variable.woff2') format('woff2');
-}
-
 html {
   scroll-padding-top: 90px;
 }
@@ -40,10 +49,10 @@ body {
   flex: 0 0 auto;
   width: 42px;
   height: 42px;
-  border: 1px solid #dbe2ed;
+  border: 1px solid var(--border);
   border-radius: 9999px;
-  background: #fff;
-  color: #173e72;
+  background: var(--surface);
+  color: var(--brand);
   transition:
     background 0.18s,
     color 0.18s,
@@ -51,7 +60,7 @@ body {
     transform 0.18s;
 }
 .theme-toggle:hover {
-  background: #eaf0fb;
+  background: var(--brand-soft);
   transform: translateY(-1px);
 }
 .theme-toggle:active {
@@ -78,7 +87,7 @@ select {
   -webkit-tap-highlight-color: transparent;
 }
 :focus-visible {
-  outline: 3px solid #217bff;
+  outline: 3px solid var(--ring);
   outline-offset: 4px;
 }
 :is(
@@ -87,8 +96,8 @@ select {
   select,
   .casepacket-select
 ):focus {
-  border-color: var(--accent);
-  outline: 2px solid var(--accent);
+  border-color: var(--ring);
+  outline: 2px solid var(--ring);
   outline-offset: -2px;
   box-shadow: none;
 }
@@ -97,31 +106,8 @@ select {
   border-color: var(--danger);
   outline-color: var(--danger);
 }
-.page-enter-active,
-.page-leave-active {
-  transition: opacity 140ms ease;
-}
-.page-enter-from,
-.page-leave-to {
-  opacity: 0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto !important;
-  }
-  .page-enter-active,
-  .page-leave-active {
-    transition: none;
-  }
-}
-
 body {
   -webkit-font-smoothing: antialiased;
-}
-html {
-  scroll-behavior: smooth;
-  scroll-padding-top: 76px;
 }
 button:not(:disabled),
 [role='button']:not([data-disabled]) {
@@ -159,53 +145,17 @@ html[data-theme='dark'] .brand-logo-dark,
 .skip-link:focus {
   top: 8px;
 }
-html[data-theme='dark'] :is(.policy-page, .policy-header, .theme-toggle) {
+.policy-page,
+.policy-header {
   background: var(--surface);
-  color: var(--heading);
+  color: var(--text);
 }
-html[data-theme='dark'] .policy-page .text-ink,
-html[data-theme='dark'] .error-page {
-  color: #edf4ff;
+
+.error-page {
+  background: var(--bg);
+  color: var(--text);
 }
-html[data-theme='dark'] .policy-header {
-  color: #edf4ff;
-}
-html[data-theme='dark'] .policy-page .border-slate-200 {
-  border-color: #28415f;
-}
-html[data-theme='dark'] .policy-page .text-slate-500,
-html[data-theme='dark'] .error-page .text-slate-600 {
-  color: #b7c7dd;
-}
-html[data-theme='dark'] .policy-page .bg-amber-50 {
-  background: #3a2d17;
-  border-color: #7a5b24;
-  color: #ffe5a8;
-}
-html[data-theme='dark'] .policy-prose {
-  color: #c3d0e2;
-}
-html[data-theme='dark'] .policy-prose :is(h2, h3, strong, th) {
-  color: #f0f5ff;
-}
-html[data-theme='dark'] .policy-prose a {
-  color: #84bdff;
-}
-html[data-theme='dark'] .policy-prose :is(th, td) {
-  border-color: #38516e;
-}
-html[data-theme='dark'] .policy-prose th {
-  background: #172b49;
-}
-html[data-theme='dark'] .policy-prose blockquote {
-  border-color: #5677a0;
-}
-html[data-theme='dark'] .policy-prose code {
-  background: #1b3151;
-}
-html[data-theme='dark'] .error-page {
-  background: #0b1b34;
-}
+
 .policy-back-short {
   display: none;
 }

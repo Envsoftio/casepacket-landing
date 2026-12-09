@@ -121,6 +121,8 @@ const dayLabel = computed(() =>
       </div>
       <div
         class="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 text-xs tabular-nums"
+        data-reveal
+        data-chart-enter
         aria-hidden="true"
       >
         <template v-for="plot in plots" :key="plot.label">
@@ -154,6 +156,7 @@ const dayLabel = computed(() =>
               <div
                 v-if="value !== null && (value > 0 || plot.percentage)"
                 class="w-full rounded-t-sm"
+                data-chart-bar
                 :class="plot.failure ? 'bg-casepacket-danger' : 'bg-casepacket-accent'"
                 :style="{ height: (100 * value) / plot.scale + '%', minHeight: '2px' }"
               />

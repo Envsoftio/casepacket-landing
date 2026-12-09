@@ -12,8 +12,14 @@ const outputs = [
 <template>
   <section id="export" class="casepacket-section alt">
     <div class="frame">
-      <SectionHeading v-bind="featureHeadings.outputs" layout="stack" />
-      <div class="outputs" data-enter>
+      <SectionHeading
+        v-bind="featureHeadings.outputs"
+        layout="stack"
+        topic="Export"
+        link="/court-bundle-software/"
+        link-label="Court bundle software"
+      />
+      <div class="outputs" data-reveal="scale">
         <article v-for="[icon, name, caption] in outputs" :key="name" class="panel">
           <component :is="icon" />
           <h3>{{ name }}</h3>

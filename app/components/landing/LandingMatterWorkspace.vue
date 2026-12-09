@@ -33,9 +33,19 @@ function restoreFocus(event: Event) {
 </script>
 <template>
   <section id="matter-workspace" class="casepacket-section alt">
-    <div class="frame">
-      <SectionHeading v-bind="featureHeadings.workspace" />
-      <TabsRoot default-value="Documents" class="matter-table panel" data-enter>
+    <div class="frame home-feature">
+      <SectionHeading
+        v-bind="featureHeadings.workspace"
+        topic="Matter workspace"
+        link="/legal-document-management/"
+        link-label="Local legal document management"
+      />
+      <TabsRoot
+        default-value="Documents"
+        class="matter-table panel"
+        data-reveal="fade-right"
+        data-tilt
+      >
         <div class="table-top">
           <h3>
             <Workflow />

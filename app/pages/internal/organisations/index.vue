@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Search } from '@lucide/vue'
 import { parseApiError } from '~/utils/api-error'
 
 definePageMeta({ layout: false, pageTransition: false })
@@ -45,31 +46,34 @@ function goToPage(nextPage: number) {
     title="Organisations"
     description="Find an organisation and review its members and invitations."
   >
-    <div class="portal-content">
-      <form class="flex max-w-xl flex-col gap-3 sm:flex-row" @submit.prevent="submitSearch">
+    <div class="portal-content staff-page">
+      <form class="staff-toolbar" @submit.prevent="submitSearch">
         <label class="sr-only" for="organisation-search">Search organisations by name</label>
-        <CasePacketField
-          ><input
-            id="organisation-search"
-            v-model="searchInput"
-            class="portal-input flex-1"
-            type="search"
-            maxlength="100"
-            placeholder="Search organisation name"
-            autocomplete="off"
-        /></CasePacketField>
-        <button class="portal-button" type="submit">Search</button>
+        <div class="ui-search">
+          <Search :size="16" aria-hidden="true" />
+          <CasePacketField
+            ><input
+              id="organisation-search"
+              v-model="searchInput"
+              class="ui-input"
+              type="search"
+              maxlength="100"
+              placeholder="Search organisation name"
+              autocomplete="off"
+          /></CasePacketField>
+        </div>
+        <button class="ui-button ui-button--primary" type="submit">Search</button>
       </form>
       <div v-if="error" role="alert" class="mt-8">
         <p class="portal-error">{{ parseApiError(error).text }}</p>
-        <button class="portal-button-secondary mt-3" @click="refresh()">Try again</button>
+        <button class="ui-button ui-button--secondary mt-3" @click="refresh()">Try again</button>
       </div>
       <div v-else class="mt-8">
         <p v-if="pending && !data" role="status" class="text-sm text-casepacket-muted">
           Loading organisations…
         </p>
-        <div v-else-if="data" class="overflow-x-auto border-y border-casepacket-rule">
-          <table class="w-full text-left text-sm">
+        <div v-else-if="data" class="ui-table-scroll staff-table-wrap" tabindex="0">
+          <table class="ui-table" aria-label="Organisations">
             <thead class="bg-casepacket-tint">
               <tr>
                 <th scope="col" class="p-3">Organisation</th>
@@ -77,40 +81,40 @@ function goToPage(nextPage: number) {
                 <th scope="col" class="p-3">Created</th>
               </tr>
             </thead>
-            <tbody>
+            <TransitionGroup tag="tbody" name="motion-row" appear>
               <tr
                 v-for="item in data.organisations"
                 :key="item.id"
                 class="border-t border-casepacket-rule"
               >
                 <td class="p-3 font-semibold">
-                  <NuxtLink class="portal-link" :to="`/internal/organisations/${item.id}`">{{
+                  <NuxtLink class="ui-data-link" :to="`/internal/organisations/${item.id}`">{{
                     item.name
                   }}</NuxtLink>
                 </td>
-                <td class="p-3 tabular-nums">{{ item.memberCount }}</td>
+                <td class="ui-table__number">{{ item.memberCount }}</td>
                 <td class="p-3"><NuxtTime :datetime="item.createdAt" date-style="short" /></td>
               </tr>
-            </tbody>
+            </TransitionGroup>
           </table>
-          <p v-if="!data.organisations.length" class="p-5 text-sm text-casepacket-muted">
+          <p v-if="!data.organisations.length" class="staff-list-empty">
             {{ search ? 'No organisations match this search.' : 'No organisations yet.' }}
           </p>
         </div>
         <nav
           v-if="data && (page > 1 || data.hasMore)"
           aria-label="Organisation pages"
-          class="mt-5 flex items-center gap-4 text-sm"
+          class="ui-pagination mt-5"
         >
           <button
-            class="portal-button-secondary"
+            class="ui-button ui-button--secondary"
             :disabled="page <= 1 || pending"
             @click="goToPage(page - 1)"
           >
             Previous</button
           ><span>Page {{ page }}</span
           ><button
-            class="portal-button-secondary"
+            class="ui-button ui-button--secondary"
             :disabled="!data.hasMore || pending"
             @click="goToPage(page + 1)"
           >

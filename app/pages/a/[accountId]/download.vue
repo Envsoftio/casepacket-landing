@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BookOpen, Download, X } from '@lucide/vue'
+import { BookOpen, Download, X, Laptop, Monitor, Terminal } from '@lucide/vue'
 import {
   DialogClose,
   DialogContent,
@@ -109,7 +109,7 @@ async function requestDownload() {
           <section class="customer-panel" aria-labelledby="installer-heading">
             <header class="customer-panel-heading">
               <h2 id="installer-heading" class="title-3">Choose your installer</h2>
-              <a href="#install-heading" class="installer-guide-link portal-link body-6">
+              <a href="#install-heading" class="installer-guide-link ui-action-link body-6">
                 View installation steps
               </a>
             </header>
@@ -129,6 +129,18 @@ async function requestDownload() {
                     :checked="installer.platform === option.platform"
                     :aria-label="desktopDownloadPlatforms[option.platform].label"
                     @change="platform = option.platform"
+                  />
+                  <component
+                    :is="
+                      option.platform.startsWith('macos-')
+                        ? Laptop
+                        : option.platform === 'linux-x64'
+                          ? Terminal
+                          : Monitor
+                    "
+                    class="installer-platform-icon"
+                    :size="18"
+                    aria-hidden="true"
                   />
                   <span class="title-4">{{ desktopDownloadPlatforms[option.platform].label }}</span>
                   <span class="installer-extension caption-5">.{{ option.extension }}</span>
@@ -151,14 +163,17 @@ async function requestDownload() {
               <button
                 ref="downloadButton"
                 type="button"
-                class="workspace-primary installer-download-button button-sm"
+                class="ui-button ui-button--primary installer-download-button"
                 :aria-disabled="busy"
                 :aria-busy="busy"
                 aria-haspopup="dialog"
                 @click="download"
               >
-                <Download :size="18" aria-hidden="true" />
-                {{ busy ? 'Preparing download…' : 'Download installer' }}
+                <span class="ui-button__label" :aria-hidden="busy">
+                  <Download :size="18" aria-hidden="true" />
+                  Download installer
+                </span>
+                <span class="ui-button__progress">Preparing download…</span>
               </button>
               <p v-if="downloadError && !installDialogOpen" class="portal-error" role="alert">
                 {{ downloadError.text }}
@@ -184,7 +199,7 @@ async function requestDownload() {
             </header>
             <InstallationGuide :installer="installer" :support-path="supportPath" />
           </section>
-          <aside class="customer-page-aside installer-help">
+          <aside class="customer-page-aside installer-help ui-card">
             <section v-if="isMac" aria-labelledby="mac-help-heading">
               <h2 id="mac-help-heading" class="title-3">Which Mac installer?</h2>
               <p class="body-6">Open the Apple menu and choose <strong>About This Mac</strong>.</p>
@@ -204,12 +219,12 @@ async function requestDownload() {
               <p class="body-6">
                 If your platform is missing or installation is still blocked, contact support.
               </p>
-              <NuxtLink :to="supportPath" class="portal-link body-6">Contact support</NuxtLink>
+              <NuxtLink :to="supportPath" class="ui-action-link body-6">Contact support</NuxtLink>
             </section>
           </aside>
         </div>
       </template>
-      <section v-else class="customer-empty" aria-labelledby="no-installers-heading">
+      <section v-else class="ui-card customer-empty" aria-labelledby="no-installers-heading">
         <h2 id="no-installers-heading" class="title-3">No installer is available right now</h2>
         <p class="body-6">Contact support for help getting the app.</p>
         <NuxtLink :to="supportPath" class="portal-button-secondary button-sm"
@@ -262,7 +277,7 @@ async function requestDownload() {
           </DialogContent>
         </DialogPortal>
       </DialogRoot>
-      <NuxtLink :to="`${accountPath}/overview`" class="customer-back-link body-6"
+      <NuxtLink :to="`${accountPath}/overview`" class="customer-back-link ui-action-link body-6"
         >Back to Home</NuxtLink
       >
     </div>

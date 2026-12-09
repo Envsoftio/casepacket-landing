@@ -32,9 +32,14 @@ function apply(tool: string) {
 </script>
 <template>
   <section id="pdf-engine" class="casepacket-section">
-    <div class="frame">
-      <SectionHeading v-bind="featureHeadings.pdf" />
-      <div class="pdf-bench panel" data-enter>
+    <div class="frame home-feature" data-reverse>
+      <SectionHeading
+        v-bind="featureHeadings.pdf"
+        topic="PDF tools"
+        link="/pdf-pagination-software/"
+        link-label="PDF pagination"
+      />
+      <div class="pdf-bench panel" data-reveal="fade-left" data-tilt>
         <ToolbarRoot aria-label="Sample PDF tools" class="pdf-toolbar">
           <template
             v-for="(group, index) in [
@@ -72,14 +77,14 @@ function apply(tool: string) {
           </article>
           <div class="pdf-notes">
             <article>
-              <h4>Bring different source formats together</h4>
+              <h3 class="demo-subheading">Bring different source formats together</h3>
               <p>
                 Import PDFs and images. Save a Word document as a PDF before adding it to the
                 matter.
               </p>
             </article>
             <article>
-              <h4>Prepare the output you need</h4>
+              <h3 class="demo-subheading">Prepare the output you need</h3>
               <p>
                 Compare PDF sizes before and after compression and review the working copy before
                 including it in the bundle.

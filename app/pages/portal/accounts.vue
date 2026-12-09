@@ -79,27 +79,27 @@ async function createOrganisation() {
         : 'Open the invitation sent to your email to join your chamber or firm.'
     "
   >
-    <div v-if="data && !data.isStaff" class="portal-content customer-content">
-      <div class="workspace-manager">
-        <div v-if="data.accounts.length" class="workspace-list divide-y divide-casepacket-rule">
+    <div v-if="data && !data.isStaff" class="portal-content customer-content customer-page">
+      <div class="workspace-manager customer-workspaces">
+        <div v-if="data.accounts.length" class="workspace-list customer-workspace-list">
           <NuxtLink
             v-for="account in data.accounts"
             :key="account.id"
             :to="`/a/${account.id}/overview`"
-            class="workspace-row"
+            class="workspace-row ui-card"
           >
             <span class="workspace-row-label">
               <strong>
                 {{ account.accountType === 'personal' ? 'Personal workspace' : account.name }}
               </strong>
-              <small v-if="account.accountType === 'organisation'">
+              <small v-if="account.accountType === 'organisation'" class="ui-badge ui-status--info">
                 {{ account.role.replace('_', ' ') }}
               </small>
             </span>
             <ChevronRight :size="16" aria-hidden="true" />
           </NuxtLink>
         </div>
-        <details class="workspace-panel">
+        <details class="workspace-panel ui-card">
           <summary class="workspace-create-toggle">
             <span>Create a chamber or firm workspace</span>
             <ChevronDown :size="16" aria-hidden="true" />
@@ -128,11 +128,11 @@ async function createOrganisation() {
             </div>
             <p v-if="error" class="portal-error" role="alert">{{ error }}</p>
             <div class="workspace-create-actions">
-              <button class="workspace-primary" :disabled="busy || uncertain">
+              <button class="ui-button ui-button--primary" :disabled="busy || uncertain">
                 {{ busy ? 'Creating…' : 'Create workspace' }}</button><button
                 v-if="uncertain"
                 type="button"
-                class="portal-link"
+                class="ui-button ui-button--secondary"
                 @click="checkAccounts"
               >
                 Check accounts again

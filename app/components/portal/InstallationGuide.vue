@@ -24,6 +24,15 @@ open "/Applications/${macAppBundle.value}"`,
 <template>
   <div class="installation-guide-body">
     <template v-if="isMac">
+      <ol class="installation-steps body-6">
+        <li>
+          <strong>Open the downloaded .{{ installer.extension }} file.</strong>
+        </li>
+        <li>
+          <strong>Drag {{ macAppBundle }} to Applications.</strong>
+        </li>
+        <li><strong>Open CasePacket from Applications.</strong></li>
+      </ol>
       <section
         v-if="installer.notarized === false"
         class="installation-warning body-6"
@@ -53,7 +62,7 @@ open "/Applications/${macAppBundle.value}"`,
           <pre><code>{{ macTerminalCommands }}</code></pre>
           <p>
             If the app still won’t open,
-            <NuxtLink :to="supportPath" class="portal-link">contact support</NuxtLink>.
+            <NuxtLink :to="supportPath" class="ui-prose-link">contact support</NuxtLink>.
           </p>
         </div>
       </section>

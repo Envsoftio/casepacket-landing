@@ -52,13 +52,17 @@ function save() {
   <section id="validation" class="casepacket-section alt">
     <div class="frame validation-grid">
       <div>
-        <SectionHeading v-bind="featureHeadings.validation" layout="stack" />
+        <SectionHeading
+          v-bind="featureHeadings.validation"
+          layout="stack"
+          topic="Bundle validation"
+        />
         <p class="review-note">
           <strong>Review before filing.</strong>
           Check the final bundle against the court’s requirements.
         </p>
       </div>
-      <div class="panel inspector" data-enter>
+      <div class="panel inspector" data-reveal="fade-right" data-tilt>
         <header>
           <strong>Pre-export bundle validation</strong>
           <span v-animate-change="remaining" aria-live="polite"

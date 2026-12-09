@@ -210,10 +210,16 @@ onMounted(() => {
     title="Plans &amp; billing"
     description="Review your licence and available plans."
   >
-    <div class="portal-content customer-content customer-page">
+    <div class="portal-content customer-content customer-page billing-page">
       <div v-if="error" role="alert" class="portal-error">
         {{ parseApiError(error).text }}
-        <button class="portal-link ml-2" type="button" @click="refresh()">Try again</button>
+        <button
+          class="ui-button ui-button--secondary ui-button--sm ml-2"
+          type="button"
+          @click="refresh()"
+        >
+          Try again
+        </button>
       </div>
       <div
         v-else-if="pending && !data"
@@ -228,13 +234,15 @@ onMounted(() => {
         <p v-if="notice" class="portal-notice customer-message" role="status">{{ notice }}</p>
         <section
           v-if="data.licenceTerm"
-          class="customer-section customer-section-first"
+          class="ui-card billing-current-licence"
           aria-labelledby="licence-term-heading"
         >
-          <h2 id="licence-term-heading" class="title-3">Current licence</h2>
-          <p>
-            {{ data.licenceTerm.source === 'purchase' ? 'Purchased term' : 'Staff-granted term' }}
-          </p>
+          <div class="billing-current-heading">
+            <h2 id="licence-term-heading" class="title-3">Current licence</h2>
+            <p class="ui-badge ui-status--success">
+              {{ data.licenceTerm.source === 'purchase' ? 'Purchased term' : 'Staff-granted term' }}
+            </p>
+          </div>
           <p>
             Access through
             <NuxtTime
@@ -252,7 +260,7 @@ onMounted(() => {
         </section>
         <section
           v-if="data.lastPayment || data.pendingPurchase"
-          class="customer-section customer-section-first"
+          class="customer-section"
           aria-labelledby="payment-heading"
         >
           <h2 id="payment-heading" class="title-3">Payment status</h2>
@@ -265,7 +273,7 @@ onMounted(() => {
                 <header class="customer-panel-heading">
                   <h3 class="title-3">{{ payment.planName }}</h3>
                   <span
-                    class="customer-status caption-3"
+                    class="customer-status ui-badge caption-3"
                     :class="payment.status === 'pending' ? 'status-pending' : 'status-positive'"
                     >{{
                       payment.status === 'pending' ? 'Payment pending' : 'Test payment received'
@@ -305,7 +313,7 @@ onMounted(() => {
                   >
                     <button
                       type="button"
-                      class="workspace-primary button-sm"
+                      class="ui-button ui-button--primary"
                       :disabled="busy"
                       :aria-busy="busy"
                       @click="checkout('resume')"
@@ -314,7 +322,7 @@ onMounted(() => {
                     </button>
                     <button
                       type="button"
-                      class="portal-button-secondary button-sm"
+                      class="ui-button ui-button--secondary"
                       :disabled="busy"
                       @click="checkout('check')"
                     >
@@ -328,7 +336,7 @@ onMounted(() => {
         </section>
         <section
           v-if="trial && !data.licenceTerm"
-          class="billing-trial customer-panel"
+          class="billing-trial ui-card"
           aria-labelledby="trial-heading"
         >
           <div>
@@ -346,7 +354,7 @@ onMounted(() => {
             </p>
           </div>
           <span
-            class="customer-status caption-3"
+            class="customer-status ui-badge caption-3"
             :class="trial.status === 'active' ? 'status-positive' : undefined"
             >{{
               trial.status === 'active'
@@ -364,19 +372,18 @@ onMounted(() => {
               Pay once for the term you choose. Access ends automatically.
             </p>
           </div>
-          <div v-if="!data.plans.length" class="customer-empty">
+          <div v-if="!data.plans.length" class="ui-card customer-empty">
             <p class="body-6">No paid plans are available for this account yet.</p>
           </div>
           <ul v-else class="billing-plans">
-            <li v-for="plan in data.plans" :key="plan.id" class="billing-plan customer-panel">
+            <li v-for="plan in data.plans" :key="plan.id" class="billing-plan ui-card">
               <div class="billing-plan-description">
                 <h3 :id="`plan-${plan.id}`" class="heading-5">{{ plan.name }}</h3>
                 <p class="body-6 billing-description">{{ plan.description }}</p>
                 <p class="billing-rate">
-                  <strong class="heading-5">{{ licencePrice(plan.monthlyPrice) }}</strong><span
-                    class="body-6"
-                    >{{ plan.accountType === 'personal' ? '/ month' : '/ device / month' }}</span
-                  >
+                  <strong>{{ licencePrice(plan.monthlyPrice) }}</strong><span class="body-6">{{
+                    plan.accountType === 'personal' ? '/ month' : '/ device / month'
+                  }}</span>
                 </p>
                 <p class="customer-muted body-6">Including GST</p>
                 <p v-if="plan.accountType === 'personal'" class="billing-device-note body-6">
@@ -459,7 +466,7 @@ onMounted(() => {
                       <button
                         v-if="appliedCoupons[plan.id]"
                         type="button"
-                        class="portal-button-secondary button-sm"
+                        class="ui-button ui-button--secondary"
                         :disabled="busy"
                         @click="removeCoupon(plan)"
                       >
@@ -468,7 +475,7 @@ onMounted(() => {
                       <button
                         v-else
                         type="button"
-                        class="portal-button-secondary button-sm"
+                        class="ui-button ui-button--secondary"
                         :disabled="busy || !validQuantity(plan) || !couponCodes[plan.id]?.trim()"
                         @click="applyCoupon(plan)"
                       >
@@ -542,7 +549,7 @@ onMounted(() => {
                 </p>
                 <button
                   type="submit"
-                  class="workspace-primary button-sm"
+                  class="ui-button ui-button--primary"
                   :disabled="busy || !validQuantity(plan)"
                   :aria-busy="busy"
                 >
@@ -557,7 +564,7 @@ onMounted(() => {
           <NuxtLink
             v-if="!data.checkoutEnabled"
             :to="`/a/${accountId}/tickets`"
-            class="portal-link"
+            class="ui-action-link mt-4"
           >
             Contact us about a licence
           </NuxtLink>

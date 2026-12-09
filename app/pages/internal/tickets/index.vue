@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Search } from '@lucide/vue'
 import { parseApiError } from '~/utils/api-error'
 definePageMeta({ layout: false, pageTransition: false })
 usePrivatePageSeo('Support tickets', 'Review the CasePacket support queue.')
@@ -32,54 +33,83 @@ function goToPage(next: number) {
 </script>
 <template>
   <NuxtLayout :loading="!data && !error" :pending="pending" name="portal" title="Support tickets">
-    <div class="portal-content">
-      <form class="flex max-w-xl flex-col gap-3 sm:flex-row" @submit.prevent="submitSearch">
-        <label class="sr-only" for="ticket-search">Search tickets</label
-        ><CasePacketField
-          ><input
-            id="ticket-search"
-            v-model="searchInput"
-            class="portal-input flex-1"
-            type="search"
-            maxlength="100"
-            placeholder="Subject, account or customer email" /></CasePacketField
-        ><button class="portal-button">Search</button>
+    <div class="portal-content staff-page">
+      <form class="staff-toolbar" @submit.prevent="submitSearch">
+        <label class="sr-only" for="ticket-search">Search tickets</label>
+        <div class="ui-search">
+          <Search :size="16" aria-hidden="true" />
+          <CasePacketField
+            ><input
+              id="ticket-search"
+              v-model="searchInput"
+              class="ui-input"
+              type="search"
+              maxlength="100"
+              placeholder="Subject, account or customer email"
+          /></CasePacketField>
+        </div>
+        <button class="ui-button ui-button--primary">Search</button>
       </form>
       <div v-if="error" role="alert" class="mt-8">
         <p class="portal-error">{{ parseApiError(error).text }}</p>
-        <button class="portal-button-secondary mt-3" @click="refresh()">Try again</button>
+        <button class="ui-button ui-button--secondary mt-3" @click="refresh()">Try again</button>
       </div>
       <div v-else class="mt-8" aria-live="polite">
         <p v-if="pending && !data" role="status">Loading tickets…</p>
         <p v-else-if="!data?.tickets.length" class="text-sm text-casepacket-muted">
           {{ search ? 'No tickets match this search.' : 'No tickets yet.' }}
         </p>
-        <ul v-else class="divide-y divide-casepacket-rule border-y border-casepacket-rule">
-          <li v-for="ticket in data.tickets" :key="ticket.id" class="py-4">
-            <NuxtLink class="portal-link font-semibold" :to="`/internal/tickets/${ticket.id}`">{{
-              ticket.subject
-            }}</NuxtLink>
-            <p class="mt-1 text-sm text-casepacket-muted">
-              {{ ticket.accountName }} · {{ ticket.creatorEmail }} ·
-              {{ ticket.status.replaceAll('_', ' ') }} ·
-              <NuxtTime :datetime="ticket.updatedAt" date-style="short" />
-            </p>
-          </li>
-        </ul>
+        <div v-else class="ui-table-scroll staff-table-wrap" tabindex="0">
+          <table class="ui-table min-w-[520px]" aria-label="Support tickets">
+            <thead>
+              <tr>
+                <th scope="col">Ticket</th>
+                <th scope="col">Status</th>
+                <th scope="col">Updated</th>
+              </tr>
+            </thead>
+            <TransitionGroup tag="tbody" name="motion-row" appear>
+              <tr v-for="ticket in data.tickets" :key="ticket.id">
+                <td>
+                  <NuxtLink class="ui-data-link" :to="`/internal/tickets/${ticket.id}`">{{
+                    ticket.subject
+                  }}</NuxtLink>
+                  <span class="ui-table__detail"
+                    >{{ ticket.accountName }} · {{ ticket.creatorEmail }}</span
+                  >
+                </td>
+                <td>
+                  <span
+                    class="ui-badge capitalize"
+                    :data-live-status="ticket.status === 'open' ? '' : undefined"
+                    :class="{
+                      'ui-status--warning': ticket.status === 'awaiting_support',
+                      'ui-status--info':
+                        ticket.status === 'open' || ticket.status === 'awaiting_customer',
+                      'ui-status--success': ticket.status === 'resolved',
+                    }"
+                    >{{ ticket.status.replaceAll('_', ' ') }}</span
+                  >
+                </td>
+                <td><NuxtTime :datetime="ticket.updatedAt" date-style="short" /></td>
+              </tr>
+            </TransitionGroup>
+          </table>
+        </div>
         <nav
           v-if="data && (page > 1 || data.hasMore)"
           aria-label="Ticket pages"
-          class="mt-5 flex items-center gap-3"
+          class="ui-pagination mt-5"
         >
           <button
-            class="portal-button-secondary"
+            class="ui-button ui-button--secondary"
             :disabled="page === 1 || pending"
             @click="goToPage(page - 1)"
           >
             Previous</button
           ><span>Page {{ page }}</span
           ><button
-            class="portal-button-secondary"
+            class="ui-button ui-button--secondary"
             :disabled="!data.hasMore || pending"
             @click="goToPage(page + 1)"
           >
