@@ -3,6 +3,8 @@ import { emailOTPClient, inferAdditionalFields } from 'better-auth/client/plugin
 import type { auth } from './auth'
 import { oauthProviderClient } from '@better-auth/oauth-provider/client'
 
+export const emailVerificationStorageKey = 'casepacket-email-verification'
+
 export const authClient = createAuthClient({
   plugins: [oauthProviderClient(), inferAdditionalFields<typeof auth>()],
 })

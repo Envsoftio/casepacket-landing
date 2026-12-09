@@ -147,7 +147,13 @@ async function signIn(
 }
 async function person(
   name,
-  { ui = false, invitationToken, browserSignIn = true, staffOnly = false } = {},
+  {
+    ui = false,
+    invitationToken,
+    browserSignIn = true,
+    staffOnly = false,
+    retryVerification = false,
+  } = {},
 ) {
   const { locale, timeZone } = Intl.DateTimeFormat().resolvedOptions()
   const context = await browser.newContext({
@@ -216,7 +222,50 @@ async function person(
   })
   assert.equal(record.rows.length, 1, 'Server and verification database differ')
   result.id = String(record.rows[0].id)
-  await api(result, '/api/auth/sign-in/email', 'POST', { email: result.email, password }, 403)
+  const originalVerification = retryVerification ? await mail(result.email, 'Verify') : undefined
+  const denied = await api(
+    result,
+    '/api/auth/sign-in/email',
+    'POST',
+    { email: result.email, password },
+    403,
+  )
+  assert.equal(denied.code, 'EMAIL_NOT_VERIFIED')
+  if (retryVerification) {
+    assert.ok(
+      (await mail(result.email, 'Verify')) === originalVerification,
+      'Cooldown must reuse the original code',
+    )
+    await db.execute({
+      sql: 'UPDATE user SET verification_email_sent_at = ? WHERE id = ?',
+      args: [Date.now() - 60 * 60_000, result.id],
+    })
+    await api(
+      result,
+      '/api/auth/sign-in/email',
+      'POST',
+      { email: result.email, password: 'wrong' },
+      401,
+    )
+    assert.ok(
+      (await mail(result.email, 'Verify')) === originalVerification,
+      'Wrong password must not resend',
+    )
+
+    await page.goto(origin + '/sign-in')
+    await hydrated(page)
+    await page.getByLabel('Email address').fill(result.email)
+    await page.getByLabel('Password', { exact: true }).fill(password)
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+    await page.waitForURL((url) => url.pathname === '/verify-email')
+    await page
+      .getByText('Confirm your email address to finish signing in.', { exact: false })
+      .waitFor()
+    assert.ok(
+      (await mail(result.email, 'Verify')) !== originalVerification,
+      'Sign-in must send a fresh code',
+    )
+  }
   if (staffOnly) {
     await db.execute({
       sql: "INSERT INTO staff_access (user_id, role, active, created_at) VALUES (?, 'super_admin', 1, ?)",
@@ -617,7 +666,7 @@ if (process.argv.includes('--release')) {
 }
 
 try {
-  const owner = await person('Owner', { ui: true })
+  const owner = await person('Owner', { ui: true, retryVerification: true })
   const peer = await person('Peer')
   const admin = await person('Admin')
   const outsider = await person('Outsider')
@@ -629,7 +678,7 @@ try {
   })
   await api(unverified, '/api/portal/context', 'GET', undefined, 403)
   note(
-    'UI account-type selection, email code and resend cooldown, verified sign-in and unverified session denial',
+    'UI signup, a fresh code on unverified sign-in, resend cooldown, verified sign-in and unverified session denial',
   )
 
   const personalHome = `/a/${owner.accounts[0].id}/overview`

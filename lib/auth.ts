@@ -1,5 +1,5 @@
 import { betterAuth } from 'better-auth'
-import { APIError, createAuthMiddleware } from 'better-auth/api'
+import { APIError, createAuthMiddleware, isAPIError } from 'better-auth/api'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { emailOTP, jwt } from 'better-auth/plugins'
 import { oauthProvider } from '@better-auth/oauth-provider'
@@ -246,6 +246,28 @@ export const auth = betterAuth({
         })
       }
     }),
+    after: createAuthMiddleware(
+      async ({ path, body, context, request, headers }): Promise<void> => {
+        const result = context.returned
+        if (
+          path !== '/sign-in/email' ||
+          !isAPIError(result) ||
+          result.body?.code !== 'EMAIL_NOT_VERIFIED' ||
+          typeof body?.email !== 'string'
+        )
+          return
+
+        // Use the normal resend endpoint so both paths honor the same rate limits and cooldown.
+        try {
+          await auth.api.sendVerificationOTP({
+            headers: request?.headers ?? headers,
+            body: { email: body.email, type: 'email-verification' },
+          })
+        } catch (error) {
+          if (!isAPIError(error)) console.error('Could not request a new sign-in verification code')
+        }
+      },
+    ),
   },
   plugins: [
     jwt({ disableSettingJwtHeader: true }),

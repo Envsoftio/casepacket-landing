@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ArrowRight, LockKeyhole, Mail, PanelsTopLeft } from '@lucide/vue'
 import { FormRoot } from 'reka-ui'
-import { authClient, desktopSignInClient } from '~~/lib/auth-client'
+import { authClient, desktopSignInClient, emailVerificationStorageKey } from '~~/lib/auth-client'
 import { authReturnTo } from '~/utils/auth-return-to'
 import { openDesktop } from '~/utils/open-desktop'
 
@@ -30,11 +30,22 @@ async function submit() {
   try {
     const request = desktop.value
     const signIn = request ? desktopSignInClient : authClient
-    const result = await signIn.signIn.email({
-      email: email.value.trim(),
-      password: password.value,
-    })
+    const address = email.value.trim()
+    const result = await signIn.signIn.email({ email: address, password: password.value })
     if (result.error) {
+      if (result.error.code === 'EMAIL_NOT_VERIFIED') {
+        localStorage.setItem(
+          emailVerificationStorageKey,
+          JSON.stringify({
+            email: address.toLowerCase(),
+            query: signUpQuery.value,
+            sentAt: Date.now(),
+            fromSignIn: true,
+          }),
+        )
+        await navigateTo('/verify-email')
+        return
+      }
       error.value =
         result.error.message || 'We could not sign you in. Check your details and try again.'
       return

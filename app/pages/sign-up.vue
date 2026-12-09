@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ArrowRight, UserPlus } from '@lucide/vue'
 import { FormRoot } from 'reka-ui'
-import { authClient } from '~~/lib/auth-client'
+import { authClient, emailVerificationStorageKey } from '~~/lib/auth-client'
 import { emailTypo } from '~/utils/email-typo'
 import { authReturnTo } from '~/utils/auth-return-to'
 
@@ -95,7 +95,7 @@ async function submit() {
     const sentAt = Date.now()
     // Shared across tabs, so the email link continues the same way when it opens a new tab.
     localStorage.setItem(
-      'casepacket-email-verification',
+      emailVerificationStorageKey,
       JSON.stringify({
         email: signupBody.email.toLowerCase(),
         invitationToken: inviteToken.value,
