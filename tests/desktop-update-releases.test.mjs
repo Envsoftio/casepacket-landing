@@ -61,12 +61,12 @@ test('Apple Silicon uses its unsigned pointer with the same metadata and legacy 
     const url = new URL(input)
     const path = url.href.slice(upstream.length)
     assert.ok(url.href.startsWith(upstream))
-    if (path === '/contents/latest-darwin-aarch64.json?ref=desktop-unsigned-updates') {
+    if (path === '/contents/latest-darwin-aarch64.json?ref=main') {
       if (applePointer === 'active') return pointer(targeted.tag_name)
       if (applePointer === 'malformed') return Response.json({ encoding: 'base64', content: '!' })
       return new Response(null, { status: 404 })
     }
-    if (path === '/contents/latest.json?ref=desktop-unsigned-updates')
+    if (path === '/contents/latest.json?ref=main')
       return pointer(shared.tag_name)
     if (path === '/releases?per_page=1') return Response.json([])
     if (path === '/releases/tags/' + shared.tag_name) return Response.json(shared)
@@ -112,9 +112,9 @@ test('Windows unsigned routes serve their own release, return 204 without it, an
     upstreamPaths.push(path)
     assert.ok(input.startsWith(upstream))
     assert.equal(options.headers.Authorization, 'Bearer fixture-token')
-    if (path === '/contents/latest-windows-x86_64.json?ref=desktop-unsigned-updates')
+    if (path === '/contents/latest-windows-x86_64.json?ref=main')
       return windowsPointer ? pointer(tag) : new Response(null, { status: 404 })
-    if (path === '/contents/latest.json?ref=desktop-unsigned-updates')
+    if (path === '/contents/latest.json?ref=main')
       return pointer('v1.2.3-unsigned.55')
     if (path === '/releases?per_page=1') return Response.json([])
     if (path === '/releases/tags/' + tag) return Response.json(githubRelease)
@@ -202,7 +202,7 @@ test('Windows unsigned routes serve their own release, return 204 without it, an
   assert.equal(missing.status, 204)
   assert.equal(missing.headers.get('X-CasePacket-Update-Protocol'), '2')
   assert.equal(await missing.text(), '')
-  assert.ok(!upstreamPaths.includes('/contents/latest.json?ref=desktop-unsigned-updates'))
+  assert.ok(!upstreamPaths.includes('/contents/latest.json?ref=main'))
 })
 
 test('private manifest keeps exact release signatures and delivers through authenticated portal routes', async (t) => {

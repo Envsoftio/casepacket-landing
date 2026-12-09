@@ -144,9 +144,9 @@ The installer list and transfer require a verified customer with access to the s
 
 Signed-in desktop clients check `/api/desktop/updates/unsigned` or `/api/desktop/updates/stable` using their
 portal OAuth session. On the unsigned channel, Apple Silicon clients that send `?platform=darwin-aarch64`
-read `latest-darwin-aarch64.json` on the private `desktop-unsigned-updates` branch. A missing Apple Silicon
+read `latest-darwin-aarch64.json` on `Envsoftio/advocate_app`'s `main` branch. A missing Apple Silicon
 pointer falls back to `latest.json`. Windows x64 clients that send `?platform=windows-x86_64` read
-`latest-windows-x86_64.json` on the same branch. A missing Windows pointer returns HTTP 204. Legacy requests
+`latest-windows-x86_64.json` on `main`. A missing Windows pointer returns HTTP 204. Legacy requests
 without a platform and requests for Intel Mac or Linux still read the shared pointer. The stable channel
 resolves GitHub's Latest designated release. The portal returns HTTP 204 when a requested platform has no
 package. Tauri verifies each update using the channel's embedded public key.

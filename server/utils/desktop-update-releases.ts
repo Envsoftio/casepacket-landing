@@ -58,7 +58,7 @@ async function channelRelease(channel: UpdateChannel, requestedPlatform?: Update
       ? release
       : null
   }
-  const feedRef = '?ref=desktop-unsigned-updates'
+  const feedRef = '?ref=main'
   const pointerFile =
     requestedPlatform && Object.hasOwn(unsignedPlatformPointers, requestedPlatform)
       ? unsignedPlatformPointers[requestedPlatform]
