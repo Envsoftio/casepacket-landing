@@ -46,16 +46,6 @@ For interactive account, membership and support coverage, run `node scripts/veri
 
 Deploy the portal at `https://casepacket.legal` for browser sign-in, desktop sign-in, installers and updates.
 
-Use the manually dispatched **Production database migration** GitHub workflow for hosted schema changes. Its
-`production-database` environment permits `main` and requires a reviewer. Configure `TURSO_ORGANIZATION` and
-`TURSO_DATABASE` as environment variables and `TURSO_PLATFORM_TOKEN` as an environment secret. Scope the platform
-credential to the production Turso group with `read`, `db:create`, and `db:mint-token`.
-
-The job confirms the live signing key, verifies a separate point-in-time backup, and runs the guarded migrator
-with a 20-minute database token. The run log records the backup name and recovery timestamp. The endpoint checks
-exercise validation with a reserved test address. Verify signup, email confirmation and a fresh sign-in with a
-controlled mailbox after the migration. Netlify continues to build and publish the site.
-
 1. Set `BETTER_AUTH_URL=https://casepacket.legal` and use the CasePacket settings in [the example environment](../.env.example).
    Reuse the existing database, Better Auth secret, trial signing key and ID, vault recovery encryption key, Razorpay
    webhook secret, ZeptoMail credentials and Apps Script receiver. Point hosted billing integrations to the CasePacket routes.
