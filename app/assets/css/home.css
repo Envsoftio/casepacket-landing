@@ -1,22 +1,4 @@
 /* Homepage frame and motion. The interactive demos share the landing controls. */
-@font-face {
-  font-family: 'CasePacket Arial';
-  src: local('Arial');
-  font-weight: 400 600;
-  size-adjust: 103%;
-  ascent-override: 94%;
-  descent-override: 25%;
-  line-gap-override: 0%;
-}
-@font-face {
-  font-family: 'CasePacket Arial';
-  src: local('Arial Bold');
-  font-weight: 700 800;
-  size-adjust: 103%;
-  ascent-override: 94%;
-  descent-override: 25%;
-  line-gap-override: 0%;
-}
 .home-page {
   --font-sans: 'Plus Jakarta Sans', 'CasePacket Arial', ui-sans-serif, system-ui, sans-serif;
 }
@@ -561,11 +543,8 @@ html[data-theme='dark'] .home-page #local-processing {
   .motion-ready .landing-mobile-nav[data-state='open'] {
     animation: home-menu var(--dur-3) var(--ease-out);
   }
-  .motion-ready .home-page :is(.hero-eyebrow, .hero-description, .hero-actions, .hero-checks) {
+  .motion-ready .home-page :is(.hero-eyebrow, .hero-actions, .hero-checks) {
     animation: home-arrive var(--dur-4) var(--ease-out) both;
-  }
-  .motion-ready .home-page .hero-description {
-    animation-delay: 80ms;
   }
   .motion-ready .home-page .hero-actions {
     animation-delay: 150ms;
@@ -687,6 +666,9 @@ html[data-theme='dark'] .home-page #local-processing {
     animation-play-state: paused;
   }
   @media (min-width: 768px) {
+    .motion-ready .home-page .hero-description {
+      animation: home-arrive var(--dur-4) var(--ease-out) 80ms both;
+    }
     .motion-ready .home-page .casepacket-hero h1 {
       animation: home-headline var(--dur-5) var(--ease-out) both;
     }
@@ -803,5 +785,11 @@ html[data-theme='dark'] .home-page #local-processing {
   to {
     scale: 1.08;
     opacity: 0;
+  }
+}
+
+@media (max-width: 767px) {
+  .home-page {
+    --code: ui-monospace, monospace;
   }
 }

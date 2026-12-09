@@ -106,11 +106,12 @@ onBeforeUnmount(() => {
       </nav>
       <div class="header-actions">
         <ThemeToggle />
-        <NuxtLink to="/sign-in" class="header-portal-link">Sign in</NuxtLink>
+        <NuxtLink to="/sign-in" class="header-portal-link" no-prefetch>Sign in</NuxtLink>
         <NuxtLink
           class="action primary header-access"
           :class="{ 'header-access-quiet': !heroPassed }"
           to="/sign-up"
+          no-prefetch
         >
           <Zap aria-hidden="true" />
           Start free 7-day trial
@@ -144,7 +145,7 @@ onBeforeUnmount(() => {
               </DropdownMenuItem>
               <DropdownMenuSeparator class="menu-divider" />
               <DropdownMenuItem as-child>
-                <NuxtLink to="/sign-in" class="casepacket-option">
+                <NuxtLink to="/sign-in" class="casepacket-option" no-prefetch>
                   Sign in
                   <ArrowUpRight :size="14" />
                 </NuxtLink>

@@ -205,11 +205,13 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .motion-ready .feature-hero-copy {
-    animation: feature-entrance var(--dur-4) var(--ease-out) both;
-  }
-  .motion-ready .feature-preview {
-    animation: feature-entrance var(--dur-3) var(--ease-out) var(--dur-1) both;
+  @media (min-width: 768px) {
+    .motion-ready .feature-hero-copy {
+      animation: feature-entrance var(--dur-4) var(--ease-out) both;
+    }
+    .motion-ready .feature-preview {
+      animation: feature-entrance var(--dur-3) var(--ease-out) var(--dur-1) both;
+    }
   }
   @keyframes feature-entrance {
     from {

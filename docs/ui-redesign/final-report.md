@@ -1,6 +1,50 @@
 # CasePacket UI redesign final verification
 
-The final audit used the Stage 8 application revision `64b219b`, the static preview on
+## Follow-up verification
+
+The portal verifier passed all 19 groups on `127.0.0.1:3012` using the guarded
+disposable SQLite file, synthetic users, local mail previews and mock installers.
+It exercised public and invited sign-up, six-digit email confirmation, resend
+cooldown and failures, password recovery, customer and staff access, ownership
+transfer, support, desktop OAuth and four installer variants. Captured runtime logs
+passed the request-ID and redaction assertions. Portal captures are under
+`/private/tmp/casepacket-portal-92e04f52`.
+
+The homepage and all six feature pages met the mobile LCP target in the final
+loopback run. The table uses the same Lighthouse 12.8.2 simulated mobile profile
+as the Stage 9 audit. All runs scored 100 for accessibility, best practices and
+SEO, with 0 ms TBT. Homepage CLS was 0.011 and feature-page CLS was 0.
+
+| Route | Mobile LCP | Performance |
+| --- | ---: | ---: |
+| `/` | 2.41 s, 2.25 s, 2.25 s | 97 in all three runs |
+| `/court-bundle-software/` | 2.18 s | 98 |
+| `/pdf-pagination-software/` | 2.10 s | 99 |
+| `/legal-document-ocr/` | 2.10 s | 99 |
+| `/pdf-indexing-bookmarks/` | 1.95 s | 99 |
+| `/legal-document-management/` | 2.10 s | 99 |
+| `/local-ai-legal-document-review/` | 2.10 s | 99 |
+
+Mobile marketing pages use a metric-adjusted local font and show hero copy
+without an entrance delay. Desktop keeps Plus Jakarta Sans and hero motion. The
+static feature pages inline their compiled CSS. The homepage links its route
+stylesheet so hydration can reuse it. The marketing motion bootstrap is deferred,
+and homepage sign-up and sign-in links fetch their destination on demand.
+
+The build verifier passed all asset budgets and validated the generated CSP.
+Initial JS and CSS were 154,145 and 24,463 bytes gzip on the homepage and
+106,646 and 21,731 bytes gzip per feature page. Total CSS was 37,926 bytes gzip
+and counted fonts were 119,596 bytes. Metadata, canonicals, robots directives,
+JSON-LD and main-page text matched the Stage 9 output across all ten public routes.
+Typecheck, all 128 Node tests, the production build, static generation, all 11
+heading-outline tests and the browser keyboard pass succeeded. The public browser
+recheck covered disabled JavaScript, reduced motion and light and dark layouts.
+Homepage captures are under
+`/private/tmp/casepacket-portal.2V05hT/final-fixes-public-motion`.
+
+## Stage 9 audit
+
+The Stage 9 audit used the Stage 8 application revision `64b219b`, the static preview on
 `127.0.0.1:3032` and the disposable portal on `127.0.0.1:3012`. Every data-writing
 run printed and validated the `file:` database URL. The portal ran with an empty dotenv
 file, SMTP unset, synthetic accounts and the existing mock installer release.
@@ -22,8 +66,8 @@ file, SMTP unset, synthetic accounts and the existing mock installer release.
   and TBT targets. The homepage baseline also missed LCP, at 2.98s.
 - The static-host 404 relies on client rendering. The server-rendered recovery page
   and standalone maintenance page were verified with JavaScript disabled in Stage 8.
-- No contract assertion was edited. Update the tracked portal verifier to select the
-  account type and verify the six-digit code from the disposable mail preview.
+- The follow-up above records the repaired end-to-end verifier and the repeated
+  mobile LCP measurements.
 
 ## Asset budgets
 

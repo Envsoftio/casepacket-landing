@@ -3,6 +3,29 @@
 @import './ui.css';
 @import './casepacket-landing.css';
 @import './motion.css';
+@font-face {
+  font-family: 'CasePacket Arial';
+  src: local('Arial');
+  font-weight: 400 600;
+  size-adjust: 103%;
+  ascent-override: 94%;
+  descent-override: 25%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'CasePacket Arial';
+  src: local('Arial Bold');
+  font-weight: 700 800;
+  size-adjust: 103%;
+  ascent-override: 94%;
+  descent-override: 25%;
+  line-gap-override: 0%;
+}
+@media (max-width: 767px) {
+  .landing-page :is(.casepacket-landing, .casepacket-footer) {
+    --font-sans: 'CasePacket Arial', ui-sans-serif, system-ui, sans-serif;
+  }
+}
 @theme inline {
   --color-casepacket-muted: var(--body-text);
   --color-casepacket-heading: var(--heading);

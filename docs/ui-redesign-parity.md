@@ -359,5 +359,12 @@ checked in source.
 Checked boxes record preservation verified by browser replay, source review or
 existing tests. The payment and external-provider paths, rare empty or failure
 states, and other branches without representative fixture data were checked
-in source. The tracked end-to-end verifier still times out at its obsolete
-sign-up step. The focused runs use the current workflow.
+in source.
+
+## Sign-up and mobile performance follow-up
+
+The tracked verifier passed all 19 groups on the guarded loopback. It exercised
+public and invited account creation, email confirmation, resend and recovery,
+staff/customer access, installer handoff, ownership transfer and support.
+The [final report](ui-redesign/final-report.md#follow-up-verification) records the
+updated evidence and the matching public metadata and content.
