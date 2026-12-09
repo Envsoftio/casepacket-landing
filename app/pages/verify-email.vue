@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { FormRoot } from 'reka-ui'
 import type { LocationQueryRaw } from 'vue-router'
-import { desktopSignInClient, emailVerificationClient } from '~~/lib/auth-client'
+import {
+  desktopSignInClient,
+  emailVerificationClient,
+  emailVerificationStorageKey as storageKey,
+} from '~~/lib/auth-client'
 import { authReturnTo } from '~/utils/auth-return-to'
 import { openDesktop, type DesktopRequest } from '~/utils/open-desktop'
 
@@ -10,7 +14,6 @@ usePrivatePageSeo('Confirm email', 'Confirm the email address on your CasePacket
 const route = useRoute()
 const draft = useSignupDraft()
 // Shared across tabs, so the email link continues where the person was going when it opens a new tab.
-const storageKey = 'casepacket-email-verification'
 const pendingLifetime = 60 * 60_000
 const email = ref(typeof route.query.email === 'string' ? route.query.email : '')
 const code = ref('')
@@ -25,16 +28,23 @@ const error = ref('')
 const confirmedElsewhere = ref(false)
 const confirmedInAnotherTab = ref(false)
 const continued = ref(false)
+const fromSignIn = ref(false)
 const invitationToken = ref<string>()
 let interval: ReturnType<typeof setInterval> | undefined
 
 const retryAfter = computed(() =>
   Math.max(0, Math.ceil((sentAt.value + 60_000 - now.value) / 1000)),
 )
-const differentEmail = computed(() => ({
-  path: '/sign-up',
-  query: invitationToken.value ? { differentEmail: '1' } : { ...query.value, differentEmail: '1' },
-}))
+const differentEmail = computed(() =>
+  fromSignIn.value
+    ? { path: '/sign-in', query: query.value }
+    : {
+        path: '/sign-up',
+        query: invitationToken.value
+          ? { differentEmail: '1' }
+          : { ...query.value, differentEmail: '1' },
+      },
+)
 
 function remember() {
   localStorage.setItem(
@@ -45,6 +55,7 @@ function remember() {
       sentAt: sentAt.value,
       wrongAttempts: wrongAttempts.value,
       invitationToken: invitationToken.value,
+      fromSignIn: fromSignIn.value,
     }),
   )
 }
@@ -168,6 +179,7 @@ onMounted(() => {
         wrongAttempts.value = saved.wrongAttempts || 0
         continued.value = true
         invitationToken.value = saved.invitationToken
+        fromSignIn.value = saved.fromSignIn === true
       }
     } catch {
       localStorage.removeItem(storageKey)
@@ -211,7 +223,10 @@ onUnmounted(() => {
       <NuxtLink class="ui-action-link mt-6" to="/portal">Open your workspace</NuxtLink>
     </template>
     <template v-else>
-      <p class="portal-auth-intro">
+      <p v-if="fromSignIn" class="portal-auth-intro">
+        Confirm your email address to finish signing in. Check {{ email }} for a six-digit code.
+      </p>
+      <p v-else class="portal-auth-intro">
         Enter the six-digit code we sent{{ email ? ` to ${email}` : ' to your email address' }}.
       </p>
       <FormRoot class="auth-form" method="post" @submit.prevent="confirm()">
