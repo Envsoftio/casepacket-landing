@@ -1,13 +1,12 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { cp, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { createClient } from '@libsql/client'
 import { drizzle } from 'drizzle-orm/libsql'
 import { migrate } from 'drizzle-orm/libsql/migrator'
+import { fileDatabase } from './file-database.mjs'
 
 const project = fileURLToPath(new URL('../', import.meta.url))
 const flag = '--allow-disposable-oauth-retirement'
@@ -21,8 +20,7 @@ function runMigration(url, args = [], nodeEnv = 'test') {
 }
 
 test('migration command holds pending OAuth retirement and permits only a disposable rehearsal', async (t) => {
-  const directory = await mkdtemp(join(tmpdir(), 'casepacket-oauth-hold-'))
-  t.after(() => rm(directory, { recursive: true, force: true }))
+  const { directory, url, open } = fileDatabase(t, 'oauth-hold-')
   const staged = join(directory, 'pre-cutover')
   await cp(join(project, 'drizzle'), staged, { recursive: true })
   const journalPath = join(staged, 'meta', '_journal.json')
@@ -30,9 +28,7 @@ test('migration command holds pending OAuth retirement and permits only a dispos
   journal.entries = journal.entries.filter((entry) => entry.idx <= 35)
   await writeFile(journalPath, JSON.stringify(journal))
 
-  const url = 'file:' + join(directory, 'portal.db')
-  const db = createClient({ url })
-  t.after(() => db.close())
+  const db = open()
   await migrate(drizzle(db), { migrationsFolder: staged })
   const oauthState = async () =>
     (await db.execute('SELECT client_id, disabled, redirect_uris FROM oauth_client ORDER BY id'))

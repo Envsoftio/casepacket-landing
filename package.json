@@ -18,7 +18,7 @@
     "typecheck": "nuxt typecheck",
     "format": "prettier . --write --ignore-unknown",
     "format:check": "prettier . --check --ignore-unknown",
-    "test": "node --test tests/*.test.mjs",
+    "test": "node scripts/test.mjs",
     "verify": "node scripts/verify-build.mjs",
     "postinstall": "nuxt prepare",
     "portal:auth-schema": "auth generate --config ./lib/auth.ts --adapter drizzle --dialect sqlite --output ./lib/auth-schema.ts -y",

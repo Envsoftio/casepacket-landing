@@ -6,6 +6,7 @@ import test from 'node:test'
 import { createClient } from '@libsql/client'
 import { drizzle } from 'drizzle-orm/libsql'
 import { migrate } from 'drizzle-orm/libsql/migrator'
+import { fileDatabase } from './file-database.mjs'
 
 const clientId = 'casepacket-desktop'
 const retiredClientId = 'matterdraft-studio-desktop'
@@ -88,12 +89,8 @@ test('fresh portals provision a public native client and do not re-enable it on 
 })
 
 test('the callback cleanup works when the superseded restoration was already applied', async (t) => {
-  const root = mkdtempSync(join(tmpdir(), 'casepacket-client-retirement-'))
-  const db = createClient({ url: `file:${join(root, 'portal.db')}` })
-  t.after(() => {
-    db.close()
-    rmSync(root, { recursive: true })
-  })
+  const { directory: root, open } = fileDatabase(t, 'client-retirement-')
+  const db = open()
   const before = join(root, 'before')
   cpSync('drizzle', before, { recursive: true })
   cpSync(
@@ -212,12 +209,8 @@ test('upgrading preserves earlier desktop registrations and fails on a conflicti
 })
 
 test('cutover from an applied bridge preserves grants, disabled state and unrelated clients', async (t) => {
-  const root = mkdtempSync(join(tmpdir(), 'casepacket-db-upgrade-'))
-  const db = createClient({ url: `file:${join(root, 'portal.db')}` })
-  t.after(() => {
-    db.close()
-    rmSync(root, { recursive: true })
-  })
+  const { directory: root, open } = fileDatabase(t, 'db-upgrade-')
+  const db = open()
   const before = join(root, 'previous-drizzle')
   cpSync('drizzle', before, { recursive: true })
   const journalPath = join(before, 'meta', '_journal.json')

@@ -1,8 +1,5 @@
 import assert from 'node:assert/strict'
 import { createHmac, generateKeyPairSync, sign, verify } from 'node:crypto'
-import { mkdtempSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import test from 'node:test'
 import { createClient } from '@libsql/client'
 import { drizzle } from 'drizzle-orm/libsql'
@@ -27,6 +24,7 @@ import {
   currentLicenceTerm,
   endLicenceSeat,
 } from '../server/utils/licence-terms.ts'
+import { fileDatabase } from './file-database.mjs'
 
 const oneDay = 24 * 60 * 60 * 1000
 const now = Date.UTC(2026, 11, 5)
@@ -54,13 +52,14 @@ async function fixture(t, file = false) {
       previous === undefined ? delete process.env[key] : (process.env[key] = previous),
     )
   }
-  const directory = file ? mkdtempSync(join(tmpdir(), 'casepacket-licence-')) : null
-  const url = directory ? `file:${join(directory, 'test.db')}` : 'file::memory:'
-  const db = createClient({ url })
-  t.after(() => {
-    db.close()
-    if (directory) rmSync(directory, { recursive: true, force: true })
-  })
+  const open = file
+    ? fileDatabase(t, 'licence-').open
+    : () => {
+        const client = createClient({ url: 'file::memory:' })
+        t.after(() => client.close())
+        return client
+      }
+  const db = open()
   await migrate(drizzle(db), { migrationsFolder: './drizzle' })
   await db.batch(
     [
@@ -112,7 +111,7 @@ async function fixture(t, file = false) {
       await proof(accountId, userId, at, computer, database),
       at,
     )
-  return { db, url, claims, issue, proof }
+  return { db, open, claims, issue, proof }
 }
 
 test('staff-granted personal licence has an automatic seat and a bounded signed deadline', async (t) => {
@@ -151,9 +150,8 @@ test('staff-granted personal licence has an automatic seat and a bounded signed 
 })
 
 test('only one member can take the last seat, and reassignment and removal end refresh', async (t) => {
-  const { db, url, claims, issue, proof } = await fixture(t, true)
-  const other = createClient({ url })
-  t.after(() => other.close())
+  const { db, open, claims, issue, proof } = await fixture(t, true)
+  const other = open()
   await changeLicenceTerm(db, 'firm', 'staff', term, now)
   assert.equal((await issue('firm', 'a', 'refresh', now)).status, 'no_seat')
   await assert.rejects(
@@ -269,9 +267,8 @@ test('a computer challenge rejects a forged signature, a replay, and expiry', as
 })
 
 test('a paid holder can register two computers and only one can take the last slot', async (t) => {
-  const { db, url, issue, proof, claims } = await fixture(t, true)
-  const other = createClient({ url })
-  t.after(() => other.close())
+  const { db, open, issue, proof, claims } = await fixture(t, true)
+  const other = open()
   await changeLicenceTerm(db, 'personal', 'staff', term, now)
   const devices = Array.from({ length: 3 }, () => generateKeyPairSync('ed25519'))
   const first = await issue('personal', 'owner', 'refresh', now, devices[0])
@@ -599,9 +596,8 @@ test('seats beyond the paid quantity lose desktop access, most recent assignment
 })
 
 test('firm trials start with a member, reserve one owner place and admit two others atomically', async (t) => {
-  const { db, url, issue, proof } = await fixture(t, true)
-  const second = createClient({ url })
-  t.after(() => second.close())
+  const { db, open, issue, proof } = await fixture(t, true)
+  const second = open()
   await db.batch(
     [
       "UPDATE user SET canonical_email = 'owner@gmail.com' WHERE id = 'owner'",

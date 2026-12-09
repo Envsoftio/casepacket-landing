@@ -1,9 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import test from 'node:test'
-import { createClient } from '@libsql/client'
 import { drizzle } from 'drizzle-orm/libsql'
 import { migrate } from 'drizzle-orm/libsql/migrator'
 import { allowAuthRequest } from '../lib/account-auth-limits.ts'
@@ -15,6 +11,7 @@ import {
 } from '../server/utils/email-domain-policy.ts'
 import { personalTrialAlreadyUsed } from '../server/utils/licence-trials.ts'
 import { emailTypo } from '../app/utils/email-typo.ts'
+import { fileDatabase } from './file-database.mjs'
 
 test('email normalisation preserves the login but canonicalises trial aliases', () => {
   assert.equal(normaliseEmail(' User+tag@Bücher.DE ').email, 'user+tag@xn--bcher-kva.de')
@@ -67,15 +64,9 @@ test('mail DNS accepts MX or address fallback, rejects null MX and NXDOMAIN, and
 })
 
 test('rule precedence, paid exception, domain-only records, and trial aliases on a migrated database', async (t) => {
-  const directory = mkdtempSync(join(tmpdir(), 'casepacket-email-policy-'))
-  const url = `file:${join(directory, 'portal.db')}`
-  const db = createClient({ url })
-  const second = createClient({ url })
-  t.after(() => {
-    second.close()
-    db.close()
-    rmSync(directory, { recursive: true, force: true })
-  })
+  const { open } = fileDatabase(t, 'email-policy-')
+  const db = open()
+  const second = open()
   await migrate(drizzle(db), { migrationsFolder: './drizzle' })
   await db.batch(
     [

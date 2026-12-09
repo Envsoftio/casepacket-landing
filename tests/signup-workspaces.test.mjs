@@ -1,7 +1,4 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import test from 'node:test'
 import { createClient } from '@libsql/client'
 import { drizzle } from 'drizzle-orm/libsql'
@@ -10,6 +7,7 @@ import { canUseOrganisationAsPersonal, ensureInitialAccount } from '../lib/custo
 import { reserveDownloadLinkEmail } from '../lib/download-link-email.ts'
 import { signupDetails } from '../lib/signup-details.ts'
 import { reserveVerificationEmail } from '../lib/verification-email.ts'
+import { fileDatabase } from './file-database.mjs'
 
 test('signup details are validated and normalised together', () => {
   const firm = {
@@ -40,15 +38,9 @@ test('signup details are validated and normalised together', () => {
 })
 
 test('initial workspace creation is idempotent across two clients and respects pending invitations', async (t) => {
-  const directory = mkdtempSync(join(tmpdir(), 'casepacket-signup-'))
-  const url = `file:${join(directory, 'portal.db')}`
-  const db = createClient({ url })
-  const second = createClient({ url })
-  t.after(() => {
-    second.close()
-    db.close()
-    rmSync(directory, { recursive: true, force: true })
-  })
+  const { open } = fileDatabase(t, 'signup-')
+  const db = open()
+  const second = open()
   await migrate(drizzle(db), { migrationsFolder: './drizzle' })
 
   for (const [id, type] of [
@@ -121,15 +113,9 @@ test('initial workspace creation is idempotent across two clients and respects p
 })
 
 test('verification email cooldown is shared across clients and excludes verified and unknown accounts', async (t) => {
-  const directory = mkdtempSync(join(tmpdir(), 'casepacket-verification-'))
-  const url = `file:${join(directory, 'portal.db')}`
-  const db = createClient({ url })
-  const other = createClient({ url })
-  t.after(() => {
-    other.close()
-    db.close()
-    rmSync(directory, { recursive: true, force: true })
-  })
+  const { open } = fileDatabase(t, 'verification-')
+  const db = open()
+  const other = open()
   await migrate(drizzle(db), { migrationsFolder: './drizzle' })
   await db.execute(`INSERT INTO user (id, name, email, email_verified)
     VALUES ('waiting', 'Waiting', 'waiting@example.test', 0), ('confirmed', 'Confirmed', 'confirmed@example.test', 1)`)
@@ -187,15 +173,9 @@ test('invitation previews distinguish pending, expired, revoked and unknown link
 })
 
 test('download link emails allow three requests per recipient on each UTC day', async (t) => {
-  const directory = mkdtempSync(join(tmpdir(), 'casepacket-download-link-'))
-  const url = `file:${join(directory, 'portal.db')}`
-  const db = createClient({ url })
-  const second = createClient({ url })
-  t.after(() => {
-    second.close()
-    db.close()
-    rmSync(directory, { recursive: true, force: true })
-  })
+  const { open } = fileDatabase(t, 'download-link-')
+  const db = open()
+  const second = open()
   await migrate(drizzle(db), { migrationsFolder: './drizzle' })
   await db.execute(
     "INSERT INTO user (id, name, email) VALUES ('u','User','u@example.test'),('v','Other','v@example.test')",

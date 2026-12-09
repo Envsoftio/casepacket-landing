@@ -1,6 +1,7 @@
 import type { Client } from '@libsql/client'
 import { createClient as createWebClient } from '@libsql/client/web'
 import { createRequire } from 'node:module'
+import { resolve } from 'node:path'
 import { drizzle } from 'drizzle-orm/libsql/web'
 import * as authSchema from './auth-schema.ts'
 
@@ -12,11 +13,14 @@ if (url.startsWith('libsql://') && !process.env.TURSO_AUTH_TOKEN) {
   throw new Error('TURSO_AUTH_TOKEN is required for the hosted database')
 }
 
-// The hosted Nitro function uses the HTTP client; loading the native client at module
-// startup requires a platform binary that is not part of the Netlify function bundle.
-const requireClient = createRequire(import.meta.url)
+// Resolve the local driver from the project on disk. Nitro can supply a virtual
+// import.meta.url during prerendering, which Windows cannot use with createRequire.
 const createClient = url.startsWith('file:')
-  ? (requireClient('@libsql/client') as typeof import('@libsql/client')).createClient
+  ? (
+      createRequire(resolve('package.json'))(
+        '@libsql/client/sqlite3',
+      ) as typeof import('@libsql/client/sqlite3')
+    ).createClient
   : createWebClient
 export const client: Client = createClient({ url, authToken: process.env.TURSO_AUTH_TOKEN })
 export const db = drizzle(client, { schema: authSchema })
