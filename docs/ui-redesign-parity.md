@@ -156,11 +156,11 @@ Stage 0 inventory from the application templates, shared components and portal v
 
 ### app/error.vue
 
-- [ ] Keep status-based heading and copy, support reference where supplied, and home recovery.
+- [x] Keep status-based heading and copy, support reference where supplied, and home recovery.
 
 ### public/maintenance.html
 
-- [ ] Keep maintenance heading, explanatory copy and Back to CasePacket.
+- [x] Keep maintenance heading, explanatory copy and Back to CasePacket.
 
 ## Shared components
 
@@ -313,3 +313,28 @@ control scored 98 performance and 100 in the other categories, with 2.18s LCP.
 
 The full portal verifier still timed out at the baseline sign-up step. It skips
 the required account-type choice. The guarded loopback keyboard checks passed.
+
+## Stage 8 verification
+
+The six feature pages keep their original headings, introductions, example links,
+answers and related destinations. Their answers are now all visible in the initial
+HTML. Policy text matches Stage 7 and the contents links come from existing
+headings. Public titles, descriptions, canonical URLs, robots metadata, social
+metadata and JSON-LD match Stage 7.
+
+Chrome checked native related-card transitions, sticky policy contents, keyboard
+anchor navigation, reduced motion, and a synthetic account-area 503 with its
+support reference. JavaScript-disabled checks covered the feature pages, policy
+pages, maintenance and the server-rendered error page. The static-host 404 keeps
+its existing client-rendered fallback. The 11 redesigned screens were captured
+at 375px, 768px, 1280px and 1440px in both themes.
+
+Mobile Lighthouse measured 98 performance, 100 accessibility, 100 best practices
+and 100 SEO on the court bundle feature page, with 2.25s LCP and zero CLS or TBT.
+The homepage scored 92 performance and 100 in the other categories, with 2.97s
+LCP. Initial CSS gzip measured 24,376 B on the homepage, 21,569 B on the court
+bundle page and 21,540 B on Privacy, within the 24 KiB limit.
+
+The full portal verifier still stops at its baseline sign-up step because it
+skips the required account-type choice. The guarded public and dashboard keyboard
+checks passed.

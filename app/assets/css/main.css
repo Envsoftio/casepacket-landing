@@ -3,7 +3,6 @@
 @import './ui.css';
 @import './casepacket-landing.css';
 @import './motion.css';
-@import './home.css';
 @theme inline {
   --color-casepacket-muted: var(--body-text);
   --color-casepacket-heading: var(--heading);

@@ -437,3 +437,9 @@
     scale: 1.4;
   }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  html.motion-ready:not([data-theme-reveal]) .feature-transition {
+    view-transition-name: var(--feature-name);
+  }
+}

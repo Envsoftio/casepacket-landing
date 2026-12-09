@@ -20,7 +20,8 @@ defineProps<{
         v-if="link && linkLabel"
         :to="link"
         no-prefetch
-        class="ui-action-link feature-link"
+        class="ui-action-link feature-link feature-transition"
+        :style="{ '--feature-name': 'feature-' + link.split('/')[1] }"
         data-reveal-item
       >
         {{ linkLabel }}
