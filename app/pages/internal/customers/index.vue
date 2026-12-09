@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDateTime } from '~/utils/format-date'
 import { Mail, Search } from '@lucide/vue'
 import { parseApiError } from '~/utils/api-error'
 import { signupTeamSizeLabel, signupTypeLabel, type CustomerSignup } from '~/utils/customer-signup'
@@ -65,15 +66,6 @@ function submitSearch() {
 function emailHref(email: string) {
   return `mailto:${encodeURIComponent(email).replace(/%40/g, '@')}`
 }
-const reminderDate = new Intl.DateTimeFormat('en-GB', {
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-  timeZone: 'UTC',
-  timeZoneName: 'short',
-})
 
 const reminderDialog = ref<HTMLDialogElement | null>(null)
 const reminderDone = ref<HTMLButtonElement | null>(null)
@@ -91,7 +83,7 @@ function draftReminder(customer: Customer, expiresAt: number) {
   reminderMessage.value = [
     name ? `Hi ${name},` : 'Hello,',
     '',
-    `Your CasePacket free trial ends on ${reminderDate.format(expiresAt)}.`,
+    `Your CasePacket free trial ends on ${formatDateTime(expiresAt)} IST.`,
     'If you have any questions or would like help choosing a licence, just reply to this email.',
     '',
     'The CasePacket team',
@@ -290,6 +282,8 @@ function goToPage(nextPage: number) {
                           : 'Ended'
                     }}
                     <NuxtTime
+                      time-zone="Asia/Kolkata"
+                      locale="en-IN"
                       :datetime="customer.trialExpiresAt"
                       date-style="medium"
                       time-style="short"
@@ -306,7 +300,14 @@ function goToPage(nextPage: number) {
                     Draft reminder
                   </button>
                 </td>
-                <td class="p-3"><NuxtTime :datetime="customer.createdAt" date-style="short" /></td>
+                <td class="p-3">
+                  <NuxtTime
+                    time-zone="Asia/Kolkata"
+                    locale="en-IN"
+                    :datetime="customer.createdAt"
+                    date-style="medium"
+                  />
+                </td>
               </tr>
             </TransitionGroup>
           </table>

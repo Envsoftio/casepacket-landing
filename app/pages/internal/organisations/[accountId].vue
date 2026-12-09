@@ -37,7 +37,13 @@ const { data, error, refresh, pending } = useDashboardFetch<Detail>(
     :title="data?.organisation.name || (error ? 'Organisation unavailable' : 'Organisation')"
   >
     <template v-if="data" #description>
-      Organisation · Created <NuxtTime :datetime="data.organisation.createdAt" date-style="short" />
+      Organisation · Created
+      <NuxtTime
+        time-zone="Asia/Kolkata"
+        locale="en-IN"
+        :datetime="data.organisation.createdAt"
+        date-style="medium"
+      />
     </template>
     <div class="portal-content staff-page">
       <NuxtLink to="/internal/organisations" class="ui-action-link">← Organisations</NuxtLink>
@@ -52,7 +58,14 @@ const { data, error, refresh, pending } = useDashboardFetch<Detail>(
               </div>
               <div>
                 <dt>Created</dt>
-                <dd><NuxtTime :datetime="data.organisation.createdAt" date-style="short" /></dd>
+                <dd>
+                  <NuxtTime
+                    time-zone="Asia/Kolkata"
+                    locale="en-IN"
+                    :datetime="data.organisation.createdAt"
+                    date-style="medium"
+                  />
+                </dd>
               </div>
             </dl>
           </div>
@@ -91,7 +104,14 @@ const { data, error, refresh, pending } = useDashboardFetch<Detail>(
                     <td class="p-3">
                       <span class="ui-badge capitalize">{{ member.role.replace('_', ' ') }}</span>
                     </td>
-                    <td class="p-3"><NuxtTime :datetime="member.joinedAt" date-style="short" /></td>
+                    <td class="p-3">
+                      <NuxtTime
+                        time-zone="Asia/Kolkata"
+                        locale="en-IN"
+                        :datetime="member.joinedAt"
+                        date-style="medium"
+                      />
+                    </td>
                   </tr>
                 </tbody>
               </table>
@@ -139,7 +159,12 @@ const { data, error, refresh, pending } = useDashboardFetch<Detail>(
                       >
                     </td>
                     <td class="p-3">
-                      <NuxtTime :datetime="invitation.expiresAt" date-style="short" />
+                      <NuxtTime
+                        time-zone="Asia/Kolkata"
+                        locale="en-IN"
+                        :datetime="invitation.expiresAt"
+                        date-style="medium"
+                      />
                     </td>
                   </tr>
                 </tbody>

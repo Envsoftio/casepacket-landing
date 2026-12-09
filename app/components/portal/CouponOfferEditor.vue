@@ -316,11 +316,23 @@ function save() {
           </p>
           <p v-if="offer.startsAt || offer.endsAt" class="mt-1 text-sm text-casepacket-muted">
             <span v-if="offer.startsAt"
-              >Starts <NuxtTime :datetime="offer.startsAt" date-style="medium" time-style="short"
+              >Starts
+              <NuxtTime
+                time-zone="Asia/Kolkata"
+                locale="en-IN"
+                :datetime="offer.startsAt"
+                date-style="medium"
+                time-style="short"
             /></span>
             <span v-if="offer.startsAt && offer.endsAt"> · </span>
             <span v-if="offer.endsAt"
-              >Ends <NuxtTime :datetime="offer.endsAt" date-style="medium" time-style="short"
+              >Ends
+              <NuxtTime
+                time-zone="Asia/Kolkata"
+                locale="en-IN"
+                :datetime="offer.endsAt"
+                date-style="medium"
+                time-style="short"
             /></span>
           </p>
         </div>

@@ -571,12 +571,12 @@ const sections = ['Features', 'Models', 'Health', 'Coverage']
                   <p class="mt-1 text-xs text-casepacket-muted">
                     <NuxtTime
                       :datetime="alert.windowStart"
-                      locale="en-GB"
+                      locale="en-IN"
                       date-style="medium"
                       time-style="short"
-                      time-zone="UTC"
+                      time-zone="Asia/Kolkata"
                     />
-                    UTC
+                    IST
                   </p>
                 </div>
                 <p

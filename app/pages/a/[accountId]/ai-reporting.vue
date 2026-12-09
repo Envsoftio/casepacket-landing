@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDateTime } from '~/utils/format-date'
 import { parseApiError } from '~/utils/api-error'
 
 definePageMeta({ layout: false, pageTransition: false })
@@ -14,11 +15,6 @@ const busy = ref(false)
 const confirmDelete = ref(false)
 const problem = ref('')
 const notice = ref('')
-const utcTime = new Intl.DateTimeFormat('en-IN', {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-  timeZone: 'UTC',
-})
 
 async function deleteReports() {
   if (busy.value) return
@@ -75,7 +71,7 @@ async function deleteReports() {
                   <td>
                     {{
                       installation.lastReport
-                        ? `Last reported ${utcTime.format(installation.lastReport)} UTC`
+                        ? `Last reported ${formatDateTime(installation.lastReport)} IST`
                         : 'No report on record'
                     }}
                   </td>

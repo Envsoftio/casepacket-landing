@@ -39,7 +39,13 @@ const { data, error, refresh, pending } = useDashboardFetch('/api/internal/ai-an
         </div>
         <p v-if="data" class="text-xs text-casepacket-muted" role="status">
           Updated
-          <NuxtTime :datetime="data.refreshedAt" date-style="medium" time-style="short" />
+          <NuxtTime
+            time-zone="Asia/Kolkata"
+            locale="en-IN"
+            :datetime="data.refreshedAt"
+            date-style="medium"
+            time-style="short"
+          />
         </p>
       </div>
       <p v-if="error" class="portal-error" role="alert">{{ parseApiError(error).text }}</p>

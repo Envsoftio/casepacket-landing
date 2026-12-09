@@ -196,8 +196,10 @@ function pageReports(offset: number) {
             <p>
               Refreshed
               <NuxtTime
+                time-zone="Asia/Kolkata"
+                locale="en-IN"
                 :datetime="reports.usage.refreshedAt"
-                date-style="short"
+                date-style="medium"
                 time-style="short"
               />
             </p>
@@ -300,7 +302,12 @@ function pageReports(offset: number) {
               <p v-else-if="!entry.lastReport">Never reported</p>
               <p v-else>
                 <span v-if="Date.now() - entry.lastReport > 7 * 86_400_000">Stale · </span>
-                <NuxtTime :datetime="entry.lastReport" date-style="medium" />
+                <NuxtTime
+                  time-zone="Asia/Kolkata"
+                  locale="en-IN"
+                  :datetime="entry.lastReport"
+                  date-style="medium"
+                />
               </p>
             </li>
           </ul>
@@ -351,12 +358,13 @@ function pageReports(offset: number) {
                   <dt>Last observed activity</dt>
                   <dd class="font-semibold">
                     <NuxtTime
+                      locale="en-IN"
                       :datetime="reports.detail.desktop.lastActivity"
                       date-style="medium"
                       time-style="short"
-                      time-zone="UTC"
+                      time-zone="Asia/Kolkata"
                     />
-                    UTC
+                    IST
                   </dd>
                 </div>
               </dl>
@@ -407,9 +415,10 @@ function pageReports(offset: number) {
               <h4 class="mt-4 font-semibold">Last reported model inventory</h4>
               <p class="text-sm">
                 <NuxtTime
+                  locale="en-IN"
                   :datetime="reports.detail.inventory.reportedAt"
                   date-style="medium"
-                  time-zone="UTC"
+                  time-zone="Asia/Kolkata"
                 />
                 · {{ reports.detail.inventory.platform }} ·
                 {{ reports.detail.inventory.aiEnabled ? 'Local AI enabled' : 'Local AI disabled' }}
@@ -441,7 +450,12 @@ function pageReports(offset: number) {
                 :key="index"
                 class="py-2 text-sm"
               >
-                <NuxtTime :datetime="entry.day" date-style="medium" time-zone="UTC" />
+                <NuxtTime
+                  locale="en-IN"
+                  :datetime="entry.day"
+                  date-style="medium"
+                  time-zone="UTC"
+                />
                 <span v-if="entry.executionKind"> · {{ entry.executionKind }}</span>
                 <span v-else-if="entry.kind !== 'job_requested' && entry.kind !== 'review_counts'">
                   · {{ modelFilters[entry.model] ?? 'Unknown model' }}</span

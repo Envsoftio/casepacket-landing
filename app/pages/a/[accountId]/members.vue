@@ -268,7 +268,13 @@ const assignable = computed(() =>
                             <strong class="block">{{ member.name }}</strong>
                             <span class="ui-table__detail wrap-anywhere">{{ member.email }}</span>
                             <span class="member-joined-inline ui-table__detail">
-                              Joined <NuxtTime :datetime="member.created_at" date-style="short" />
+                              Joined
+                              <NuxtTime
+                                time-zone="Asia/Kolkata"
+                                locale="en-IN"
+                                :datetime="member.created_at"
+                                date-style="medium"
+                              />
                             </span>
                           </div>
                         </div>
@@ -283,7 +289,12 @@ const assignable = computed(() =>
                         >
                       </td>
                       <td class="member-joined-column p-3">
-                        <NuxtTime :datetime="member.created_at" date-style="short" />
+                        <NuxtTime
+                          time-zone="Asia/Kolkata"
+                          locale="en-IN"
+                          :datetime="member.created_at"
+                          date-style="medium"
+                        />
                       </td>
                       <td class="p-3">
                         <button
@@ -319,7 +330,11 @@ const assignable = computed(() =>
                         : `Invitation to join as ${invitation.invited_role.replace('_', ' ')}`
                     }}
                     · expires
-                    <NuxtTime :datetime="invitation.expires_at" date-style="short"
+                    <NuxtTime
+                      time-zone="Asia/Kolkata"
+                      locale="en-IN"
+                      :datetime="invitation.expires_at"
+                      date-style="medium"
                   /></span>
                   <span class="ui-badge ui-status--info mt-1 capitalize">{{
                     invitation.invitation_status

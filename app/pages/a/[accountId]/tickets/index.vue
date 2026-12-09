@@ -134,6 +134,8 @@ async function checkTickets() {
                     </td>
                     <td>
                       <NuxtTime
+                        time-zone="Asia/Kolkata"
+                        locale="en-IN"
                         :datetime="ticket.updatedAt"
                         month="short"
                         day="numeric"

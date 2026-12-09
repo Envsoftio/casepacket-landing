@@ -246,6 +246,7 @@ onMounted(() => {
           <p>
             Access through
             <NuxtTime
+              locale="en-IN"
               :datetime="data.licenceTerm.endsAt"
               date-style="medium"
               time-style="short"
@@ -302,6 +303,8 @@ onMounted(() => {
                   <p v-if="payment.paidThrough" class="customer-muted body-6">
                     Period ends
                     <NuxtTime
+                      time-zone="Asia/Kolkata"
+                      locale="en-IN"
                       :datetime="payment.paidThrough"
                       date-style="medium"
                       time-style="short"
@@ -343,11 +346,23 @@ onMounted(() => {
             <h2 id="trial-heading" class="title-3">Seven day free trial</h2>
             <p v-if="trial.status === 'active'" class="body-6">
               Full access ends
-              <NuxtTime :datetime="trial.expiresAt" date-style="medium" time-style="short" />.
+              <NuxtTime
+                time-zone="Asia/Kolkata"
+                locale="en-IN"
+                :datetime="trial.expiresAt"
+                date-style="medium"
+                time-style="short"
+              />.
             </p>
             <p v-else-if="trial.status === 'ended'" class="body-6">
               Trial ended
-              <NuxtTime :datetime="trial.expiresAt" date-style="medium" time-style="short" />.
+              <NuxtTime
+                time-zone="Asia/Kolkata"
+                locale="en-IN"
+                :datetime="trial.expiresAt"
+                date-style="medium"
+                time-style="short"
+              />.
             </p>
             <p v-else class="body-6">
               Activate your trial in CasePacket on your computer. No payment details required.

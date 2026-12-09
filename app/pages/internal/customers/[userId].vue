@@ -88,7 +88,12 @@ const accounts = computed(() => {
             <div>
               <dt class="record-label">Registered</dt>
               <dd class="mt-1 font-medium">
-                <NuxtTime :datetime="data.customer.createdAt" date-style="medium" />
+                <NuxtTime
+                  time-zone="Asia/Kolkata"
+                  locale="en-IN"
+                  :datetime="data.customer.createdAt"
+                  date-style="medium"
+                />
               </dd>
             </div>
             <div>
@@ -140,7 +145,12 @@ const accounts = computed(() => {
                     <td class="capitalize">{{ membership.accountType }}</td>
                     <td class="capitalize">{{ membership.role.replaceAll('_', ' ') }}</td>
                     <td class="whitespace-nowrap">
-                      <NuxtTime :datetime="membership.joinedAt" date-style="medium" />
+                      <NuxtTime
+                        time-zone="Asia/Kolkata"
+                        locale="en-IN"
+                        :datetime="membership.joinedAt"
+                        date-style="medium"
+                      />
                     </td>
                   </tr>
                 </tbody>
@@ -187,6 +197,8 @@ const accounts = computed(() => {
                     </td>
                     <td class="whitespace-nowrap">
                       <NuxtTime
+                        time-zone="Asia/Kolkata"
+                        locale="en-IN"
                         :datetime="trial.startedAt"
                         date-style="medium"
                         time-style="short"
@@ -194,6 +206,8 @@ const accounts = computed(() => {
                     </td>
                     <td class="whitespace-nowrap">
                       <NuxtTime
+                        time-zone="Asia/Kolkata"
+                        locale="en-IN"
                         :datetime="trial.expiresAt"
                         date-style="medium"
                         time-style="short"
@@ -242,6 +256,8 @@ const accounts = computed(() => {
                   <span v-if="membership.trial" class="text-casepacket-muted">
                     {{ membership.trial.status === 'active' ? 'Expires' : 'Expired' }}
                     <NuxtTime
+                      time-zone="Asia/Kolkata"
+                      locale="en-IN"
                       :datetime="membership.trial.expiresAt"
                       date-style="medium"
                       time-style="short"

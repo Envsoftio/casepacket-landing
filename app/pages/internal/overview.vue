@@ -209,7 +209,12 @@ async function refreshDashboard() {
                 </NuxtLink>
                 <p class="mt-1 break-words text-sm text-casepacket-muted">
                   {{ issue.customerName }} · {{ issue.accountName }} · {{ issue.category }} ·
-                  <NuxtTime :datetime="issue.updatedAt" date-style="medium" />
+                  <NuxtTime
+                    time-zone="Asia/Kolkata"
+                    locale="en-IN"
+                    :datetime="issue.updatedAt"
+                    date-style="medium"
+                  />
                 </p>
               </li>
             </ul>
@@ -247,8 +252,13 @@ async function refreshDashboard() {
               class="mt-4 border-t border-casepacket-rule pt-3 text-xs leading-relaxed text-casepacket-muted"
             >
               Checked
-              <NuxtTime :datetime="data.checkedAt" date-style="medium" time-style="short" />.
-              Failure counts cover API responses recorded while the database is reachable.
+              <NuxtTime
+                time-zone="Asia/Kolkata"
+                locale="en-IN"
+                :datetime="data.checkedAt"
+                date-style="medium"
+                time-style="short"
+              />. Failure counts cover API responses recorded while the database is reachable.
             </p>
           </section>
         </div>
@@ -326,7 +336,14 @@ async function refreshDashboard() {
                       {{ account.accountType === 'personal' ? 'Solo advocate' : 'Law firm' }}
                     </span>
                   </td>
-                  <td><NuxtTime :datetime="account.lastActivityAt" date-style="medium" /></td>
+                  <td>
+                    <NuxtTime
+                      time-zone="Asia/Kolkata"
+                      locale="en-IN"
+                      :datetime="account.lastActivityAt"
+                      date-style="medium"
+                    />
+                  </td>
                   <td>
                     <span v-if="account.needsSupport" class="ui-badge ui-status--warning">
                       {{ account.needsSupport }} need support

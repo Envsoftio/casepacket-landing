@@ -91,7 +91,14 @@ function goToPage(next: number) {
                     >{{ ticket.status.replaceAll('_', ' ') }}</span
                   >
                 </td>
-                <td><NuxtTime :datetime="ticket.updatedAt" date-style="short" /></td>
+                <td>
+                  <NuxtTime
+                    time-zone="Asia/Kolkata"
+                    locale="en-IN"
+                    :datetime="ticket.updatedAt"
+                    date-style="medium"
+                  />
+                </td>
               </tr>
             </TransitionGroup>
           </table>

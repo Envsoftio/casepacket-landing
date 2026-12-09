@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDateTime } from '~/utils/format-date'
 import { ScrollText } from '@lucide/vue'
 import { parseApiError } from '~/utils/api-error'
 
@@ -27,11 +28,6 @@ const notice = ref('')
 const terms = computed(() => data.value?.terms.filter((term) => term.revokedAt === null) ?? [])
 const reviewedSeats = computed(() => (props.personal ? 1 : quantity.value))
 const previous = computed(() => terms.value.find((term) => term.id === previousId.value))
-const time = new Intl.DateTimeFormat('en-IN', {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-  timeZone: 'Asia/Kolkata',
-})
 
 function localDate(value: number) {
   const date = new Date(value)
@@ -108,8 +104,8 @@ async function submit() {
       <ul v-else class="mt-3 divide-y divide-casepacket-rule">
         <li v-for="term in data.terms" :key="term.id" class="py-2 text-sm">
           {{ term.source === 'purchase' ? 'Purchased' : 'Staff grant' }} · {{ term.seatQuantity }}
-          {{ term.seatQuantity === 1 ? 'seat' : 'seats' }} · {{ time.format(term.startsAt) }} to
-          {{ time.format(term.endsAt) }} IST
+          {{ term.seatQuantity === 1 ? 'seat' : 'seats' }} · {{ formatDateTime(term.startsAt) }} to
+          {{ formatDateTime(term.endsAt) }} IST
           <span v-if="term.revokedAt"> · Revoked</span>
           <span v-else-if="term.reason === 'Ended by verified purchase'"> · Ended by purchase</span>
         </li>
@@ -134,7 +130,7 @@ async function submit() {
             <select v-model="previousId" class="portal-input" required>
               <option disabled value="">Select a term</option>
               <option v-for="term in terms" :key="term.id" :value="term.id">
-                {{ time.format(term.startsAt) }} · {{ term.seatQuantity }}
+                {{ formatDateTime(term.startsAt) }} · {{ term.seatQuantity }}
                 {{ term.seatQuantity === 1 ? 'seat' : 'seats' }}
               </option>
             </select>
@@ -177,11 +173,11 @@ async function submit() {
           <p v-if="action === 'revoke' && previous">
             Revoke the term with {{ previous.seatQuantity }}
             {{ previous.seatQuantity === 1 ? 'seat' : 'seats' }} ending
-            {{ time.format(previous.endsAt) }} IST.
+            {{ formatDateTime(previous.endsAt) }} IST.
           </p>
           <p v-else>
             {{ reviewedSeats }} {{ reviewedSeats === 1 ? 'seat' : 'seats' }} from
-            {{ time.format(new Date(starts)) }} to {{ time.format(new Date(ends)) }} IST.
+            {{ formatDateTime(new Date(starts)) }} to {{ formatDateTime(new Date(ends)) }} IST.
           </p>
           <p class="mt-2 break-words">{{ reason }}</p>
           <div class="mt-3 flex flex-wrap gap-2">

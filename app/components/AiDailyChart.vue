@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatUtcDay } from '~/utils/format-date'
 import { computed, ref, useId, watch } from 'vue'
 
 const props = defineProps<{
@@ -35,11 +36,6 @@ const plots = computed(() => {
     return { ...series, max, scale, ticks: [scale, scale / 2, 0] }
   })
 })
-const dateFormat = new Intl.DateTimeFormat('en', {
-  month: 'short',
-  day: 'numeric',
-  timeZone: 'UTC',
-})
 const countFormat = new Intl.NumberFormat('en')
 const compactFormat = new Intl.NumberFormat('en', { notation: 'compact' })
 const percentFormat = new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 2 })
@@ -65,7 +61,7 @@ const selectedCounts = computed(() =>
   readouts.value.map((item) => item.label + ': ' + item.value).join(', '),
 )
 const dayLabel = computed(() =>
-  activeDay.value ? dateFormat.format(activeDay.value.date) + ' UTC' : '',
+  activeDay.value ? formatUtcDay(activeDay.value.date) + ' UTC' : '',
 )
 </script>
 
@@ -164,11 +160,11 @@ const dayLabel = computed(() =>
           </div>
         </template>
         <div class="col-start-2 mt-2 flex justify-between text-casepacket-muted">
-          <span>{{ dateFormat.format(days[0]!.date) }}</span>
+          <span>{{ formatUtcDay(days[0]!.date) }}</span>
           <span v-if="days.length > 2">{{
-            dateFormat.format(days[Math.floor(days.length / 2)]!.date)
+            formatUtcDay(days[Math.floor(days.length / 2)]!.date)
           }}</span>
-          <span v-if="days.length > 1">{{ dateFormat.format(days[days.length - 1]!.date) }}</span>
+          <span v-if="days.length > 1">{{ formatUtcDay(days[days.length - 1]!.date) }}</span>
         </div>
       </div>
 

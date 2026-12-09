@@ -103,6 +103,8 @@ function goToPage(next: number) {
                 </NuxtLink>
               </div>
               <NuxtTime
+                time-zone="Asia/Kolkata"
+                locale="en-IN"
                 class="text-sm text-casepacket-muted"
                 :datetime="event.createdAt"
                 date-style="medium"

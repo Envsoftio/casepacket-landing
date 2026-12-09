@@ -66,6 +66,8 @@ function platformLabel(platform: string) {
                 </td>
                 <td role="cell">
                   <NuxtTime
+                    time-zone="Asia/Kolkata"
+                    locale="en-IN"
                     :datetime="entry.requestedAt"
                     year="numeric"
                     month="short"

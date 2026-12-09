@@ -97,10 +97,19 @@ async function apply(body: Record<string, unknown>) {
             <p class="mt-1 wrap-anywhere text-casepacket-muted">{{ computer.holder }}</p>
             <dl class="mt-3 grid gap-x-3 gap-y-1 text-xs sm:grid-cols-[auto_1fr]">
               <dt class="text-casepacket-muted">Registered</dt>
-              <dd><NuxtTime :datetime="computer.registeredAt" date-style="medium" /></dd>
+              <dd>
+                <NuxtTime
+                  time-zone="Asia/Kolkata"
+                  locale="en-IN"
+                  :datetime="computer.registeredAt"
+                  date-style="medium"
+                />
+              </dd>
               <dt class="text-casepacket-muted">Last checked</dt>
               <dd>
                 <NuxtTime
+                  time-zone="Asia/Kolkata"
+                  locale="en-IN"
                   :datetime="computer.lastVerifiedAt"
                   date-style="medium"
                   time-style="short"
@@ -108,16 +117,32 @@ async function apply(body: Record<string, unknown>) {
               </dd>
               <dt class="text-casepacket-muted">Next check</dt>
               <dd>
-                <NuxtTime :datetime="computer.nextCheckAt" date-style="medium" time-style="short" />
+                <NuxtTime
+                  time-zone="Asia/Kolkata"
+                  locale="en-IN"
+                  :datetime="computer.nextCheckAt"
+                  date-style="medium"
+                  time-style="short"
+                />
               </dd>
             </dl>
           </div>
           <div v-else class="min-w-0 wrap-anywhere">
             <p class="font-semibold">{{ computer.label }} · {{ computer.holder }}</p>
-            <p>Registered <NuxtTime :datetime="computer.registeredAt" date-style="medium" /></p>
+            <p>
+              Registered
+              <NuxtTime
+                time-zone="Asia/Kolkata"
+                locale="en-IN"
+                :datetime="computer.registeredAt"
+                date-style="medium"
+              />
+            </p>
             <p>
               Last checked
               <NuxtTime
+                time-zone="Asia/Kolkata"
+                locale="en-IN"
                 :datetime="computer.lastVerifiedAt"
                 date-style="medium"
                 time-style="short"
@@ -125,7 +150,13 @@ async function apply(body: Record<string, unknown>) {
             </p>
             <p>
               Next check
-              <NuxtTime :datetime="computer.nextCheckAt" date-style="medium" time-style="short" />
+              <NuxtTime
+                time-zone="Asia/Kolkata"
+                locale="en-IN"
+                :datetime="computer.nextCheckAt"
+                date-style="medium"
+                time-style="short"
+              />
             </p>
           </div>
           <button

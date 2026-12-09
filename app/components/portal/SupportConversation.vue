@@ -121,7 +121,14 @@ async function changeStatus() {
           {{ supportStatusLabel(data.ticket.status) }}
         </span>
         <span>{{ supportCategoryLabel(data.ticket.category) }}</span>
-        <span>Created <NuxtTime :datetime="data.ticket.createdAt" date-style="medium" /></span>
+        <span
+          >Created
+          <NuxtTime
+            time-zone="Asia/Kolkata"
+            locale="en-IN"
+            :datetime="data.ticket.createdAt"
+            date-style="medium"
+        /></span>
       </div>
     </template>
     <div class="portal-content" :class="staff ? 'staff-page' : 'customer-content customer-page'">
@@ -195,8 +202,10 @@ async function changeStatus() {
                     <span class="font-normal text-casepacket-muted"
                       ><template v-if="staff">· </template
                       ><NuxtTime
+                        time-zone="Asia/Kolkata"
+                        locale="en-IN"
                         :datetime="message.createdAt"
-                        date-style="short"
+                        date-style="medium"
                         time-style="medium"
                     /></span>
                   </p>

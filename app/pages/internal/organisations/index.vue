@@ -93,7 +93,14 @@ function goToPage(nextPage: number) {
                   }}</NuxtLink>
                 </td>
                 <td class="ui-table__number">{{ item.memberCount }}</td>
-                <td class="p-3"><NuxtTime :datetime="item.createdAt" date-style="short" /></td>
+                <td class="p-3">
+                  <NuxtTime
+                    time-zone="Asia/Kolkata"
+                    locale="en-IN"
+                    :datetime="item.createdAt"
+                    date-style="medium"
+                  />
+                </td>
               </tr>
             </TransitionGroup>
           </table>

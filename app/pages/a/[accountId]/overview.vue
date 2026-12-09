@@ -172,7 +172,13 @@ const workspaceLinks = computed(() => {
                     class="body-3"
                   >
                     Open CasePacket on your computer and sign in with this account. Full access ends
-                    <NuxtTime :datetime="trial.expiresAt" date-style="medium" time-style="short" />.
+                    <NuxtTime
+                      time-zone="Asia/Kolkata"
+                      locale="en-IN"
+                      :datetime="trial.expiresAt"
+                      date-style="medium"
+                      time-style="short"
+                    />.
                   </p>
                   <p v-else-if="trial?.status === 'ended'" class="body-3">
                     {{

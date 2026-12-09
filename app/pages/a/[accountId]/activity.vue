@@ -58,9 +58,11 @@ const eventLabels: Record<string, string> = {
               eventLabels[item.event_type] || 'Chamber or firm updated'
             }}</span>
             <NuxtTime
+              time-zone="Asia/Kolkata"
+              locale="en-IN"
               class="text-casepacket-muted"
               :datetime="item.created_at"
-              date-style="short"
+              date-style="medium"
               time-style="medium"
             />
           </li>
