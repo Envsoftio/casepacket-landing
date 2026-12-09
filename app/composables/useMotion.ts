@@ -1,8 +1,10 @@
+const countTarget = '[data-countup], .part-pagination strong:first-of-type'
 const observed = [
   '[data-reveal]',
-  '[data-countup]',
+  countTarget,
   '[data-draw]',
   '[data-marquee]',
+  '[data-motion-loop]',
   '.casepacket-landing .section-heading',
   '.casepacket-landing [data-enter]',
 ].join(',')
@@ -117,18 +119,19 @@ export function useMotion() {
       observer = new IntersectionObserver(
         (entries, currentObserver) => {
           for (const { target, isIntersecting } of entries) {
-            if (target.hasAttribute('data-marquee'))
-              target.toggleAttribute('data-motion-visible', isIntersecting)
+            const loops = target.matches('[data-marquee], [data-motion-loop]')
+            if (loops) target.toggleAttribute('data-motion-visible', isIntersecting)
             if (!isIntersecting) continue
             if (!target.hasAttribute('data-motion-entered')) {
-              if (target.hasAttribute('data-countup')) {
+              if (target.matches(countTarget)) {
+                target.setAttribute('data-countup', '')
                 const value = Number(target.textContent?.replaceAll(',', '').trim())
                 if (Number.isSafeInteger(value) && value > 0 && value <= 999)
                   (target as HTMLElement).style.setProperty('--count-end', String(value))
               }
               target.setAttribute('data-motion-entered', '')
             }
-            if (!target.hasAttribute('data-marquee')) currentObserver.unobserve(target)
+            if (!loops) currentObserver.unobserve(target)
           }
         },
         { threshold: 0.05 },

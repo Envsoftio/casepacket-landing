@@ -32,9 +32,14 @@ function apply(tool: string) {
 </script>
 <template>
   <section id="pdf-engine" class="casepacket-section">
-    <div class="frame">
-      <SectionHeading v-bind="featureHeadings.pdf" />
-      <div class="pdf-bench panel" data-enter>
+    <div class="frame home-feature" data-reverse>
+      <SectionHeading
+        v-bind="featureHeadings.pdf"
+        topic="PDF tools"
+        link="/pdf-pagination-software/"
+        link-label="PDF pagination"
+      />
+      <div class="pdf-bench panel" data-reveal="fade-left" data-tilt>
         <ToolbarRoot aria-label="Sample PDF tools" class="pdf-toolbar">
           <template
             v-for="(group, index) in [

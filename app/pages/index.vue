@@ -77,12 +77,12 @@ useHead({
 </script>
 
 <template>
-  <div id="top" class="casepacket-landing">
+  <div id="top" class="casepacket-landing home-page">
     <LandingHeader />
     <main id="main">
       <LandingHero />
       <LandingFeatures />
     </main>
-    <LandingFooter />
+    <LandingFooter home />
   </div>
 </template>

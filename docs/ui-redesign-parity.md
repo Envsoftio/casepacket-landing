@@ -284,3 +284,32 @@ was hidden, and stayed static under reduced motion.
 The full portal verifier still times out at its baseline sign-up step, which omits
 the required account-type selection. Focused browser checks covered the existing
 dashboard interactions on the disposable file database.
+
+## Stage 7 verification
+
+The homepage keeps its original H1 markup, metadata, schema, required anchors,
+step links, sample data and visible FAQ answers. The survey stays in the footer.
+The six feature links now sit next to the related demos as well as in the footer.
+Below-the-fold demos are rendered on the server and hydrate on first interaction.
+
+Chrome checked JavaScript-disabled rendering, reduced motion, the preview pause
+control, offscreen and hidden-tab pausing, and the end of autoplay after choosing
+a document. It also checked the first click on OCR and the collation controls.
+The homepage was captured in both themes at 375px, 768px, 1024px, 1280px and
+1440px. The 4× CPU scroll trace reported zero layout shift, dropped-frame events
+and tasks of 50ms or longer.
+
+| Gzip budget | Stage 6 | Stage 7 |
+| --- | ---: | ---: |
+| Homepage initial JavaScript | 157,758 B | 153,321 B |
+| Homepage initial CSS | 20,759 B | 23,844 B |
+| Homepage inlined CSS | 20,666 B | 23,722 B |
+| All CSS | 32,197 B | 35,282 B |
+
+Mobile Lighthouse on loopback measured 92 performance, 100 accessibility,
+100 best practices and 100 SEO on the homepage. LCP was 2.97s, above the
+2.5s target. CLS was 0.011 and TBT was below 1ms. The feature page used as a
+control scored 98 performance and 100 in the other categories, with 2.18s LCP.
+
+The full portal verifier still timed out at the baseline sign-up step. It skips
+the required account-type choice. The guarded loopback keyboard checks passed.

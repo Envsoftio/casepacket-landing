@@ -289,22 +289,12 @@
     0 4px 14px rgb(86 63 223 / 42%);
 }
 
-.header-access-hidden {
-  visibility: hidden;
-}
-
 .landing-utility {
   width: min(1152px, calc(100% - 32px));
   padding: 8px 16px;
   border-bottom: 1px solid var(--rule-soft);
   font-size: 13px;
   line-height: 20px;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .motion-ready .header-access:not(.header-access-hidden) {
-    animation: casepacket-feedback-in 500ms var(--landing-ease);
-  }
 }
 
 .header-portal-link {
@@ -581,10 +571,6 @@
 .hero-offer svg {
   flex: none;
   color: var(--accent);
-}
-
-.hero-survey {
-  margin-top: 12px;
 }
 
 .survey-link {
@@ -2138,16 +2124,6 @@
 
 .bundle-note-word {
   display: inline-block;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .bundle-note-word {
-    transition: opacity 500ms var(--landing-ease);
-  }
-
-  .bundle-note-word.pending-reveal:not(.revealed) {
-    opacity: 0.35;
-  }
 }
 
 .faq-layout {
