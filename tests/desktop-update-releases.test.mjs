@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { execFileSync } from 'node:child_process'
+import { registerHooks } from 'node:module'
+import * as h3 from 'h3'
 import { applicationRoute } from '../server/utils/application-error.ts'
 import { verifyDesktopUpdates } from '../scripts/verify-updates.mjs'
 import { openReleaseAsset } from '../server/utils/desktop-releases.ts'
@@ -36,7 +38,7 @@ function release(tag, brand = 'CasePacket', platforms = Object.keys(packages)) {
   }
 }
 
-test('only Apple Silicon uses its unsigned pointer, with fallback when the pointer is absent', async (t) => {
+test('Apple Silicon uses its unsigned pointer with the same metadata and legacy fallback', async (t) => {
   process.env.CASEPACKET_RELEASES_GITHUB_TOKEN = 'fixture-token'
   t.after(() => delete process.env.CASEPACKET_RELEASES_GITHUB_TOKEN)
   const shared = release('v1.2.3-unsigned.55', 'CasePacket', ['darwin-aarch64', 'windows-x86_64'])
@@ -75,27 +77,132 @@ test('only Apple Silicon uses its unsigned pointer, with fallback when the point
     assert.fail('Unexpected GitHub API request')
   })
   const arm = await getDesktopUpdateManifest('unsigned', portal, 'darwin-aarch64')
-  assert.equal(arm.version, targeted.tag_name.slice(1))
-  assert.deepEqual(Object.keys(arm.platforms), ['darwin-aarch64'])
   assert.equal(
-    arm.platforms['darwin-aarch64'].url,
-    `${portal}/api/desktop/updates/unsigned/${targeted.tag_name}/darwin-aarch64`,
+    JSON.stringify(arm),
+    '{"version":"1.2.3-unsigned.56","platforms":{"darwin-aarch64":{"signature":"fixture","url":"https://casepacket.legal/api/desktop/updates/unsigned/v1.2.3-unsigned.56/darwin-aarch64"}}}',
   )
-  const windows = await getDesktopUpdateManifest('unsigned', portal, 'windows-x86_64')
-  assert.equal(windows.version, shared.tag_name.slice(1))
-  assert.deepEqual(Object.keys(windows.platforms), ['windows-x86_64'])
   const legacy = await getDesktopUpdateManifest('unsigned', portal)
-  assert.equal(legacy.version, shared.tag_name.slice(1))
-  assert.deepEqual(Object.keys(legacy.platforms), ['darwin-aarch64', 'windows-x86_64'])
+  assert.equal(
+    JSON.stringify(legacy),
+    '{"version":"1.2.3-unsigned.55","platforms":{"darwin-aarch64":{"signature":"fixture","url":"https://casepacket.legal/api/desktop/updates/unsigned/v1.2.3-unsigned.55/darwin-aarch64"},"windows-x86_64":{"signature":"fixture","url":"https://casepacket.legal/api/desktop/updates/unsigned/v1.2.3-unsigned.55/windows-x86_64"}}}',
+  )
   applePointer = 'missing'
   const fallback = await getDesktopUpdateManifest('unsigned', portal, 'darwin-aarch64')
-  assert.equal(fallback.version, shared.tag_name.slice(1))
-  assert.deepEqual(Object.keys(fallback.platforms), ['darwin-aarch64'])
+  assert.equal(
+    JSON.stringify(fallback),
+    '{"version":"1.2.3-unsigned.55","platforms":{"darwin-aarch64":{"signature":"fixture","url":"https://casepacket.legal/api/desktop/updates/unsigned/v1.2.3-unsigned.55/darwin-aarch64"}}}',
+  )
   applePointer = 'malformed'
   await assert.rejects(getDesktopUpdateManifest('unsigned', portal, 'darwin-aarch64'), {
     code: 'DEPENDENCY_UNAVAILABLE',
     reason: 'release_feed_invalid',
   })
+})
+
+test('Windows unsigned routes serve their own release, return 204 without it, and redirect the EXE', async (t) => {
+  const platform = 'windows-x86_64'
+  const tag = 'v1.2.3-unsigned.57'
+  const githubRelease = release(tag, 'CasePacket', [platform])
+  githubRelease.assets.push({ id: 3, size: 50, name: githubRelease.assets[1].name + '.sig' })
+  const signature = 'fixture-windows-exe-signature'
+  const upstreamPaths = []
+  let windowsPointer = true
+  t.mock.method(globalThis, 'fetch', async (input, options) => {
+    const path = input.slice(upstream.length)
+    upstreamPaths.push(path)
+    assert.ok(input.startsWith(upstream))
+    assert.equal(options.headers.Authorization, 'Bearer fixture-token')
+    if (path === '/contents/latest-windows-x86_64.json?ref=desktop-unsigned-updates')
+      return windowsPointer ? pointer(tag) : new Response(null, { status: 404 })
+    if (path === '/contents/latest.json?ref=desktop-unsigned-updates')
+      return pointer('v1.2.3-unsigned.55')
+    if (path === '/releases?per_page=1') return Response.json([])
+    if (path === '/releases/tags/' + tag) return Response.json(githubRelease)
+    if (path === '/releases/assets/1')
+      return Response.json({ version: tag.slice(1), platforms: { [platform]: { signature } } })
+    if (path === '/releases/assets/2') {
+      assert.equal(options.redirect, 'manual')
+      return Response.redirect(cdn)
+    }
+    assert.fail('Unexpected GitHub API request')
+  })
+  function pointer(releaseTag) {
+    return Response.json({
+      encoding: 'base64',
+      content: Buffer.from(JSON.stringify({ version: releaseTag.slice(1) })).toString('base64'),
+    })
+  }
+
+  // Supply Nitro's runtime imports and a fixture OAuth userinfo endpoint.
+  const hooks = registerHooks({
+    resolve(specifier, context, nextResolve) {
+      if (specifier === '../../lib/auth')
+        return {
+          shortCircuit: true,
+          url: 'data:text/javascript,export const auth = { api: { oauth2UserInfo: async () => ({email_verified: true, casepacket_accounts: [{}]}) } }',
+        }
+      return nextResolve(
+        specifier.startsWith('.') && !specifier.endsWith('.ts') ? specifier + '.ts' : specifier,
+        context,
+      )
+    },
+  })
+  t.after(() => hooks.deregister())
+  for (const name of [
+    'defineEventHandler',
+    'getHeader',
+    'getQuery',
+    'getRouterParam',
+    'sendNoContent',
+    'sendRedirect',
+    'setHeader',
+    'setResponseStatus',
+  ]) {
+    Object.defineProperty(globalThis, name, { value: h3[name], writable: true, configurable: true })
+    t.after(() => delete globalThis[name])
+  }
+  const previousOrigin = process.env.BETTER_AUTH_URL
+  process.env.BETTER_AUTH_URL = portal
+  process.env.CASEPACKET_RELEASES_GITHUB_TOKEN = 'fixture-token'
+  t.after(() => {
+    if (previousOrigin === undefined) delete process.env.BETTER_AUTH_URL
+    else process.env.BETTER_AUTH_URL = previousOrigin
+    delete process.env.CASEPACKET_RELEASES_GITHUB_TOKEN
+  })
+  const { default: metadataRoute } = await import('../server/api/desktop/updates/[channel].get.ts')
+  const { default: downloadRoute } =
+    await import('../server/api/desktop/updates/[channel]/[tag]/[platform].get.ts')
+  const app = h3.createApp()
+  const router = h3.createRouter()
+    .get('/api/desktop/updates/:channel/:tag/:platform', downloadRoute)
+    .get('/api/desktop/updates/:channel', metadataRoute)
+  app.use(router.handler)
+  const request = h3.toWebHandler(app)
+  const base = `${portal}/api/desktop/updates/unsigned`
+  const query = `${base}?platform=${platform}`
+  const url = `${base}/${tag}/${platform}`
+  const headers = { authorization: 'Bearer fixture-access-token' }
+
+  t.mock.method(console, 'warn', () => {})
+  assert.equal((await request(new Request(query))).status, 401)
+  const manifest = await request(new Request(query, { headers }))
+  assert.equal(manifest.status, 200)
+  assert.equal(manifest.headers.get('X-CasePacket-Update-Protocol'), '2')
+  assert.deepEqual(await manifest.json(), {
+    version: tag.slice(1),
+    platforms: { [platform]: { signature, url } },
+  })
+  const download = await request(new Request(url, { headers }))
+  assert.equal(download.status, 302)
+  assert.equal(download.headers.get('location'), cdn)
+  assert.equal(download.headers.get('cache-control'), 'private, no-store')
+
+  windowsPointer = false
+  const missing = await request(new Request(query, { headers }))
+  assert.equal(missing.status, 204)
+  assert.equal(missing.headers.get('X-CasePacket-Update-Protocol'), '2')
+  assert.equal(await missing.text(), '')
+  assert.ok(!upstreamPaths.includes('/contents/latest.json?ref=desktop-unsigned-updates'))
 })
 
 test('private manifest keeps exact release signatures and delivers through authenticated portal routes', async (t) => {
@@ -125,6 +232,9 @@ test('private manifest keeps exact release signatures and delivers through authe
         assert.ok(url.startsWith(upstream))
         assert.equal(options.headers.Authorization, 'Bearer fixture-token')
         assert.equal(options.redirect, 'manual')
+        if (url.includes('/contents/latest-windows-x86_64.json'))
+          return new Response(null, { status: 404 })
+        if (url.endsWith('/releases?per_page=1')) return Response.json([])
         if (url.includes('/contents/')) {
           return Response.json({
             encoding: 'base64',

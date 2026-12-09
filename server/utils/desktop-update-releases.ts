@@ -21,7 +21,12 @@ export function isDesktopUpdateChannel(channel: unknown): channel is 'stable' | 
 }
 type UpdateChannel = 'stable' | 'unsigned'
 type UpdatePlatform = keyof typeof updatePackages
-const requiredPlatforms = new Set<UpdatePlatform>(['darwin-aarch64'])
+const appleSilicon = 'darwin-aarch64'
+const windowsX64 = 'windows-x86_64'
+const unsignedPlatformPointers: Partial<Record<UpdatePlatform, string>> = {
+  [appleSilicon]: 'latest-darwin-aarch64.json',
+  [windowsX64]: 'latest-windows-x86_64.json',
+}
 
 export function isDesktopUpdatePlatform(platform: unknown): platform is UpdatePlatform {
   return typeof platform === 'string' && Object.hasOwn(updatePackages, platform)
@@ -54,12 +59,17 @@ async function channelRelease(channel: UpdateChannel, requestedPlatform?: Update
       : null
   }
   const feedRef = '?ref=desktop-unsigned-updates'
-  const platformPointer =
-    requestedPlatform === 'darwin-aarch64'
-      ? await readGithubReleaseJson(`/contents/latest-${requestedPlatform}.json${feedRef}`, true)
-      : null
+  const pointerFile =
+    requestedPlatform && Object.hasOwn(unsignedPlatformPointers, requestedPlatform)
+      ? unsignedPlatformPointers[requestedPlatform]
+      : undefined
+  const platformPointer = pointerFile
+    ? await readGithubReleaseJson(`/contents/${pointerFile}${feedRef}`, true)
+    : null
   const pointer =
-    platformPointer ?? (await readGithubReleaseJson(`/contents/latest.json${feedRef}`, true))
+    requestedPlatform === windowsX64
+      ? platformPointer
+      : platformPointer ?? (await readGithubReleaseJson(`/contents/latest.json${feedRef}`, true))
   if (pointer === null) return null
   const file = pointer as { encoding?: unknown; content?: unknown }
   if (
@@ -101,11 +111,13 @@ export async function getDesktopUpdateManifest(
   } | null
   const version = release.tag_name.slice(1)
   if (payload?.version !== version) applicationFailure(503, 'release_feed_invalid')
+  const requiredPlatform =
+    channel === 'unsigned' && requestedPlatform === windowsX64 ? windowsX64 : appleSilicon
   const platforms = Object.fromEntries(
     (Object.keys(updatePackages) as UpdatePlatform[]).flatMap((platform) => {
       const entry = payload.platforms?.[platform]
       const asset = updateAsset(release, platform)
-      if (entry === undefined && !asset && !requiredPlatforms.has(platform)) return []
+      if (entry === undefined && !asset && platform !== requiredPlatform) return []
       const signature = entry?.signature
       if (typeof signature !== 'string' || !signature.trim() || !asset)
         applicationFailure(503, 'release_feed_invalid')
