@@ -32,6 +32,7 @@ export const accountMembership = sqliteTable(
       .references(() => user.id, { onDelete: 'cascade' }),
     role: text('role', { enum: ['owner', 'admin', 'billing_manager', 'member'] }).notNull(),
     createdAt: integer('created_at').notNull(),
+    trialJoinedAt: integer('trial_joined_at'),
   },
   (table) => [
     primaryKey({ columns: [table.accountId, table.userId] }),
@@ -48,14 +49,6 @@ export const staffAccess = sqliteTable('staff_access', {
   }).notNull(),
   active: integer('active', { mode: 'boolean' }).notNull().default(true),
   createdAt: integer('created_at').notNull(),
-})
-
-export const accountWelcomeEmail = sqliteTable('account_welcome_email', {
-  userId: text('user_id')
-    .primaryKey()
-    .references(() => user.id, { onDelete: 'cascade' }),
-  attemptedAt: integer('attempted_at').notNull(),
-  sentAt: integer('sent_at'),
 })
 
 export const auditEvent = sqliteTable(
@@ -385,20 +378,6 @@ export const licenceComputerReplacementApproval = sqliteTable(
   ],
 )
 
-export const desktopLicenceRequestLimit = sqliteTable(
-  'desktop_licence_request_limit',
-  {
-    scope: text('scope', { enum: ['user', 'account'] }).notNull(),
-    subjectId: text('subject_id').notNull(),
-    windowStart: integer('window_start').notNull(),
-    requestCount: integer('request_count').notNull(),
-  },
-  (table) => [
-    primaryKey({ columns: [table.scope, table.subjectId] }),
-    check('desktop_licence_request_limit_scope_check', sql`${table.scope} IN ('user','account')`),
-  ],
-)
-
 export const licenceTrial = sqliteTable(
   'licence_trial',
   {
@@ -413,45 +392,6 @@ export const licenceTrial = sqliteTable(
   },
   (table) => [index('licence_trial_person_idx').on(table.startedByUserId)],
 )
-
-export const licenceTrialParticipant = sqliteTable(
-  'licence_trial_participant',
-  {
-    accountId: text('account_id')
-      .notNull()
-      .references(() => licenceTrial.accountId),
-    userId: text('user_id')
-      .notNull()
-      .references(() => user.id),
-    joinedAt: integer('joined_at').notNull(),
-  },
-  (table) => [primaryKey({ columns: [table.accountId, table.userId] })],
-)
-
-export const trialInstallation = sqliteTable('trial_installation', {
-  accountId: text('account_id')
-    .primaryKey()
-    .references(() => licenceTrial.accountId),
-  userId: text('user_id')
-    .notNull()
-    .references(() => user.id),
-  publicKey: text('public_key').notNull(),
-  registeredAt: integer('registered_at').notNull(),
-})
-
-export const trialChallenge = sqliteTable('trial_challenge', {
-  accountId: text('account_id')
-    .primaryKey()
-    .references(() => customerAccount.id, { onDelete: 'cascade' }),
-  userId: text('user_id')
-    .notNull()
-    .references(() => user.id, { onDelete: 'cascade' }),
-  publicKey: text('public_key').notNull(),
-  nonce: text('nonce').notNull(),
-  issuedAt: integer('issued_at').notNull(),
-  expiresAt: integer('expires_at').notNull(),
-  consumedAt: integer('consumed_at'),
-})
 
 export const desktopDownload = sqliteTable(
   'desktop_download',
@@ -483,14 +423,6 @@ export const vaultRecoveryKey = sqliteTable(
   (table) => [primaryKey({ columns: [table.accountId, table.userId, table.vaultId] })],
 )
 
-export const vaultRecoveryAttempt = sqliteTable('vault_recovery_attempt', {
-  userId: text('user_id')
-    .primaryKey()
-    .references(() => user.id, { onDelete: 'cascade' }),
-  windowStartedAt: integer('window_started_at').notNull(),
-  attempts: integer('attempts').notNull(),
-})
-
 export const aiModel = sqliteTable('ai_model', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
@@ -501,43 +433,10 @@ export const aiModel = sqliteTable('ai_model', {
   artifactSha256: text('artifact_sha256'),
   artifactLicense: text('artifact_license'),
   revision: integer('revision').notNull(),
+  downloadsEnabled: integer('downloads_enabled', { mode: 'boolean' }),
+  downloadsUpdatedAt: integer('downloads_updated_at'),
+  downloadsUpdatedByUserId: text('downloads_updated_by_user_id').references(() => user.id),
 })
-
-export const aiModelAvailability = sqliteTable('ai_model_availability', {
-  modelId: text('model_id').primaryKey(),
-  enabled: integer('enabled', { mode: 'boolean' }).notNull(),
-  updatedAt: integer('updated_at').notNull(),
-  updatedByUserId: text('updated_by_user_id')
-    .notNull()
-    .references(() => user.id),
-})
-
-export const aiCatalogPublication = sqliteTable(
-  'ai_catalog_publication',
-  {
-    id: text('id').primaryKey(),
-    channel: text('channel', { enum: ['apple-silicon', 'pilot', 'stable'] })
-      .notNull()
-      .default('apple-silicon'),
-    trustVersion: integer('trust_version').notNull(),
-    sequence: integer('sequence').notNull(),
-    state: text('state', { enum: ['draft', 'approved', 'published'] }).notNull(),
-    policy: text('policy', { enum: ['published', 'retired', 'revoked'] }).notNull(),
-    digest: text('digest').notNull(),
-    workerSha256: text('worker_sha256').notNull(),
-    bundle: text('bundle').notNull(),
-    createdBy: text('created_by')
-      .notNull()
-      .references(() => user.id),
-    approvedBy: text('approved_by').references(() => user.id),
-    publishedBy: text('published_by').references(() => user.id),
-    createdAt: integer('created_at').notNull(),
-    publishedAt: integer('published_at'),
-  },
-  (table) => [
-    uniqueIndex('ai_catalog_version_idx').on(table.channel, table.trustVersion, table.sequence),
-  ],
-)
 
 export const aiHealthAlert = sqliteTable(
   'ai_health_alert',
@@ -576,8 +475,22 @@ export const aiReportingInstallation = sqliteTable(
     ingestBatches: integer('ingest_batches').notNull().default(0),
     rejectedEvents: integer('rejected_events').notNull().default(0),
     updatedAt: integer('updated_at').notNull(),
+    inventoryConsentVersion: integer('inventory_consent_version'),
+    inventorySequence: integer('inventory_sequence'),
+    inventoryHour: integer('inventory_hour'),
+    inventoryReceivedAt: integer('inventory_received_at'),
+    inventoryAiEnabled: integer('inventory_ai_enabled', { mode: 'boolean' }),
+    inventoryPlatform: text('inventory_platform', {
+      enum: ['macos-arm64', 'macos-x64', 'windows-x64', 'linux-x64'],
+    }),
+    inventoryReleases: text('inventory_releases'),
   },
-  (table) => [index('ai_reporting_account_idx').on(table.accountId, table.userId)],
+  (table) => [
+    index('ai_reporting_account_idx').on(table.accountId, table.userId),
+    index('ai_reporting_inventory_retention_idx')
+      .on(table.inventoryReceivedAt)
+      .where(sql`${table.inventoryReceivedAt} IS NOT NULL`),
+  ],
 )
 
 export const aiReportingOptOut = sqliteTable(
@@ -707,35 +620,7 @@ export const aiReportingDailyUsage = sqliteTable(
   ],
 )
 
-export const aiReportingInventory = sqliteTable(
-  'ai_reporting_inventory',
-  {
-    installationId: text('installation_id')
-      .primaryKey()
-      .notNull()
-      .references(() => aiReportingInstallation.id, { onDelete: 'cascade' }),
-    consentVersion: integer('consent_version').notNull(),
-    sequence: integer('sequence').notNull(),
-    hour: integer('hour').notNull(),
-    receivedAt: integer('received_at').notNull(),
-    aiEnabled: integer('ai_enabled', { mode: 'boolean' }).notNull(),
-    platform: text('platform', {
-      enum: ['macos-arm64', 'macos-x64', 'windows-x64', 'linux-x64'],
-    }).notNull(),
-    releases: text('releases').notNull(),
-  },
-  (table) => [index('ai_reporting_inventory_retention_idx').on(table.receivedAt)],
-)
-
-export const aiRuntimeRelease = sqliteTable('ai_runtime_release', {
-  sha256: text('sha256').primaryKey(),
-  engine: text('engine').notNull(),
-  platform: text('platform').notNull(),
-  backend: text('backend').notNull(),
-  minimumOsVersion: text('minimum_os_version').notNull(),
-  protocolVersion: integer('protocol_version').notNull(),
-})
-
+// Revocations apply to every variant with this digest.
 export const aiModelRelease = sqliteTable('ai_model_release', {
   sha256: text('sha256').primaryKey(),
   modelId: text('model_id').notNull(),
@@ -749,6 +634,10 @@ export const aiModelRelease = sqliteTable('ai_model_release', {
   }),
   desktopName: text('desktop_name'),
   desktopPublishedAt: integer('desktop_published_at'),
+  revoked: integer('revoked', { mode: 'boolean' }).notNull().default(false),
+  replacementVariantId: text('replacement_variant_id').references(
+    (): AnySQLiteColumn => aiCatalogVariant.id,
+  ),
 })
 
 export const aiCatalogHead = sqliteTable(
@@ -757,7 +646,6 @@ export const aiCatalogHead = sqliteTable(
     id: integer('id').primaryKey(),
     sequence: integer('sequence').notNull(),
     issuedAt: integer('issued_at').notNull(),
-    rollbackFrom: integer('rollback_from'),
   },
   (table) => [check('ai_catalog_head_singleton', sql`${table.id} = 1`)],
 )
@@ -828,28 +716,6 @@ export const aiCatalogVariant = sqliteTable(
   ],
 )
 
-export const aiCatalogRevocation = sqliteTable('ai_catalog_revocation', {
-  sha256: text('sha256')
-    .primaryKey()
-    .references(() => aiModelRelease.sha256),
-  replacement: text('replacement').references(() => aiCatalogVariant.id),
-})
-
-export const aiCompatibleProfile = sqliteTable(
-  'ai_compatible_profile',
-  {
-    runtimeSha256: text('runtime_sha256')
-      .notNull()
-      .references(() => aiRuntimeRelease.sha256),
-    modelSha256: text('model_sha256')
-      .notNull()
-      .references(() => aiModelRelease.sha256),
-    contextTokens: integer('context_tokens').notNull(),
-    outputTokens: integer('output_tokens').notNull(),
-  },
-  (table) => [primaryKey({ columns: [table.runtimeSha256, table.modelSha256] })],
-)
-
 export const ocrRecoveryPolicy = sqliteTable(
   'ocr_recovery_policy',
   {
@@ -887,29 +753,56 @@ export const emailDomainRefusal = sqliteTable(
   (table) => [index('email_domain_refusal_created_idx').on(table.createdAt)],
 )
 
-export const accountAuthRequestLimit = sqliteTable(
-  'account_auth_request_limit',
+export const requestLimit = sqliteTable(
+  'request_limit',
   {
-    action: text('action').notNull(),
-    subjectHash: text('subject_hash').notNull(),
+    scope: text('scope', {
+      enum: [
+        'auth_signin',
+        'auth_signup',
+        'auth_verification',
+        'desktop_licence_user',
+        'desktop_licence_account',
+        'download_link_email',
+        'vault_recovery',
+      ],
+    }).notNull(),
+    subjectId: text('subject_id').notNull(),
+    userId: text('user_id').references(() => user.id, { onDelete: 'cascade' }),
+    windowKey: integer('window_key').notNull().default(0),
     windowStart: integer('window_start').notNull(),
     requestCount: integer('request_count').notNull(),
   },
   (table) => [
-    primaryKey({ columns: [table.action, table.subjectHash, table.windowStart] }),
-    index('account_auth_request_limit_window_idx').on(table.windowStart),
+    primaryKey({ columns: [table.scope, table.subjectId, table.windowKey] }),
+    index('request_limit_auth_window_idx')
+      .on(table.windowStart)
+      .where(sql`${table.scope} IN ('auth_signin', 'auth_signup', 'auth_verification')`),
+    index('request_limit_user_idx')
+      .on(table.userId)
+      .where(sql`${table.userId} IS NOT NULL`),
+    check(
+      'request_limit_scope_check',
+      sql`${table.scope} IN (
+      'auth_signin', 'auth_signup', 'auth_verification', 'desktop_licence_user',
+      'desktop_licence_account', 'download_link_email', 'vault_recovery'
+    )`,
+    ),
+    check(
+      'request_limit_window_key_check',
+      sql`${table.windowKey} = CASE
+      WHEN ${table.scope} IN ('auth_signin', 'auth_signup', 'auth_verification')
+      THEN ${table.windowStart} ELSE 0 END`,
+    ),
+    check(
+      'request_limit_user_check',
+      sql`CASE
+      WHEN ${table.scope} IN ('download_link_email', 'vault_recovery')
+      THEN ${table.userId} IS ${table.subjectId} ELSE ${table.userId} IS NULL END`,
+    ),
+    check(
+      'request_limit_download_count_check',
+      sql`${table.scope} <> 'download_link_email' OR ${table.requestCount} BETWEEN 1 AND 3`,
+    ),
   ],
-)
-
-export const downloadLinkEmailLimit = sqliteTable(
-  'download_link_email_limit',
-  {
-    userId: text('user_id')
-      .primaryKey()
-      .notNull()
-      .references(() => user.id, { onDelete: 'cascade' }),
-    calendarDay: integer('calendar_day').notNull(),
-    requestCount: integer('request_count').notNull(),
-  },
-  (table) => [check('download_link_email_count_check', sql`${table.requestCount} BETWEEN 1 AND 3`)],
 )

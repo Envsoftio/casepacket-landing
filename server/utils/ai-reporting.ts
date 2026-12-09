@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { Client, Transaction } from '@libsql/client'
 import { readAiHealthAlerts } from '../../lib/ai-health-alerts.ts'
 import {
+  clearInventorySnapshot,
   configuredAggregateRetention,
   firstReportingDay,
   reportingRetention,
@@ -444,10 +445,16 @@ export async function updateAiReporting(
           args: [accountId, userId, now],
         },
         ...(deleting
-          ? ['daily_usage', 'model_attempt', 'inventory', 'event'].map((table) => ({
-              sql: `DELETE FROM ai_reporting_${table} WHERE installation_id IN (${scopedInstallations})`,
-              args: [accountId, userId],
-            }))
+          ? [
+              ...['daily_usage', 'model_attempt', 'event'].map((table) => ({
+                sql: `DELETE FROM ai_reporting_${table} WHERE installation_id IN (${scopedInstallations})`,
+                args: [accountId, userId],
+              })),
+              {
+                sql: `${clearInventorySnapshot} WHERE account_id=? AND user_id=? AND inventory_received_at IS NOT NULL`,
+                args: [accountId, userId],
+              },
+            ]
           : []),
         {
           sql: `UPDATE ai_reporting_installation SET enabled=0,diagnostics=0,feature_activity=0,
@@ -690,14 +697,11 @@ export async function updateAiReporting(
           continue
         }
         await tx.execute({
-          sql: `INSERT INTO ai_reporting_inventory
-            (installation_id, consent_version, sequence, hour, received_at, ai_enabled, platform, releases)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT (installation_id) DO UPDATE SET consent_version=excluded.consent_version,
-              sequence=excluded.sequence, hour=excluded.hour, received_at=excluded.received_at,
-              ai_enabled=excluded.ai_enabled, platform=excluded.platform, releases=excluded.releases
-            WHERE excluded.consent_version > consent_version OR
-              (excluded.consent_version = consent_version AND excluded.sequence > sequence AND excluded.hour >= hour)`,
+          sql: `UPDATE ai_reporting_installation SET inventory_consent_version=?2,
+              inventory_sequence=?3, inventory_hour=?4, inventory_received_at=?5,
+              inventory_ai_enabled=?6, inventory_platform=?7, inventory_releases=?8
+            WHERE id=?1 AND (inventory_consent_version IS NULL OR ?2 > inventory_consent_version OR
+              (?2 = inventory_consent_version AND ?3 > inventory_sequence AND ?4 >= inventory_hour))`,
           args: [
             installation,
             version,
@@ -993,9 +997,9 @@ export async function readAiReportUsage(db: Client, days: number) {
           JOIN ai_reporting_installation i ON i.id=e.installation_id
          WHERE i.enabled=1 AND e.received_at>=?2
       ), snapshots AS (
-        SELECT snapshots.*,i.account_id FROM ai_reporting_inventory snapshots
-        JOIN ai_reporting_installation i ON i.id=snapshots.installation_id
-        WHERE i.enabled=1 AND snapshots.received_at>=?2 AND snapshots.hour>=?3
+        SELECT id AS installation_id,account_id,inventory_releases AS releases
+        FROM ai_reporting_installation
+        WHERE enabled=1 AND inventory_received_at>=?2 AND inventory_hour>=?3
       ), legacy_inventory AS (
         SELECT installation_id,model_id, account_id, kind, ROW_NUMBER() OVER
          (PARTITION BY installation_id,model_id ORDER BY hour DESC,received_at DESC,rowid DESC) AS position
@@ -1048,9 +1052,8 @@ export async function readAiReportUsage(db: Client, days: number) {
     sql: `WITH inventory AS (SELECT json_extract(release.value,'$.modelId') AS model_id,
           json_extract(release.value,'$.releaseSha256') AS sha256,
           COUNT(*) AS installations, COUNT(DISTINCT i.account_id) AS accounts
-       FROM ai_reporting_inventory s JOIN ai_reporting_installation i ON i.id=s.installation_id
-       JOIN json_each(s.releases) release
-       WHERE i.enabled=1 AND s.received_at>=? AND s.hour>=?
+       FROM ai_reporting_installation i JOIN json_each(i.inventory_releases) release
+       WHERE i.enabled=1 AND i.inventory_received_at>=? AND i.inventory_hour>=?
        GROUP BY model_id,sha256)
        SELECT inventory.*, r.source_url FROM inventory
        LEFT JOIN ai_model_release r ON r.sha256=inventory.sha256
@@ -1077,8 +1080,8 @@ export async function readAiReportUsage(db: Client, days: number) {
       (SELECT COUNT(*) FROM states WHERE last_report<?5) AS offline,
       (SELECT COUNT(*) FROM customer_account a LEFT JOIN states s ON s.account_id=a.id
         WHERE s.account_id IS NULL OR (s.enabled=1 AND s.last_report IS NULL)) AS never_reported,
-      (SELECT COUNT(DISTINCT i.account_id) FROM ai_reporting_installation i JOIN ai_reporting_inventory s
-        ON s.installation_id=i.id WHERE i.enabled=1 AND i.diagnostics=1 AND s.ai_enabled=1 AND s.received_at>=?1) AS ai_enabled,
+      (SELECT COUNT(DISTINCT account_id) FROM ai_reporting_installation
+        WHERE enabled=1 AND diagnostics=1 AND inventory_ai_enabled=1 AND inventory_received_at>=?1) AS ai_enabled,
       (SELECT COUNT(*) FROM activity WHERE last_hour>=?2) AS active,
       (SELECT COUNT(*) FROM activity WHERE last_hour>=?3) AS active_seven_days,
       (SELECT COUNT(*) FROM activity WHERE last_hour>=?4) AS active_thirty_days`,
@@ -1101,9 +1104,8 @@ export async function readAiReportUsage(db: Client, days: number) {
             UNION ALL SELECT a.hour,a.received_at FROM ai_reporting_model_attempt a
               JOIN ai_reporting_installation i ON i.id=a.installation_id
               WHERE i.enabled=1 AND i.feature_activity=1 AND a.hour>=?1 AND a.received_at>=?2
-            UNION ALL SELECT s.hour,s.received_at FROM ai_reporting_inventory s
-              JOIN ai_reporting_installation i ON i.id=s.installation_id
-              WHERE i.enabled=1 AND s.hour>=?1 AND s.received_at>=?2
+            UNION ALL SELECT inventory_hour,inventory_received_at FROM ai_reporting_installation
+              WHERE enabled=1 AND inventory_hour>=?1 AND inventory_received_at>=?2
           )
           SELECT kind AS signal,COUNT(*) AS count FROM recent
           WHERE kind IN (SELECT value FROM json_each(?3)) GROUP BY kind
@@ -1283,7 +1285,7 @@ export async function readAiReports(
   })
   const rows = await db.execute({
     sql: `SELECT i.id, i.account_id, i.enabled, u.name AS advocate, a.name AS account,
-    NULLIF(MAX(COALESCE(MAX(e.received_at),0),COALESCE(s.received_at,0),COALESCE((
+    NULLIF(MAX(COALESCE(MAX(e.received_at),0),CASE WHEN i.inventory_received_at>=?1 THEN i.inventory_received_at ELSE 0 END,COALESCE((
       SELECT MAX(recent.received_at) FROM ai_reporting_model_attempt recent
         WHERE recent.installation_id=i.id AND recent.received_at >= ?1),0)),0) AS last_report,
     (SELECT latest.kind FROM ai_reporting_event latest WHERE latest.installation_id = i.id
@@ -1292,16 +1294,17 @@ export async function readAiReports(
       AND latest.kind IN ('test_passed', 'test_failed', 'resource_wait') AND latest.received_at >= ?1 ORDER BY latest.hour DESC, latest.received_at DESC, latest.rowid DESC LIMIT 1) AS diagnostic
     FROM ai_reporting_installation i JOIN user u ON i.user_id = u.id JOIN customer_account a ON i.account_id = a.id
     LEFT JOIN ai_reporting_event e ON e.installation_id = i.id AND e.received_at >= ?1
-    LEFT JOIN ai_reporting_inventory s ON s.installation_id=i.id AND s.received_at >= ?1
     WHERE (?3 IS NULL OR i.account_id=?3)
-      AND (?4 IS NULL OR s.platform=?4)
+      AND (?4 IS NULL OR (i.inventory_received_at>=?1 AND i.inventory_platform=?4))
       AND (?5 IS NULL OR EXISTS (SELECT 1 FROM ai_reporting_event f
         WHERE f.installation_id=i.id AND f.feature=?5 AND f.received_at>=?1 AND f.hour>=?8))
-      AND (?6 IS NULL OR EXISTS (SELECT 1 FROM json_each(s.releases) r WHERE json_extract(r.value,'$.modelId')=?6)
+      AND (?6 IS NULL OR EXISTS (SELECT 1 FROM json_each(i.inventory_releases) r
+        WHERE i.inventory_received_at>=?1 AND json_extract(r.value,'$.modelId')=?6)
         OR EXISTS (SELECT 1 FROM ai_reporting_model_attempt m WHERE m.installation_id=i.id AND m.model_id=?6 AND m.hour>=?8 AND m.received_at>=?1)
         OR EXISTS (SELECT 1 FROM ai_reporting_event m WHERE m.installation_id=i.id AND m.model_id=?6
           AND m.kind IN ('installed','removed') AND m.received_at>=?1))
-      AND (?7 IS NULL OR EXISTS (SELECT 1 FROM json_each(s.releases) r WHERE json_extract(r.value,'$.releaseSha256')=?7)
+      AND (?7 IS NULL OR EXISTS (SELECT 1 FROM json_each(i.inventory_releases) r
+        WHERE i.inventory_received_at>=?1 AND json_extract(r.value,'$.releaseSha256')=?7)
         OR EXISTS (SELECT 1 FROM ai_reporting_model_attempt m WHERE m.installation_id=i.id AND m.release_sha256=?7 AND m.hour>=?8 AND m.received_at>=?1))
     GROUP BY i.id HAVING (i.enabled = 1 OR last_report IS NOT NULL)
       AND (?9 IS NULL OR (?9='enabled' AND i.enabled=1)
@@ -1342,7 +1345,7 @@ export async function readAiInstallation(db: Client, actor: string, id: string, 
           JOIN customer_account a ON a.id=i.account_id
           WHERE i.id=?1 AND (i.enabled=1
             OR EXISTS (SELECT 1 FROM ai_reporting_event e WHERE e.installation_id=i.id AND e.received_at>=?2)
-            OR EXISTS (SELECT 1 FROM ai_reporting_inventory s WHERE s.installation_id=i.id AND s.received_at>=?2)
+            OR i.inventory_received_at>=?2
             OR EXISTS (SELECT 1 FROM ai_reporting_model_attempt m WHERE m.installation_id=i.id AND m.received_at>=?2))`,
       args: [id, cutoff],
     })
@@ -1362,12 +1365,13 @@ export async function readAiInstallation(db: Client, actor: string, id: string, 
     args: [id, Math.floor((now - days * 24 * HOUR) / HOUR), cutoff],
   })
   const { rows: inventory } = await db.execute({
-    sql: `SELECT s.hour,s.received_at,s.ai_enabled,s.platform,r.source_url,
+    sql: `SELECT i.inventory_hour AS hour,i.inventory_received_at AS received_at,
+        i.inventory_ai_enabled AS ai_enabled,i.inventory_platform AS platform,r.source_url,
         json_extract(release.value,'$.modelId') AS model_id,
         json_extract(release.value,'$.releaseSha256') AS sha256
-      FROM ai_reporting_inventory s LEFT JOIN json_each(s.releases) release ON 1
+      FROM ai_reporting_installation i LEFT JOIN json_each(i.inventory_releases) release ON 1
       LEFT JOIN ai_model_release r ON r.sha256=json_extract(release.value,'$.releaseSha256')
-      WHERE s.installation_id=? AND s.received_at>=? AND s.hour>=? ORDER BY release.key`,
+      WHERE i.id=? AND i.inventory_received_at>=? AND i.inventory_hour>=? ORDER BY release.key`,
     args: [id, cutoff, Math.floor(cutoff / HOUR)],
   })
   const accountId = String(installation.account_id)

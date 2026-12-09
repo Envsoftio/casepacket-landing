@@ -90,6 +90,8 @@ The desktop uses the HTTPS variant catalogue at `/api/ai/model-catalog?catalog=v
 
 Super admins use **AI models → Catalogue variants** to draft, approve, publish, retire or revoke a model with a recorded reason. Document model approvals require an evaluation reference. `CASEPACKET_AI_CATALOG_SOLO_APPROVAL=true` permits the author to approve a pilot variant. Stable approval requires a second super admin. A retired variant still authorizes installed copies. Revocation withdraws that digest for every platform and channel at the next catalogue refresh. An approved replacement can be attached.
 
+Apply `0057_consolidate_ai_tables` and `0058_consolidate_portal_tables` in order to a backed-up database during the same release as the portal code that reads the consolidated tables. The migrations preserve download controls, revocations, inventory snapshots, request limits, welcome email state and trial participation. They stop if an unused AI, trial or billing table contains rows, or if a firm trial participant lacks a matching membership. Desktop response formats and the catalogue sequence stay the same.
+
 Publish corrections as new catalogue revisions. The desktop rejects any sequence lower than its cached one and any catalogue that omits an already observed revocation.
 
 Apply `0046_ai_reporting_coverage` and `0047_ai_reporting_defaults` in order after `0045_remove_retired_desktop_callbacks` in a backed-up database before deploying the portal. Set `CASEPACKET_AI_AGGREGATE_RETENTION_DAYS` to the approved daily summary retention period from 1 to 365 days. The default is 90 days. Raw report retention is 90 days. Deploy the portal before distributing the updated desktop package so signed in workspaces can enroll and send usage reports.
@@ -100,7 +102,7 @@ The Nuxt server uses Nodemailer to send verification, welcome, password reset, o
 
 Account emails use `server/assets/email/account-email.hbs`. With SMTP disabled in development, the preview JSON includes the rendered `html` and plain `text`. To see the design in a browser, save the `html` value as a local `.html` file and open it while the Nuxt server is running. Preview files contain private account links.
 
-Apply migration `0018_account_welcome_email.sql` before deploying. Successful email verification claims one welcome email per account. Delivery failure is logged after verification, and the account can still sign in.
+Successful email verification claims one welcome email per user. Delivery failure is logged after verification, and the account can still sign in.
 
 Signed-in users can change their password from the profile menu. The portal checks the current password and ends other portal sessions. **Forgot password?** on the sign-in page sends a reset link.
 

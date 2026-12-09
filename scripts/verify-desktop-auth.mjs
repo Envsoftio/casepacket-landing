@@ -172,7 +172,7 @@ try {
   assert.equal(Object.hasOwn(profile, 'matterdraft_trials'), false)
   const personal = profile.casepacket_accounts.find((account) => account.accountType === 'personal')
   assert.ok(personal)
-  assert.deepEqual(profile.casepacket_trials.expiries, {})
+  assert.equal(profile.casepacket_trials.workspaces[personal.id].expiresAt, null)
   const trialResponse = await call(`/api/accounts/${personal.id}/trial`, {
     method: 'POST',
     body: {},
@@ -182,7 +182,10 @@ try {
     headers: { Authorization: `Bearer ${tokens.access_token}` },
   })
   assert.equal(trialProfileResponse.status, 200)
-  assert.deepEqual((await trialProfileResponse.json()).casepacket_trials.expiries, {})
+  assert.equal(
+    (await trialProfileResponse.json()).casepacket_trials.workspaces[personal.id].expiresAt,
+    null,
+  )
   console.log('PASS migrated public client and retired portal trial-start route')
 
   if (process.env.CASEPACKET_PORTAL_CHECK_INSTALLERS === '1') {
@@ -291,7 +294,10 @@ try {
       headers: { Authorization: `Bearer ${tokens.access_token}` },
     })
     assert.equal(updatedProfile.status, 200)
-    assert.equal((await updatedProfile.json()).casepacket_trials.expiries[personal.id], expiresAt)
+    assert.equal(
+      (await updatedProfile.json()).casepacket_trials.workspaces[personal.id].expiresAt,
+      expiresAt,
+    )
     const checkGrant = (signedGrant) => {
       const [header, payload, signature] = signedGrant.split('.')
       assert.equal(JSON.parse(Buffer.from(header, 'base64url')).typ, 'casepacket-trial+jwt')
@@ -561,7 +567,8 @@ try {
       fetch(`${origin}/api/desktop/ai-model${catalog ? '?models=1' : ''}`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       })
-    const setEnabled = (enabled) => call(endpoint, { method: 'POST', body: { enabled } })
+    const setEnabled = (enabled) =>
+      call(endpoint, { method: 'POST', body: { action: 'downloads', id: 'qwen3.5-2b', enabled } })
     assert.equal((await offer('')).status, 401)
     const initial = await offer()
     assert.equal(initial.status, 200, await initial.clone().text())
@@ -613,7 +620,7 @@ try {
       })
       assert.equal((await call(endpoint)).status, 200)
       assert.equal((await setEnabled('true')).status, 422)
-      assert.equal((await (await setEnabled(true)).json()).enabled, true)
+      assert.equal((await setEnabled(true)).status, 200)
       assert.equal((await (await offer()).json()).enabled, true)
       assert.equal((await offer('', true)).status, 401)
       const modelCatalog = await offer(modelAccessToken, true)
@@ -635,7 +642,7 @@ try {
         assert.ok(qwen.every(({ url }) => /-Q8_0\.gguf$/.test(url)))
       }
       assert.equal((await setEnabled(true)).status, 200)
-      assert.equal((await (await setEnabled(false)).json()).enabled, false)
+      assert.equal((await setEnabled(false)).status, 200)
       assert.equal((await (await offer()).json()).enabled, false)
       const audit = await db.execute({
         sql: "SELECT event_type FROM audit_event WHERE actor_user_id = ? AND subject_type = 'ai_model' ORDER BY rowid",
@@ -643,7 +650,7 @@ try {
       })
       assert.deepEqual(
         audit.rows.map((row) => row.event_type),
-        ['ai_model.publish', 'ai_model.pause'],
+        ['ai_model.enable_downloads', 'ai_model.disable_downloads'],
       )
     } finally {
       cookie = customerCookie

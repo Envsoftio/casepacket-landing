@@ -13,7 +13,8 @@ import {
 import { workspaceTrialAccess, trialDuration } from './licence-trials.ts'
 import { registerComputer, verifyComputerChallenge } from './licence-computers.ts'
 
-const dayMs = 24 * 60 * 60 * 1000
+const hourMs = 60 * 60 * 1000
+const dayMs = 24 * hourMs
 
 function offlineDays() {
   const days = Number(casePacketEnv('LICENCE_OFFLINE_DAYS') ?? 14)
@@ -26,11 +27,11 @@ async function charge(tx: Transaction, scope: 'account' | 'user', id: string, wi
   const {
     rows: [row],
   } = await tx.execute({
-    sql: `INSERT INTO desktop_licence_request_limit (scope,subject_id,window_start,request_count)
-      VALUES (?,?,?,1) ON CONFLICT(scope,subject_id) DO UPDATE SET
+    sql: `INSERT INTO request_limit (scope,subject_id,window_start,request_count)
+      VALUES (?,?,?,1) ON CONFLICT(scope,subject_id,window_key) DO UPDATE SET
         request_count=CASE WHEN window_start=excluded.window_start THEN MIN(request_count+1,?) ELSE 1 END,
         window_start=excluded.window_start RETURNING request_count`,
-    args: [scope, id, window, limit + 1],
+    args: ['desktop_licence_' + scope, id, window, limit + 1],
   })
   return Number(row?.request_count) <= limit
 }
@@ -52,7 +53,7 @@ export async function issueDesktopLicence(
       args: [accountId, userId],
     })
     if (!membership) applicationFailure(403)
-    const window = Math.floor(now / (60 * 60 * 1000))
+    const window = Math.floor(now / hourMs) * hourMs
     if (
       !(await charge(tx, 'user', userId, window)) ||
       !(await charge(tx, 'account', accountId, window))
@@ -163,8 +164,8 @@ export async function issueDesktopLicence(
     }
     if (joinsFirmTrial) {
       await tx.execute({
-        sql: 'INSERT INTO licence_trial_participant (account_id, user_id, joined_at) VALUES (?, ?, ?)',
-        args: [accountId, userId, now],
+        sql: 'UPDATE account_membership SET trial_joined_at = ? WHERE account_id = ? AND user_id = ?',
+        args: [now, accountId, userId],
       })
     }
     const grant = signDesktopGrant(signingKey(), 'casepacket-licence+jwt', {

@@ -365,6 +365,20 @@
       "when": 1796148600015,
       "tag": "0056_download_link_email_limit",
       "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "6",
+      "when": 1796148600016,
+      "tag": "0057_consolidate_ai_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "6",
+      "when": 1796148600017,
+      "tag": "0058_consolidate_portal_tables",
+      "breakpoints": true
     }
   ]
 }

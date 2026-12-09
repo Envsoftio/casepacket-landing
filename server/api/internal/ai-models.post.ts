@@ -1,6 +1,5 @@
 import { client } from '../../../lib/db'
 import { changeAiModel } from '../../utils/ai-model-registry'
-import { setModelAvailability } from '../../utils/ai-models'
 import { applicationRoute } from '../../utils/application-error'
 import { requireStaff } from '../../utils/customer-account'
 import { changeOcrRecoveryPolicy } from '../../utils/ocr-recovery-policy'
@@ -15,7 +14,5 @@ export default applicationRoute('/api/internal/ai-models', async (event) => {
     return changeOcrRecoveryPolicy(client, actor.id, input)
   if (typeof input.action === 'string' && input.action.startsWith('catalog_'))
     return changeCatalogVariant(client, actor.id, input)
-  return Object.hasOwn(input, 'action')
-    ? changeAiModel(client, actor.id, input)
-    : setModelAvailability(client, actor.id, input)
+  return changeAiModel(client, actor.id, input)
 })

@@ -40,9 +40,10 @@ test('legacy personal activation preserves existing expiries and cannot activate
     sql: "INSERT INTO licence_trial (account_id, started_by_user_id, started_at, expires_at) VALUES ('existing', 'legacy-owner', ?, ?)",
     args: [earlierExpiry - trialDuration, earlierExpiry],
   })
-  // Existing deployments need only the account trial schema.
-  await db.execute('DROP TABLE trial_installation')
-  await db.execute('DROP TABLE trial_challenge')
+  const retiredTables = await db.execute(
+    "SELECT name FROM sqlite_schema WHERE name IN ('trial_installation', 'trial_challenge')",
+  )
+  assert.deepEqual(retiredTables.rows, [])
   const activate = (account) => activateDesktopTrial(db, account, 'owner')
 
   await assert.rejects(activateDesktopTrial(db, 'new', 'member'), {

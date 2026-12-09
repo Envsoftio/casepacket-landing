@@ -33,9 +33,8 @@ async function sendWelcomeEmail(user: {
   try {
     // Concurrent verification requests can both reach this hook. Only one claims delivery.
     const { rowsAffected } = await client.execute({
-      sql: `INSERT INTO account_welcome_email (user_id, attempted_at) VALUES (?, ?)
-            ON CONFLICT(user_id) DO NOTHING`,
-      args: [user.id, Date.now()],
+      sql: 'UPDATE user SET welcome_email_attempted_at = ? WHERE id = ? AND welcome_email_attempted_at IS NULL',
+      args: [Date.now(), user.id],
     })
     if (!rowsAffected) return
 
@@ -44,7 +43,7 @@ async function sendWelcomeEmail(user: {
       organisationName: user.signupOrganisationName ?? undefined,
     })
     await client.execute({
-      sql: 'UPDATE account_welcome_email SET sent_at = ? WHERE user_id = ?',
+      sql: 'UPDATE user SET welcome_email_sent_at = ? WHERE id = ?',
       args: [Date.now(), user.id],
     })
   } catch {

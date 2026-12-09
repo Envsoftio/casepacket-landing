@@ -80,12 +80,12 @@ export async function admitVaultRecoveryAttempt(db: Client, userId: string) {
   const now = Date.now()
   const cutoff = now - attemptWindow
   const { rows } = await db.execute({
-    sql: `INSERT INTO vault_recovery_attempt (user_id, window_started_at, attempts) VALUES (?, ?, 1)
-      ON CONFLICT(user_id) DO UPDATE SET
-        attempts = CASE WHEN window_started_at <= ? THEN 1 ELSE attempts + 1 END,
-        window_started_at = CASE WHEN window_started_at <= ? THEN excluded.window_started_at ELSE window_started_at END
-      WHERE window_started_at <= ? OR attempts < ? RETURNING attempts`,
-    args: [userId, now, cutoff, cutoff, cutoff, attemptLimit],
+    sql: `INSERT INTO request_limit (scope, subject_id, user_id, window_start, request_count)
+      VALUES ('vault_recovery', ?1, ?1, ?2, 1) ON CONFLICT(scope, subject_id, window_key) DO UPDATE SET
+        request_count = CASE WHEN window_start <= ?3 THEN 1 ELSE request_count + 1 END,
+        window_start = CASE WHEN window_start <= ?3 THEN excluded.window_start ELSE window_start END
+      WHERE window_start <= ?3 OR request_count < ?4 RETURNING request_count`,
+    args: [userId, now, cutoff, attemptLimit],
   })
   if (!rows.length) applicationFailure(429)
 }

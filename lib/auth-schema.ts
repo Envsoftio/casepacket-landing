@@ -21,6 +21,8 @@ export const user = sqliteTable("user", {
   contactMobile: text("contact_mobile"),
   canonicalEmail: text("canonical_email"),
   verificationEmailSentAt: integer("verification_email_sent_at"),
+  welcomeEmailAttemptedAt: integer("welcome_email_attempted_at"),
+  welcomeEmailSentAt: integer("welcome_email_sent_at"),
   signupAccountId: text("signup_account_id"),
   createdAt: integer("created_at", { mode: "timestamp_ms" })
     .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)

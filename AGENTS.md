@@ -9,6 +9,7 @@
 - Write customer-facing copy about the action the person can take or the state they need to understand. Keep implementation status, architecture, release phases, PRD terminology, and speculative features out of screens and labels.
 - When a feature is unavailable, omit its control or give a short, truthful message in the relevant place. Do not fill a page with roadmap cards or technical promises.
 - Evolve applied database schemas with a new migration. Do not rewrite migrations already applied to any environment.
+- Store a single current value on the record that owns it. Use a separate table when records can repeat, have their own lifecycle, or require distinct access or retention. Reuse `request_limit` for compatible windowed request limits.
 
 - SEO requirements for CasePacket:
 

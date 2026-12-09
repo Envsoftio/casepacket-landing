@@ -15,7 +15,6 @@ import {
   modelAvailability,
   modelCatalog,
   modelRegistryIds,
-  setModelAvailability,
 } from '../server/utils/ai-models.ts'
 import { changeCatalogVariant, publishedVariantCatalog } from '../server/utils/ai-catalog.ts'
 import { runAiHealthAlerts } from '../lib/ai-health-alerts.ts'
@@ -272,8 +271,9 @@ test('desktop model metadata follows the built-in download controls', async (t) 
     },
   ])
 
-  const currentOffer = await setModelAvailability(db, 'u', { enabled: true })
-  assert.deepEqual(await modelAvailability(db), currentOffer)
+  await changeAiModel(db, 'u', { ...action, id: modelRegistryIds.essential })
+  const currentOffer = await modelAvailability(db)
+  assert.equal(currentOffer.enabled, true)
   assert.equal(currentOffer.model.id, 'qwen3.5-2b-q8-0')
   const withIds = await publishedModelCatalog(db, true)
   assert.deepEqual(Object.fromEntries(withIds.models.map(({ tier, name }) => [tier, name])), {
@@ -381,15 +381,19 @@ test('Q8 cutover preserves existing tier settings and release-level reporting', 
   assert.deepEqual(
     (
       await db.execute(
-        'SELECT model_id, enabled, updated_at, updated_by_user_id FROM ai_model_availability',
+        `SELECT id AS model_id, downloads_enabled AS enabled, downloads_updated_at AS updated_at,
+          downloads_updated_by_user_id AS updated_by_user_id FROM ai_model
+          WHERE downloads_enabled IS NOT NULL ORDER BY id`,
       )
     ).rows.filter(({ model_id }) => model_id !== separate.id),
-    controls.map(([model_id, enabled]) => ({
-      model_id,
-      enabled,
-      updated_at: 23,
-      updated_by_user_id: 'u',
-    })),
+    controls
+      .map(([model_id, enabled]) => ({
+        model_id,
+        enabled,
+        updated_at: 23,
+        updated_by_user_id: 'u',
+      }))
+      .sort((a, b) => a.model_id.localeCompare(b.model_id)),
   )
   const { models } = await publishedModelCatalog(db, true)
   for (const { tier, model } of qwen) {
@@ -438,8 +442,7 @@ test('variant metadata migration keeps Q8 publications and their compatibility r
   journal.entries = journal.entries.filter(({ idx }) => idx < 51)
   writeFileSync(journalPath, JSON.stringify(journal))
   const db = await database(t, before)
-  const old = await publishedModelCatalog(db)
-  const core = old.models.find(({ tier }) => tier === 'balanced')
+  const core = aiBalancedModel
   const variant = (
     await db.execute({
       sql: 'SELECT id, name, profile FROM ai_catalog_variant WHERE sha256 = ?',
@@ -448,7 +451,9 @@ test('variant metadata migration keeps Q8 publications and their compatibility r
   ).rows[0]
   const head = (await db.execute('SELECT sequence FROM ai_catalog_head WHERE id = 1')).rows[0]
   await migrate(drizzle(db), { migrationsFolder: './drizzle' })
-  assert.deepEqual(await publishedModelCatalog(db), old)
+  const published = (await publishedModelCatalog(db)).models.find(({ tier }) => tier === 'balanced')
+  assert.equal(published.sha256, core.sha256)
+  assert.equal(published.download_enabled, false)
   const catalog = await publishedVariantCatalog(db)
   assert.equal(catalog.sequence, head.sequence + 1)
   const migrated = catalog.releases.find(({ sha256 }) => sha256 === core.sha256)
@@ -462,6 +467,81 @@ test('variant metadata migration keeps Q8 publications and their compatibility r
   assert.equal(migrated.minAvailableBytes, null)
   assert.equal(migrated.evalRunId, null)
   assert.equal(migrated.gateResults, null)
+  assert.deepEqual((await db.execute('PRAGMA foreign_key_check')).rows, [])
+})
+
+test('table consolidation guards retired data and preserves revocations and download controls', async (t) => {
+  const before = mkdtempSync(join(tmpdir(), 'casepacket-ai-consolidation-'))
+  t.after(() => rmSync(before, { recursive: true }))
+  cpSync('drizzle', before, { recursive: true })
+  const journalPath = join(before, 'meta', '_journal.json')
+  const journal = JSON.parse(readFileSync(journalPath, 'utf8'))
+  const target = mkdtempSync(join(tmpdir(), 'casepacket-ai-consolidation-target-'))
+  t.after(() => rmSync(target, { recursive: true }))
+  cpSync('drizzle', target, { recursive: true })
+  writeFileSync(
+    join(target, 'meta', '_journal.json'),
+    JSON.stringify({
+      ...journal,
+      entries: journal.entries.filter(({ idx }) => idx <= 57),
+    }),
+  )
+  journal.entries = journal.entries.filter(({ idx }) => idx < 57)
+  writeFileSync(journalPath, JSON.stringify(journal))
+  const db = await database(t, before)
+  await db.batch(
+    [
+      "INSERT INTO ai_runtime_release VALUES ('retired-digest', 'engine', 'macos-arm64', 'cpu', '13', 1)",
+      "INSERT INTO ai_model_availability VALUES ('qwen3.5-2b', 1, 42, 'u')",
+      {
+        sql: 'INSERT INTO ai_catalog_revocation VALUES (?, ?)',
+        args: [aiBalancedModel.sha256, `${aiModel.sha256}-macos-arm64`],
+      },
+      {
+        sql: "UPDATE ai_catalog_variant SET state = 'revoked' WHERE sha256 = ?",
+        args: [aiBalancedModel.sha256],
+      },
+    ],
+    'write',
+  )
+  const initialHead = (await db.execute('SELECT sequence, issued_at FROM ai_catalog_head')).rows[0]
+  const migrationsFolder = target
+  await assert.rejects(
+    migrate(drizzle(db), { migrationsFolder }),
+    /ai_runtime_release_must_be_empty/,
+  )
+  const runtime = (await db.execute('SELECT sha256 FROM ai_runtime_release')).rows[0]
+  assert.equal(runtime.sha256, 'retired-digest')
+  await db.execute('DELETE FROM ai_runtime_release')
+  await migrate(drizzle(db), { migrationsFolder })
+  await migrate(drizzle(db), { migrationsFolder })
+
+  const { rows: tables } = await db.execute(
+    "SELECT name FROM sqlite_schema WHERE type = 'table' AND name GLOB 'ai_*'",
+  )
+  assert.equal(tables.length, 11)
+  const catalog = await publishedVariantCatalog(db)
+  assert.equal(catalog.sequence, initialHead.sequence)
+  assert.equal(catalog.issuedAt, initialHead.issued_at)
+  assert.deepEqual(catalog.revoked, [
+    { sha256: aiBalancedModel.sha256, replacement: aiModel.sha256 },
+  ])
+  assert.ok(!catalog.releases.some(({ sha256 }) => sha256 === aiBalancedModel.sha256))
+  for (const offer of [await modelCatalog(db), await publishedModelCatalog(db)]) {
+    assert.ok(!offer.models.some(({ sha256 }) => sha256 === aiBalancedModel.sha256))
+    assert.equal(offer.models.find(({ tier }) => tier === 'essential').download_enabled, true)
+  }
+  assert.ok((await modelAvailability(db)).enabled)
+  const [essential] = await listAiModels(db)
+  assert.equal(essential.version, 0)
+  assert.equal(essential.downloads, true)
+
+  const pause = { action: 'downloads', id: essential.id, enabled: false }
+  await changeAiModel(db, 'u', pause)
+  await changeAiModel(db, 'u', pause)
+  const paused = await publishedVariantCatalog(db)
+  assert.equal(paused.sequence, initialHead.sequence + 1)
+  assert.equal(paused.releases.find(({ tier }) => tier === 'essential').download_enabled, false)
   assert.deepEqual((await db.execute('PRAGMA foreign_key_check')).rows, [])
 })
 
@@ -1338,8 +1418,12 @@ test('model inventory uses the latest diagnostics-only snapshot and deletion rem
   assert.deepEqual(await report(empty), { accepted: [empty.id] })
   assert.deepEqual((await readAiReportUsage(db, 30)).releases, [])
   await updateAiReporting(db, 'u', 'a', { action: 'delete', accountId: 'a' })
-  const remaining = await db.execute('SELECT COUNT(*) AS total FROM ai_reporting_inventory')
-  assert.equal(remaining.rows[0].total, 0)
+  const remaining = await db.execute({
+    sql: `SELECT inventory_consent_version,inventory_sequence,inventory_hour,inventory_received_at,
+      inventory_ai_enabled,inventory_platform,inventory_releases FROM ai_reporting_installation WHERE id=?`,
+    args: [installationId],
+  })
+  assert.ok(Object.values(remaining.rows[0]).every((value) => value === null))
   await assert.rejects(readAiInstallation(db, 'other', installationId, 30), { code: 'NOT_FOUND' })
 })
 

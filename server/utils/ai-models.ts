@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto'
 import type { Client } from '@libsql/client'
 import { applicationFailure } from './application-error.ts'
 
@@ -114,13 +113,13 @@ export function canonicalModelRegistryId(id: string) {
 export async function modelCatalog(db: Client, { legacySearch = false } = {}) {
   const [availability, revocations] = await db.batch(
     [
-      'SELECT model_id FROM ai_model_availability WHERE enabled = 1',
-      'SELECT sha256 FROM ai_catalog_revocation',
+      'SELECT id FROM ai_model WHERE downloads_enabled = 1',
+      'SELECT sha256 FROM ai_model_release WHERE revoked = 1',
     ],
     'read',
   )
   if (!availability || !revocations) applicationFailure(503)
-  const enabled = new Set(availability.rows.map(({ model_id }) => model_id))
+  const enabled = new Set(availability.rows.map(({ id }) => id))
   const revoked = new Set(revocations.rows.map(({ sha256 }) => sha256))
   return {
     models: builtInAiModels.flatMap(({ tier, model }) => {
@@ -142,59 +141,12 @@ export async function modelCatalog(db: Client, { legacySearch = false } = {}) {
 
 export async function modelAvailability(db: Client) {
   const result = await db.execute({
-    sql: 'SELECT enabled, updated_at FROM ai_model_availability WHERE model_id = ?',
+    sql: 'SELECT downloads_enabled FROM ai_model WHERE id = ?',
     args: [modelRegistryIds.essential],
   })
   const row = result.rows[0]
   return {
     model: aiModel,
-    enabled: row?.enabled === 1,
-    updatedAt: row ? Number(row.updated_at) : null,
+    enabled: row?.downloads_enabled === 1,
   }
-}
-
-export async function setModelAvailability(db: Client, actorId: string, input: unknown) {
-  if (
-    !input ||
-    typeof input !== 'object' ||
-    Array.isArray(input) ||
-    Object.keys(input).length !== 1 ||
-    !('enabled' in input) ||
-    typeof input.enabled !== 'boolean'
-  )
-    applicationFailure(422)
-
-  const now = Date.now()
-  const enabled = Number(input.enabled)
-  const registryId = modelRegistryIds.essential
-  // The audit insert and change commit together. Repeated identical requests are idempotent.
-  await db.batch(
-    [
-      {
-        sql: `INSERT INTO audit_event
-        (id, actor_user_id, event_type, subject_type, subject_id, event_detail, created_at)
-        SELECT ?, ?, ?, 'ai_model', ?, ?, ?
-        WHERE COALESCE((SELECT enabled FROM ai_model_availability WHERE model_id = ?), 0) <> ?`,
-        args: [
-          randomUUID(),
-          actorId,
-          enabled ? 'ai_model.publish' : 'ai_model.pause',
-          registryId,
-          JSON.stringify({ enabled: input.enabled, sha256: aiModel.sha256 }),
-          now,
-          registryId,
-          enabled,
-        ],
-      },
-      {
-        sql: `INSERT INTO ai_model_availability (model_id, enabled, updated_at, updated_by_user_id)
-        SELECT ?, ?, ?, ? WHERE COALESCE((SELECT enabled FROM ai_model_availability WHERE model_id = ?), 0) <> ?
-        ON CONFLICT(model_id) DO UPDATE SET enabled = excluded.enabled,
-          updated_at = excluded.updated_at, updated_by_user_id = excluded.updated_by_user_id`,
-        args: [registryId, enabled, now, actorId, registryId, enabled],
-      },
-    ],
-    'write',
-  )
-  return modelAvailability(db)
 }

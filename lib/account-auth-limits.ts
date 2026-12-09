@@ -34,17 +34,21 @@ export async function allowAuthRequest(
   const results = await db.batch(
     [
       ...buckets.map(([subject, limit]) => ({
-        sql: `INSERT INTO account_auth_request_limit (action, subject_hash, window_start, request_count)
-          VALUES (?, ?, ?, 1) ON CONFLICT(action, subject_hash, window_start)
-          DO UPDATE SET request_count = request_count + 1 WHERE request_count < ?`,
+        sql: `INSERT INTO request_limit (scope, subject_id, window_key, window_start, request_count)
+          VALUES (?1, ?2, ?3, ?3, 1) ON CONFLICT(scope, subject_id, window_key)
+          DO UPDATE SET request_count = request_count + 1 WHERE request_count < ?4`,
         args: [
-          action,
+          'auth_' + action,
           createHmac('sha256', secret).update(subject).digest('hex'),
           windowStart,
           limit,
         ],
       })),
-      { sql: 'DELETE FROM account_auth_request_limit WHERE window_start < ?', args: [now - hour] },
+      {
+        sql: `DELETE FROM request_limit WHERE scope IN ('auth_signin', 'auth_signup', 'auth_verification')
+          AND window_start < ?`,
+        args: [now - hour],
+      },
     ],
     'write',
   )

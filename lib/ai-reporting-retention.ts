@@ -5,6 +5,10 @@ const HOUR = 3_600_000
 const DAY = 24 * HOUR
 export const reportingRetention = 90 * DAY
 
+export const clearInventorySnapshot = `UPDATE ai_reporting_installation SET
+  inventory_consent_version=NULL,inventory_sequence=NULL,inventory_hour=NULL,
+  inventory_received_at=NULL,inventory_ai_enabled=NULL,inventory_platform=NULL,inventory_releases=NULL`
+
 export function firstReportingDay(now: number, days: number) {
   return Math.floor(now / DAY) - days + 1
 }
@@ -22,7 +26,8 @@ export function reportingRetentionWrites(now: number, aggregateDays: number) {
       args: [cutoff, earliestHour],
     },
     {
-      sql: 'DELETE FROM ai_reporting_inventory WHERE received_at < ? OR hour < ?',
+      sql: `${clearInventorySnapshot} WHERE inventory_received_at IS NOT NULL
+        AND (inventory_received_at < ? OR inventory_hour < ?)`,
       args: [cutoff, earliestHour],
     },
     {

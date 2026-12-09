@@ -6,9 +6,7 @@ import { validText } from './support.ts'
 export type LicencePlanStatus = 'draft' | 'published' | 'archived'
 export type LicencePlanAccountType = 'personal' | 'organisation'
 const unusedPlan = `NOT EXISTS (SELECT 1 FROM licence_purchase WHERE plan_id = licence_plan.id)
-  AND NOT EXISTS (SELECT 1 FROM coupon_offer WHERE plan_id = licence_plan.id)
-  AND NOT EXISTS (SELECT 1 FROM legacy_licence_subscription
-    WHERE initial_plan_id = licence_plan.id OR paid_plan_id = licence_plan.id)`
+  AND NOT EXISTS (SELECT 1 FROM coupon_offer WHERE plan_id = licence_plan.id)`
 
 export function publicPlan(row: Row) {
   return {

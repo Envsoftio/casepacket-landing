@@ -203,16 +203,14 @@ export default applicationRoute('/api/membership/[...path]', async (event) => {
         // Ownership always reserves one trial place. Release the old owner's place if
         // the new owner was not already among the participants.
         await tx!.execute({
-          sql: `DELETE FROM licence_trial_participant
-            WHERE account_id = ? AND user_id = ? AND (
-              SELECT COUNT(*) FROM licence_trial_participant p
-              JOIN account_membership m ON m.account_id = p.account_id AND m.user_id = p.user_id
-              WHERE p.account_id = ? AND m.role IN ('admin','member')
-            ) > ?`,
+          sql: `UPDATE account_membership SET trial_joined_at = NULL
+            WHERE account_id = ?1 AND user_id = ?2 AND (
+              SELECT COUNT(*) FROM account_membership
+              WHERE account_id = ?1 AND trial_joined_at IS NOT NULL AND role IN ('admin','member')
+            ) > ?3`,
           args: [
             String(invitation.account_id),
             String(invitation.invited_by_user_id),
-            String(invitation.account_id),
             firmTrialGuestLimit,
           ],
         })
@@ -510,15 +508,12 @@ export default applicationRoute('/api/membership/[...path]', async (event) => {
             sql: 'DELETE FROM account_membership WHERE account_id = ? AND user_id = ?',
             args: [id, target],
           })
-        } else if (nextRole !== oldRole)
+        } else if (nextRole !== oldRole || nextRole === 'billing_manager') {
           await tx.execute({
-            sql: 'UPDATE account_membership SET role = ? WHERE account_id = ? AND user_id = ?',
+            sql: `UPDATE account_membership SET role = ?1,
+              trial_joined_at = CASE WHEN ?1 = 'billing_manager' THEN NULL ELSE trial_joined_at END
+              WHERE account_id = ?2 AND user_id = ?3`,
             args: [nextRole, id, target],
-          })
-        if (method === 'DELETE' || nextRole === 'billing_manager') {
-          await tx.execute({
-            sql: 'DELETE FROM licence_trial_participant WHERE account_id = ? AND user_id = ?',
-            args: [id, target],
           })
         }
         await audit(

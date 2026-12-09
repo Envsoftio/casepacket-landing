@@ -94,7 +94,7 @@ test('recovery encrypts keys, binds them to vault and membership, and audits rel
   await assert.rejects(admitVaultRecoveryAttempt(db, 'advocate'), { code: 'RATE_LIMITED' })
   await admitVaultRecoveryAttempt(db, 'colleague')
   await db.execute(
-    "UPDATE vault_recovery_attempt SET window_started_at = 0 WHERE user_id = 'advocate'",
+    "UPDATE request_limit SET window_start = 0 WHERE scope = 'vault_recovery' AND user_id = 'advocate'",
   )
   await admitVaultRecoveryAttempt(db, 'advocate')
 })

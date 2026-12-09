@@ -243,7 +243,7 @@ export async function changeCatalogVariant(
           quantization, profile, channel, state, author, engine_label, context_tokens,
           kv_bytes_per_token, min_available_bytes, gpu_min_bytes, cpu_ok, gate_results, eval_run_id)
           SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?, ?, ?, ?, ?, ?, ?, ?
-          WHERE NOT EXISTS (SELECT 1 FROM ai_catalog_revocation WHERE sha256 = ?)
+          WHERE (SELECT revoked FROM ai_model_release WHERE sha256 = ?) = 0
           ON CONFLICT DO NOTHING`,
         args: [
           id,
@@ -290,7 +290,7 @@ export async function changeCatalogVariant(
         })
       } else if (action === 'catalog_publish') {
         if (variant.state !== 'approved') applicationFailure(409)
-        const legacy = Number(
+        const servesPublishedCatalog = Number(
           variant.channel === 'stable' &&
             variant.platform === 'macos-arm64' &&
             (tier === 'search' || (variant.backend === 'metal' && variant.quantization === 'Q8_0')),
@@ -305,11 +305,24 @@ export async function changeCatalogVariant(
             desktop_name = CASE WHEN ? THEN ? ELSE desktop_name END,
             desktop_published_at = CASE WHEN ? THEN ? ELSE desktop_published_at END
             WHERE sha256 = ?`,
-          args: [now, legacy, tier, legacy, String(variant.name), legacy, now, digest],
+          args: [
+            now,
+            servesPublishedCatalog,
+            tier,
+            servesPublishedCatalog,
+            String(variant.name),
+            servesPublishedCatalog,
+            now,
+            digest,
+          ],
         })
         await tx.execute({
-          sql: `INSERT INTO ai_model_availability (model_id, enabled, updated_at, updated_by_user_id)
-            VALUES (?, 1, ?, ?) ON CONFLICT(model_id) DO NOTHING`,
+          sql: `INSERT INTO ai_model
+            (id, name, mode, revision, downloads_enabled, downloads_updated_at, downloads_updated_by_user_id)
+            VALUES (?, '', '', 0, 1, ?, ?) ON CONFLICT(id) DO UPDATE SET
+            downloads_enabled = excluded.downloads_enabled, downloads_updated_at = excluded.downloads_updated_at,
+            downloads_updated_by_user_id = excluded.downloads_updated_by_user_id
+            WHERE ai_model.downloads_enabled IS NULL`,
           args: [String(variant.model_id), now, actor],
         })
       } else if (action === 'catalog_retire') {
@@ -337,8 +350,8 @@ export async function changeCatalogVariant(
           if (!rows.length) applicationFailure(422)
         }
         await tx.execute({
-          sql: 'INSERT INTO ai_catalog_revocation (sha256, replacement) VALUES (?, ?)',
-          args: [digest, replacement],
+          sql: 'UPDATE ai_model_release SET revoked = 1, replacement_variant_id = ? WHERE sha256 = ?',
+          args: [replacement, digest],
         })
         await tx.execute({
           sql: "UPDATE ai_catalog_variant SET state = 'revoked' WHERE sha256 = ?",
@@ -379,16 +392,17 @@ export async function publishedVariantCatalog(db: Client, channelInput: unknown 
       'SELECT sequence, issued_at FROM ai_catalog_head WHERE id = 1',
       {
         sql: `SELECT v.*, r.bytes, r.revision, r.source_url, r.license,
-        v.state = 'published' AND coalesce(a.enabled, 0) = 1 AND (v.legacy = 0 OR
+        v.state = 'published' AND coalesce(m.downloads_enabled, 0) = 1 AND (v.legacy = 0 OR
           r.desktop_published_at = (SELECT max(other.desktop_published_at) FROM ai_model_release other WHERE other.model_id = v.model_id)) AS downloadable
         FROM ai_catalog_variant v JOIN ai_model_release r ON r.sha256 = v.sha256
-        LEFT JOIN ai_model_availability a ON a.model_id = v.model_id
-        WHERE (v.channel = 'stable' OR v.channel = ?) AND v.state IN ('published', 'retired')
+        LEFT JOIN ai_model m ON m.id = v.model_id
+        WHERE r.revoked = 0 AND (v.channel = 'stable' OR v.channel = ?) AND v.state IN ('published', 'retired')
         ORDER BY (v.channel = ?) DESC, v.published_at DESC, v.id`,
         args: [channel, channel],
       },
       `SELECT x.sha256, CASE WHEN v.state = 'published' THEN v.sha256 ELSE NULL END AS replacement
-      FROM ai_catalog_revocation x LEFT JOIN ai_catalog_variant v ON v.id = x.replacement ORDER BY x.sha256`,
+      FROM ai_model_release x LEFT JOIN ai_catalog_variant v ON v.id = x.replacement_variant_id
+      WHERE x.revoked = 1 ORDER BY x.sha256`,
     ],
     'read',
   )

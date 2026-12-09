@@ -3,7 +3,6 @@ import type { Client, Row } from '@libsql/client'
 import {
   artifactModelId,
   builtInAiModels,
-  canonicalModelRegistryId,
   modelRegistryIds,
   type BuiltInModelTier,
 } from './ai-models.ts'
@@ -83,11 +82,11 @@ export async function publishedModelCatalog(db: Client, includeModelIds = false)
   const { rows } = await db.execute(`WITH releases AS (${desktopReleases})
     SELECT r.desktop_tier AS tier, r.revision, r.bytes, r.sha256,
       r.source_url AS url, r.release_rank = 1 AND coalesce(v.state, 'published') = 'published'
-        AND coalesce(a.enabled, 0) = 1 AS download_enabled
-    FROM releases r LEFT JOIN ai_model_availability a ON a.model_id = r.model_id
+        AND coalesce(m.downloads_enabled, 0) = 1 AS download_enabled
+    FROM releases r LEFT JOIN ai_model m ON m.id = r.model_id
     LEFT JOIN ai_catalog_variant v ON v.sha256 = r.sha256 AND v.platform = 'macos-arm64'
       AND v.channel = 'stable' AND v.backend = CASE WHEN r.desktop_tier = 'search' THEN 'cpu' ELSE 'metal' END
-    WHERE NOT EXISTS (SELECT 1 FROM ai_catalog_revocation x WHERE x.sha256 = r.sha256)
+    WHERE r.revoked = 0
     ORDER BY r.desktop_published_at DESC, r.sha256`)
   return {
     version: 2,
@@ -110,23 +109,21 @@ export async function publishedModelCatalog(db: Client, includeModelIds = false)
 }
 
 export async function listAiModels(db: Client): Promise<AdminAiModel[]> {
-  const [metadata, availability, releases] = await db.batch(
+  const [metadata, releases] = await db.batch(
     [
-      'SELECT * FROM ai_model ORDER BY name, id',
-      'SELECT model_id, enabled FROM ai_model_availability',
+      `SELECT id, name, mode, revision, artifact_url, artifact_revision, artifact_bytes,
+        artifact_sha256, artifact_license, downloads_enabled FROM ai_model ORDER BY name, id`,
       `SELECT * FROM (${desktopReleases}) WHERE release_rank = 1`,
     ],
     'read',
   )
-  if (!metadata || !availability || !releases) throw new Error('Incomplete model registry query')
+  if (!metadata || !releases) throw new Error('Incomplete model registry query')
   const records = new Map(metadata.rows.map((row) => [String(row.id), row]))
   const published = new Map(releases.rows.map((row) => [String(row.model_id), row]))
-  const downloads = new Map(
-    availability.rows.map((row) => [String(row.model_id), row.enabled === 1]),
-  )
   const models: AdminAiModel[] = builtInAiModels.map(({ tier, label, model }) => {
     const id = modelRegistryIds[tier]
-    const record = records.get(id)
+    const modelRecord = records.get(id)
+    const record = modelRecord?.revision === 0 ? undefined : modelRecord
     records.delete(id)
     const release = published.get(id)
     const approved = release ? releaseArtifact(release) : builtInArtifact(model)
@@ -146,11 +143,13 @@ export async function listAiModels(db: Client): Promise<AdminAiModel[]> {
       hasDraft: !release || editedArtifact || name !== release.desktop_name,
       minimumRamGiB: model.minimumRamGiB,
       hostBudgetGiB: model.hostBudgetGiB,
-      downloads: downloads.get(id) ?? null,
+      downloads:
+        modelRecord?.downloads_enabled == null ? null : modelRecord.downloads_enabled === 1,
       version: Number(record?.revision ?? 0),
     }
   })
   for (const [id, record] of records) {
+    if (record.revision === 0) continue
     const release = published.get(id)
     const artifact = storedArtifact(record)
     const approved = release ? releaseArtifact(release) : undefined
@@ -170,7 +169,7 @@ export async function listAiModels(db: Client): Promise<AdminAiModel[]> {
       hasDraft: editedArtifact || record.name !== release?.desktop_name,
       minimumRamGiB: null,
       hostBudgetGiB: null,
-      downloads: downloads.get(id) ?? null,
+      downloads: record.downloads_enabled == null ? null : record.downloads_enabled === 1,
       version: Number(record.revision),
     })
   }
@@ -239,7 +238,7 @@ export function validatePublication(artifact: ModelArtifact, tier: BuiltInModelT
 }
 
 export async function changeAiModel(db: Client, actor: string, input: Record<string, unknown>) {
-  const id = canonicalModelRegistryId(field(input.id, 80))
+  const id = field(input.id, 80)
   if (!/^[a-z0-9]+(?:[.-][a-z0-9]+)*$/.test(id)) applicationFailure(422)
   const builtInEntry = builtInAiModels.find(({ tier }) => modelRegistryIds[tier] === id)
   const builtIn = builtInEntry?.model
@@ -249,8 +248,9 @@ export async function changeAiModel(db: Client, actor: string, input: Record<str
   const now = Date.now()
   const tx = await db.transaction('write')
   try {
-    const existing = (await tx.execute({ sql: 'SELECT * FROM ai_model WHERE id = ?', args: [id] }))
+    const record = (await tx.execute({ sql: 'SELECT * FROM ai_model WHERE id = ?', args: [id] }))
       .rows[0]
+    const existing = record?.revision === 0 ? undefined : record
     if (action === 'create' ? builtIn || existing : !builtIn && !existing) {
       applicationFailure(action === 'create' ? 409 : 404)
     }
@@ -259,10 +259,12 @@ export async function changeAiModel(db: Client, actor: string, input: Record<str
     if (action === 'downloads') {
       const enabled = Number(input.enabled)
       const result = await tx.execute({
-        sql: `INSERT INTO ai_model_availability (model_id, enabled, updated_at, updated_by_user_id)
-          VALUES (?, ?, ?, ?) ON CONFLICT(model_id) DO UPDATE SET enabled = excluded.enabled,
-          updated_at = excluded.updated_at, updated_by_user_id = excluded.updated_by_user_id
-          WHERE ai_model_availability.enabled <> excluded.enabled`,
+        sql: `INSERT INTO ai_model
+          (id, name, mode, revision, downloads_enabled, downloads_updated_at, downloads_updated_by_user_id)
+          VALUES (?, '', '', 0, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET
+          downloads_enabled = excluded.downloads_enabled, downloads_updated_at = excluded.downloads_updated_at,
+          downloads_updated_by_user_id = excluded.downloads_updated_by_user_id
+          WHERE ai_model.downloads_enabled IS NOT excluded.downloads_enabled`,
         args: [id, enabled, now, actor],
       })
       if (!result.rowsAffected) {

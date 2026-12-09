@@ -74,13 +74,12 @@ export async function workspaceTrialAccess(
   const {
     rows: [row],
   } = await db.execute({
-    sql: `SELECT a.account_type, m.role, t.expires_at, p.user_id AS participant,
-      (SELECT COUNT(*) FROM licence_trial_participant guests
-       JOIN account_membership gm ON gm.account_id = guests.account_id AND gm.user_id = guests.user_id
-       WHERE guests.account_id = a.id AND gm.role IN ('admin','member')) AS guests
+    sql: `SELECT a.account_type, m.role, t.expires_at, m.trial_joined_at,
+      (SELECT COUNT(*) FROM account_membership guests
+       WHERE guests.account_id = a.id AND guests.trial_joined_at IS NOT NULL
+        AND guests.role IN ('admin','member')) AS guests
       FROM account_membership m JOIN customer_account a ON a.id = m.account_id
       LEFT JOIN licence_trial t ON t.account_id = a.id
-      LEFT JOIN licence_trial_participant p ON p.account_id = a.id AND p.user_id = m.user_id
       WHERE a.id = ? AND m.user_id = ?`,
     args: [accountId, userId],
   })
@@ -88,7 +87,7 @@ export async function workspaceTrialAccess(
   const firm = row?.account_type === 'organisation'
   const eligible =
     row?.role === 'owner' || (firm && (row?.role === 'admin' || row?.role === 'member'))
-  const participant = eligible && expiresAt !== null && (firm ? row?.participant === userId : true)
+  const participant = eligible && expiresAt !== null && (firm ? row?.trial_joined_at != null : true)
   const active = expiresAt !== null && expiresAt > now
   const full =
     firm &&
@@ -117,10 +116,9 @@ export async function workspaceTrialAccess(
 export async function listFirmTrialParticipants(db: TrialReader, accountId: string) {
   const { rows } = await db.execute({
     sql: `SELECT u.id, u.name, m.role
-      FROM licence_trial_participant p
-      JOIN account_membership m ON m.account_id = p.account_id AND m.user_id = p.user_id
-      JOIN user u ON u.id = p.user_id WHERE p.account_id = ?
-        AND m.role IN ('owner','admin','member') ORDER BY m.role != 'owner', p.joined_at, u.id`,
+      FROM account_membership m JOIN user u ON u.id = m.user_id
+      WHERE m.account_id = ? AND m.trial_joined_at IS NOT NULL
+        AND m.role IN ('owner','admin','member') ORDER BY m.role != 'owner', m.trial_joined_at, u.id`,
     args: [accountId],
   })
   return rows.map((row) => ({ id: String(row.id), name: String(row.name), role: String(row.role) }))
