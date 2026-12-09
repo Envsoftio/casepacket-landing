@@ -525,28 +525,50 @@ html[data-theme='dark'] .account-entry {
   .account-entry-content :deep(.account-entry-form .portal-input) {
     font-size: 16px;
   }
+}
 
+@media (max-width: 900px), (pointer: coarse) and (max-height: 600px) {
   .account-entry-signup {
     position: fixed;
     inset: var(--signup-viewport-top, 0px) 0 auto;
     height: 100vh;
     height: var(--signup-viewport-height, 100dvh);
     min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
     container-type: size;
   }
 
   .account-entry-signup .account-entry-panel {
+    position: static;
+    grid-column: 1;
+    align-self: stretch;
+    height: auto;
     min-height: 0;
     padding: 0;
   }
 
   .account-entry-signup .account-entry-toolbar {
+    position: static;
+    align-items: center;
+    justify-content: space-between;
     padding: 12px 24px;
+  }
+
+  .account-entry-signup .mobile-brand {
+    display: inline-flex;
+    width: 165px;
+  }
+
+  .account-entry-signup .account-entry-mark,
+  .account-entry-signup .account-entry-intro .account-entry-brand {
+    display: none;
   }
 
   .account-entry-signup .account-entry-body {
     overscroll-behavior-y: contain;
+    padding-inline: 0;
+    scrollbar-gutter: auto;
   }
 
   .account-entry-signup .account-entry-content {
@@ -556,6 +578,19 @@ html[data-theme='dark'] .account-entry {
 
   .account-entry-signup .account-entry-footer {
     padding: 10px 24px max(12px, env(safe-area-inset-bottom));
+    scrollbar-gutter: auto;
+  }
+
+  .account-entry-signup .account-entry-intro {
+    position: relative;
+    min-height: 0;
+    padding: 32px 24px;
+    border-inline-end: 0;
+    border-block-start: 1px solid var(--left-line);
+  }
+
+  .account-entry-signup :deep(.account-entry-form .portal-input) {
+    font-size: 16px;
   }
 
   .account-entry-signup > .account-entry-intro {

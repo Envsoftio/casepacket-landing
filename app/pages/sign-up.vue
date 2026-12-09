@@ -338,7 +338,23 @@ async function submit() {
 
 @container (height < 240px) {
   .signup-actions {
-    gap: 5px;
+    grid-template-columns: minmax(0, 2fr) minmax(105px, 1fr);
+    align-items: center;
+    gap: 5px 10px;
+  }
+
+  .signup-legal,
+  .signup-actions > .portal-error,
+  .signup-register:only-child {
+    grid-column: 1 / -1;
+  }
+
+  .signup-actions .account-entry-button {
+    padding-inline: 20px;
+  }
+
+  .signup-actions .account-entry-button svg {
+    display: none;
   }
 
   .signup-legal,

@@ -13,7 +13,7 @@ let stopViewportUpdates: (() => void) | undefined
 onMounted(() => {
   if (!props.signup) return
 
-  const mobile = window.matchMedia('(max-width: 900px)')
+  const mobile = window.matchMedia('(max-width: 900px), (pointer: coarse) and (max-height: 600px)')
   const viewport = window.visualViewport
 
   function syncViewport() {
