@@ -198,15 +198,15 @@ Stage 0 inventory from the application templates, shared components and portal v
 
 ### AiUsageReport and AiDailyChart
 
-- [ ] Keep report sections, feature filtering and sorting, metric selection, day navigation/comparison, model/release/runtime breakdowns, flagged spikes, operational signals, reporting coverage and empty/unavailable data indicators.
+- [x] Keep report sections, feature filtering and sorting, metric selection, day navigation/comparison, model/release/runtime breakdowns, flagged spikes, operational signals, reporting coverage and empty/unavailable data indicators.
 
 ### StaffLicenceTerms
 
-- [ ] Keep grant/revise/revoke review, dates in device time zone, reason and reference, firm seat count, affected term, Back, confirm, busy, success and failure. Preserve history, revoked/ended by purchase, empty and loading/unavailable states.
+- [x] Keep grant/revise/revoke review, dates in device time zone, reason and reference, firm seat count, affected term, Back, confirm, busy, success and failure. Preserve history, revoked/ended by purchase, empty and loading/unavailable states.
 
 ### CasePacketField and CasePacketSelect
 
-- [ ] Keep associated labels/hints/error content, select trigger, options, placeholder, disabled/clearable behavior, keyboard actions and focus.
+- [x] Keep associated labels/hints/error content, select trigger, options, placeholder, disabled/clearable behavior, keyboard actions and focus.
 
 ## Stage 3 verification
 
@@ -338,3 +338,26 @@ bundle page and 21,540 B on Privacy, within the 24 KiB limit.
 The full portal verifier still stops at its baseline sign-up step because it
 skips the required account-type choice. The guarded public and dashboard keyboard
 checks passed.
+
+## Stage 9 recheck
+
+The [final report](ui-redesign/final-report.md) records the guarded browser runs,
+production asset budgets, remaining captures and exceptions. The final replay
+passed the current account-type and confirmation-code flow, password recovery,
+desktop consent, staff actions, customer installer and membership flows, support
+replies, workspace creation and password changes.
+
+The shared licence component was checked against baseline source and exercised
+through grant, review, edit, revision and revocation on an unused synthetic firm.
+The report tabs, range controls, and device filtering were exercised in the
+browser. Chart and report states that require populated production telemetry
+were checked through the existing tests and component source. Field labels,
+validation and select navigation were exercised in auth and staff forms,
+including Escape and restored focus. Clearable and disabled select states were
+checked in source.
+
+Checked boxes record preservation verified by browser replay, source review or
+existing tests. The payment and external-provider paths, rare empty or failure
+states, and other branches without representative fixture data were checked
+in source. The tracked end-to-end verifier still times out at its obsolete
+sign-up step. The focused runs use the current workflow.
