@@ -29,13 +29,7 @@ useSiteSeo(page, { marketing: true })
 
 <template>
   <div class="casepacket-landing feature-page">
-    <a class="skip-link" href="#main">Skip to content</a>
-    <header class="casepacket-header">
-      <div class="frame header-inner">
-        <NuxtLink to="/" aria-label="CasePacket home"><BrandLogo /></NuxtLink>
-        <ThemeToggle />
-      </div>
-    </header>
+    <LandingHeader feature />
     <main id="main">
       <nav class="frame feature-breadcrumb" aria-label="Breadcrumb">
         <ol>

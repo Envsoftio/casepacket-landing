@@ -9,7 +9,9 @@ import {
 } from 'reka-ui'
 import { ArrowUpRight, Menu, X, Zap } from '@lucide/vue'
 import { playMotion } from '~/composables/useMotion'
+import '~/assets/css/landing-header.css'
 
+const props = defineProps<{ feature?: boolean }>()
 const links = [
   ['Product', '#product'],
   ['PDF Tools', '#pdf-engine'],
@@ -22,10 +24,12 @@ const current = ref('')
 const heroPassed = ref(false)
 const scrolled = ref(false)
 const nav = useTemplateRef('nav')
+const top = useTemplateRef('top')
+const destination = (anchor: string) => (props.feature ? '/' + anchor : anchor)
 let topObserver: IntersectionObserver | undefined
 let indicator: Animation | undefined
 async function selectAnchor(href: string) {
-  if (current.value === href) return
+  if (props.feature || current.value === href) return
   const old = nav.value?.querySelector('.current')?.getBoundingClientRect()
   current.value = href
   await nextTick()
@@ -49,27 +53,30 @@ let heroObserver: IntersectionObserver | undefined
 onMounted(() => {
   if (!('IntersectionObserver' in window)) return
 
-  navigationObserver = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries)
-        if (entry.isIntersecting) void selectAnchor('#' + entry.target.id)
-    },
-    { rootMargin: '-8% 0px -48% 0px' },
-  )
-  for (const [, href] of links) {
-    const element = document.querySelector(href)
-    if (element) navigationObserver.observe(element)
+  if (!props.feature) {
+    navigationObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries)
+          if (entry.isIntersecting) void selectAnchor('#' + entry.target.id)
+      },
+      { rootMargin: '-8% 0px -48% 0px' },
+    )
+    for (const [, href] of links) {
+      const element = document.querySelector(href)
+      if (element) navigationObserver.observe(element)
+    }
   }
 
-  const top = document.querySelector('.home-top')
-  if (top) {
+  if (top.value) {
     topObserver = new IntersectionObserver(([entry]) => {
       scrolled.value = !entry?.isIntersecting
     })
-    topObserver.observe(top)
+    topObserver.observe(top.value)
   }
 
-  const hero = document.querySelector('.hero-actions .primary')
+  const hero = document.querySelector(
+    props.feature ? '.feature-hero-copy .primary' : '.hero-actions .primary',
+  )
   if (hero) {
     heroObserver = new IntersectionObserver(([entry]) => {
       if (entry) heroPassed.value = !entry.isIntersecting && entry.boundingClientRect.bottom <= 0
@@ -88,15 +95,15 @@ onBeforeUnmount(() => {
 
 <template>
   <a class="skip-link" href="#main">Skip to content</a>
-  <span class="home-top" aria-hidden="true" />
+  <span ref="top" class="landing-top" aria-hidden="true" />
   <header class="casepacket-header" :data-scrolled="scrolled">
     <div class="frame header-inner">
-      <a href="#top" aria-label="CasePacket home"><BrandLogo /></a>
+      <a :href="feature ? '/' : '#top'" aria-label="CasePacket home"><BrandLogo /></a>
       <nav aria-label="Main navigation" class="casepacket-nav" ref="nav">
         <a
           v-for="[name, href] in links"
           :key="href"
-          :href="href"
+          :href="destination(href)"
           :class="{ current: current === href }"
           :aria-current="current === href ? 'location' : undefined"
           @click="selectAnchor(href)"
@@ -136,7 +143,7 @@ onBeforeUnmount(() => {
               >
                 <a
                   class="casepacket-option"
-                  :href="href"
+                  :href="destination(href)"
                   :aria-current="current === href ? 'location' : undefined"
                   @click="selectAnchor(href)"
                 >

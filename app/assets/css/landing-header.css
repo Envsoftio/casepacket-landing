@@ -1,0 +1,125 @@
+.landing-page .casepacket-header {
+  inset-block-start: 0;
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  background: var(--hero-surface);
+  backdrop-filter: none;
+}
+.landing-page .casepacket-header[data-scrolled='true'] {
+  border-bottom-color: var(--border);
+  background: color-mix(in srgb, var(--hero-surface) 94%, transparent);
+  box-shadow: var(--shadow-sm);
+  backdrop-filter: blur(12px);
+}
+.casepacket-header .header-inner {
+  min-height: 64px;
+  gap: 16px;
+}
+.casepacket-header .header-inner .brand-logo {
+  width: clamp(96px, 12vw, 172px);
+}
+.casepacket-header .casepacket-nav {
+  gap: 4px;
+}
+.casepacket-header .casepacket-nav a {
+  position: relative;
+  isolation: isolate;
+  min-height: 44px;
+  padding: 0 8px;
+  border-radius: var(--radius-full);
+  font-size: 13px;
+}
+.casepacket-header .casepacket-nav .current {
+  box-shadow: none;
+}
+.casepacket-header .casepacket-nav .current::before {
+  position: absolute;
+  z-index: -1;
+  inset: 5px 0;
+  border-radius: inherit;
+  background: var(--brand-soft);
+  content: '';
+  transform-origin: left;
+}
+.casepacket-header .header-actions {
+  gap: 8px;
+}
+.casepacket-header .header-actions :is(.theme-toggle, .mobile-links-trigger, .header-portal-link) {
+  min-width: 44px;
+  min-height: 44px;
+}
+.casepacket-header .header-portal-link {
+  padding-inline: 12px;
+}
+.casepacket-header .header-access-quiet.action {
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--brand);
+  box-shadow: none;
+}
+.casepacket-header .header-access-quiet.action:hover {
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+.landing-top {
+  position: absolute;
+  top: 8px;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+[data-reka-popper-content-wrapper]:has(> .landing-mobile-nav) {
+  z-index: 40 !important;
+  position: fixed !important;
+  inset: 64px 0 0 !important;
+  transform: none !important;
+}
+.landing-mobile-nav {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  overflow: auto;
+  padding: 18px 24px;
+  border-radius: 0;
+  background: var(--surface);
+}
+.landing-mobile-nav .casepacket-option {
+  min-height: 48px;
+  font-size: 16px;
+}
+
+@media (max-width: 767px) {
+  .casepacket-header .header-access .lucide {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .motion-ready .landing-page .casepacket-header[data-scrolled='true'] .brand-logo {
+    scale: 0.92;
+  }
+  .motion-ready .casepacket-header :is(.brand-logo, .header-access) {
+    transition:
+      transform var(--dur-2) var(--ease-out),
+      scale var(--dur-2) var(--ease-out);
+  }
+  .motion-ready
+    .landing-page
+    .casepacket-header[data-scrolled='true']
+    .header-access:not(.header-access-quiet) {
+    scale: 1.03;
+  }
+  .motion-ready .landing-mobile-nav[data-state='open'] {
+    animation: landing-menu var(--dur-3) var(--ease-out);
+  }
+}
+
+@keyframes landing-menu {
+  from {
+    opacity: 0.7;
+    translate: 0 -12px;
+  }
+}

@@ -1,14 +1,6 @@
 .feature-page {
   background: var(--surface);
 }
-.feature-page .casepacket-header {
-  top: 0;
-  width: 100%;
-  margin: 0;
-  border: 0;
-  border-bottom: 1px solid var(--border);
-  border-radius: 0;
-}
 .feature-breadcrumb ol {
   display: flex;
   align-items: center;
