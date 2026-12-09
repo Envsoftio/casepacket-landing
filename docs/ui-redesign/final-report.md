@@ -1,5 +1,32 @@
 # CasePacket UI redesign final verification
 
+## Production deployment and verification
+
+Netlify published merge commit `f4da5b6` from `main` to production on
+9 December 2026 at 10:20:34 UTC. [Netlify deploy](https://app.netlify.com/projects/casepacket/deploys/6b192b4a9c7c6fdfe642406d)
+
+All eight read-only smoke checks passed on `casepacket.legal`. The homepage and
+all six feature pages returned HTTP 200, rendered a visible main heading and
+trial link, and exposed the expected canonical URL. Sign-in returned HTTP 200
+and displayed the email and password fields, sign-in button and password-reset
+link. The page retained its `noindex` directive. The browser reported no console
+errors or failed same-origin requests. The run used page navigation only.
+
+All seven public routes met the 2.5 s LCP target in Lighthouse 12.8.2 with the
+same simulated mobile throttling used for the loopback audit. The homepage row
+lists all three runs in order. All observed production Lighthouse requests
+used GET.
+
+| Production route | Mobile LCP |
+| --- | ---: |
+| `/` | 2.08 s, 1.16 s, 1.58 s |
+| `/court-bundle-software/` | 1.04 s |
+| `/pdf-pagination-software/` | 1.04 s |
+| `/legal-document-ocr/` | 1.03 s |
+| `/pdf-indexing-bookmarks/` | 1.03 s |
+| `/legal-document-management/` | 1.01 s |
+| `/local-ai-legal-document-review/` | 1.04 s |
+
 ## Follow-up verification
 
 The portal verifier passed all 19 groups on `127.0.0.1:3012` using the guarded
