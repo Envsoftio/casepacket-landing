@@ -1567,7 +1567,7 @@ try {
   assert.ok(!JSON.stringify(activity).includes(marker), 'Activity excludes ticket message bodies')
   await api(staff, `/api/internal/account-activity/${staff.accounts[0].id}`, 'GET', undefined, 404)
   await screen(staff, '/internal/overview', 'super-admin-dashboard', 1280)
-  await staff.page.getByRole('heading', { name: 'Super Admin Dashboard' }).waitFor()
+  await staff.page.getByRole('heading', { name: 'Overview', level: 1, exact: true }).waitFor()
   assert.equal(await staff.page.getByText('Desktop app connection', { exact: true }).count(), 0)
   assert.equal(await staff.page.getByRole('button', { name: 'Register desktop app' }).count(), 0)
   await staff.page.getByText('Registered', { exact: true }).waitFor()
