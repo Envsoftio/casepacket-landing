@@ -37,7 +37,13 @@ import {
 import { authClient } from '~~/lib/auth-client'
 
 withDefaults(
-  defineProps<{ title?: string; description?: string; loading?: boolean; pending?: boolean }>(),
+  defineProps<{
+    title?: string
+    description?: string
+    loading?: boolean
+    pending?: boolean
+    inlineActions?: boolean
+  }>(),
   { title: 'Workspace' },
 )
 const nuxtApp = useNuxtApp()
@@ -398,6 +404,7 @@ async function signOut() {
       <div ref="shellMain" class="portal-shell-main" :inert="mobileOpen">
         <header
           class="portal-topbar portal-page-header sticky top-0 z-20 border-b border-casepacket-rule"
+          :class="{ 'portal-page-header--inline-actions': inlineActions }"
         >
           <button
             ref="navigationTrigger"

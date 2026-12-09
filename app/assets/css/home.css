@@ -123,6 +123,12 @@
   color: var(--brand);
 }
 @media (min-width: 1240px) {
+  .workspace-stage {
+    margin-block-start: 44px;
+  }
+  .home-page .workspace-stage .workspace-window {
+    margin-block-start: 0;
+  }
   .workspace-fact {
     display: inline-flex;
   }
@@ -131,8 +137,9 @@
     left: 0;
   }
   .workspace-fact:nth-child(2) {
-    top: 62%;
-    right: 0;
+    --parallax-distance: 4px;
+    inset-block-end: calc(100% + 8px);
+    inset-inline-end: max(20px, calc((100% - 1080px) / 2));
   }
 }
 

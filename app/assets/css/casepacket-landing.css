@@ -2432,36 +2432,14 @@ html[data-theme='dark'] .landing-page .casepacket-footer {
   .references {
     grid-column: span 2;
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
     gap: 8px 20px;
     border-top: 1px solid var(--rule-soft);
   }
 
-  .references .workspace-label:first-child {
-    grid-column: 1;
-    grid-row: 1;
-  }
-
-  .references .index-list {
-    grid-column: 1;
-    grid-row: 2 / span 2;
-  }
-
-  .references .workspace-label:nth-of-type(3) {
-    grid-column: 2;
-    grid-row: 1;
-  }
-
-  .references .bookmark-group {
-    grid-column: 2;
-  }
-
   .references .export-example {
     grid-column: 1 / -1;
-  }
-
-  .references .workspace-label {
-    margin-bottom: 0;
   }
 
   .workspace-columns {

@@ -52,6 +52,7 @@ async function refreshDashboard() {
     :pending="pending"
     name="portal"
     title="Super Admin Dashboard"
+    inline-actions
   >
     <template v-if="data || error" #actions>
       <a

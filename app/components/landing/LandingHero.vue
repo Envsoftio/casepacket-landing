@@ -256,46 +256,50 @@ function finishGesture(event: PointerEvent) {
             </article>
           </div>
           <aside class="workspace-side references">
-            <div class="workspace-label">
-              Bundle index
-              <small>Page references</small>
-            </div>
-            <div class="index-list">
-              <button
-                v-for="(doc, i) in numberedDocuments"
-                :key="doc.name"
-                :class="{ chosen: doc.name === selected }"
-                :aria-pressed="doc.name === selected"
-                @click="selected = doc.name"
-              >
-                <span>{{ i + 1 }}. {{ doc.name }}</span>
-                <span
-                  >p. <span data-countup>{{ doc.start }}</span></span
+            <div>
+              <div class="workspace-label">
+                Bundle index
+                <small>Page references</small>
+              </div>
+              <div class="index-list">
+                <button
+                  v-for="(doc, i) in numberedDocuments"
+                  :key="doc.name"
+                  :class="{ chosen: doc.name === selected }"
+                  :aria-pressed="doc.name === selected"
+                  @click="selected = doc.name"
                 >
-              </button>
+                  <span>{{ i + 1 }}. {{ doc.name }}</span>
+                  <span
+                    >p. <span data-countup>{{ doc.start }}</span></span
+                  >
+                </button>
+              </div>
             </div>
-            <div class="workspace-label">
-              Bookmarks
-              <small>Parts and documents</small>
-            </div>
-            <div
-              v-for="(part, i) in ['Core documents', 'Supporting documents']"
-              :key="part"
-              class="bookmark-group"
-            >
-              <strong>
-                <FolderOpen :size="13" />
-                {{ i + 1 }}. {{ part }}
-              </strong>
-              <button
-                v-for="(doc, j) in numberedDocuments.filter((doc) => doc.part === i)"
-                :key="doc.name"
-                :class="{ chosen: doc.name === selected }"
-                @click="selected = doc.name"
+            <div>
+              <div class="workspace-label">
+                Bookmarks
+                <small>Parts and documents</small>
+              </div>
+              <div
+                v-for="(part, i) in ['Core documents', 'Supporting documents']"
+                :key="part"
+                class="bookmark-group"
               >
-                <span>{{ i + 1 }}{{ j === 0 ? 'a' : 'b' }}. {{ doc.name }}</span>
-                p. {{ doc.start }}
-              </button>
+                <strong>
+                  <FolderOpen :size="13" />
+                  {{ i + 1 }}. {{ part }}
+                </strong>
+                <button
+                  v-for="(doc, j) in numberedDocuments.filter((doc) => doc.part === i)"
+                  :key="doc.name"
+                  :class="{ chosen: doc.name === selected }"
+                  @click="selected = doc.name"
+                >
+                  <span>{{ i + 1 }}{{ j === 0 ? 'a' : 'b' }}. {{ doc.name }}</span>
+                  p. {{ doc.start }}
+                </button>
+              </div>
             </div>
             <DialogRoot>
               <DialogTrigger class="export-example">

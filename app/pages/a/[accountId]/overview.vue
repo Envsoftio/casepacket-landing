@@ -117,14 +117,13 @@ const workspaceLinks = computed(() => {
     "
     :description="data ? 'Manage your access to CasePacket.' : undefined"
   >
+    <template v-if="data && !data.showFirmSetup" #actions>
+      <NuxtLink :to="`${accountPath}/download`" class="dashboard-download button-sm">
+        <Download :size="18" aria-hidden="true" />Download and install
+      </NuxtLink>
+    </template>
     <div class="portal-content customer-content dashboard-content">
       <template v-if="data">
-        <div v-if="!data.showFirmSetup" class="portal-page-actions">
-          <NuxtLink :to="`${accountPath}/download`" class="dashboard-download button-sm">
-            <Download :size="18" aria-hidden="true" />Download and install
-          </NuxtLink>
-        </div>
-
         <PortalEmailDesktopDownload
           v-if="!data.showFirmSetup"
           :account-id="accountId"
