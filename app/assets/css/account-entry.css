@@ -304,6 +304,7 @@ html[data-theme='dark'] .account-entry {
   min-height: 50px;
   margin-top: 6px;
   background: linear-gradient(105deg, var(--button), var(--button-end));
+  color: #fff;
   box-shadow: 0 5px 14px #2d4cca25;
 }
 

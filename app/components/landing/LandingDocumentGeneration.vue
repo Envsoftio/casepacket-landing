@@ -29,9 +29,9 @@ function generate() {
 </script>
 <template>
   <section id="document-generation" class="casepacket-section">
-    <div class="frame">
-      <SectionHeading v-bind="featureHeadings.templates" />
-      <div class="template-grid" data-enter>
+    <div class="frame home-feature" data-reverse>
+      <SectionHeading v-bind="featureHeadings.templates" topic="Document templates" />
+      <div class="template-grid" data-reveal="fade-left" data-tilt>
         <form
           class="panel template-form"
           autocomplete="off"

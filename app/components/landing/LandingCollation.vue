@@ -8,11 +8,12 @@ import {
 } from 'reka-ui'
 import { documents, categories, numberDocuments } from '~/data/example-matter'
 import { featureHeadings } from '~/data/feature-headings'
-import { vAnimateChange } from '~/utils/landing/animate-change'
+import { captureRows, animateRows, vAnimateChange } from '~/utils/landing/animate-change'
 import SectionHeading from './SectionHeading.vue'
 const files = ref(documents.map((d) => ({ ...d })))
 const extra = ref(false)
 const dragging = ref('')
+const documentGrid = useTemplateRef('documentGrid')
 const rows = computed(() =>
   numberDocuments(
     categories.flatMap((_, i) =>
@@ -30,14 +31,17 @@ const parts = computed(() =>
   }),
 )
 const agreementStart = computed(() => rows.value.find(({ name }) => name === 'Agreement')?.start)
-function move(name: string, part: number, before?: string) {
+async function move(name: string, part: number, before?: string) {
   const doc = files.value.find((d) => d.name === name)
   if (!doc || name === before) return
+  const previous = captureRows(documentGrid.value)
   const others = files.value.filter((d) => d !== doc)
   const index = before ? others.findIndex((d) => d.name === before) : -1
   others.splice(index < 0 ? others.length : index, 0, { ...doc, part })
   files.value = others
   dragging.value = ''
+  await nextTick()
+  animateRows(documentGrid.value, previous)
 }
 function startDragging(event: DragEvent, name: string) {
   dragging.value = name
@@ -51,8 +55,13 @@ function reset() {
 <template>
   <section id="automation" class="casepacket-section alt">
     <div id="collation" class="frame">
-      <SectionHeading v-bind="featureHeadings.collation" />
-      <div class="part-grid" data-enter>
+      <SectionHeading
+        v-bind="featureHeadings.collation"
+        topic="Bundle automation"
+        link="/pdf-indexing-bookmarks/"
+        link-label="Linked PDF indexing and bookmarks"
+      />
+      <div ref="documentGrid" class="part-grid" data-reveal="fade-right" data-tilt>
         <article
           v-for="(part, i) in parts"
           :key="part.name"
@@ -71,13 +80,13 @@ function reset() {
           <DropdownMenuRoot v-for="doc in part.documents" :key="doc.name">
             <DropdownMenuTrigger
               class="part-file"
+              :data-document="doc.name"
               draggable="true"
-              :aria-label="'Move ' + doc.name"
               @dragstart="startDragging($event, doc.name)"
               @dragend="dragging = ''"
               @drop.stop.prevent="move(dragging, i, doc.name)"
             >
-              <span>{{ doc.name }}.pdf</span>
+              <span><span class="sr-only">Move </span>{{ doc.name }}.pdf</span>
               <span v-animate-change="`${doc.start}–${doc.end}`" class="shrink-0">
                 {{ doc.start }}–{{ doc.end }}
               </span>
@@ -111,7 +120,7 @@ function reset() {
           bundle</span
         >
       </div>
-      <p class="mt-3 text-sm text-casepacket-muted" role="status">
+      <p class="part-pagination mt-3 text-sm text-casepacket-muted" role="status">
         Agreement.pdf starts on page <strong>{{ agreementStart }}</strong>. The sample bundle has
         <strong>{{ rows.at(-1)?.end }}</strong> pages across four parts.
       </p>

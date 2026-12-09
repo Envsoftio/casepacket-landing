@@ -81,7 +81,10 @@ async function mail(email, subject) {
     if (item.to === email && item.subject.includes(subject)) {
       assert.equal(new URL(item.url).origin, origin)
       const url = new URL(item.url)
-      sensitiveTokens.push(url.searchParams.get('token') || url.pathname.split('/').pop())
+      const token = url.searchParams.get('token')
+      if (token) sensitiveTokens.push(token)
+      else if (url.hash) sensitiveTokens.push(url.hash)
+      else sensitiveTokens.push(url.pathname.split('/').pop())
       return item.url
     }
   }
@@ -91,7 +94,7 @@ async function screen(person, path, name, width = 390, height = 844) {
   await person.page.setViewportSize({ width, height })
   await person.page.goto(`${origin}${path}`)
   await hydrated(person.page)
-  await person.page.locator('.portal, .portal-auth, main.sign-in').waitFor()
+  await person.page.locator('.portal, .portal-auth, main.sign-in, main.account-entry').waitFor()
   await person.page.evaluate(() => document.fonts.ready)
   await person.page.screenshot({
     path: `${directory}/${name}-${width}.png`,
@@ -125,7 +128,13 @@ async function signIn(
   await hydrated(person.page)
   await person.page.getByLabel('Email address').fill(person.email)
   await person.page.getByLabel('Password', { exact: true }).fill(password)
-  await person.page.getByLabel('Password', { exact: true }).press('Enter')
+  const [response] = await Promise.all([
+    person.page.waitForResponse(
+      (response) => new URL(response.url()).pathname === '/api/auth/sign-in/email',
+    ),
+    person.page.getByLabel('Password', { exact: true }).press('Enter'),
+  ])
+  assert.equal(response.status(), 200, `Browser sign-in failed for ${person.name}`)
   try {
     const expected =
       typeof destination === 'string' ? new URL(destination, origin).href : destination
@@ -136,14 +145,19 @@ async function signIn(
     throw error
   }
 }
-async function person(name, { ui = false, invitationToken, browserSignIn = true } = {}) {
+async function person(
+  name,
+  { ui = false, invitationToken, browserSignIn = true, staffOnly = false } = {},
+) {
   const { locale, timeZone } = Intl.DateTimeFormat().resolvedOptions()
   const context = await browser.newContext({
     viewport: { width: 1280, height: 900 },
     locale,
     timezoneId: timeZone,
+    reducedMotion: 'reduce',
   })
   const page = await context.newPage()
+  page.setDefaultTimeout(10_000)
   page.on('pageerror', (error) => browserErrors.push(error.name))
   page.on('console', (message) => {
     if (!/hydration.*mismatch/i.test(message.text())) return
@@ -166,22 +180,35 @@ async function person(name, { ui = false, invitationToken, browserSignIn = true 
     if (invitationPath) {
       await page.goto(origin + invitationPath)
       await hydrated(page)
-      await page.getByRole('link', { name: 'Create an account', exact: true }).click()
-    } else await screen(result, '/sign-up', 'sign-up')
+      await page.getByRole('link', { name: 'Create account and join', exact: true }).click()
+      await page.waitForURL((url) => url.pathname === '/sign-up')
+      const email = page.getByLabel('Email address')
+      assert.equal(await email.inputValue(), result.email)
+      assert.equal(await email.getAttribute('readonly'), '')
+    } else {
+      await screen(result, '/sign-up', 'sign-up')
+      await page.getByRole('radio', { name: /^Just me/ }).check()
+      await page.getByLabel('Email address').fill(result.email)
+    }
     await page.getByLabel('Full name').fill(name)
-    await page.getByLabel('Email address').fill(result.email)
     await page.getByLabel('Password', { exact: true }).fill(password)
-    await page.getByRole('button', { name: 'Create account', exact: true }).click()
-    await page.waitForURL('**/verify-email?**')
-    await page.getByRole('button', { name: 'Resend verification link' }).click()
-    await page.getByRole('status').waitFor()
-  } else
+    await page
+      .getByRole('button', {
+        name: invitationPath ? /^Create account and join / : /^Create account$/,
+      })
+      .click()
+    await page.waitForURL((url) => url.pathname === '/verify-email')
+    await page.getByRole('button', { name: /^Resend in / }).waitFor()
+    assert.equal(await page.getByRole('button', { name: /^Resend in / }).isDisabled(), true)
+  } else {
     await api(result, '/api/auth/sign-up/email', 'POST', {
       name,
       email: result.email,
       password,
-      ...(process.argv.includes('--release') ? { callbackURL: '/sign-in' } : {}),
+      signupAccountType: staffOnly ? undefined : 'personal',
     })
+  }
+
   // Assert DB identity before any fixture updates; this proves server/database isolation.
   const record = await db.execute({
     sql: 'SELECT id FROM user WHERE email = ?',
@@ -190,10 +217,30 @@ async function person(name, { ui = false, invitationToken, browserSignIn = true 
   assert.equal(record.rows.length, 1, 'Server and verification database differ')
   result.id = String(record.rows[0].id)
   await api(result, '/api/auth/sign-in/email', 'POST', { email: result.email, password }, 403)
-  await page.goto(await mail(result.email, 'Verify'))
-  await hydrated(page)
+  if (staffOnly) {
+    await db.execute({
+      sql: "INSERT INTO staff_access (user_id, role, active, created_at) VALUES (?, 'super_admin', 1, ?)",
+      args: [result.id, Date.now()],
+    })
+  }
+  const verification = new URL(await mail(result.email, 'Verify'))
+  assert.equal(verification.pathname, '/verify-email')
+  const params = new URLSearchParams(verification.hash.slice(1))
+  assert.equal(params.get('email'), result.email)
+  const otp = params.get('code') || ''
+  assert.match(otp, /^\d{6}$/)
+  if (ui) {
+    await page.getByLabel('Confirmation code').fill(otp)
+    await page.getByRole('button', { name: 'Confirm email', exact: true }).click()
+    await page.waitForURL((url) => /^\/a\/[^/]+\/overview$/.test(url.pathname))
+  } else {
+    await api(result, '/api/auth/email-otp/verify-email', 'POST', { email: result.email, otp })
+  }
   if (browserSignIn) {
-    await signIn(result, invitationPath, invitationPath ? page.url() : undefined)
+    if (!invitationPath) {
+      await context.clearCookies()
+      await signIn(result)
+    }
     result.accounts = (await api(result, '/api/portal/context')).accounts
   }
   return result
@@ -582,7 +629,7 @@ try {
   })
   await api(unverified, '/api/portal/context', 'GET', undefined, 403)
   note(
-    'UI signup, local verification/resend, verified signin; unverified signin and session denial',
+    'UI account-type selection, email code and resend cooldown, verified sign-in and unverified session denial',
   )
 
   const personalHome = `/a/${owner.accounts[0].id}/overview`
@@ -597,6 +644,9 @@ try {
     await owner.page.getByRole('link', { name: 'Home', exact: true }).getAttribute('aria-current'),
     'page',
   )
+  await owner.page.waitForFunction(() =>
+    document.querySelector('#portal-navigation')?.contains(document.activeElement),
+  )
   for (let index = 0; index < 12; index++) {
     await owner.page.keyboard.press('Tab')
     assert.ok(
@@ -607,7 +657,10 @@ try {
   }
   await owner.page.keyboard.press('Escape')
   assert.equal(await owner.page.locator(':focus').getAttribute('aria-label'), 'Open navigation')
-  assert.equal(await owner.page.getByText('Create an organisation', { exact: true }).count(), 0)
+  assert.equal(
+    await owner.page.getByText('Create a chamber or firm workspace', { exact: true }).count(),
+    0,
+  )
   const installerPage = personalHome.replace(/overview$/, 'download')
   const installerApi = '/api/accounts/' + owner.accounts[0].id + '/download'
   const signedOut = await browser.newContext()
@@ -771,6 +824,7 @@ try {
     ],
   })
   await owner.page.reload()
+  await hydrated(owner.page)
   await owner.page.getByRole('heading', { name: 'Your trial is active' }).waitFor()
   await owner.page.getByRole('button', { name: 'Open navigation' }).click()
   await owner.page
@@ -800,18 +854,15 @@ try {
   await owner.page.getByRole('button', { name: /Switch workspace/ }).click()
   await owner.page.getByRole('menuitem', { name: 'Manage workspaces' }).click()
   await owner.page.waitForURL('**/portal/accounts')
-  await owner.page.getByText('Create an organisation', { exact: true }).click()
-  await owner.page.getByLabel('Organisation name').fill(`Verification ${run}`)
-  await owner.page.getByRole('button', { name: 'Create organisation' }).click()
+  await owner.page.getByText('Create a chamber or firm workspace', { exact: true }).click()
+  await owner.page.getByLabel('Chamber or firm name').fill(`Verification ${run}`)
+  await owner.page.getByRole('button', { name: 'Create workspace' }).click()
   await owner.page.waitForURL('**/members')
   const accountId = owner.page.url().split('/')[4]
   const memberPath = `/api/membership/accounts/${accountId}`
   const tickets = `/api/accounts/${accountId}/tickets`
   const associateToken = await invite(owner, { email: `associate-${run}@example.test` }, accountId)
   const associate = await person('Associate', { ui: true, invitationToken: associateToken })
-  assert.deepEqual(associate.accounts, [])
-  await associate.page.getByRole('button', { name: 'Accept invitation' }).click()
-  await associate.page.getByRole('link', { name: 'Open organisation' }).click()
   await associate.page.waitForURL(`**/a/${accountId}/overview`)
   await screen(associate, '/portal', 'firm-advocate-home')
   await associate.page.getByRole('heading', { name: `Verification ${run}`, exact: true }).waitFor()
@@ -819,21 +870,18 @@ try {
     await associate.page.getByRole('link', { name: 'Plans & billing', exact: true }).count(),
     0,
   )
-  assert.equal(
-    await associate.page
-      .getByRole('heading', { name: 'Activate your trial in CasePacket' })
-      .count(),
-    0,
-  )
+  const associateOverview = await api(associate, `/api/accounts/${accountId}/overview`)
+  assert.equal(associateOverview.account.accountType, 'organisation')
+  assert.equal(associateOverview.canBill, false)
+  assert.equal(associateOverview.trialAccess.canStart, true)
+  await associate.page.getByRole('heading', { name: 'Activate your trial in CasePacket' }).waitFor()
   const { accounts: associateAccounts } = await api(associate, '/api/portal/context')
   assert.deepEqual(
     associateAccounts.map(({ id, accountType, role }) => [id, accountType, role]),
     [[accountId, 'organisation', 'member']],
   )
   await api(associate, `${memberPath}/members`, 'GET', undefined, 403)
-  note(
-    'New firm member returns to the invitation after verification and joins without a personal account',
-  )
+  note('Invited sign-up verifies and joins the firm without creating a personal account')
   await owner.page.getByLabel('Email address').fill(peer.email)
   await owner.page.getByRole('button', { name: 'Send invitation' }).click()
   await owner.page.getByRole('status').waitFor()
@@ -843,7 +891,7 @@ try {
   await peer.page.goto(`${origin}/invite/${token}`)
   await hydrated(peer.page)
   await peer.page.getByRole('button', { name: 'Accept invitation' }).click()
-  await peer.page.getByText('You joined this organisation.').waitFor()
+  await peer.page.waitForURL(`**/a/${accountId}/overview`)
   const repeated = await Promise.all([
     api(peer, `/api/membership/invitations/${token}`, 'POST'),
     api(peer, `/api/membership/invitations/${token}`, 'POST'),
@@ -1070,11 +1118,7 @@ try {
   await api(staff, `/api/membership/invitations/${associateToken}`, 'GET', undefined, 403)
   await api(staff, `/api/internal/customers/${staff.id}`, 'GET', undefined, 404)
 
-  const newStaff = await person('NewStaff', { browserSignIn: false })
-  await db.execute({
-    sql: "INSERT INTO staff_access (user_id, role, active, created_at) VALUES (?, 'super_admin', 1, ?)",
-    args: [newStaff.id, Date.now()],
-  })
+  const newStaff = await person('NewStaff', { browserSignIn: false, staffOnly: true })
   await signIn(newStaff, '/internal/overview')
   assert.deepEqual((await api(newStaff, '/api/portal/context')).accounts, [])
   const personalAccounts = await db.execute({
@@ -1221,7 +1265,7 @@ try {
   await admin.page.goto(`${origin}/invite/${transfer}`)
   await hydrated(admin.page)
   await admin.page.getByRole('button', { name: 'Accept invitation' }).click()
-  await admin.page.getByText('You now own this organisation.').waitFor()
+  await admin.page.waitForURL(`**/a/${accountId}/overview`)
   await api(admin, `/api/membership/invitations/${transfer}`, 'POST')
   const roles = await api(admin, `${memberPath}/members`)
   assert.equal(roles.members.find((m) => m.user_id === admin.id).role, 'owner')
@@ -1237,6 +1281,8 @@ try {
   const reset = await mail(owner.email, 'Reset your')
   await owner.page.goto(reset)
   await hydrated(owner.page)
+  const resetToken = new URL(owner.page.url()).searchParams.get('token')
+  assert.ok(resetToken, 'Password recovery did not provide a reset token')
   await owner.page.getByLabel('New password').fill(password)
   await owner.page.getByRole('button', { name: 'Save new password' }).click()
   await owner.page.getByRole('status').waitFor()
@@ -1244,7 +1290,7 @@ try {
     owner,
     '/api/auth/reset-password',
     'POST',
-    { token: new URL(owner.page.url()).searchParams.get('token'), newPassword: password },
+    { token: resetToken, newPassword: password },
     400,
   )
   await signIn(owner)
@@ -1345,9 +1391,9 @@ try {
     ['/forgot-password', 'request-password-reset', 'Email address', 'Send reset link'],
     [
       `/verify-email?email=${owner.email}`,
-      'send-verification-email',
+      'email-otp/send-verification-otp',
       'Email address',
-      'Resend verification link',
+      'Resend code',
     ],
     ['/reset-password?token=invalid', 'reset-password', 'New password', 'Save new password'],
   ]) {
@@ -1494,6 +1540,13 @@ try {
   )
 
   await api(staff, `/api/internal/tickets/${ticketId}/status`, 'PATCH', { status: 'open' })
+  // The dashboard shows the oldest unresolved tickets. Age only this run's
+  // ticket so the queue assertion also works when the fixture already has tickets.
+  await db.execute({
+    sql: `UPDATE support_ticket SET updated_at = (SELECT MIN(updated_at) - 1 FROM support_ticket)
+      WHERE id = ?`,
+    args: [ticketId],
+  })
   const dashboard = await api(staff, '/api/internal/overview?days=30')
   assert.ok(dashboard.counts.personal > 0 && dashboard.counts.organisations > 0)
   assert.ok(dashboard.counts.activeAccounts > 0)
@@ -1544,14 +1597,17 @@ try {
   await staff.page.getByRole('heading', { name: 'System health' }).waitFor()
   await screen(staff, '/internal/overview', 'super-admin-dashboard')
   const accountType = staff.page.getByRole('combobox', { name: 'Account type', exact: true })
-  assert.equal((await accountType.textContent()).trim(), 'All account types')
+  const allAccountTypes = staff.page.getByRole('option', { name: 'All account types', exact: true })
+  const firmAccountType = staff.page.getByRole('option', { name: 'Law firms', exact: true })
   await accountType.click()
-  await staff.page.getByRole('option', { name: 'Law firms', exact: true }).click()
+  assert.equal(await allAccountTypes.getAttribute('aria-selected'), 'true')
+  await firmAccountType.click()
   await accountType.click()
-  await staff.page.getByRole('option', { name: 'All account types', exact: true }).click()
-  assert.equal((await accountType.textContent()).trim(), 'All account types')
+  assert.equal(await firmAccountType.getAttribute('aria-selected'), 'true')
+  await allAccountTypes.click()
   await accountType.click()
-  await staff.page.getByRole('option', { name: 'Law firms', exact: true }).click()
+  assert.equal(await allAccountTypes.getAttribute('aria-selected'), 'true')
+  await firmAccountType.click()
   const accountSearch = staff.page.getByRole('searchbox')
   await assertInsetFocus(accountSearch)
   await accountSearch.fill(`Verification ${run}`)
@@ -1566,9 +1622,17 @@ try {
   const planType = staff.page.getByRole('combobox', { name: 'Available to', exact: true })
   await assertInsetFocus(planType)
   await staff.page.screenshot({ path: `${directory}/licence-plan-selection-focus.png` })
+  const organisationPlan = staff.page.getByRole('option', {
+    name: 'Organisation accounts',
+    exact: true,
+  })
   await planType.press('ArrowDown')
-  await staff.page.getByRole('option', { name: 'Organisation accounts', exact: true }).click()
-  assert.equal((await planType.textContent()).trim(), 'Organisation accounts')
+  await organisationPlan.click()
+  await organisationPlan.waitFor({ state: 'hidden' })
+  await planType.click()
+  assert.equal(await organisationPlan.getAttribute('aria-selected'), 'true')
+  await staff.page.keyboard.press('Escape')
+  await organisationPlan.waitFor({ state: 'hidden' })
   await assertInsetFocus(staff.page.getByRole('textbox', { name: 'Plan name', exact: true }))
   await staff.page.getByRole('button', { name: 'Cancel', exact: true }).click()
   note(

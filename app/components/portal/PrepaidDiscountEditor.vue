@@ -81,8 +81,8 @@ async function update(
 </script>
 
 <template>
-  <section class="portal-detail mt-8" aria-labelledby="prepaid-discounts-heading">
-    <div class="flex flex-wrap items-start justify-between gap-4">
+  <section class="ui-card mt-6" aria-labelledby="prepaid-discounts-heading">
+    <div class="staff-section-header">
       <div>
         <h2 id="prepaid-discounts-heading" class="font-heading text-xl font-semibold">
           Prepaid discounts
@@ -93,7 +93,7 @@ async function update(
       </div>
       <button
         type="button"
-        class="portal-button-secondary"
+        class="ui-button ui-button--secondary"
         :disabled="busy || !!removing"
         aria-haspopup="dialog"
         @click="edit($event)"
@@ -146,10 +146,12 @@ async function update(
         </div>
         <p v-if="problem" class="portal-error" role="alert">{{ problem }}</p>
         <div class="flex flex-wrap gap-3">
-          <button type="submit" class="portal-button" :disabled="busy">Save discount</button>
+          <button type="submit" class="ui-button ui-button--primary" :disabled="busy">
+            Save discount
+          </button>
           <button
             type="button"
-            class="portal-button-secondary"
+            class="ui-button ui-button--secondary"
             :disabled="busy"
             @click="cancelEdit"
           >
@@ -169,7 +171,7 @@ async function update(
           <div class="flex flex-wrap gap-3">
             <button
               type="button"
-              class="portal-button-secondary"
+              class="ui-button ui-button--secondary"
               :aria-label="`Edit discount from ${accessMonthsLabel(discount.minimumMonths)}`"
               :disabled="busy || !!form || !!removing"
               aria-haspopup="dialog"
@@ -179,7 +181,7 @@ async function update(
             </button>
             <button
               type="button"
-              class="portal-button-secondary"
+              class="ui-button ui-button--danger"
               :aria-label="`Remove discount from ${accessMonthsLabel(discount.minimumMonths)}`"
               :disabled="busy || !!form || !!removing"
               @click="confirmRemoval(discount)"
@@ -188,15 +190,12 @@ async function update(
             </button>
           </div>
         </div>
-        <div
-          v-if="removing?.id === discount.id"
-          class="mt-3 rounded-lg border border-casepacket-rule p-4"
-        >
+        <div v-if="removing?.id === discount.id" class="ui-callout ui-status--warning mt-3">
           <p class="text-sm">Remove this discount from new purchases?</p>
           <div class="mt-3 flex flex-wrap gap-3">
             <button
               type="button"
-              class="portal-button"
+              class="ui-button ui-button--danger"
               :disabled="busy"
               @click="update('delete', removing)"
             >
@@ -204,7 +203,7 @@ async function update(
             </button>
             <button
               type="button"
-              class="portal-button-secondary"
+              class="ui-button ui-button--secondary"
               :disabled="busy"
               @click="removing = undefined"
             >

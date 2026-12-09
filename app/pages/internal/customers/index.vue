@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Mail } from '@lucide/vue'
+import { Mail, Search } from '@lucide/vue'
 import { parseApiError } from '~/utils/api-error'
 import { signupTeamSizeLabel, signupTypeLabel, type CustomerSignup } from '~/utils/customer-signup'
 
@@ -148,12 +148,12 @@ function goToPage(nextPage: number) {
     title="Customers"
     description="Find customers and follow up before their free trials end."
   >
-    <div class="portal-content">
+    <div class="portal-content staff-page">
       <section v-if="data" class="mb-6" aria-labelledby="trial-overview">
         <h2 id="trial-overview" class="mb-3 text-lg font-semibold">
           Free trials across all customers
         </h2>
-        <div class="grid gap-3 sm:grid-cols-3">
+        <div class="staff-trial-metrics">
           <NuxtLink
             v-for="metric in [
               {
@@ -166,33 +166,29 @@ function goToPage(nextPage: number) {
             ]"
             :key="metric.filter"
             :to="{ path: '/internal/customers', query: { trial: metric.filter } }"
-            :class="
-              trial === metric.filter
-                ? 'border-casepacket-accent bg-casepacket-tint'
-                : 'border-casepacket-rule bg-casepacket-surface'
-            "
-            class="flex flex-col gap-1 rounded-xl border p-4 hover:bg-casepacket-tint"
+            :aria-current="trial === metric.filter ? 'true' : undefined"
+            class="ui-stat"
           >
             <span class="text-sm text-casepacket-muted">{{ metric.label }}</span>
-            <span class="text-2xl font-semibold tabular-nums">{{ metric.count }}</span>
+            <span class="ui-stat__value" data-countup>{{ metric.count }}</span>
           </NuxtLink>
         </div>
       </section>
-      <form
-        class="grid max-w-4xl grid-cols-[minmax(0,1fr)_auto] gap-3 sm:grid-cols-[minmax(0,1fr)_12rem_12rem_auto]"
-        @submit.prevent="submitSearch"
-      >
+      <form class="staff-toolbar" @submit.prevent="submitSearch">
         <label class="sr-only" for="customer-search">Search by name or email</label>
-        <CasePacketField
-          ><input
-            id="customer-search"
-            v-model="searchInput"
-            class="portal-input col-span-2 min-w-0 sm:col-span-1"
-            type="search"
-            maxlength="100"
-            placeholder="Search name or email"
-            autocomplete="off"
-        /></CasePacketField>
+        <div class="ui-search">
+          <Search :size="16" aria-hidden="true" />
+          <CasePacketField
+            ><input
+              id="customer-search"
+              v-model="searchInput"
+              class="ui-input"
+              type="search"
+              maxlength="100"
+              placeholder="Search name or email"
+              autocomplete="off"
+          /></CasePacketField>
+        </div>
         <label class="sr-only" for="customer-trial">Free trial usage</label>
         <CasePacketSelect
           id="customer-trial"
@@ -215,19 +211,19 @@ function goToPage(nextPage: number) {
             ...Object.entries(signupTypeLabel).map(([value, label]) => ({ value, label })),
           ]"
         />
-        <button class="portal-button" type="submit">Search</button>
+        <button class="ui-button ui-button--primary" type="submit">Search</button>
       </form>
 
       <div v-if="error" role="alert" class="mt-8">
         <p class="portal-error">{{ parseApiError(error).text }}</p>
-        <button class="portal-button-secondary mt-3" @click="refresh()">Try again</button>
+        <button class="ui-button ui-button--secondary mt-3" @click="refresh()">Try again</button>
       </div>
       <div v-else class="mt-8">
         <p v-if="pending && !data" role="status" class="text-sm text-casepacket-muted">
           Loading customers…
         </p>
-        <div v-else-if="data" class="overflow-x-auto border-y border-casepacket-rule">
-          <table class="w-full text-left text-sm">
+        <div v-else-if="data" class="ui-table-scroll staff-table-wrap" tabindex="0">
+          <table class="ui-table staff-customer-table min-w-[860px]" aria-label="Customers">
             <thead class="bg-casepacket-tint">
               <tr>
                 <th scope="col" class="p-3">Customer</th>
@@ -240,36 +236,38 @@ function goToPage(nextPage: number) {
                 <th scope="col" class="p-3">Joined</th>
               </tr>
             </thead>
-            <tbody>
+            <TransitionGroup tag="tbody" name="motion-row" appear>
               <tr
                 v-for="customer in data.customers"
                 :key="customer.id"
                 class="border-t border-casepacket-rule"
               >
                 <td class="p-3 font-semibold">
-                  <NuxtLink class="portal-link" :to="`/internal/customers/${customer.id}`">{{
+                  <NuxtLink class="ui-data-link" :to="`/internal/customers/${customer.id}`">{{
                     customer.name
                   }}</NuxtLink>
                 </td>
                 <td class="p-3">
-                  <a :href="emailHref(customer.email)" class="portal-link wrap-anywhere">
+                  <a :href="emailHref(customer.email)" class="ui-data-link wrap-anywhere">
                     {{ customer.email }}
                   </a>
-                  <span v-if="!customer.emailVerified" class="block text-xs text-casepacket-muted">
+                  <span v-if="!customer.emailVerified" class="ui-badge ui-status--warning mt-1">
                     Unverified
                   </span>
                 </td>
                 <td class="p-3">{{ signupTypeLabel[customer.signupType] }}</td>
                 <td class="p-3 whitespace-nowrap">{{ signupTeamSizeLabel(customer.teamSize) }}</td>
                 <td class="p-3 whitespace-nowrap">{{ customer.mobile || '—' }}</td>
-                <td class="p-3 tabular-nums">{{ customer.accountCount }}</td>
+                <td class="ui-table__number">{{ customer.accountCount }}</td>
                 <td class="p-3">
                   <span
-                    class="inline-flex rounded-full px-2 py-1 text-xs font-semibold"
+                    class="ui-badge"
                     :class="
-                      customer.trialStatus === 'active'
-                        ? 'bg-[var(--positive-bg)] text-[var(--positive)]'
-                        : 'bg-casepacket-chip'
+                      customer.trialEndingSoon && customer.trialStatus === 'active'
+                        ? 'ui-status--warning'
+                        : customer.trialStatus === 'active'
+                          ? 'ui-status--success'
+                          : ''
                     "
                   >
                     {{
@@ -302,7 +300,7 @@ function goToPage(nextPage: number) {
                     type="button"
                     @click="draftReminder(customer, customer.trialExpiresAt)"
                     :aria-label="`Draft trial reminder for ${customer.name || customer.email}`"
-                    class="portal-button-secondary mt-2 inline-flex min-h-9 items-center gap-2 whitespace-nowrap"
+                    class="ui-button ui-button--secondary mt-2 inline-flex min-h-9 items-center gap-2 whitespace-nowrap"
                   >
                     <Mail :size="14" aria-hidden="true" />
                     Draft reminder
@@ -310,9 +308,9 @@ function goToPage(nextPage: number) {
                 </td>
                 <td class="p-3"><NuxtTime :datetime="customer.createdAt" date-style="short" /></td>
               </tr>
-            </tbody>
+            </TransitionGroup>
           </table>
-          <p v-if="!data.customers.length" class="p-5 text-sm text-casepacket-muted">
+          <p v-if="!data.customers.length" class="staff-list-empty">
             {{
               search || trial || signup ? 'No customers match these filters.' : 'No customers yet.'
             }}
@@ -321,10 +319,10 @@ function goToPage(nextPage: number) {
         <nav
           v-if="data && (page > 1 || data.hasMore)"
           aria-label="Customer pages"
-          class="mt-5 flex items-center gap-4 text-sm"
+          class="ui-pagination mt-5"
         >
           <button
-            class="portal-button-secondary"
+            class="ui-button ui-button--secondary"
             :disabled="page <= 1 || pending"
             @click="goToPage(page - 1)"
           >
@@ -332,7 +330,7 @@ function goToPage(nextPage: number) {
           </button>
           <span>Page {{ page }}</span>
           <button
-            class="portal-button-secondary"
+            class="ui-button ui-button--secondary"
             :disabled="!data.hasMore || pending"
             @click="goToPage(page + 1)"
           >
@@ -352,7 +350,7 @@ function goToPage(nextPage: number) {
           <button
             ref="reminderDone"
             type="button"
-            class="portal-button justify-self-end"
+            class="ui-button ui-button--primary justify-self-end"
             @click="reminderDialog?.close()"
           >
             Done
@@ -385,7 +383,7 @@ function goToPage(nextPage: number) {
           <div class="flex flex-wrap justify-end gap-2">
             <button
               type="button"
-              class="portal-button-secondary"
+              class="ui-button ui-button--secondary"
               :disabled="reminderSending"
               @click="reminderDialog?.close()"
             >
@@ -393,7 +391,7 @@ function goToPage(nextPage: number) {
             </button>
             <button
               type="submit"
-              class="portal-button"
+              class="ui-button ui-button--primary"
               :disabled="reminderSending || !reminderSubject.trim() || !reminderMessage.trim()"
             >
               {{ reminderSending ? 'Sending…' : 'Send reminder' }}

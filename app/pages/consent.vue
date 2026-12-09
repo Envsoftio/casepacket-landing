@@ -36,7 +36,7 @@ async function decide(accept: boolean) {
 <template>
   <PortalAuthShell>
     <p class="portal-eyebrow">Desktop connection</p>
-    <h2 class="portal-auth-title">Review this request</h2>
+    <h1 class="portal-auth-title">Review this request</h1>
     <p v-if="loadError" role="alert" class="portal-error mt-7">
       The connection request is unavailable or has expired. Return to the desktop app and start
       again.
@@ -58,9 +58,13 @@ async function decide(accept: boolean) {
       </p>
       <p v-if="actionError" role="alert" class="portal-error mt-5">{{ actionError }}</p>
       <div class="mt-8 flex gap-3">
-        <button class="portal-button flex-1" :disabled="busy" @click="decide(true)">
+        <button class="ui-button ui-button--primary flex-1" :disabled="busy" @click="decide(true)">
           Connect app</button
-        ><button class="portal-button-secondary flex-1" :disabled="busy" @click="decide(false)">
+        ><button
+          class="ui-button ui-button--secondary flex-1"
+          :disabled="busy"
+          @click="decide(false)"
+        >
           Deny
         </button>
       </div>

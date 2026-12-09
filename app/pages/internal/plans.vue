@@ -103,18 +103,18 @@ function save() {
     title="Licence plans"
     description="Manage licence pricing, prepaid discounts and coupon offers."
   >
-    <div class="portal-content plans-page">
+    <div class="portal-content staff-page plans-page">
       <div v-if="error" role="alert" class="portal-error mt-6">
         {{ parseApiError(error).text }}
-        <button type="button" class="portal-link ml-2" @click="refresh()">Try again</button>
+        <button type="button" class="ui-action-link ml-2" @click="refresh()">Try again</button>
       </div>
 
       <template v-else-if="data">
         <section aria-labelledby="plan-catalogue-heading">
-          <header class="mb-4 flex flex-wrap items-center justify-between gap-4">
+          <header class="staff-section-header">
             <h2 id="plan-catalogue-heading" class="text-xl font-semibold">Plan catalogue</h2>
             <button
-              class="portal-button"
+              class="ui-button ui-button--primary"
               type="button"
               aria-haspopup="dialog"
               :disabled="busy"
@@ -131,11 +131,7 @@ function save() {
 
           <div v-if="data.plans.length" class="plan-list min-w-0">
             <ul class="plan-grid grid gap-4">
-              <li
-                v-for="plan in data.plans"
-                :key="plan.id"
-                class="plans-panel flex min-w-0 flex-col rounded-xl border border-casepacket-rule bg-casepacket-surface"
-              >
+              <li v-for="plan in data.plans" :key="plan.id" class="ui-card flex min-w-0 flex-col">
                 <div class="pb-4">
                   <header class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
                     <div class="min-w-0">
@@ -144,7 +140,13 @@ function save() {
                         {{ plan.accountType }}
                       </p>
                     </div>
-                    <span class="plan-status text-xs font-semibold" :data-status="plan.status">
+                    <span
+                      class="ui-badge capitalize"
+                      :class="{
+                        'ui-status--success': plan.status === 'published',
+                        'ui-status--info': plan.status === 'draft',
+                      }"
+                    >
                       {{ plan.status }}
                     </span>
                   </header>
@@ -179,7 +181,7 @@ function save() {
                   <button
                     v-if="plan.status !== 'archived'"
                     type="button"
-                    class="portal-button-secondary"
+                    class="ui-button ui-button--secondary"
                     :disabled="busy"
                     aria-haspopup="dialog"
                     :aria-label="`Edit ${plan.name}`"
@@ -190,7 +192,7 @@ function save() {
                   <button
                     v-if="plan.status === 'draft'"
                     type="button"
-                    class="portal-button"
+                    class="ui-button ui-button--primary"
                     :disabled="busy || Boolean(editor)"
                     :aria-label="`Publish ${plan.name}`"
                     @click="
@@ -205,7 +207,7 @@ function save() {
                   <button
                     v-if="plan.status === 'published'"
                     type="button"
-                    class="portal-button-secondary"
+                    class="ui-button ui-button--secondary"
                     :disabled="busy || Boolean(editor)"
                     :aria-label="`Archive ${plan.name}`"
                     @click="pendingRemoval = { plan, action: 'archive' }"
@@ -215,7 +217,7 @@ function save() {
                   <button
                     v-if="plan.canDelete"
                     type="button"
-                    class="portal-button-secondary plan-delete"
+                    class="ui-button ui-button--danger"
                     :disabled="busy || Boolean(editor)"
                     :aria-label="`Delete ${plan.name}`"
                     @click="pendingRemoval = { plan, action: 'delete' }"
@@ -225,7 +227,7 @@ function save() {
                 </footer>
                 <section
                   v-if="pendingRemoval?.plan.id === plan.id"
-                  class="mt-4 rounded-lg border border-casepacket-rule bg-casepacket-tint p-4"
+                  class="ui-callout ui-status--warning mt-4"
                 >
                   <p class="text-sm">
                     {{
@@ -237,7 +239,7 @@ function save() {
                   <div class="mt-3 flex flex-wrap gap-3">
                     <button
                       type="button"
-                      class="portal-button"
+                      class="ui-button ui-button--danger"
                       :disabled="busy"
                       @click="
                         update(
@@ -252,7 +254,7 @@ function save() {
                     </button>
                     <button
                       type="button"
-                      class="portal-button-secondary"
+                      class="ui-button ui-button--secondary"
                       :disabled="busy"
                       @click="pendingRemoval = undefined"
                     >
@@ -263,7 +265,7 @@ function save() {
               </li>
             </ul>
           </div>
-          <p v-else class="portal-detail plans-panel text-sm text-casepacket-muted">
+          <p v-else class="ui-card text-sm text-casepacket-muted">
             No licence plans yet. Create a draft to get started.
           </p>
         </section>
@@ -304,10 +306,6 @@ function save() {
   padding-block-start: 24px;
 }
 
-.plans-panel {
-  padding: 16px;
-}
-
 .plan-list {
   container-type: inline-size;
 }
@@ -315,30 +313,6 @@ function save() {
 @container (min-width: 38rem) {
   .plan-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-.plan-status {
-  border: 1px solid var(--rule);
-  border-radius: 9999px;
-  color: var(--body-text);
-  padding: 2px 8px;
-  text-transform: capitalize;
-}
-
-.plan-status[data-status='published'] {
-  border-color: transparent;
-  background: var(--tint);
-  color: var(--accent);
-}
-
-.plan-delete {
-  color: var(--danger);
-}
-
-@media (min-width: 640px) {
-  .plans-panel {
-    padding: 24px;
   }
 }
 </style>

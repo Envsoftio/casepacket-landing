@@ -1,0 +1,445 @@
+@property --motion-count {
+  syntax: '<integer>';
+  initial-value: 0;
+  inherits: false;
+}
+
+/* The default state is the final frame, even when the bootstrap fails. */
+@media (prefers-reduced-motion: no-preference) {
+  html.motion-ready {
+    scroll-behavior: smooth;
+  }
+
+  .casepacket-header {
+    view-transition-name: public-header;
+  }
+  .casepacket-header [aria-label='CasePacket home'] {
+    view-transition-name: public-logo;
+  }
+
+  ::view-transition-group(public-header),
+  ::view-transition-group(public-logo) {
+    animation-duration: var(--dur-2);
+  }
+  ::view-transition-old(root) {
+    animation: motion-fade-out var(--dur-2) var(--ease-out) both;
+  }
+  ::view-transition-new(root) {
+    animation: motion-page-in var(--dur-2) var(--ease-out) both;
+  }
+  html[data-theme-reveal]::view-transition-group(*) {
+    animation: none;
+  }
+  html[data-theme-reveal]::view-transition-old(*),
+  html[data-theme-reveal]::view-transition-new(*) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+  html[data-theme-reveal]::view-transition-image-pair(root) {
+    isolation: auto;
+  }
+  html[data-theme-reveal]::view-transition-new(root) {
+    animation: motion-theme-reveal var(--dur-3) var(--ease-out) both;
+  }
+  html[data-theme-reveal] .casepacket-header,
+  html[data-theme-reveal] .casepacket-header [aria-label='CasePacket home'] {
+    view-transition-name: none;
+  }
+
+  .motion-ready [data-reveal][data-motion-entered],
+  .motion-ready .casepacket-landing :is(.section-heading, [data-enter])[data-motion-entered],
+  .motion-ready [data-reveal][data-motion-entered] [data-reveal-item] {
+    animation: motion-reveal var(--dur-4) var(--ease-out) both;
+    animation-delay: calc(var(--motion-index, 0) * var(--stagger));
+  }
+  [data-reveal='fade-left'] {
+    --reveal-x: 20px;
+    --reveal-y: 0px;
+  }
+  [data-reveal='fade-right'] {
+    --reveal-x: -20px;
+    --reveal-y: 0px;
+  }
+  [data-reveal='scale'] {
+    --reveal-y: 0px;
+    --reveal-scale: 0.97;
+  }
+  [data-reveal-item]:nth-child(2) {
+    --motion-index: 1;
+  }
+  [data-reveal-item]:nth-child(3) {
+    --motion-index: 2;
+  }
+  [data-reveal-item]:nth-child(n + 4) {
+    --motion-index: 3;
+  }
+
+  @media (min-width: 641px) {
+    html:not([data-motion-low-power]) [data-reveal='blur'] {
+      --reveal-blur: 6px;
+    }
+    .motion-ready [data-spotlight][data-motion-pointer] {
+      background-image: radial-gradient(
+        circle at var(--mx) var(--my),
+        var(--brand-soft),
+        transparent 55%
+      );
+    }
+    .motion-ready [data-tilt][data-motion-pointer] {
+      transform: perspective(800px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
+    }
+    .motion-ready [data-magnetic][data-motion-pointer] {
+      translate: var(--magnet-x) var(--magnet-y);
+    }
+  }
+
+  @supports (animation-timeline: view()) {
+    .motion-ready [data-parallax] {
+      animation: motion-parallax linear both;
+      animation-timeline: view();
+    }
+    [data-parallax='0.1'] {
+      --parallax-distance: 8px;
+    }
+    [data-parallax='0.3'] {
+      --parallax-distance: 24px;
+    }
+  }
+
+  .motion-ready [data-draw][data-motion-entered] {
+    animation: motion-draw var(--dur-4) var(--ease-out) both;
+  }
+  .motion-ready [data-marquee] {
+    animation: motion-marquee 5s linear;
+    animation-play-state: paused;
+  }
+  .motion-ready:not([data-motion-paused])
+    [data-marquee][data-motion-visible]:not(:hover, :focus-within, [data-motion-paused]) {
+    animation-play-state: running;
+  }
+
+  .motion-ready [data-countup][data-motion-entered][style*='--count-end'] {
+    position: relative;
+    animation: motion-count-text var(--dur-2) steps(1) both;
+  }
+  .motion-ready [data-countup][data-motion-entered][style*='--count-end']::after {
+    position: absolute;
+    inset: 0;
+    color: var(--heading);
+    content: counter(motion-count) / '';
+    counter-set: motion-count var(--motion-count);
+    animation: motion-count var(--dur-2) var(--ease-out) both;
+    pointer-events: none;
+  }
+
+  .motion-ready .portal-async-content {
+    animation: motion-dashboard-enter var(--dur-2) var(--ease-out) both;
+  }
+  .motion-ready .portal-mobile-scrim,
+  .motion-ready :is(.ui-overlay, .installation-dialog-overlay)[data-state='open'] {
+    animation: motion-fade-in var(--dur-2) var(--ease-out) both;
+  }
+  .motion-ready .portal-shell {
+    overflow-x: clip;
+  }
+  .motion-ready .portal-nav-link {
+    position: relative;
+  }
+  .motion-ready .portal-nav-link[aria-current='page']::after {
+    position: absolute;
+    inset: 11px auto 11px 0;
+    width: 2px;
+    border-radius: 2px;
+    background: var(--brand);
+    content: '';
+    pointer-events: none;
+  }
+  .motion-ready .motion-report-tabs [role='tab'][aria-selected='true'] {
+    position: relative;
+    border-bottom-color: transparent;
+  }
+  .motion-ready .motion-report-tabs [role='tab'][aria-selected='true']::after {
+    position: absolute;
+    inset: auto 0 -2px;
+    height: 2px;
+    background: var(--accent);
+    transform-origin: left;
+    content: '';
+    pointer-events: none;
+  }
+  .motion-ready .portal-nav-text {
+    animation: motion-fade-in var(--dur-1) var(--ease-out) both;
+  }
+  .motion-ready :is(.portal-menu, .ui-menu, .casepacket-options)[data-state='open'] {
+    transform-origin: var(--reka-popper-transform-origin, center top);
+    animation: motion-popup var(--dur-2) var(--ease-out) both;
+  }
+  .motion-ready :is(.portal-member-dialog, .ui-dialog, .installation-dialog)[data-state='open'] {
+    animation: motion-dialog var(--dur-3) var(--ease-out) both;
+  }
+  .motion-ready :is(.portal, .installation-dialog) [role='tabpanel'][data-state='active'] {
+    animation: motion-fade-in var(--dur-2) var(--ease-out) both;
+  }
+  .motion-ready .portal :is(.ui-button, .installer-option, a.ui-stat):hover:not(:disabled) {
+    translate: 0 -1px;
+  }
+  .motion-ready .portal :is(.ui-button, .installer-option, a.ui-stat):active:not(:disabled) {
+    scale: 0.98;
+    translate: none;
+  }
+  .motion-ready .portal :is(.ui-button, .installer-option, a.ui-stat) {
+    transition:
+      translate var(--dur-1) var(--ease-out),
+      scale var(--dur-1) var(--ease-out);
+  }
+  .motion-ready .portal .staff-funnel-track > span,
+  .motion-ready [data-chart-enter][data-motion-entered] [data-chart-bar] {
+    animation: motion-grow var(--dur-3) var(--ease-out) both;
+  }
+  .motion-ready .staff-funnel-track > span {
+    transform-origin: left;
+  }
+  .motion-ready [data-chart-bar] {
+    --growth: scaleY(0);
+    transform-origin: bottom;
+  }
+  .motion-ready
+    .portal
+    :is(.staff-funnel-entry:nth-child(2), .staff-funnel-entry:nth-child(3))
+    .staff-funnel-track
+    > span {
+    animation-delay: var(--stagger);
+  }
+  .motion-ready .portal .motion-row-move {
+    transition: transform var(--dur-2) var(--ease-out);
+  }
+  .motion-ready .portal .motion-row-enter-active:nth-child(-n + 12) {
+    transition:
+      opacity var(--dur-2) var(--ease-out),
+      transform var(--dur-2) var(--ease-out);
+    transition-delay: calc(var(--motion-index, 0) * 9ms);
+  }
+  .motion-ready .portal .motion-row-enter-from:nth-child(-n + 12) {
+    opacity: 0.55;
+    transform: translateY(3px);
+  }
+  .motion-ready .portal .motion-row-enter-active:nth-child(n + 5) {
+    --motion-index: 4;
+  }
+  .motion-ready .portal .motion-row-enter-active:nth-child(n + 9) {
+    --motion-index: 8;
+  }
+}
+
+/* All dashboard overlays are immediately usable. */
+:is(.portal-mobile-scrim, .ui-overlay, .installation-dialog-overlay)[data-state='open'],
+.portal-mobile-scrim {
+  backdrop-filter: blur(3px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .nuxt-loading-indicator {
+    transition: none !important;
+    transform: none !important;
+  }
+  .theme-toggle {
+    transition: none;
+  }
+  .theme-toggle:is(:hover, :active) {
+    transform: none;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none;
+  }
+}
+
+@keyframes motion-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes motion-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes motion-page-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+@keyframes motion-dashboard-enter {
+  from {
+    opacity: 0.82;
+    translate: 0 6px;
+  }
+}
+@keyframes motion-popup {
+  from {
+    opacity: 0.5;
+    scale: 0.97;
+  }
+}
+@keyframes motion-dialog {
+  from {
+    opacity: 0.6;
+    scale: 0.96;
+  }
+}
+@keyframes motion-grow {
+  from {
+    transform: var(--growth, scaleX(0));
+  }
+}
+@keyframes motion-reveal {
+  from {
+    translate: var(--reveal-x, 0px) var(--reveal-y, 16px);
+    scale: var(--reveal-scale, 1);
+    filter: blur(var(--reveal-blur, 0px));
+  }
+}
+@keyframes motion-parallax {
+  from {
+    translate: 0 calc(-1 * var(--parallax-distance, 16px));
+  }
+  to {
+    translate: 0 var(--parallax-distance, 16px);
+  }
+}
+@keyframes motion-draw {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+@keyframes motion-marquee {
+  to {
+    translate: -50% 0;
+  }
+}
+@keyframes motion-count {
+  to {
+    --motion-count: var(--count-end);
+    visibility: hidden;
+  }
+}
+@keyframes motion-count-text {
+  from {
+    color: transparent;
+  }
+}
+@keyframes motion-theme-reveal {
+  from {
+    clip-path: circle(0 at var(--theme-origin-x) var(--theme-origin-y));
+  }
+  to {
+    clip-path: circle(var(--theme-radius) at var(--theme-origin-x) var(--theme-origin-y));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-theme-reveal] .theme-toggle .icon {
+    animation: motion-theme-icon var(--dur-2) var(--ease-out) both;
+  }
+
+  .motion-ready .portal-loading-shape > * {
+    position: relative;
+    overflow: hidden;
+  }
+  .motion-ready .portal-loading-shape > *::after {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, var(--surface), transparent);
+    content: '';
+    opacity: 0;
+    animation: motion-shimmer var(--dur-4) var(--ease-out);
+  }
+  .motion-ready .portal .motion-message-enter-active {
+    transition:
+      opacity var(--dur-2) var(--ease-out),
+      translate var(--dur-2) var(--ease-out);
+  }
+  .motion-ready .portal .motion-message-enter-from {
+    opacity: 0.6;
+    translate: 0 6px;
+  }
+  .motion-ready [data-live-status]::before {
+    width: 5px;
+    height: 5px;
+    margin-inline-end: 4px;
+    border-radius: 50%;
+    background: currentColor;
+    content: '';
+    animation: motion-status var(--dur-3) var(--ease-out);
+  }
+  .motion-ready .ui-button > :is(.lucide-arrow-right, .lucide-chevron-right):last-child {
+    transition: translate var(--dur-1) var(--ease-out);
+  }
+  .motion-ready .ui-button:hover > :is(.lucide-arrow-right, .lucide-chevron-right):last-child {
+    translate: 3px;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .motion-ready .ui-button--primary {
+      position: relative;
+      overflow: clip;
+    }
+    .motion-ready .ui-button--primary:hover:not(:disabled, [aria-disabled='true'])::after {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(105deg, transparent 30%, rgb(255 255 255 / 14%), transparent 70%);
+      content: '';
+      pointer-events: none;
+      animation: motion-shimmer var(--dur-5) var(--ease-out);
+    }
+  }
+  .motion-ready .installation-dialog[data-state='open'] .installation-steps > li {
+    animation: motion-dashboard-enter var(--dur-2) var(--ease-out) both;
+  }
+  .motion-ready .installation-dialog .installation-steps > li:nth-child(2) {
+    animation-delay: var(--stagger);
+  }
+  .motion-ready .installation-dialog .installation-steps > li:nth-child(n + 3) {
+    animation-delay: calc(2 * var(--stagger));
+  }
+  .motion-ready .portal :is(.support-reply, .staff-reply) textarea {
+    field-sizing: content;
+    max-block-size: 18rem;
+  }
+}
+
+@keyframes motion-theme-icon {
+  from {
+    opacity: 0.5;
+    rotate: -25deg;
+  }
+}
+@keyframes motion-shimmer {
+  from {
+    opacity: 0;
+    translate: -100% 0;
+  }
+  50% {
+    opacity: 0.6;
+  }
+  to {
+    opacity: 0;
+    translate: 100% 0;
+  }
+}
+@keyframes motion-status {
+  50% {
+    opacity: 0.45;
+    scale: 1.4;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html.motion-ready:not([data-theme-reveal]) .feature-transition {
+    view-transition-name: var(--feature-name);
+  }
+}

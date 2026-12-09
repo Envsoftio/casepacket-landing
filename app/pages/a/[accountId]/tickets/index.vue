@@ -75,16 +75,16 @@ async function checkTickets() {
   >
     <div class="portal-content customer-content customer-page">
       <div class="portal-page-actions">
-        <a href="#contact-support-heading" class="portal-button-secondary button-sm"
+        <a href="#contact-support-heading" class="ui-button ui-button--secondary"
           >Contact support</a
         >
       </div>
       <div class="support-layout">
-        <section class="support-inbox" aria-labelledby="tickets-heading">
+        <section class="support-inbox ui-card" aria-labelledby="tickets-heading">
           <h2 id="tickets-heading" class="title-3">Your tickets</h2>
           <div v-if="error" role="alert" class="customer-section">
             <p class="portal-error">{{ parseApiError(error).text }}</p>
-            <button class="portal-button-secondary button-sm customer-retry" @click="refresh()">
+            <button class="ui-button ui-button--secondary customer-retry" @click="refresh()">
               Try again
             </button>
           </div>
@@ -97,42 +97,60 @@ async function checkTickets() {
             >
               <span class="sr-only">Loading tickets</span>
             </div>
-            <div v-else-if="!data?.tickets.length" class="customer-empty">
+            <div v-else-if="!data?.tickets.length" class="customer-empty support-empty">
               <h3 class="title-3">No tickets yet</h3>
               <p class="body-6">
                 Send a request using the contact form. Your conversations will appear here.
               </p>
             </div>
-            <ul v-else class="support-tickets">
-              <li v-for="ticket in data.tickets" :key="ticket.id" class="support-ticket">
-                <div class="support-ticket-subject">
-                  <NuxtLink class="title-4" :to="`/a/${accountId}/tickets/${ticket.id}`">{{
-                    ticket.subject
-                  }}</NuxtLink>
-                  <span class="body-6">{{ supportCategoryLabel(ticket.category) }}</span>
-                </div>
-                <div class="support-ticket-meta">
-                  <span class="customer-status caption-3" :class="`ticket-${ticket.status}`">{{
-                    supportStatusLabel(ticket.status)
-                  }}</span>
-                  <span class="caption-5"
-                    >Updated
-                    <NuxtTime
-                      :datetime="ticket.updatedAt"
-                      month="short"
-                      day="numeric"
-                      year="numeric"
-                  /></span>
-                </div>
-              </li>
-            </ul>
+            <div v-else class="ui-table-scroll customer-ticket-table" tabindex="0">
+              <table class="ui-table text-sm min-w-[420px]" aria-labelledby="tickets-heading">
+                <thead>
+                  <tr>
+                    <th scope="col">Ticket</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Updated</th>
+                  </tr>
+                </thead>
+                <TransitionGroup tag="tbody" name="motion-row" appear>
+                  <tr v-for="ticket in data.tickets" :key="ticket.id">
+                    <td>
+                      <NuxtLink
+                        class="ui-data-link wrap-anywhere"
+                        :to="`/a/${accountId}/tickets/${ticket.id}`"
+                        >{{ ticket.subject }}</NuxtLink
+                      >
+                      <span class="ui-table__detail">{{
+                        supportCategoryLabel(ticket.category)
+                      }}</span>
+                    </td>
+                    <td>
+                      <span
+                        class="customer-status ui-badge caption-3"
+                        :class="`ticket-${ticket.status}`"
+                      >
+                        {{ supportStatusLabel(ticket.status) }}
+                      </span>
+                    </td>
+                    <td>
+                      <NuxtTime
+                        :datetime="ticket.updatedAt"
+                        month="short"
+                        day="numeric"
+                        year="numeric"
+                      />
+                    </td>
+                  </tr>
+                </TransitionGroup>
+              </table>
+            </div>
             <nav
               v-if="data && (page > 1 || data.hasMore)"
               aria-label="Ticket pages"
-              class="support-pagination body-6"
+              class="ui-pagination support-pagination body-6"
             >
               <button
-                class="portal-button-secondary button-sm"
+                class="ui-button ui-button--secondary"
                 :disabled="page === 1 || pending"
                 @click="page--"
               >
@@ -140,7 +158,7 @@ async function checkTickets() {
               </button>
               <span>Page {{ page }}</span>
               <button
-                class="portal-button-secondary button-sm"
+                class="ui-button ui-button--secondary"
                 :disabled="!data.hasMore || pending"
                 @click="page++"
               >
@@ -200,7 +218,7 @@ async function checkTickets() {
             <p v-if="formError" role="alert" class="portal-error">{{ formError }}</p>
             <div class="customer-form-actions">
               <button
-                class="workspace-primary button-sm"
+                class="ui-button ui-button--primary"
                 :disabled="busy || uncertain"
                 :aria-busy="busy"
               >

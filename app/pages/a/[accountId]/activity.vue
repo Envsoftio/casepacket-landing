@@ -36,31 +36,37 @@ const eventLabels: Record<string, string> = {
     title="Activity"
     description="Recent changes to this chamber or firm."
   >
-    <div class="portal-content">
-      <NuxtLink :to="`/a/${id}/members`" class="portal-link">← Members</NuxtLink>
+    <div class="portal-content customer-page">
+      <NuxtLink :to="`/a/${id}/members`" class="ui-action-link">← Members</NuxtLink>
       <p v-if="error" role="alert" class="portal-error mt-6">
         {{ parseApiError(error).text }}
         <button class="portal-link ml-2" :disabled="pending" @click="refresh()">Try again</button>
       </p>
-      <div v-else class="mt-8 divide-y divide-casepacket-rule border-y border-casepacket-rule">
-        <div
-          v-for="item in data?.events"
-          :key="item.event_type + item.created_at"
-          class="flex flex-wrap justify-between gap-3 py-4 text-sm"
-        >
-          <span class="font-semibold">{{
-            eventLabels[item.event_type] || 'Chamber or firm updated'
-          }}</span><NuxtTime
-            class="text-casepacket-muted"
-            :datetime="item.created_at"
-            date-style="short"
-            time-style="medium"
-          />
-        </div>
-        <p v-if="!data?.events.length" class="py-5 text-sm text-casepacket-muted">
-          No activity yet.
-        </p>
-      </div>
+      <section
+        v-else
+        class="ui-card customer-activity-panel mt-4"
+        aria-labelledby="customer-activity-heading"
+      >
+        <h2 id="customer-activity-heading" class="title-3">Activity log</h2>
+        <ol v-if="data?.events.length" class="customer-activity-list mt-4">
+          <li
+            v-for="item in data.events"
+            :key="item.event_type + item.created_at"
+            class="flex flex-wrap justify-between gap-2 py-3 text-sm"
+          >
+            <span class="font-semibold">{{
+              eventLabels[item.event_type] || 'Chamber or firm updated'
+            }}</span>
+            <NuxtTime
+              class="text-casepacket-muted"
+              :datetime="item.created_at"
+              date-style="short"
+              time-style="medium"
+            />
+          </li>
+        </ol>
+        <p v-else class="ui-empty mt-3">No activity yet.</p>
+      </section>
     </div>
   </NuxtLayout>
 </template>

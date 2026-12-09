@@ -9,33 +9,53 @@
       content="CasePacket is temporarily unavailable. Please try again shortly."
     />
     <title>CasePacket is unavailable</title>
-    <style>
-      body {
-        font:
-          16px/1.6 system-ui,
-          sans-serif;
-        color: #263129;
-        background: #f5f3ee;
-        margin: 0;
-      }
-      main {
-        max-width: 34rem;
-        margin: 12vh auto;
-        padding: 2rem;
-      }
-      a {
-        color: #285640;
-      }
-      h1 {
-        line-height: 1.2;
-      }
-    </style>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/recovery.css" />
+    <script src="/theme-init.js"></script>
+    <script src="/motion-init.js"></script>
   </head>
-  <body>
-    <main>
-      <h1>We’re having trouble loading CasePacket.</h1>
-      <p>Please try again shortly. If you need help, tell support when this happened.</p>
-      <p><a href="/">Back to CasePacket</a></p>
+  <body class="recovery-page">
+    <header class="recovery-toolbar">
+      <a href="/" aria-label="CasePacket home">
+        <img
+          class="brand-logo-light"
+          src="/brand/casepacket-wordmark-light.svg"
+          alt=""
+          width="164"
+          height="42"
+        />
+        <img
+          class="brand-logo-dark"
+          src="/brand/casepacket-wordmark-dark.svg"
+          alt=""
+          width="164"
+          height="42"
+        />
+      </a>
+    </header>
+    <main class="recovery-main">
+      <div class="recovery-card">
+        <span class="recovery-icon" aria-hidden="true">
+          <svg
+            width="32"
+            height="32"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.65"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z" />
+            <path d="M13 2v7h7M12 12v3m0 3h.01" />
+          </svg>
+        </span>
+        <h1>We’re having trouble loading CasePacket.</h1>
+        <p class="recovery-copy">
+          Please try again shortly. If you need help, tell support when this happened.
+        </p>
+        <a class="recovery-action" href="/">Back to CasePacket</a>
+      </div>
     </main>
   </body>
 </html>

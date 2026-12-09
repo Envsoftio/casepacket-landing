@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import '~/assets/css/home.css'
 import LandingHeader from '~/components/landing/LandingHeader.vue'
 import LandingHero from '~/components/landing/LandingHero.vue'
 import LandingFeatures from '~/components/landing/LandingFeatures.vue'
@@ -7,7 +8,6 @@ import site from '~~/content/site.json'
 
 const { homepage, name, language } = site
 useSiteSeo(homepage, { marketing: true })
-useLandingExperience()
 
 const origin = useAppConfig().publicSeo.siteUrl
 const canonical = new URL(homepage.path, origin).href
@@ -78,12 +78,12 @@ useHead({
 </script>
 
 <template>
-  <div id="top" class="casepacket-landing">
+  <div id="top" class="casepacket-landing home-page">
     <LandingHeader />
     <main id="main">
       <LandingHero />
       <LandingFeatures />
     </main>
-    <LandingFooter />
+    <LandingFooter home />
   </div>
 </template>

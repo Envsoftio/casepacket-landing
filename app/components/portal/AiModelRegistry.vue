@@ -185,8 +185,8 @@ function toggleDownloads(model: AdminAiModel) {
 </script>
 
 <template>
-  <section aria-labelledby="model-list-heading" class="portal-detail">
-    <header class="flex flex-wrap items-center justify-between gap-4">
+  <section aria-labelledby="model-list-heading" class="ui-card staff-model-registry">
+    <header class="staff-section-header">
       <div class="min-w-0 flex-1 basis-64">
         <h2 id="model-list-heading" class="text-xl font-semibold">Models</h2>
         <p class="mt-1 text-sm text-casepacket-muted">
@@ -195,7 +195,7 @@ function toggleDownloads(model: AdminAiModel) {
       </div>
       <button
         type="button"
-        class="portal-button"
+        class="ui-button ui-button--primary"
         :disabled="busy || !!editor"
         @click="openEditor(undefined, $event)"
       >
@@ -207,7 +207,7 @@ function toggleDownloads(model: AdminAiModel) {
 
     <section
       v-if="editor"
-      class="mt-6 border border-casepacket-rule p-4 sm:p-6"
+      class="ui-card staff-inline-editor mt-6"
       aria-labelledby="ai-model-form-heading"
     >
       <h3 id="ai-model-form-heading" ref="formTitle" tabindex="-1" class="text-lg font-semibold">
@@ -275,7 +275,7 @@ function toggleDownloads(model: AdminAiModel) {
           <div class="mt-2 flex flex-wrap items-center gap-3">
             <button
               type="button"
-              class="portal-button-secondary"
+              class="ui-button ui-button--secondary"
               :disabled="busy || fetchingMetadata || !editor.artifact.url.trim()"
               @click="fetchMetadata(editor.artifact.url)"
             >
@@ -342,12 +342,16 @@ function toggleDownloads(model: AdminAiModel) {
         </div>
         <p v-if="problem" class="portal-error sm:col-span-2" role="alert">{{ problem }}</p>
         <div class="flex flex-wrap gap-3 sm:col-span-2">
-          <button type="submit" class="portal-button" :disabled="busy || fetchingMetadata">
+          <button
+            type="submit"
+            class="ui-button ui-button--primary"
+            :disabled="busy || fetchingMetadata"
+          >
             {{ editor.version === undefined ? 'Save draft' : 'Save changes' }}
           </button>
           <button
             type="button"
-            class="portal-button-secondary"
+            class="ui-button ui-button--secondary"
             :disabled="busy || fetchingMetadata"
             @click="closeEditor()"
           >
@@ -357,10 +361,7 @@ function toggleDownloads(model: AdminAiModel) {
       </form>
     </section>
 
-    <p
-      class="mt-6 hidden gap-4 border-b border-casepacket-rule pb-3 text-sm font-semibold text-casepacket-muted lg:grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_20rem]"
-      aria-hidden="true"
-    >
+    <p class="staff-model-header mt-6" aria-hidden="true">
       <span>Model</span><span>Download size</span><span>New downloads</span><span>Actions</span>
     </p>
     <ul class="divide-y divide-casepacket-rule">
@@ -371,9 +372,7 @@ function toggleDownloads(model: AdminAiModel) {
         class="py-4"
         :unmount-on-hide="false"
       >
-        <div
-          class="grid items-start gap-3 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_20rem] lg:gap-4"
-        >
+        <div class="staff-model-row">
           <div class="min-w-0">
             <h3 class="font-semibold break-words">{{ model.displayName }}</h3>
           </div>
@@ -386,7 +385,7 @@ function toggleDownloads(model: AdminAiModel) {
             </p>
           </div>
           <p class="text-sm font-semibold">
-            <span class="lg:sr-only">New downloads </span>
+            <span class="staff-model-state-label">New downloads </span>
             {{
               hasPublishedRelease
                 ? downloadsDisabled(model)
@@ -395,7 +394,7 @@ function toggleDownloads(model: AdminAiModel) {
                 : 'No published release'
             }}
           </p>
-          <div class="flex flex-wrap items-center gap-3 text-sm lg:justify-end">
+          <div class="staff-model-actions flex flex-wrap items-center gap-2 text-sm">
             <button
               class="portal-link"
               type="button"
@@ -407,7 +406,7 @@ function toggleDownloads(model: AdminAiModel) {
             </button>
             <button
               v-if="hasPublishedRelease"
-              class="portal-button-secondary"
+              class="ui-button ui-button--secondary"
               type="button"
               :disabled="busy || !!editor"
               :aria-label="`${downloadsDisabled(model) ? 'Enable' : 'Pause'} downloads for ${model.displayName}`"
@@ -433,7 +432,7 @@ function toggleDownloads(model: AdminAiModel) {
             {{ model.publishedArtifact ? 'Artifact draft details' : 'Artifact details'
             }}<span class="sr-only"> for {{ model.displayName }}</span>
           </summary>
-          <dl class="mt-3 grid gap-3 sm:grid-cols-2">
+          <dl class="mt-3 grid gap-3 rounded-lg bg-casepacket-tint p-3 sm:grid-cols-2">
             <div v-if="model.name !== model.displayName">
               <dt class="font-semibold">Registry name</dt>
               <dd class="break-words">{{ model.name }}</dd>

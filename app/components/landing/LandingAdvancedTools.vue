@@ -40,10 +40,10 @@ const tools = [
 <template>
   <section id="production-tools" class="casepacket-section alt">
     <div class="frame">
-      <SectionHeading v-bind="featureHeadings.tools" layout="center" />
-      <div class="utility-grid" data-enter>
+      <SectionHeading v-bind="featureHeadings.tools" layout="center" topic="Production tools" />
+      <div class="utility-grid" data-reveal="scale">
         <PopoverRoot v-for="[icon, name, caption, detail] in tools" :key="name">
-          <PopoverTrigger class="utility-card">
+          <PopoverTrigger class="utility-card" data-reveal-item data-spotlight>
             <span class="icon-tile"><component :is="icon" /></span>
             <strong>{{ name }}</strong>
             <small>{{ caption }}</small>

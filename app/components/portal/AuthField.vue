@@ -17,7 +17,7 @@ const passwordVisible = ref(false)
 
 <template>
   <FieldRoot>
-    <div class="flex items-center justify-between gap-3">
+    <div class="auth-field-heading flex items-center justify-between gap-3">
       <FieldLabel :for="id" class="portal-label">{{ label }}</FieldLabel>
       <slot />
     </div>

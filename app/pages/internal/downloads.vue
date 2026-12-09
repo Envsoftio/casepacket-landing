@@ -27,25 +27,22 @@ function platformLabel(platform: string) {
     title="Installer downloads"
     description="Each entry shows when a customer requested an installer link."
   >
-    <div class="portal-content">
+    <div class="portal-content staff-page">
       <p v-if="pending && !data" role="status" class="mt-6 text-sm text-casepacket-muted">
         Loading downloads…
       </p>
       <div v-else-if="error" role="alert" class="portal-error mt-6">
         {{ parseApiError(error).text }}
-        <button type="button" class="portal-link ml-2" @click="refresh()">Try again</button>
+        <button type="button" class="ui-action-link ml-2" @click="refresh()">Try again</button>
       </div>
       <template v-else-if="data">
-        <div v-if="data.downloads.length" class="overflow-x-auto border border-casepacket-rule">
+        <div v-if="data.downloads.length" class="ui-table-scroll staff-table-wrap" tabindex="0">
           <table
-            class="block w-full text-left text-sm sm:table"
+            class="ui-table min-w-[520px]"
             role="table"
             aria-label="Installer download requests"
           >
-            <thead
-              class="sr-only bg-casepacket-tint sm:not-sr-only sm:table-header-group"
-              role="rowgroup"
-            >
+            <thead role="rowgroup">
               <tr role="row">
                 <th scope="col" role="columnheader" class="p-3">Customer</th>
                 <th scope="col" role="columnheader" class="p-3">Platform</th>
@@ -53,35 +50,21 @@ function platformLabel(platform: string) {
                 <th scope="col" role="columnheader" class="p-3">Requested at</th>
               </tr>
             </thead>
-            <tbody class="block divide-y divide-casepacket-rule sm:table-row-group" role="rowgroup">
-              <tr
-                v-for="entry in data.downloads"
-                :key="entry.id"
-                role="row"
-                class="grid grid-cols-2 gap-3 p-4 sm:table-row sm:p-0"
-              >
-                <td class="col-span-2 block sm:table-cell sm:p-3" role="cell">
-                  <NuxtLink :to="`/internal/customers/${entry.userId}`" class="portal-link">
+            <tbody role="rowgroup">
+              <tr v-for="entry in data.downloads" :key="entry.id" role="row">
+                <td role="cell">
+                  <NuxtLink :to="`/internal/customers/${entry.userId}`" class="ui-data-link">
                     {{ entry.name }}
                   </NuxtLink>
-                  <span class="block break-all text-casepacket-muted">{{ entry.email }}</span>
+                  <span class="ui-table__detail wrap-anywhere">{{ entry.email }}</span>
                 </td>
-                <td class="block sm:table-cell sm:p-3" role="cell">
-                  <span class="block text-xs font-semibold text-casepacket-muted sm:hidden"
-                    >Platform</span
-                  >
+                <td role="cell">
                   {{ platformLabel(entry.platform) }}
                 </td>
-                <td class="block sm:table-cell sm:p-3" role="cell">
-                  <span class="block text-xs font-semibold text-casepacket-muted sm:hidden"
-                    >Version</span
-                  >
+                <td role="cell">
                   {{ entry.version }}
                 </td>
-                <td class="col-span-2 block sm:table-cell sm:p-3" role="cell">
-                  <span class="block text-xs font-semibold text-casepacket-muted sm:hidden"
-                    >Requested at</span
-                  >
+                <td role="cell">
                   <NuxtTime
                     :datetime="entry.requestedAt"
                     year="numeric"
@@ -99,16 +82,16 @@ function platformLabel(platform: string) {
         <p v-else class="mt-8 text-casepacket-muted">No installer requests to show.</p>
         <nav
           v-if="before || data.nextCursor"
-          class="mt-6 flex flex-wrap gap-4"
+          class="ui-pagination mt-6"
           aria-label="Download history pages"
         >
-          <NuxtLink v-if="before" to="/internal/downloads" class="portal-link"
+          <NuxtLink v-if="before" to="/internal/downloads" class="ui-action-link"
             >Latest requests</NuxtLink
           >
           <NuxtLink
             v-if="data.nextCursor"
             :to="{ query: { before: data.nextCursor } }"
-            class="portal-link"
+            class="ui-action-link"
           >
             Older requests
           </NuxtLink>

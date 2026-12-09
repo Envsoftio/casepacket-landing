@@ -41,39 +41,49 @@ function goToPage(next: number) {
         · {{ data.account.members }} {{ data.account.members === 1 ? 'member' : 'members' }}
       </template>
     </template>
-    <div class="portal-content">
-      <NuxtLink class="portal-link text-sm" to="/internal/overview#account-activity"
+    <div class="portal-content staff-page">
+      <NuxtLink class="ui-action-link text-sm" to="/internal/overview#account-activity"
         >Back to account activity</NuxtLink
       >
       <div v-if="error" role="alert" class="mt-6">
         <p class="portal-error mt-4">{{ parseApiError(error).text }}</p>
-        <button class="portal-button-secondary mt-3" @click="refresh()">Try again</button>
+        <button class="ui-button ui-button--secondary mt-3" @click="refresh()">Try again</button>
       </div>
-      <template v-else-if="data">
-        <header class="mt-6">
+      <div v-else-if="data" class="staff-detail-grid mt-4">
+        <aside class="ui-card staff-summary" aria-label="Account summary">
+          <dl class="staff-summary-list">
+            <div>
+              <dt>Account</dt>
+              <dd>{{ data.account.name }}</dd>
+            </div>
+            <div>
+              <dt>Account type</dt>
+              <dd>{{ data.account.accountType === 'personal' ? 'Solo advocate' : 'Law firm' }}</dd>
+            </div>
+          </dl>
           <NuxtLink
             v-if="data.account.ownerId"
-            class="portal-link mt-3 inline-block text-sm"
+            class="ui-action-link mt-3 inline-block text-sm"
             :to="`/internal/customers/${data.account.ownerId}`"
           >
             View customer profile
           </NuxtLink>
           <NuxtLink
             v-else
-            class="portal-link mt-3 inline-block text-sm"
+            class="ui-action-link mt-3 inline-block text-sm"
             :to="`/internal/organisations/${data.account.id}`"
           >
             View firm and members
           </NuxtLink>
-        </header>
-        <section class="mt-8" aria-labelledby="activity-heading">
+        </aside>
+        <section class="ui-card staff-detail-main" aria-labelledby="activity-heading">
           <h2 id="activity-heading" class="font-heading text-xl font-semibold">
             Activity timeline
           </h2>
           <p v-if="!data.events.length" class="mt-4 text-sm text-casepacket-muted">
             No activity on this page.
           </p>
-          <ol v-else class="mt-4 divide-y divide-casepacket-rule border-y border-casepacket-rule">
+          <ol v-else class="staff-timeline mt-4 divide-y divide-casepacket-rule">
             <li
               v-for="event in data.events"
               :key="`${event.event}-${event.id}`"
@@ -86,7 +96,7 @@ function goToPage(next: number) {
                 </p>
                 <NuxtLink
                   v-if="event.ticketId"
-                  class="portal-link mt-1 inline-block text-sm"
+                  class="ui-data-link mt-1 inline-block text-sm"
                   :to="`/internal/tickets/${event.ticketId}`"
                 >
                   Open support ticket
@@ -103,10 +113,10 @@ function goToPage(next: number) {
           <nav
             v-if="page > 1 || data.hasMore"
             aria-label="Activity pages"
-            class="mt-5 flex items-center gap-3"
+            class="ui-pagination mt-5"
           >
             <button
-              class="portal-button-secondary"
+              class="ui-button ui-button--secondary"
               :disabled="page === 1 || pending"
               @click="goToPage(page - 1)"
             >
@@ -114,7 +124,7 @@ function goToPage(next: number) {
             </button>
             <span>Page {{ page }}</span>
             <button
-              class="portal-button-secondary"
+              class="ui-button ui-button--secondary"
               :disabled="!data.hasMore || pending"
               @click="goToPage(page + 1)"
             >
@@ -122,8 +132,8 @@ function goToPage(next: number) {
             </button>
           </nav>
         </section>
-      </template>
-      <p v-else-if="pending" role="status" class="mt-8 text-sm text-casepacket-muted">
+      </div>
+      <p v-else-if="pending" role="status" class="mt-6 text-sm text-casepacket-muted">
         Loading activity…
       </p>
     </div>

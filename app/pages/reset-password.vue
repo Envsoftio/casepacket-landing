@@ -27,15 +27,15 @@ async function submit() {
 <template>
   <PortalAuthShell>
     <p class="portal-eyebrow">Account recovery</p>
-    <h2 class="portal-auth-title">Choose a new password</h2>
+    <h1 class="portal-auth-title">Choose a new password</h1>
     <p v-if="!token" role="alert" class="portal-error mt-7">
       This reset link is incomplete. Request a new link.
     </p>
     <p v-else-if="done" role="status" class="portal-notice mt-7">
       Your password has been changed.
-      <NuxtLink class="portal-link" to="/sign-in">Sign in</NuxtLink>.
+      <NuxtLink class="ui-prose-link" to="/sign-in">Sign in</NuxtLink>.
     </p>
-    <FormRoot v-else class="mt-8 space-y-5" method="post" @submit.prevent="submit">
+    <FormRoot v-else class="auth-form" method="post" @submit.prevent="submit">
       <PortalAuthField
         id="password"
         v-model="password"
@@ -46,10 +46,10 @@ async function submit() {
         required
       />
       <p v-if="error" role="alert" class="portal-error">{{ error }}</p>
-      <button class="portal-button w-full" type="submit" :disabled="busy">Save new password</button>
+      <button class="ui-button ui-button--primary auth-submit" type="submit" :disabled="busy">
+        Save new password
+      </button>
     </FormRoot>
-    <NuxtLink class="portal-link mt-6 inline-block" to="/forgot-password"
-      >Request another link</NuxtLink
-    >
+    <NuxtLink class="ui-action-link mt-6" to="/forgot-password">Request another link</NuxtLink>
   </PortalAuthShell>
 </template>

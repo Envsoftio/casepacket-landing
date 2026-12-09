@@ -532,7 +532,7 @@ import {
   position: relative;
   margin: 0 auto;
   max-width: 180px;
-  filter: drop-shadow(0 4px 4px #030b1e20);
+  filter: drop-shadow(var(--shadow-sm));
 }
 .paper-stack::after,
 .paper-stack::before {
@@ -571,7 +571,6 @@ import {
   margin-bottom: 8px;
 }
 .paper-title {
-  font-family: Georgia, serif;
   margin: 0 0 2px;
   font-size: 12px;
   font-weight: 700;
@@ -585,7 +584,7 @@ import {
 }
 .paper-rule {
   height: 1px;
-  background: #a9b4c6;
+  background: var(--paper-line);
   margin: 5px 0;
 }
 .index-row {
@@ -624,7 +623,7 @@ import {
   top: 16px;
   width: 7px;
   height: 16px;
-  background: #3464d7;
+  background: var(--panel-active);
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
 }
 .bundle-status {

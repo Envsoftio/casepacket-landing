@@ -1,0 +1,223 @@
+.policy-prose {
+  color: var(--text-muted);
+  font-size: 15px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.policy-prose h2 {
+  margin: 2.5rem 0 1rem;
+  color: var(--text);
+  font-size: 1.55rem;
+  line-height: 1.35;
+  letter-spacing: -0.025em;
+  font-weight: 600;
+}
+.policy-prose h3 {
+  margin: 1.75rem 0 0.75rem;
+  color: var(--text);
+  font-size: 1.15rem;
+  line-height: 1.4;
+  font-weight: 600;
+}
+.policy-prose p {
+  margin: 1rem 0;
+}
+.policy-prose ul,
+.policy-prose ol {
+  margin: 1rem 0;
+  padding-left: 1.4rem;
+}
+.policy-prose ul {
+  list-style: disc;
+}
+.policy-prose ol {
+  list-style: decimal;
+}
+.policy-prose li {
+  margin: 0.5rem 0;
+}
+.policy-prose strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.policy-prose table {
+  width: 100%;
+  margin: 1.5rem 0;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+.policy-prose th,
+.policy-prose td {
+  border: 1px solid var(--border);
+  padding: 0.75rem;
+  text-align: left;
+  vertical-align: top;
+}
+.policy-prose th {
+  color: var(--text);
+  background: var(--bg-subtle);
+  font-weight: 600;
+}
+.policy-prose blockquote {
+  margin: 1rem 0;
+  border-left: 3px solid var(--border-strong);
+  padding-left: 1rem;
+}
+.policy-prose code {
+  font-size: 0.9em;
+  background: var(--bg-subtle);
+  border-radius: 4px;
+  padding: 0.1em 0.3em;
+}
+@media (max-width: 600px) {
+  .policy-prose table {
+    font-size: 0.75rem;
+  }
+  .policy-prose th,
+  .policy-prose td {
+    padding: 0.5rem;
+  }
+}
+
+.policy-page {
+  min-height: 100vh;
+}
+.policy-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  border-bottom: 1px solid var(--border);
+}
+.policy-toolbar,
+.policy-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.policy-toolbar {
+  justify-content: space-between;
+  min-height: 64px;
+}
+.policy-actions {
+  justify-content: flex-end;
+}
+.policy-actions .theme-toggle {
+  width: 44px;
+  height: 44px;
+}
+.policy-toolbar .policy-logo .brand-logo {
+  width: clamp(92px, 19vw, 170px);
+}
+.policy-back {
+  min-height: 44px;
+  font-size: var(--type-13);
+}
+.policy-back svg {
+  flex: none;
+}
+.policy-progress {
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  background: var(--brand);
+  transform-origin: left;
+  scale: 0 1;
+}
+.policy-reading {
+  padding-block: clamp(32px, 6vw, 72px);
+}
+.policy-title {
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--border);
+}
+.policy-title h1 {
+  color: var(--text);
+  font-size: var(--display-size);
+  font-weight: 750;
+  line-height: 1.15;
+  letter-spacing: var(--display-tracking);
+}
+.policy-reading-grid {
+  display: grid;
+  align-items: start;
+  gap: 28px;
+  margin-top: 24px;
+}
+.policy-prose {
+  min-width: 0;
+  max-width: 70ch;
+  font-size: var(--type-16);
+}
+.policy-prose > :first-child {
+  margin-top: 0;
+}
+.policy-prose h2 {
+  scroll-margin-block-start: 12px;
+}
+.policy-toc {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--canvas);
+  font-size: var(--type-14);
+}
+.policy-toc p {
+  margin: 0 0 8px 10px;
+  color: var(--text);
+  font-weight: 700;
+}
+.policy-toc ol {
+  max-height: 156px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.policy-toc a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+}
+.policy-toc a:is(:hover, [aria-current]) {
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+.policy-toc a:focus-visible {
+  outline-offset: -2px;
+}
+.policy-toc a[aria-current]::before {
+  position: absolute;
+  inset: 8px auto 8px 0;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--brand);
+  content: '';
+}
+@media (min-width: 900px) {
+  .policy-reading-grid {
+    grid-template-columns: minmax(210px, 245px) minmax(0, 1fr);
+    gap: clamp(32px, 5vw, 72px);
+  }
+  .policy-toc {
+    position: sticky;
+    top: 88px;
+  }
+  .policy-toc ol {
+    max-height: calc(100dvh - 154px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    .motion-ready .policy-progress {
+      animation: policy-reading-progress linear both;
+      animation-timeline: scroll(root block);
+    }
+    @keyframes policy-reading-progress {
+      to {
+        scale: 1 1;
+      }
+    }
+  }
+}

@@ -3,24 +3,13 @@
 .portal-menu,
 .portal-member-dialog {
   font-family: var(--font-sans);
+  font-size: var(--type-14);
+  line-height: var(--leading-dashboard);
 }
 .portal .font-heading,
 .portal-auth .font-heading,
 .portal-menu .font-heading {
   font-family: var(--font-sans);
-}
-.portal-auth-title {
-  font-family: var(--font-sans);
-  color: var(--heading);
-  font-size: clamp(2rem, 4vw, 2.65rem);
-  font-weight: 700;
-  line-height: 1.16;
-  letter-spacing: -0.035em;
-}
-.portal-auth-intro {
-  margin-top: 12px;
-  color: var(--body-text);
-  line-height: 1.7;
 }
 .portal-eyebrow {
   color: var(--accent);
@@ -66,7 +55,7 @@
 }
 .portal-button {
   background: var(--primary-fill);
-  color: #fff;
+  color: var(--brand-contrast);
 }
 .portal-button:hover {
   filter: brightness(1.08);
@@ -87,8 +76,6 @@
 .portal-link {
   color: var(--accent);
   font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 .portal-link:hover {
   color: var(--heading);
@@ -108,41 +95,6 @@
   color: var(--accent);
   font-size: 13px;
   line-height: 1.5;
-}
-.portal-sidebar {
-  background: var(--canvas);
-  border-right: 1px solid var(--rule-soft);
-  transition: transform 0.2s ease;
-}
-.portal-topbar {
-  background: var(--surface);
-}
-.portal-nav-label {
-  margin: 0 14px 10px;
-  color: var(--body-text);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-.portal-nav-link {
-  display: flex;
-  min-height: 42px;
-  align-items: center;
-  gap: 12px;
-  border-radius: 8px;
-  padding: 0 13px;
-  color: var(--body-text);
-  font-size: 13px;
-  font-weight: 600;
-}
-.portal-nav-link:hover {
-  background: var(--tint);
-  color: var(--accent);
-}
-.portal-nav-active {
-  background: var(--chip);
-  color: var(--accent);
 }
 .portal-icon-button {
   width: 38px;
@@ -299,9 +251,6 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .portal-sidebar {
-    transition: none;
-  }
   .portal :is(.portal-error, .portal-notice),
   .portal-menu[data-state='open'] {
     animation: none;
@@ -313,16 +262,10 @@
   color: var(--heading);
   background: var(--canvas);
 }
-.portal-sidebar {
-  background: var(--surface);
-}
 .portal-wordmark .brand-logo {
   width: 176px;
 }
 .portal-eyebrow,
-.portal-nav-label {
-  font-family: var(--code);
-}
 .portal-page-title {
   font-size: clamp(1.8rem, 3vw, 2.25rem);
   margin-top: 6px;
@@ -333,9 +276,6 @@
 }
 .portal-detail {
   box-shadow: 0 2px 5px rgb(10 42 84 / 4%);
-}
-.portal-nav-active {
-  box-shadow: inset 3px 0 var(--action);
 }
 .portal-content .overflow-x-auto:has(table) {
   background: var(--surface);
@@ -360,23 +300,6 @@
   padding: 20px;
   border: 1px solid var(--rule-soft);
   border-radius: 12px;
-  background: var(--surface);
-}
-.portal-auth-aside {
-  background: radial-gradient(ellipse at 0 10%, #164479, transparent 65%), #0a2a54;
-}
-.portal-auth .portal-wordmark .brand-logo {
-  width: 210px;
-}
-.portal-auth-main {
-  position: relative;
-}
-.portal-auth-main > .theme-toggle {
-  position: absolute;
-  top: 20px;
-  right: 20px;
-}
-.portal-auth-main input {
   background: var(--surface);
 }
 
@@ -427,8 +350,7 @@
   padding-bottom: 8px;
 }
 
-.customer-nav-link,
-.workspace-switch {
+.customer-nav-link {
   display: inline-flex;
   min-height: 40px;
   align-items: center;
@@ -440,8 +362,7 @@
   font-weight: 600;
 }
 
-.customer-nav-link:hover,
-.workspace-switch:hover {
+.customer-nav-link:hover {
   background: var(--tint);
   color: var(--heading);
 }
@@ -449,16 +370,6 @@
 .customer-nav-link[aria-current='page'] {
   background: var(--chip);
   color: var(--accent);
-}
-
-.workspace-switch {
-  min-width: 0;
-  max-width: 224px;
-  padding-inline: 4px;
-}
-
-.workspace-short-name {
-  display: none;
 }
 
 .workspace-menu {
@@ -588,14 +499,14 @@
   justify-content: center;
   gap: 8px;
   border-radius: 8px;
-  background: #1456cc;
+  background: var(--brand);
   padding: 8px 12px;
-  color: #fff;
+  color: var(--brand-contrast);
   font-weight: 600;
 }
 
 .workspace-primary:hover:not(:disabled) {
-  background: #1049af;
+  background: var(--brand-hover);
 }
 
 .workspace-primary:active:not(:disabled) {
@@ -735,18 +646,6 @@
 }
 
 @media (max-width: 480px) {
-  .workspace-short-name {
-    display: inline;
-  }
-
-  .workspace-full-name {
-    display: none;
-  }
-
-  .workspace-switch > span {
-    max-width: 88px;
-  }
-
   .customer-header {
     column-gap: 8px;
   }

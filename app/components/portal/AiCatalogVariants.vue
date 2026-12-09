@@ -156,7 +156,7 @@ function applyTransition() {
     <button
       v-if="model && !editing"
       type="button"
-      class="portal-button-secondary"
+      class="ui-button ui-button--secondary"
       :disabled="busy"
       @click="openDraft"
     >
@@ -169,7 +169,7 @@ function applyTransition() {
     <p v-if="problem" class="portal-error mt-3" role="alert">{{ problem }}</p>
     <form
       v-if="editing"
-      class="mt-4 grid gap-4 border border-casepacket-rule p-4 sm:grid-cols-2"
+      class="ui-card staff-inline-editor mt-4 grid gap-4 sm:grid-cols-2"
       @submit.prevent="createDraft"
     >
       <p v-if="model" class="break-words text-sm text-casepacket-muted sm:col-span-2">
@@ -359,10 +359,12 @@ function applyTransition() {
         /></CasePacketField>
       </label>
       <div class="flex gap-3 sm:col-span-2">
-        <button type="submit" class="portal-button" :disabled="busy">Submit for approval</button>
+        <button type="submit" class="ui-button ui-button--primary" :disabled="busy">
+          Submit for approval
+        </button>
         <button
           type="button"
-          class="portal-button-secondary"
+          class="ui-button ui-button--secondary"
           :disabled="busy"
           @click="editing = false"
         >
@@ -406,7 +408,7 @@ function applyTransition() {
               v-for="[action, label] in actions(variant)"
               :key="action"
               type="button"
-              class="portal-button-secondary"
+              class="ui-button ui-button--secondary"
               :disabled="busy"
               @click="openTransition(variant, action, label)"
             >
@@ -442,12 +444,12 @@ function applyTransition() {
             /></CasePacketField>
           </label>
           <div class="flex flex-wrap gap-2">
-            <button type="submit" class="portal-button" :disabled="busy">
+            <button type="submit" class="ui-button ui-button--primary" :disabled="busy">
               {{ transition.label }} variant
             </button>
             <button
               type="button"
-              class="portal-button-secondary"
+              class="ui-button ui-button--secondary"
               :disabled="busy"
               @click="transition = undefined"
             >

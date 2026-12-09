@@ -65,9 +65,9 @@ async function openWorkspace() {
 
 <template>
   <PortalAuthShell>
-    <h2 class="portal-auth-title">
+    <h1 class="portal-auth-title">
       {{ data?.type === 'transfer' ? 'Accept ownership' : 'Join your team' }}
-    </h2>
+    </h1>
     <p v-if="pending" class="mt-6" role="status">Checking invitation…</p>
     <p v-else-if="!data" class="portal-error mt-6" role="alert">
       {{
@@ -97,7 +97,11 @@ async function openWorkspace() {
       </p>
       <div v-else-if="mismatch" class="mt-6 space-y-4">
         <p>This invitation was sent to {{ maskedEmail }}.</p>
-        <button class="portal-button" :disabled="busy" @click="switchAccount">
+        <button
+          class="ui-button ui-button--primary auth-submit"
+          :disabled="busy"
+          @click="switchAccount"
+        >
           Sign out and use that email
         </button>
       </div>
@@ -108,13 +112,15 @@ async function openWorkspace() {
       >
         <NuxtLink
           v-if="data.type === 'member' && data.status === 'pending'"
-          class="portal-button"
+          class="ui-button ui-button--primary auth-submit"
           :to="{ path: '/sign-up', query: returnQuery }"
         >
           Create account and join
         </NuxtLink>
         <NuxtLink
-          :class="data.type === 'transfer' ? 'portal-button' : 'portal-link'"
+          :class="
+            data.type === 'transfer' ? 'ui-button ui-button--primary auth-submit' : 'ui-action-link'
+          "
           :to="{ path: '/sign-in', query: returnQuery }"
         >
           {{
@@ -128,7 +134,11 @@ async function openWorkspace() {
         <p v-if="data.type === 'transfer' && data.status === 'pending'">
           You become owner when you accept. The current owner becomes an admin.
         </p>
-        <button class="portal-button" :disabled="busy" @click="openWorkspace">
+        <button
+          class="ui-button ui-button--primary auth-submit"
+          :disabled="busy"
+          @click="openWorkspace"
+        >
           {{
             busy
               ? 'Opening workspace…'

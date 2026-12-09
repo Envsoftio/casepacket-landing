@@ -53,14 +53,16 @@ export function useSiteSeo(page: PageSeo, { marketing = false } = {}): void {
   if (marketing) {
     useHead({
       bodyAttrs: { class: 'landing-page' },
+      script: [{ key: 'casepacket-motion-init', src: '/motion-init.js', defer: true }],
       link: [
         {
           key: 'body-font',
           rel: 'preload',
-          href: '/fonts/manrope-latin-variable.woff2',
           as: 'font',
+          href: '/fonts/plus-jakarta-sans-latin-variable.woff2',
           type: 'font/woff2',
           crossorigin: '',
+          media: '(min-width: 768px)',
         },
       ],
     })

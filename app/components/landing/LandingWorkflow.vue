@@ -1,4 +1,34 @@
 <script setup lang="ts">
+const shortcuts = [
+  ['Import', '#matter-workspace', 'Bring case papers into the matter.'],
+  ['OCR', '#ocr', 'Make scanned pages searchable.'],
+  ['Organise', '#matter-workspace', 'Choose which papers go in the bundle.'],
+  ['Collate', '#collation', 'Set the order of documents and parts.'],
+  ['Paginate', '#automation', 'Number the collected pages.'],
+  ['Index', '#automation', 'Link the index entries to their pages.'],
+  ['Validate', '#validation', 'Review flagged dates, categories and numbering.'],
+  ['Export', '#export', 'Save the combined PDF or separate volumes.'],
+] as const
+const active = ref(-1)
+let observer: IntersectionObserver | undefined
+onMounted(() => {
+  if (!('IntersectionObserver' in window)) return
+  observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue
+        const index = shortcuts.findLastIndex(([, href]) => href.slice(1) === entry.target.id)
+        if (index >= 0) active.value = index
+      }
+    },
+    { rootMargin: '-10% 0px -50% 0px' },
+  )
+  for (const [, href] of shortcuts) {
+    const target = document.getElementById(href.slice(1))
+    if (target) observer.observe(target)
+  }
+})
+onBeforeUnmount(() => observer?.disconnect())
 const steps = [
   {
     title: 'Prepare the case papers',
@@ -49,6 +79,27 @@ const steps = [
           Follow the same steps with the fictional matter shown on this page.
         </p>
       </header>
+      <nav class="bundle-shortcuts" aria-labelledby="bundle-shortcuts-title">
+        <strong id="bundle-shortcuts-title">Explore the bundle workflow</strong>
+        <ol
+          role="list"
+          :style="{ '--workflow-progress': Math.max(0, active) / (shortcuts.length - 1) }"
+        >
+          <li v-for="([label, href, hint], index) in shortcuts" :key="label">
+            <a
+              :href="href"
+              :aria-current="index === active ? 'step' : undefined"
+              @click="active = index"
+            >
+              <span class="shortcut-number" aria-hidden="true">
+                <span v-if="index < active">✓</span><span v-else>{{ index + 1 }}</span>
+              </span>
+              {{ label }}
+              <span class="shortcut-hint" aria-hidden="true">{{ hint }}</span>
+            </a>
+          </li>
+        </ol>
+      </nav>
       <ol class="workflow-grid" role="list">
         <li v-for="({ title, description, link, href, stages }, index) in steps" :key="href">
           <span class="workflow-step" aria-hidden="true">{{ index + 1 }}.</span>

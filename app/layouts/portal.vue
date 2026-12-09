@@ -2,7 +2,9 @@
 import '~/assets/css/customer-dashboard.css'
 import '~/assets/css/customer-pages.css'
 import '~/assets/css/portal-page-header.css'
+import '~/assets/css/staff.css'
 import { parseApiError } from '~/utils/api-error'
+import { playMotion } from '~/composables/useMotion'
 import {
   DropdownMenuRoot,
   DropdownMenuTrigger,
@@ -13,7 +15,9 @@ import {
   FocusScope,
 } from 'reka-ui'
 import {
-  ChevronDown,
+  ChevronsLeft,
+  ChevronsRight,
+  Globe,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -63,8 +67,40 @@ if (import.meta.server) {
 } else watch([context, error, () => route.path], checkAccess, { immediate: true })
 const mobileOpen = ref(false)
 const desktopNavigation = ref(false)
+const sidebarCollapsed = useState('portal-sidebar-collapsed', () => false)
 const navigationTrigger = ref<HTMLButtonElement | null>(null)
+const sidebar = ref<HTMLElement | null>(null)
+const shellMain = ref<HTMLElement | null>(null)
 const signOutError = ref('')
+let collapseAnimation: Animation | undefined
+let sidebarAnimation: Animation | undefined
+
+async function toggleSidebar() {
+  const previousLeft = shellMain.value?.getBoundingClientRect().left
+  collapseAnimation?.cancel()
+  sidebarAnimation?.cancel()
+  sidebarCollapsed.value = !sidebarCollapsed.value
+  await nextTick()
+  if (previousLeft === undefined || !shellMain.value || !sidebar.value) return
+  const shift = previousLeft - shellMain.value.getBoundingClientRect().left
+  if (shift) {
+    // Commit the new grid once, then animate the position without resizing the grid per frame.
+    collapseAnimation = playMotion(shellMain.value, [
+      { translate: shift + 'px 0' },
+      { translate: 'none' },
+    ])
+    if (shift < 0)
+      sidebarAnimation = playMotion(sidebar.value, [
+        { clipPath: 'inset(0 ' + -shift + 'px 0 0)' },
+        { clipPath: 'inset(0)' },
+      ])
+  }
+}
+
+onBeforeUnmount(() => {
+  collapseAnimation?.cancel()
+  sidebarAnimation?.cancel()
+})
 onMounted(() => {
   const media = window.matchMedia('(min-width: 1024px)')
   const update = () => {
@@ -111,6 +147,41 @@ const customerLinks = computed(() => {
     { path: 'tickets', label: 'Support', icon: LifeBuoy },
   ]
 })
+const staffGroups = computed(() => {
+  const role = context.value?.staffRole
+  const superAdmin = role === 'super_admin'
+  return [
+    {
+      label: 'Workspace',
+      links: [
+        { path: 'overview', label: 'Dashboard', icon: LayoutDashboard, allowed: true },
+        { path: 'organisations', label: 'Organisations', icon: Users, allowed: superAdmin },
+        { path: 'customers', label: 'Customers', icon: ContactRound, allowed: superAdmin },
+      ],
+    },
+    {
+      label: 'Operations',
+      links: [
+        { path: 'plans', label: 'Licence plans', icon: CreditCard, allowed: superAdmin },
+        { path: 'email-domains', label: 'Email domains', icon: Globe, allowed: superAdmin },
+        { path: 'downloads', label: 'Installer downloads', icon: Download, allowed: superAdmin },
+        { path: 'ai-models', label: 'AI models', icon: Cpu, allowed: superAdmin },
+        {
+          path: 'ai-analytics',
+          label: 'AI analytics',
+          icon: LayoutDashboard,
+          allowed: superAdmin || role === 'product_analyst',
+        },
+        { path: 'tickets', label: 'Support tickets', icon: LifeBuoy, allowed: superAdmin },
+      ],
+    },
+  ].map((group) => ({ ...group, links: group.links.filter((link) => link.allowed) }))
+})
+function isStaffLinkCurrent(path: string) {
+  return (
+    currentPath.value === `/internal/${path}` || currentPath.value.startsWith(`/internal/${path}/`)
+  )
+}
 function isCustomerLinkCurrent(path: string) {
   const destination = `${accountPath.value}/${path}`
   return currentPath.value === destination || currentPath.value.startsWith(`${destination}/`)
@@ -179,14 +250,10 @@ async function signOut() {
       </button>
       <NuxtLink class="portal-link mt-5 inline-block" to="/sign-in">Go to sign in</NuxtLink>
     </div>
-    <div
-      v-else
-      class="min-h-screen"
-      :class="isInternal ? 'lg:grid lg:grid-cols-[238px_minmax(0,1fr)]' : 'customer-shell'"
-    >
+    <div v-else class="portal-shell" :data-collapsed="sidebarCollapsed">
       <div
         v-if="mobileOpen"
-        class="fixed inset-0 z-30 bg-[#06152b]/50 lg:hidden"
+        class="portal-mobile-scrim fixed inset-0 z-30 bg-[var(--scrim)] lg:hidden"
         @click="closeNavigation"
       />
       <FocusScope
@@ -198,21 +265,16 @@ async function signOut() {
       >
         <aside
           id="portal-navigation"
+          ref="sidebar"
           :inert="!desktopNavigation && !mobileOpen"
           :role="mobileOpen ? 'dialog' : undefined"
           :aria-modal="mobileOpen || undefined"
           aria-label="Navigation"
           @keydown.esc="closeNavigation"
-          :class="[
-            'portal-sidebar fixed inset-y-0 left-0 z-40 w-[270px] lg:sticky lg:top-0 lg:h-screen lg:w-auto',
-            { 'customer-sidebar': !isInternal },
-            mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
-          ]"
+          class="portal-sidebar"
+          :data-open="mobileOpen"
         >
-          <div
-            class="flex h-[72px] items-center justify-between border-b border-casepacket-rule px-5"
-            :class="{ 'customer-sidebar-brand': !isInternal }"
-          >
+          <div class="portal-sidebar-brand">
             <NuxtLink
               :to="
                 isInternal
@@ -221,138 +283,125 @@ async function signOut() {
                     ? `${accountPath}/overview`
                     : '/portal'
               "
-              class="flex items-center gap-2.5 font-heading text-[17px] font-bold tracking-tight text-casepacket-heading"
-              ><BrandLogo class="portal-wordmark"
-            /></NuxtLink>
+              class="portal-logo"
+              aria-label="CasePacket"
+            >
+              <BrandLogo class="portal-wordmark" />
+              <img
+                class="portal-logo-mark"
+                src="/brand/casepacket-mark.svg"
+                alt=""
+                width="28"
+                height="28"
+              />
+            </NuxtLink>
+            <span v-if="isInternal" class="portal-staff-badge ui-badge ui-status--info">Staff</span>
             <button
-              class="portal-icon-button inline-grid lg:hidden"
+              type="button"
+              class="portal-icon-button portal-close-navigation"
               aria-label="Close navigation"
               @click="closeNavigation"
             >
-              <X :size="20" />
+              <X :size="20" aria-hidden="true" />
             </button>
           </div>
-          <div
-            v-if="isInternal"
-            class="flex h-[calc(100vh-72px)] flex-col overflow-y-auto px-3 py-6"
-          >
-            <div
-              class="mx-2 mb-7 rounded-md bg-casepacket-chip px-3 py-3 text-xs leading-5 text-casepacket-heading"
-            >
-              <strong class="block text-sm">CasePacket administration</strong>
-              <span v-if="context?.staffRole">{{
-                context.staffRole === 'super_admin'
-                  ? 'Super Admin'
-                  : context.staffRole.replaceAll('_', ' ')
-              }}</span>
-            </div>
-            <p class="portal-nav-label">Workspace</p>
-            <NuxtLink
-              to="/internal/overview"
-              class="portal-nav-link"
-              exact-active-class="portal-nav-active"
-            >
-              <LayoutDashboard :size="18" />Dashboard
-            </NuxtLink>
-            <NuxtLink
-              v-if="context?.staffRole === 'super_admin'"
-              to="/internal/organisations"
-              class="portal-nav-link"
-              :class="route.path.startsWith('/internal/organisations') ? 'portal-nav-active' : ''"
-              ><Users :size="18" />Organisations</NuxtLink
-            >
-            <NuxtLink
-              v-if="context?.staffRole === 'super_admin'"
-              to="/internal/customers"
-              class="portal-nav-link"
-              :class="route.path.startsWith('/internal/customers') ? 'portal-nav-active' : ''"
-              ><ContactRound :size="18" />Customers</NuxtLink
-            >
-            <NuxtLink
-              v-if="context?.staffRole === 'super_admin'"
-              to="/internal/plans"
-              class="portal-nav-link"
-              :class="route.path === '/internal/plans' ? 'portal-nav-active' : ''"
-              ><CreditCard :size="18" />Licence plans</NuxtLink
-            >
-            <NuxtLink
-              v-if="context?.staffRole === 'super_admin'"
-              to="/internal/email-domains"
-              class="portal-nav-link"
-              exact-active-class="portal-nav-active"
-              >Email domains</NuxtLink
-            >
-            <NuxtLink
-              v-if="context?.staffRole === 'super_admin'"
-              to="/internal/downloads"
-              class="portal-nav-link"
-              exact-active-class="portal-nav-active"
-            >
-              <Download :size="18" aria-hidden="true" />Installer downloads
-            </NuxtLink>
-            <NuxtLink
-              v-if="context?.staffRole === 'super_admin'"
-              to="/internal/ai-models"
-              class="portal-nav-link"
-              exact-active-class="portal-nav-active"
-            >
-              <Cpu :size="18" aria-hidden="true" />AI models
-            </NuxtLink>
-            <NuxtLink
-              v-if="
-                context?.staffRole === 'product_analyst' || context?.staffRole === 'super_admin'
-              "
-              to="/internal/ai-analytics"
-              class="portal-nav-link"
-            >
-              <Cpu :size="18" aria-hidden="true" />AI analytics
-            </NuxtLink>
-            <NuxtLink
-              v-if="context?.staffRole === 'super_admin'"
-              to="/internal/tickets"
-              class="portal-nav-link"
-              :class="route.path.startsWith('/internal/tickets') ? 'portal-nav-active' : ''"
-              ><LifeBuoy :size="18" />Support tickets</NuxtLink
-            >
+
+          <div v-if="!isInternal" class="portal-sidebar-picker">
+            <PortalWorkspaceSwitch
+              :name="workspaceName"
+              :accounts="context?.accounts"
+              :current-id="currentAccount?.id"
+              :personal="currentAccount?.accountType === 'personal'"
+              @select="navigateTo($event)"
+            />
           </div>
-          <div v-else class="customer-sidebar-body">
-            <p class="customer-nav-label caption-3">Workspace</p>
-            <nav class="customer-side-nav" aria-label="Workspace">
-              <NuxtLink
-                v-for="link in customerLinks"
-                :key="link.path"
-                :to="`${accountPath}/${link.path}`"
-                class="customer-side-link title-4"
-                :aria-current="isCustomerLinkCurrent(link.path) ? 'page' : undefined"
-              >
-                <component :is="link.icon" :size="20" aria-hidden="true" />
-                {{ link.label }}
-              </NuxtLink>
+          <div class="portal-sidebar-scroll">
+            <template v-if="isInternal">
+              <div class="portal-staff-context">
+                <strong>CasePacket administration</strong>
+                <span v-if="context?.staffRole">
+                  {{
+                    context.staffRole === 'super_admin'
+                      ? 'Super Admin'
+                      : context.staffRole.replaceAll('_', ' ')
+                  }}
+                </span>
+              </div>
+              <nav aria-label="Workspace" class="portal-sidebar-nav">
+                <template v-for="group in staffGroups" :key="group.label">
+                  <div v-if="group.links.length" class="portal-nav-group">
+                    <p class="portal-nav-label">{{ group.label }}</p>
+                    <NuxtLink
+                      v-for="link in group.links"
+                      :key="link.path"
+                      :to="`/internal/${link.path}`"
+                      class="portal-nav-link ui-nav-link"
+                      :aria-label="link.label"
+                      :title="link.label"
+                      :aria-current="isStaffLinkCurrent(link.path) ? 'page' : undefined"
+                    >
+                      <component :is="link.icon" :size="18" aria-hidden="true" />
+                      <span class="portal-nav-text">{{ link.label }}</span>
+                    </NuxtLink>
+                  </div>
+                </template>
+              </nav>
+            </template>
+            <nav v-else class="portal-sidebar-nav" aria-label="Workspace">
+              <div class="portal-nav-group">
+                <p class="portal-nav-label">Workspace</p>
+                <NuxtLink
+                  v-for="link in customerLinks"
+                  :key="link.path"
+                  :to="`${accountPath}/${link.path}`"
+                  class="portal-nav-link customer-side-link ui-nav-link"
+                  :aria-label="link.label"
+                  :title="link.label"
+                  :aria-current="isCustomerLinkCurrent(link.path) ? 'page' : undefined"
+                >
+                  <component :is="link.icon" :size="18" aria-hidden="true" />
+                  <span class="portal-nav-text">{{ link.label }}</span>
+                </NuxtLink>
+              </div>
             </nav>
-            <div class="customer-sidebar-bottom">
-              <NuxtLink
-                to="/portal/accounts"
-                class="customer-side-link title-4"
-                :aria-current="currentPath === '/portal/accounts' ? 'page' : undefined"
-              >
-                <Settings2 :size="20" aria-hidden="true" />Manage workspaces
-              </NuxtLink>
-            </div>
+          </div>
+          <div class="portal-sidebar-end">
+            <NuxtLink
+              v-if="!isInternal"
+              to="/portal/accounts"
+              class="portal-nav-link customer-side-link ui-nav-link"
+              aria-label="Manage workspaces"
+              title="Manage workspaces"
+              :aria-current="currentPath === '/portal/accounts' ? 'page' : undefined"
+            >
+              <Settings2 :size="18" aria-hidden="true" />
+              <span class="portal-nav-text">Manage workspaces</span>
+            </NuxtLink>
+            <button
+              type="button"
+              class="portal-nav-link portal-rail-toggle"
+              :aria-label="sidebarCollapsed ? 'Expand navigation' : 'Collapse navigation'"
+              :title="sidebarCollapsed ? 'Expand navigation' : 'Collapse navigation'"
+              :aria-expanded="!sidebarCollapsed"
+              aria-controls="portal-navigation"
+              @click="toggleSidebar"
+            >
+              <ChevronsRight v-if="sidebarCollapsed" :size="18" aria-hidden="true" />
+              <ChevronsLeft v-else :size="18" aria-hidden="true" />
+              <span class="portal-nav-text">Collapse navigation</span>
+            </button>
           </div>
         </aside>
       </FocusScope>
 
-      <div
-        class="min-w-0"
-        :class="{ 'flex min-h-screen flex-col': !isInternal }"
-        :inert="mobileOpen"
-      >
+      <div ref="shellMain" class="portal-shell-main" :inert="mobileOpen">
         <header
           class="portal-topbar portal-page-header sticky top-0 z-20 border-b border-casepacket-rule"
         >
           <button
             ref="navigationTrigger"
-            class="portal-icon-button portal-navigation-trigger inline-grid lg:hidden"
+            type="button"
+            class="portal-icon-button portal-navigation-trigger"
             aria-label="Open navigation"
             aria-controls="portal-navigation"
             :aria-expanded="mobileOpen"
@@ -366,59 +415,17 @@ async function signOut() {
               <slot name="description">{{ description }}</slot>
             </div>
           </div>
-          <div class="portal-header-controls flex min-w-0 items-center gap-2 sm:gap-3">
-            <DropdownMenuRoot v-if="!isInternal">
-              <DropdownMenuTrigger
-                class="workspace-switch"
-                :aria-label="`Switch workspace, current: ${workspaceName}`"
-              >
-                <span v-if="currentAccount?.accountType === 'personal'" class="workspace-short-name"
-                  >Personal</span
-                >
-                <span
-                  :class="[
-                    'truncate',
-                    { 'workspace-full-name': currentAccount?.accountType === 'personal' },
-                  ]"
-                >
-                  {{ workspaceName }}
-                </span>
-                <ChevronDown :size="15" class="shrink-0" aria-hidden="true" />
-              </DropdownMenuTrigger>
-              <DropdownMenuPortal>
-                <DropdownMenuContent
-                  class="portal-menu workspace-menu customer-menu"
-                  :side-offset="8"
-                  align="end"
-                >
-                  <DropdownMenuItem
-                    v-for="account in context?.accounts"
-                    :key="account.id"
-                    class="portal-menu-item workspace-menu-item"
-                    @select="navigateTo(`/a/${account.id}/overview`)"
-                  >
-                    <span class="min-w-0 flex-1 break-words">
-                      {{ account.accountType === 'personal' ? 'Personal workspace' : account.name }}
-                    </span>
-                    <span
-                      v-if="account.id === currentAccount?.id"
-                      class="text-xs text-casepacket-muted"
-                      >Current</span
-                    >
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator
-                    v-if="context?.accounts.length"
-                    class="my-1 h-px bg-casepacket-rule"
-                  />
-                  <DropdownMenuItem
-                    class="portal-menu-item"
-                    @select="navigateTo('/portal/accounts')"
-                  >
-                    Manage workspaces
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenuPortal>
-            </DropdownMenuRoot>
+          <div v-if="slots.actions" class="portal-header-actions"><slot name="actions" /></div>
+          <div class="portal-header-controls">
+            <div v-if="!isInternal" class="portal-mobile-picker">
+              <PortalWorkspaceSwitch
+                :name="workspaceName"
+                :accounts="context?.accounts"
+                :current-id="currentAccount?.id"
+                :personal="currentAccount?.accountType === 'personal'"
+                @select="navigateTo($event)"
+              />
+            </div>
             <ThemeToggle />
             <DropdownMenuRoot
               ><DropdownMenuTrigger
@@ -458,7 +465,7 @@ async function signOut() {
           id="main-content"
           tabindex="-1"
           aria-labelledby="portal-page-heading"
-          :class="isInternal ? 'min-h-[calc(100vh-72px)]' : 'grow'"
+          class="portal-shell-content"
         >
           <PortalAsyncContent
             :loading="loading || (!context && !error)"

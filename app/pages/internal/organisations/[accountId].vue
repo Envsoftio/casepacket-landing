@@ -39,87 +39,119 @@ const { data, error, refresh, pending } = useDashboardFetch<Detail>(
     <template v-if="data" #description>
       Organisation · Created <NuxtTime :datetime="data.organisation.createdAt" date-style="short" />
     </template>
-    <div class="portal-content">
-      <NuxtLink to="/internal/organisations" class="portal-link">← Organisations</NuxtLink>
-      <template v-if="data">
-        <StaffLicenceTerms :account-id="accountId" />
-        <ComputersPanel :account-id="accountId" staff />
-        <PortalFirmTrialParticipants :summary="data.firmTrial" class="mt-10" />
-        <section class="mt-10">
-          <h2 class="font-heading text-xl font-semibold">Members</h2>
-          <div class="mt-5 overflow-x-auto border-y border-casepacket-rule">
-            <table v-if="data.members.length" class="w-full text-left text-sm">
-              <thead class="bg-casepacket-tint">
-                <tr>
-                  <th scope="col" class="p-3">Member</th>
-                  <th scope="col" class="p-3">Email</th>
-                  <th scope="col" class="p-3">Role</th>
-                  <th scope="col" class="p-3">Joined</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr
-                  v-for="member in data.members"
-                  :key="member.userId"
-                  class="border-t border-casepacket-rule"
-                >
-                  <td class="p-3 font-semibold">
-                    <NuxtLink class="portal-link" :to="`/internal/customers/${member.userId}`">{{
-                      member.name
-                    }}</NuxtLink>
-                  </td>
-                  <td class="p-3">{{ member.email }}</td>
-                  <td class="p-3 capitalize">{{ member.role.replace('_', ' ') }}</td>
-                  <td class="p-3"><NuxtTime :datetime="member.joinedAt" date-style="short" /></td>
-                </tr>
-              </tbody>
-            </table>
-            <p v-else class="p-5 text-sm text-casepacket-muted">No members found.</p>
+    <div class="portal-content staff-page">
+      <NuxtLink to="/internal/organisations" class="ui-action-link">← Organisations</NuxtLink>
+      <div v-if="data" class="staff-detail-grid mt-4">
+        <aside class="staff-summary staff-stack" aria-label="Organisation summary">
+          <PortalFirmTrialParticipants :summary="data.firmTrial" />
+          <div class="ui-card">
+            <dl class="staff-summary-list">
+              <div>
+                <dt>Organisation</dt>
+                <dd>{{ data.organisation.name }}</dd>
+              </div>
+              <div>
+                <dt>Created</dt>
+                <dd><NuxtTime :datetime="data.organisation.createdAt" date-style="short" /></dd>
+              </div>
+            </dl>
           </div>
-        </section>
-        <section class="mt-10">
-          <h2 class="font-heading text-xl font-semibold">Open invitations</h2>
-          <p class="mt-2 text-sm text-casepacket-muted">
-            Pending and expired invitations. The 100 most recent are shown.
-          </p>
-          <div class="mt-5 overflow-x-auto border-y border-casepacket-rule">
-            <table v-if="data.invitations.length" class="w-full text-left text-sm">
-              <thead class="bg-casepacket-tint">
-                <tr>
-                  <th scope="col" class="p-3">Invited email</th>
-                  <th scope="col" class="p-3">Purpose</th>
-                  <th scope="col" class="p-3">Status</th>
-                  <th scope="col" class="p-3">Expires</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr
-                  v-for="invitation in data.invitations"
-                  :key="invitation.id"
-                  class="border-t border-casepacket-rule"
-                >
-                  <td class="p-3">{{ invitation.email }}</td>
-                  <td class="p-3">
-                    {{
-                      invitation.type === 'transfer'
-                        ? 'Ownership transfer'
-                        : `Membership · ${invitation.role.replace('_', ' ')}`
-                    }}
-                  </td>
-                  <td class="p-3 capitalize">{{ invitation.status }}</td>
-                  <td class="p-3">
-                    <NuxtTime :datetime="invitation.expiresAt" date-style="short" />
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-            <p v-else class="p-5 text-sm text-casepacket-muted">No open invitations.</p>
-          </div>
-        </section>
-      </template>
+        </aside>
+        <div class="staff-detail-main staff-stack">
+          <StaffLicenceTerms :account-id="accountId" />
+          <ComputersPanel :account-id="accountId" staff />
+          <section class="ui-card" aria-labelledby="staff-org-members">
+            <h2 id="staff-org-members" class="staff-title">Members</h2>
+            <div class="ui-table-scroll staff-table-wrap mt-4" tabindex="0">
+              <table
+                v-if="data.members.length"
+                class="ui-table min-w-[450px]"
+                aria-labelledby="staff-org-members"
+              >
+                <thead class="bg-casepacket-tint">
+                  <tr>
+                    <th scope="col" class="p-3">Member</th>
+                    <th scope="col" class="p-3">Email</th>
+                    <th scope="col" class="p-3">Role</th>
+                    <th scope="col" class="p-3">Joined</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr
+                    v-for="member in data.members"
+                    :key="member.userId"
+                    class="border-t border-casepacket-rule"
+                  >
+                    <td class="p-3 font-semibold">
+                      <NuxtLink class="ui-data-link" :to="`/internal/customers/${member.userId}`">{{
+                        member.name
+                      }}</NuxtLink>
+                    </td>
+                    <td class="p-3">{{ member.email }}</td>
+                    <td class="p-3">
+                      <span class="ui-badge capitalize">{{ member.role.replace('_', ' ') }}</span>
+                    </td>
+                    <td class="p-3"><NuxtTime :datetime="member.joinedAt" date-style="short" /></td>
+                  </tr>
+                </tbody>
+              </table>
+              <p v-else class="staff-list-empty">No members found.</p>
+            </div>
+          </section>
+          <section class="ui-card" aria-labelledby="staff-org-invites">
+            <h2 id="staff-org-invites" class="staff-title">Open invitations</h2>
+            <p class="mt-2 text-sm text-casepacket-muted">
+              Pending and expired invitations. The 100 most recent are shown.
+            </p>
+            <div class="ui-table-scroll staff-table-wrap mt-4" tabindex="0">
+              <table
+                v-if="data.invitations.length"
+                class="ui-table min-w-[450px]"
+                aria-labelledby="staff-org-invites"
+              >
+                <thead class="bg-casepacket-tint">
+                  <tr>
+                    <th scope="col" class="p-3">Invited email</th>
+                    <th scope="col" class="p-3">Purpose</th>
+                    <th scope="col" class="p-3">Status</th>
+                    <th scope="col" class="p-3">Expires</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr
+                    v-for="invitation in data.invitations"
+                    :key="invitation.id"
+                    class="border-t border-casepacket-rule"
+                  >
+                    <td class="p-3">{{ invitation.email }}</td>
+                    <td class="p-3">
+                      {{
+                        invitation.type === 'transfer'
+                          ? 'Ownership transfer'
+                          : `Membership · ${invitation.role.replace('_', ' ')}`
+                      }}
+                    </td>
+                    <td class="p-3">
+                      <span
+                        class="ui-badge capitalize"
+                        :class="{ 'ui-status--info': invitation.status === 'pending' }"
+                        >{{ invitation.status }}</span
+                      >
+                    </td>
+                    <td class="p-3">
+                      <NuxtTime :datetime="invitation.expiresAt" date-style="short" />
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+              <p v-else class="staff-list-empty">No open invitations.</p>
+            </div>
+          </section>
+        </div>
+      </div>
       <div v-else-if="error" role="alert" class="mt-8">
         <p class="mt-3 text-casepacket-muted">{{ parseApiError(error).text }}</p>
-        <button class="portal-button mt-5" @click="refresh()">Try again</button>
+        <button class="ui-button ui-button--primary mt-5" @click="refresh()">Try again</button>
       </div>
     </div>
   </NuxtLayout>

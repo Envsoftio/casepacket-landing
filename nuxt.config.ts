@@ -92,35 +92,49 @@ export default defineNuxtConfig({
           crossorigin: '',
         },
       ],
-      script: [{ key: 'casepacket-theme-init', src: '/theme-init.js' }],
+      script: [
+        { key: 'casepacket-theme-init', src: '/theme-init.js' },
+        { key: 'casepacket-motion-init', src: '/motion-init.js' },
+      ],
     },
-    pageTransition: { name: 'page', mode: 'out-in' },
+    pageTransition: false,
+    viewTransition: true,
   },
   // Component traces in the browser can contain private session route parameters.
   features: { inlineStyles: false, devLogs: false },
-  experimental: { payloadExtraction: true },
+  experimental: { payloadExtraction: true, viewTransition: true },
   hooks: {
     'nitro:init'(nitro) {
       nitro.hooks.hook('prerender:generate', async (page) => {
-        if (page.route !== settings.facts.homepage.path || !page.contents || page.error) return
+        const route = page.route?.replace(/\/?$/, '/')
+        const homepage = route === settings.facts.homepage.path
+        if (!page.contents || page.error) return
+        if (!homepage && !settings.features.some(({ path }: { path: string }) => path === route))
+          return
 
-        // Keep the compiled CSS in the prerendered homepage's first response.
-        const [tag, href] =
-          page.contents.match(
-            /<link rel="stylesheet" href="(\/_nuxt\/entry\.[\w-]+\.css)"[^>]*>/,
-          ) ?? []
-        if (!tag || !href) return
+        // Route discovery can prefetch other pages after hydration. The static
+        // response should leave the initial connection to the current document.
+        page.contents = page.contents.replace(/<link rel="prefetch"[^>]*>/g, '')
 
         const assets = nitro.options.publicAssets.find(
           ({ baseURL }) => baseURL?.replace(/\/$/, '') === '/_nuxt',
         )
         if (!assets) return
-        const css = await readFile(join(assets.dir, href.slice('/_nuxt/'.length)), 'utf8')
-        page.contents = page.contents.replace(
-          tag,
-          () =>
-            `<style data-homepage-styles="${href}">${css.replace(/<\/style/gi, '<\\/style')}</style>`,
+
+        const stylesheets = page.contents.matchAll(
+          /<link rel="stylesheet" href="(\/_nuxt\/[\w.-]+\.css)"[^>]*>/g,
         )
+        for (const [tag, href] of stylesheets) {
+          if (!href) continue
+          // Keep the homepage route stylesheet visible to Vite's hydration loader.
+          if (homepage && !href.startsWith('/_nuxt/entry.')) continue
+          const css = await readFile(join(assets.dir, href.slice('/_nuxt/'.length)), 'utf8')
+          const attribute = homepage ? 'data-homepage-styles' : 'data-prerendered-styles'
+          page.contents = page.contents.replace(
+            tag,
+            () => `<style ${attribute}="${href}">${css.replace(/<\/style/gi, '<\\/style')}</style>`,
+          )
+        }
       })
     },
     'pages:extend'(pages) {
