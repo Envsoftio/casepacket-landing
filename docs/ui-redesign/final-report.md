@@ -42,6 +42,13 @@ counterparts were deleted.
 | `ui-redesign` | `be99fe6ece31563021d33a4db57cf0fdde6c2cf5` |
 | `ui-followup` | `27abe699fb5b955fe42d5b7b82f8b56ae28f9e14` |
 
+Netlify published `97277e7` from `main` on 9 December 2026 at 15:34:30 UTC.
+The homepage, all six feature pages, sign-in and sign-up returned HTTP 200.
+Each page showed one visible main heading and its expected trial or account
+action. The browser reported zero console or page errors. The check used GET
+navigation without signing in or submitting forms.
+[Netlify production deploy](https://app.netlify.com/projects/casepacket/deploys/6b1974dda0b2d1768047a5bc)
+
 ## Production deployment and verification
 
 Netlify published merge commit `f4da5b6` from `main` to production on
