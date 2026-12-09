@@ -40,6 +40,48 @@
 .portal-input[aria-invalid='true'] {
   border-color: var(--danger);
 }
+.portal
+  :is(select, input[type='date'], input[type='time'], input[type='datetime-local']):is(
+    .portal-input,
+    .ui-input
+  ) {
+  min-inline-size: 0;
+  min-block-size: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface);
+  color: var(--text);
+  font-size: var(--type-14);
+
+  &:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  &[aria-invalid='true'] {
+    border-color: var(--danger);
+  }
+}
+.portal select:is(.portal-input, .ui-input) {
+  appearance: none;
+  padding-inline-end: 32px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--text-muted) 50%),
+    linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
+  background-position:
+    calc(100% - 17px) center,
+    calc(100% - 12px) center;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+@media (forced-colors: active) {
+  .portal select:is(.portal-input, .ui-input) {
+    appearance: auto;
+    padding-inline-end: 12px;
+    background-image: none;
+  }
+}
 .portal-button,
 .portal-button-secondary {
   display: inline-flex;
