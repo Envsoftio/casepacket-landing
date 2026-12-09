@@ -1,28 +1,36 @@
-import type { H3Event } from 'h3'
+import { getHeader, getRequestWebStream, type H3Event } from 'h3'
 import { applicationFailure } from './application-error.ts'
 import { requireSamePortalOrigin } from './portal-request-origin.ts'
 
 export async function readJsonBytes(event: H3Event, limit: number) {
-  const headers = event.node.req.headers
-  const length = Number(headers['content-length'] || 0)
+  const length = Number(getHeader(event, 'content-length') || 0)
   if (Number.isFinite(length) && length > limit) applicationFailure(422)
   if (
-    String(headers['content-type'] || '')
-      .split(';')[0]
-      ?.trim()
-      .toLowerCase() !== 'application/json'
+    (getHeader(event, 'content-type') || '').split(';')[0]?.trim().toLowerCase() !==
+    'application/json'
   )
     applicationFailure(400)
 
+  const reader = getRequestWebStream(event)?.getReader()
+  if (!reader) return Buffer.alloc(0)
+
   const chunks: Buffer[] = []
   let size = 0
-  for await (const chunk of event.node.req) {
-    const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)
-    size += bytes.length
-    if (size > limit) applicationFailure(422)
-    chunks.push(bytes)
+  try {
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) return Buffer.concat(chunks, size)
+      const bytes = Buffer.isBuffer(value) ? value : Buffer.from(value)
+      size += bytes.length
+      if (size > limit) {
+        void reader.cancel().catch(() => {})
+        applicationFailure(422)
+      }
+      chunks.push(bytes)
+    }
+  } finally {
+    reader.releaseLock()
   }
-  return Buffer.concat(chunks)
 }
 
 export async function readSameOriginJson(event: H3Event): Promise<Record<string, unknown>> {

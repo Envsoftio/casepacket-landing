@@ -1,6 +1,14 @@
 // Opt-in checks against an isolated local portal, never a hosted database.
 import assert from 'node:assert/strict'
-import { createHash, randomBytes, randomUUID, verify } from 'node:crypto'
+import {
+  createHash,
+  createHmac,
+  generateKeyPairSync,
+  randomBytes,
+  randomUUID,
+  sign,
+  verify,
+} from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { createClient } from '@libsql/client'
 import { runAiHealthAlerts } from '../lib/ai-health-alerts.ts'
@@ -322,6 +330,35 @@ try {
     assert.equal(current.expiresAt, expiresAt)
     checkGrant(current.grant)
     console.log('PASS CasePacket trial grants are signed and preserve expiry on retry')
+
+    const { publicKey, privateKey } = generateKeyPairSync('ed25519')
+    const postLicence = (path, body) =>
+      fetch(`${origin}/api/desktop/licence${path}`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${tokens.access_token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(body),
+      })
+    const challenge = await postLicence('/challenge', {
+      accountId: personal.id,
+      publicKey: publicKey.export({ format: 'jwk' }).x,
+      platform: 'macos-arm64',
+    })
+    assert.equal(challenge.status, 200, await challenge.clone().text())
+    const { challengeId, payload } = await challenge.json()
+    const licence = await postLicence('', {
+      accountId: personal.id,
+      action: 'activate',
+      computer: {
+        challengeId,
+        signature: sign(null, Buffer.from(payload), privateKey).toString('base64url'),
+      },
+    })
+    assert.equal(licence.status, 200, await licence.clone().text())
+    assert.equal((await licence.json()).status, 'active')
+    console.log('PASS desktop licence challenge and activation read JSON bodies')
   }
 
   const wrongVerifier = await exchange(await codeFor(), {
@@ -667,10 +704,63 @@ try {
         audit.rows.map((row) => row.event_type),
         ['ai_model.enable_downloads', 'ai_model.disable_downloads'],
       )
+
+      for (const enabled of [true, false]) {
+        const update = await call(endpoint, {
+          method: 'POST',
+          body: { action: 'ocr_recovery_policy', control: 'execution', enabled },
+        })
+        assert.equal(update.status, 200, await update.clone().text())
+        const policy = await call('/api/ai/ocr-recovery-policy', { session: false })
+        assert.equal(policy.status, 200)
+        assert.equal((await policy.json()).execution_enabled, enabled)
+      }
+      console.log('PASS super-admin can allow and pause Better scan search')
     } finally {
       cookie = customerCookie
     }
     console.log('PASS super-admin model availability, desktop delivery, staff roles, and audit')
+  }
+
+  const ticketPath = `/api/accounts/${personal.id}/tickets`
+  const ticket = await call(ticketPath, {
+    method: 'POST',
+    body: {
+      category: 'question',
+      subject: 'Synthetic support request',
+      body: 'हिन्दी scan fixture',
+      submissionKey: randomUUID(),
+    },
+  })
+  assert.equal(ticket.status, 200, await ticket.clone().text())
+  const { ticketId } = await ticket.json()
+  const reply = await call(`${ticketPath}/${ticketId}/replies`, {
+    method: 'POST',
+    body: { body: 'Synthetic follow-up', submissionKey: randomUUID() },
+  })
+  assert.equal(reply.status, 200, await reply.clone().text())
+  const organisation = await call('/api/membership/organisations', {
+    method: 'POST',
+    body: { name: 'Synthetic verification chamber' },
+  })
+  assert.equal(organisation.status, 200, await organisation.clone().text())
+  console.log('PASS customer support and membership writes')
+
+  const webhookSecret = process.env.CASEPACKET_PORTAL_CHECK_WEBHOOK_SECRET
+  if (webhookSecret) {
+    const body = '{ "event": "fixture.ignored", "text": "हिन्दी" }\n'
+    const signature = createHmac('sha256', webhookSecret).update(body).digest('hex')
+    const webhook = (value) =>
+      fetch(`${origin}/api/webhooks/razorpay`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Razorpay-Signature': signature },
+        body: value,
+      })
+    const exact = await webhook(body)
+    assert.equal(exact.status, 200, await exact.clone().text())
+    assert.deepEqual(await exact.json(), { received: true })
+    assert.equal((await webhook(body.trim())).status, 403)
+    console.log('PASS webhook signature covers the original JSON bytes')
   }
 
   await db.execute({

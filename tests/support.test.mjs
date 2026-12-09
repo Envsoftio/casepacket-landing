@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createClient } from '@libsql/client'
-import { H3Event } from 'h3'
+import { createApp, defineEventHandler, H3Event, setResponseStatus, toPlainHandler } from 'h3'
 import { Readable } from 'node:stream'
 import {
   addReply,
@@ -26,6 +26,7 @@ const request = (
   new H3Event(
     Object.assign(Readable.from([body]), {
       url: '/api/support',
+      method: 'POST',
       headers: {
         'content-type': 'application/json',
         origin,
@@ -125,6 +126,42 @@ test('JSON request bytes are bounded before parsing', async () => {
     code: 'INVALID_INPUT',
   })
   await assert.rejects(readSupportInput(request('{invalid')), { code: 'BAD_REQUEST' })
+})
+
+test('Netlify-style POST requests read and bound the web request stream', async () => {
+  const origin = new URL(process.env.BETTER_AUTH_URL || 'http://localhost:3000')
+  const app = createApp()
+  app.use(
+    '/api/support',
+    defineEventHandler(async (event) => {
+      try {
+        return await readSupportInput(event)
+      } catch (error) {
+        if (error?.code !== 'INVALID_INPUT') throw error
+        setResponseStatus(event, 422)
+        return { code: error.code }
+      }
+    }),
+  )
+  const handler = toPlainHandler(app)
+  const submit = (body) =>
+    handler({
+      path: '/api/support',
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        origin: origin.origin,
+        host: origin.host,
+        'x-forwarded-proto': origin.protocol.slice(0, -1),
+      },
+      body: new Response(body).body,
+    })
+  const accepted = await submit('{"body":"हिन्दी scan"}')
+  assert.equal(accepted.status, 200)
+  assert.deepEqual(JSON.parse(accepted.body), { body: 'हिन्दी scan' })
+  const oversized = await submit(`{"body":"${'x'.repeat(50000)}"}`)
+  assert.equal(oversized.status, 422)
+  assert.deepEqual(JSON.parse(oversized.body), { code: 'INVALID_INPUT' })
 })
 
 test('support writes accept only the configured portal and browser origin', async (t) => {
