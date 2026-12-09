@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ArrowRight, UserPlus } from '@lucide/vue'
 import { FormRoot } from 'reka-ui'
 import { authClient } from '~~/lib/auth-client'
 import { emailTypo } from '~/utils/email-typo'
@@ -80,6 +81,8 @@ async function submit() {
     if (result.error) {
       if (['TEMPORARY_EMAIL', 'UNDELIVERABLE_EMAIL'].includes(result.error.code || '')) {
         emailError.value = result.error.message || 'Enter your work or personal email.'
+        await nextTick()
+        document.getElementById('email')?.focus()
       } else error.value = result.error.message || 'We could not create your account.'
       return
     }
@@ -111,16 +114,17 @@ async function submit() {
 </script>
 
 <template>
-  <PortalAuthShell>
-    <p class="portal-eyebrow">Get started</p>
-    <h2 class="portal-auth-title">Create your account</h2>
-    <p class="portal-auth-intro">
-      {{
-        invited
-          ? 'Create your account to join the team.'
-          : 'Start your free 7-day trial. No payment details needed.'
-      }}
-    </p>
+  <PortalAccountEntry
+    title="Create your account"
+    eyebrow="Get started"
+    :description="
+      invited
+        ? 'Create your account to join the team.'
+        : 'Start your free 7-day trial. No payment details needed.'
+    "
+    signup
+  >
+    <template #icon><UserPlus :size="23" /></template>
     <p v-if="checkingInvitation" class="mt-6" role="status">Checking invitation…</p>
     <p
       v-if="invited && !checkingInvitation && !activeInvitation"
@@ -131,16 +135,15 @@ async function submit() {
     </p>
     <FormRoot
       v-if="!invited || activeInvitation"
-      class="mt-9 space-y-5"
+      id="signup-form"
+      class="account-entry-form signup-form"
       method="post"
       @submit.prevent="submit"
     >
       <fieldset v-if="!invited" :aria-describedby="choiceError ? 'signup-choice-error' : undefined">
-        <legend class="mb-3 font-semibold">Who is CasePacket for?</legend>
-        <div class="grid gap-3 sm:grid-cols-2">
-          <label
-            class="flex cursor-pointer items-start gap-3 rounded-lg border border-casepacket-rule p-3 has-checked:border-current focus-within:outline-2"
-          >
+        <legend class="portal-label">Who is CasePacket for?</legend>
+        <div class="signup-account-options">
+          <label class="signup-account-option">
             <input
               ref="firstChoice"
               v-model="accountType"
@@ -152,12 +155,10 @@ async function submit() {
             />
             <span
               ><strong class="block">Just me</strong
-              ><span class="text-sm text-casepacket-muted">I practise on my own.</span></span
+              ><span class="signup-muted">I practise on my own.</span></span
             >
           </label>
-          <label
-            class="flex cursor-pointer items-start gap-3 rounded-lg border border-casepacket-rule p-3 has-checked:border-current focus-within:outline-2"
-          >
+          <label class="signup-account-option">
             <input
               v-model="accountType"
               type="radio"
@@ -168,9 +169,7 @@ async function submit() {
             />
             <span
               ><strong class="block">My chamber or firm</strong
-              ><span class="text-sm text-casepacket-muted"
-                >I'll add juniors or colleagues.</span
-              ></span
+              ><span class="signup-muted">I'll add juniors or colleagues.</span></span
             >
           </label>
         </div>
@@ -190,15 +189,10 @@ async function submit() {
           required
         />
         <div>
-          <label class="block text-sm font-semibold" for="signup-team-size"
+          <label class="portal-label" for="signup-team-size"
             >How many people will use CasePacket?</label
           >
-          <select
-            id="signup-team-size"
-            v-model="teamSize"
-            class="portal-input mt-2 w-full"
-            required
-          >
+          <select id="signup-team-size" v-model="teamSize" class="portal-input" required>
             <option value="" disabled>Choose a team size</option>
             <option value="2-3">2–3</option>
             <option value="4-10">4–10</option>
@@ -246,30 +240,112 @@ async function submit() {
         autocomplete="tel"
         hint="We'll only use it to help you get started, for example on WhatsApp."
       />
-      <p v-if="error" role="alert" class="portal-error">{{ error }}</p>
-      <p id="sign-up-legal" class="text-xs leading-5 text-casepacket-muted">
-        By creating an account, you agree to the
-        <NuxtLink class="portal-link" to="/terms/" target="_blank">Terms and Conditions</NuxtLink>
-        and confirm that you have read the
-        <NuxtLink class="portal-link" to="/privacy/" target="_blank">Privacy Policy</NuxtLink>.
-      </p>
-      <button
-        class="portal-button w-full"
-        type="submit"
-        :disabled="busy"
-        aria-describedby="sign-up-legal"
-      >
-        {{
-          busy
-            ? 'Creating account…'
-            : invited
-              ? `Create account and join ${invitation?.firmName}`
-              : 'Create account'
-        }}
-      </button>
     </FormRoot>
-    <p class="mt-7 text-center text-sm text-casepacket-muted">
-      Already have an account? <NuxtLink class="portal-link" :to="signIn">Sign in</NuxtLink>
-    </p>
-  </PortalAuthShell>
+    <template #footer>
+      <div class="signup-actions">
+        <template v-if="!invited || activeInvitation">
+          <p v-if="error" role="alert" class="portal-error">{{ error }}</p>
+          <p id="sign-up-legal" class="signup-legal">
+            By creating an account, you agree to the
+            <NuxtLink class="portal-link" to="/terms/" target="_blank"
+              >Terms and Conditions</NuxtLink
+            >
+            and confirm that you have read the
+            <NuxtLink class="portal-link" to="/privacy/" target="_blank">Privacy Policy</NuxtLink>.
+          </p>
+          <button
+            class="portal-button account-entry-button"
+            type="submit"
+            form="signup-form"
+            :disabled="busy"
+            :aria-busy="busy"
+            aria-describedby="sign-up-legal"
+          >
+            {{
+              busy
+                ? 'Creating account…'
+                : invited
+                  ? `Create account and join ${invitation?.firmName}`
+                  : 'Create account'
+            }}
+            <ArrowRight v-if="!busy" :size="17" aria-hidden="true" />
+          </button>
+        </template>
+        <p class="signup-register">
+          Already have an account? <NuxtLink class="portal-link" :to="signIn">Sign in</NuxtLink>
+        </p>
+      </div>
+    </template>
+  </PortalAccountEntry>
 </template>
+
+<style scoped>
+.signup-form {
+  --account-entry-form-gap: 20px;
+}
+
+.signup-account-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
+  gap: 12px;
+}
+
+.signup-account-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 13px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.signup-account-option:has(:checked) {
+  border-color: var(--focus);
+  background: color-mix(in srgb, var(--surface) 94%, var(--accent));
+}
+
+.signup-account-option:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.signup-account-option input {
+  flex: none;
+  margin-top: 3px;
+  accent-color: var(--accent);
+}
+
+.signup-muted,
+.signup-legal,
+.signup-register {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.signup-actions {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  max-width: 540px;
+}
+
+.signup-register {
+  text-align: center;
+}
+
+@media (width > 900px) and (prefers-reduced-motion: no-preference) {
+  .signup-actions {
+    animation: signup-actions-enter 260ms ease-out both;
+  }
+
+  @keyframes signup-actions-enter {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+}
+</style>

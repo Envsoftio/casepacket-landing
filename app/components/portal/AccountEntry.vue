@@ -1,0 +1,100 @@
+<script setup lang="ts">
+const props = defineProps<{
+  title: string
+  eyebrow: string
+  description: string
+  signup?: boolean
+}>()
+const entry = useTemplateRef<HTMLElement>('entry')
+const body = useTemplateRef<HTMLElement>('body')
+const mobileSignup = ref(false)
+let stopViewportUpdates: (() => void) | undefined
+
+onMounted(() => {
+  if (!props.signup) return
+
+  const mobile = window.matchMedia('(max-width: 900px)')
+  const viewport = window.visualViewport
+
+  function syncViewport() {
+    mobileSignup.value = mobile.matches
+    if (!viewport || !entry.value) return
+
+    if (!mobile.matches || viewport.scale !== 1) {
+      entry.value.style.removeProperty('--signup-viewport-height')
+      entry.value.style.removeProperty('--signup-viewport-top')
+      return
+    }
+
+    entry.value.style.setProperty('--signup-viewport-height', `${viewport.height}px`)
+    entry.value.style.setProperty('--signup-viewport-top', `${viewport.offsetTop}px`)
+
+    const focused = document.activeElement
+    const scrollArea = body.value
+    if (!focused?.matches('input, select') || !scrollArea?.contains(focused)) return
+
+    const field = focused.getBoundingClientRect()
+    const area = scrollArea.getBoundingClientRect()
+    if (field.bottom > area.bottom - 12) {
+      scrollArea.scrollTop += field.bottom - area.bottom + 12
+    } else if (field.top < area.top + 12) {
+      scrollArea.scrollTop += field.top - area.top - 12
+    }
+  }
+
+  syncViewport()
+  mobile.addEventListener('change', syncViewport)
+  viewport?.addEventListener('resize', syncViewport)
+  viewport?.addEventListener('scroll', syncViewport)
+  stopViewportUpdates = () => {
+    mobile.removeEventListener('change', syncViewport)
+    viewport?.removeEventListener('resize', syncViewport)
+    viewport?.removeEventListener('scroll', syncViewport)
+  }
+})
+
+onBeforeUnmount(() => stopViewportUpdates?.())
+</script>
+
+<template>
+  <main ref="entry" class="account-entry" :class="{ 'account-entry-signup': signup }">
+    <section class="account-entry-panel" aria-labelledby="account-entry-heading">
+      <header class="account-entry-toolbar">
+        <NuxtLink to="/" class="account-entry-brand mobile-brand"><BrandLogo /></NuxtLink>
+        <ThemeToggle />
+      </header>
+      <div id="account-entry-body" ref="body" class="account-entry-body">
+        <div class="account-entry-content">
+          <span v-if="$slots.icon" class="account-entry-mark" aria-hidden="true"
+            ><slot name="icon"
+          /></span>
+          <p class="account-entry-eyebrow">{{ eyebrow }}</p>
+          <h1 id="account-entry-heading">{{ title }}</h1>
+          <p class="account-entry-description">{{ description }}</p>
+          <slot />
+        </div>
+      </div>
+      <footer v-if="$slots.footer" class="account-entry-footer"><slot name="footer" /></footer>
+    </section>
+    <Teleport to="#account-entry-body" :disabled="!mobileSignup">
+      <section class="account-entry-intro" aria-labelledby="account-entry-product-heading">
+        <div class="account-entry-intro-inner">
+          <NuxtLink to="/" class="account-entry-brand"><BrandLogo /></NuxtLink>
+          <div>
+            <p class="account-entry-eyebrow">The modern legal workspace</p>
+            <h2 id="account-entry-product-heading">
+              From scattered documents to <span>court-ready bundles.</span>
+            </h2>
+            <p class="account-entry-product-description">
+              Organize case documents, build structured legal bundles, and automate pagination,
+              indexing, and bookmarks in one workspace.
+            </p>
+          </div>
+          <PortalSignInWorkflow />
+        </div>
+      </section>
+    </Teleport>
+  </main>
+</template>
+
+<style scoped src="../../assets/css/account-entry.css"></style>
