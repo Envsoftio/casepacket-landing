@@ -2,6 +2,18 @@
 
 ## Final polish
 
+All six feature pages have a closing headline and supporting line above the
+trial link. Their hero cards summarize three facts from each page's existing
+copy. The worked example, its table and the example links are intact. The staff
+overview now displays `Overview` as its page heading.
+
+Homepage initial CSS is **23,069 bytes gzip**, leaving **1,507 bytes** below
+the 24,576-byte limit. Typecheck, static generation, all 129 tests (including 11
+heading-outline checks), the build verifier and the production build passed.
+The disposable loopback portal passed all 19 verification groups. The feature
+page and staff overview were captured in both themes at 375 and 1440 px.
+[Final captures](final/)
+
 The single mobile font attempt used a 9,564-byte Latin Plus Jakarta Sans subset
 at weight 800 for the marketing H1s. Body text kept its local font. Lighthouse
 12.8.2 used the same simulated mobile profile as the follow-up audit.
@@ -15,6 +27,20 @@ at weight 800 for the marketing H1s. Body text kept its local font. Lighthouse
 
 Two homepage runs missed 2.50 s, so mobile marketing retains its
 metric-adjusted local font. The candidate also met the CSS and font budgets.
+
+Each of these branches had zero commits outside `origin/main` after fetching
+with prune. All seven remote branches and their three existing local
+counterparts were deleted.
+
+| Deleted branch | Last commit |
+| --- | --- |
+| `Ai_feature` | `ef821b660fe2a434969d6c02ba3ffe98e0770e93` |
+| `backend` | `dd35a88c417b820d0587f1cbd935bdd43b54a3d1` |
+| `docs/casepacket-repository-setup` | `31a9ae392c779d6db208a67818744ff99797420e` |
+| `docs/production-ui-verification` | `f995f994b35e067bcd8aed6e229abce4e88b26d8` |
+| `release/regular-desktop-builds` | `4a57570b370e97ee978c66f416087877b51355d1` |
+| `ui-redesign` | `be99fe6ece31563021d33a4db57cf0fdde6c2cf5` |
+| `ui-followup` | `27abe699fb5b955fe42d5b7b82f8b56ae28f9e14` |
 
 ## Production deployment and verification
 
