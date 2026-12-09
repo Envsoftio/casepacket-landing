@@ -215,14 +215,17 @@ function goToPage(nextPage: number) {
           Loading customers…
         </p>
         <div v-else-if="data" class="ui-table-scroll staff-table-wrap" tabindex="0">
-          <table class="ui-table staff-customer-table min-w-[860px]" aria-label="Customers">
+          <table
+            class="ui-table staff-customer-table min-w-[680px] xl:min-w-[860px]"
+            aria-label="Customers"
+          >
             <thead class="bg-casepacket-tint">
               <tr>
                 <th scope="col" class="p-3">Customer</th>
                 <th scope="col" class="p-3">Email</th>
                 <th scope="col" class="p-3">Signed up as</th>
-                <th scope="col" class="p-3">Team size</th>
-                <th scope="col" class="p-3">Mobile</th>
+                <th scope="col" class="hidden p-3 lg:table-cell" aria-label="Team size">Team</th>
+                <th scope="col" class="hidden p-3 xl:table-cell">Mobile</th>
                 <th scope="col" class="p-3">Accounts</th>
                 <th scope="col" class="p-3">Free trial</th>
                 <th scope="col" class="p-3">Joined</th>
@@ -248,8 +251,12 @@ function goToPage(nextPage: number) {
                   </span>
                 </td>
                 <td class="p-3">{{ signupTypeLabel[customer.signupType] }}</td>
-                <td class="p-3 whitespace-nowrap">{{ signupTeamSizeLabel(customer.teamSize) }}</td>
-                <td class="p-3 whitespace-nowrap">{{ customer.mobile || '—' }}</td>
+                <td class="hidden p-3 whitespace-nowrap lg:table-cell">
+                  {{ signupTeamSizeLabel(customer.teamSize) }}
+                </td>
+                <td class="hidden p-3 whitespace-nowrap xl:table-cell">
+                  {{ customer.mobile || '—' }}
+                </td>
                 <td class="ui-table__number">{{ customer.accountCount }}</td>
                 <td class="p-3">
                   <span
@@ -300,7 +307,7 @@ function goToPage(nextPage: number) {
                     Draft reminder
                   </button>
                 </td>
-                <td class="p-3">
+                <td class="p-3 staff-customer-joined">
                   <NuxtTime
                     time-zone="Asia/Kolkata"
                     locale="en-IN"

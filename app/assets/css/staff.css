@@ -63,6 +63,10 @@
   min-width: 184px;
 }
 
+.staff-customer-table :is(th, .ui-table__number, .staff-customer-joined) {
+  white-space: nowrap;
+}
+
 .staff-table-wrap .ui-table td {
   overflow-wrap: anywhere;
 }
@@ -162,6 +166,10 @@
 
 .staff-trial-metrics {
   grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+:is(.staff-kpis, .staff-trial-metrics) .ui-stat__value {
+  font-family: var(--font-sans);
 }
 
 .staff-trial-metrics a[aria-current='true'] {
