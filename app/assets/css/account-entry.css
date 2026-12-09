@@ -1,39 +1,29 @@
 .account-entry {
-  --bg: #fdfdff;
-  --surface: #fff;
-  --input: #fff;
-  --text: #17263a;
-  --heading: #101e35;
-  --muted: #58677c;
-  --input-icon-color: #617188;
-  --line: #dce3ef;
-  --line-strong: #bdc9da;
-  --accent: #184acb;
-  --focus: #225de1;
-  --left: #edf3ff;
-  --left-end: #f6f8fd;
-  --left-text: #102747;
-  --left-muted: #526985;
-  --left-line: #d5e0f0;
-  --left-soft: #e2ebfb;
-  --left-accent: #2258bd;
-  --panel: #f9fbff;
-  --panel-head: #eff4fb;
-  --panel-text: #263c59;
-  --panel-muted: #62748d;
-  --panel-line: #dce5f2;
-  --panel-selection: #e7eeff;
-  --panel-active: #245ad7;
-  --good: #15704f;
-  --danger: #b42338;
-  --danger-bg: #fff2f4;
-  --shadow: 0 16px 42px -14px #243e7430, 0 2px 7px #172f5a0e;
-  --button: #174acb;
-  --button-end: #5330c6;
-  --paper: #fff;
-  --paper-text: #26354d;
-  --paper-muted: #62718a;
-  --paper-line: #dce3eb;
+  --input: var(--surface);
+  --muted: var(--text-muted);
+  --input-icon-color: var(--text-subtle);
+  --line: var(--border);
+  --line-strong: var(--border-strong);
+  --focus: var(--ring);
+  --left: color-mix(in srgb, var(--brand-soft) 60%, var(--surface));
+  --left-end: var(--bg-subtle);
+  --left-text: var(--text);
+  --left-muted: var(--text-muted);
+  --left-line: var(--border);
+  --left-soft: var(--brand-soft);
+  --left-accent: var(--brand);
+  --panel: var(--surface);
+  --panel-head: var(--bg-subtle);
+  --panel-text: var(--text);
+  --panel-muted: var(--text-subtle);
+  --panel-line: var(--border);
+  --panel-selection: var(--brand-soft);
+  --panel-active: var(--brand);
+  --good: var(--success);
+  --paper: var(--on-navy);
+  --paper-text: var(--navy);
+  --paper-muted: color-mix(in srgb, var(--navy) 68%, var(--on-navy));
+  --paper-line: var(--on-navy-muted);
   display: grid;
   grid-template-columns: minmax(0, 55fr) minmax(0, 45fr);
   min-height: 100vh;
@@ -41,41 +31,6 @@
   background: var(--bg);
   color: var(--text);
   font-size: 14px;
-}
-
-html[data-theme='dark'] .account-entry {
-  --bg: #0c1018;
-  --surface: #111725;
-  --input: #111827;
-  --text: #e9edf7;
-  --heading: #f6f8ff;
-  --muted: #aebbd0;
-  --input-icon-color: #8f9db2;
-  --line: #253247;
-  --line-strong: #3b4c66;
-  --accent: #51c8ff;
-  --focus: #69c8ff;
-  --left: #0d2446;
-  --left-end: #101a34;
-  --left-text: #f2f6ff;
-  --left-muted: #adc2df;
-  --left-line: #2d4564;
-  --left-soft: #1a3659;
-  --left-accent: #71caff;
-  --panel: #13253f;
-  --panel-head: #182f4e;
-  --panel-text: #e3edff;
-  --panel-muted: #9eb4d0;
-  --panel-line: #304866;
-  --panel-selection: #24446c;
-  --panel-active: #84b8ff;
-  --good: #9ce3c4;
-  --danger: #ffadb8;
-  --danger-bg: #341b27;
-  --shadow: 0 20px 45px -10px #040c1f80, 0 2px 6px #03091655;
-  --button: #2055d9;
-  --button-end: #5b35ce;
-  --paper: #f4f6fb;
 }
 
 .account-entry-intro {
@@ -89,7 +44,11 @@ html[data-theme='dark'] .account-entry {
   padding: clamp(28px, 3.8vw, 64px) clamp(30px, 3.8vw, 68px);
   border-inline-end: 1px solid var(--left-line);
   background:
-    radial-gradient(ellipse at 7% 2%, #77a5f01c, transparent 51%),
+    radial-gradient(
+      ellipse at 7% 2%,
+      color-mix(in srgb, var(--brand) 10%, transparent),
+      transparent 51%
+    ),
     linear-gradient(150deg, var(--left), var(--left-end));
   color: var(--left-text);
 }
@@ -102,7 +61,7 @@ html[data-theme='dark'] .account-entry {
     linear-gradient(var(--left-line) 1px, transparent 1px),
     linear-gradient(90deg, var(--left-line) 1px, transparent 1px);
   background-size: 48px 48px;
-  mask-image: linear-gradient(transparent 12%, #000 45%, transparent 94%);
+  mask-image: linear-gradient(transparent 12%, var(--navy) 45%, transparent 94%);
   opacity: 0.18;
   pointer-events: none;
   content: '';
@@ -127,7 +86,8 @@ html[data-theme='dark'] .account-entry {
   height: auto;
 }
 
-.account-entry-eyebrow {
+.account-entry-eyebrow,
+.account-entry-content :deep(.portal-eyebrow) {
   color: var(--accent);
   font-size: 10px;
   font-weight: 700;
@@ -231,10 +191,10 @@ html[data-theme='dark'] .account-entry {
   border-radius: 12px;
   background: var(--surface);
   color: var(--accent);
-  box-shadow: 0 4px 12px #1227460a;
+  box-shadow: var(--shadow-sm);
 }
 
-.account-entry-content h1 {
+.account-entry-content :deep(h1) {
   margin-block: 8px 12px;
   color: var(--heading);
   font-size: clamp(32px, 3vw, 42px);
@@ -243,19 +203,28 @@ html[data-theme='dark'] .account-entry {
   letter-spacing: -0.045em;
 }
 
-.account-entry-description {
+.account-entry-description,
+.account-entry-content :deep(.portal-auth-intro) {
   max-width: 395px;
   margin-bottom: 30px;
   color: var(--muted);
   line-height: 1.65;
 }
 
-.account-entry-content :deep(.account-entry-form) {
+.account-entry-content :deep(:is(.account-entry-form, .auth-form)) {
   display: grid;
   gap: var(--account-entry-form-gap, 18px);
 }
 
-.account-entry-content :deep(.account-entry-form .portal-input) {
+.account-entry-content :deep(.auth-form) {
+  margin-block-start: 24px;
+}
+
+.account-entry-content :deep(:is(.ui-button--primary, .ui-button--secondary)) {
+  min-block-size: 44px;
+}
+
+.account-entry-content :deep(:is(.account-entry-form, .auth-form) .portal-input) {
   min-height: 51px;
   border-color: var(--line-strong);
   border-radius: 8px;
@@ -264,18 +233,19 @@ html[data-theme='dark'] .account-entry {
   font-size: 14px;
 }
 
-.account-entry-content :deep(.account-entry-form .portal-input::placeholder),
-.account-entry-content :deep(.account-entry-form .password-toggle) {
+.account-entry-content :deep(:is(.account-entry-form, .auth-form) .portal-input::placeholder),
+.account-entry-content :deep(:is(.account-entry-form, .auth-form) .password-toggle) {
   color: var(--input-icon-color);
 }
 
-.account-entry-content :deep(.account-entry-form .portal-input:focus) {
+.account-entry-content :deep(:is(.account-entry-form, .auth-form) .portal-input:focus) {
   border-color: var(--focus);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 18%, transparent);
   outline: none;
 }
 
-.account-entry-content :deep(.account-entry-form .portal-input[aria-invalid='true']) {
+.account-entry-content
+  :deep(:is(.account-entry-form, .auth-form) .portal-input[aria-invalid='true']) {
   border-color: var(--danger);
 }
 
@@ -298,17 +268,17 @@ html[data-theme='dark'] .account-entry {
   outline-offset: 3px;
 }
 
-.account-entry :deep(.account-entry-button) {
+.account-entry :deep(:is(.account-entry-button, .auth-submit)) {
   position: relative;
   width: 100%;
   min-height: 50px;
   margin-top: 6px;
-  background: linear-gradient(105deg, var(--button), var(--button-end));
-  color: #fff;
-  box-shadow: 0 5px 14px #2d4cca25;
+  background: linear-gradient(105deg, var(--brand), var(--brand-hover));
+  color: var(--brand-contrast);
+  box-shadow: var(--shadow-sm);
 }
 
-.account-entry :deep(.account-entry-button svg) {
+.account-entry :deep(:is(.account-entry-button, .auth-submit) svg) {
   position: absolute;
   inset-inline-end: 16px;
 }
@@ -518,11 +488,11 @@ html[data-theme='dark'] .account-entry {
     padding-block: 40px;
   }
 
-  .account-entry-content h1 {
+  .account-entry-content :deep(h1) {
     font-size: 35px;
   }
 
-  .account-entry-content :deep(.account-entry-form .portal-input) {
+  .account-entry-content :deep(:is(.account-entry-form, .auth-form) .portal-input) {
     font-size: 16px;
   }
 }

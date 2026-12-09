@@ -156,24 +156,3 @@ html[data-theme='dark'] {
 .landing-page {
   background: var(--bg);
 }
-
-/* The auth illustration uses the shared surfaces and a paper preview. */
-.auth-brand-panel {
-  --left-text: var(--text);
-  --left-muted: var(--text-muted);
-  --left-line: var(--border);
-  --left-soft: var(--brand-soft);
-  --left-accent: var(--brand);
-  --panel: var(--surface);
-  --panel-head: var(--bg-subtle);
-  --panel-text: var(--text);
-  --panel-muted: var(--text-subtle);
-  --panel-line: var(--border);
-  --panel-selection: var(--brand-soft);
-  --panel-active: var(--brand);
-  --good: var(--success);
-  --paper: #fff;
-  --paper-text: #26354d;
-  --paper-muted: #62718a;
-  --paper-line: #dce3eb;
-}

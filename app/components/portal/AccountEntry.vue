@@ -2,10 +2,11 @@
 import '~/assets/css/portal.css'
 
 const props = defineProps<{
-  title: string
-  eyebrow: string
-  description: string
+  title?: string
+  eyebrow?: string
+  description?: string
   signup?: boolean
+  complementaryBrand?: boolean
 }>()
 const entry = useTemplateRef<HTMLElement>('entry')
 const body = useTemplateRef<HTMLElement>('body')
@@ -61,7 +62,10 @@ onBeforeUnmount(() => stopViewportUpdates?.())
 
 <template>
   <main ref="entry" class="account-entry" :class="{ 'account-entry-signup': signup }">
-    <section class="account-entry-panel" aria-labelledby="account-entry-heading">
+    <section
+      class="account-entry-panel"
+      :aria-labelledby="title ? 'account-entry-heading' : undefined"
+    >
       <header class="account-entry-toolbar">
         <NuxtLink to="/" class="account-entry-brand mobile-brand"><BrandLogo /></NuxtLink>
         <ThemeToggle />
@@ -71,26 +75,36 @@ onBeforeUnmount(() => stopViewportUpdates?.())
           <span v-if="$slots.icon" class="account-entry-mark" aria-hidden="true"
             ><slot name="icon"
           /></span>
-          <p class="account-entry-eyebrow">{{ eyebrow }}</p>
-          <h1 id="account-entry-heading">{{ title }}</h1>
-          <p class="account-entry-description">{{ description }}</p>
+          <p v-if="eyebrow" class="account-entry-eyebrow">{{ eyebrow }}</p>
+          <h1 v-if="title" id="account-entry-heading">{{ title }}</h1>
+          <p v-if="description" class="account-entry-description">{{ description }}</p>
           <slot />
         </div>
       </div>
       <footer v-if="$slots.footer" class="account-entry-footer"><slot name="footer" /></footer>
     </section>
     <Teleport to="#account-entry-body" :disabled="!mobileSignup">
-      <section class="account-entry-intro" aria-labelledby="account-entry-product-heading">
+      <section
+        class="account-entry-intro"
+        :role="complementaryBrand ? 'complementary' : undefined"
+        aria-labelledby="account-entry-product-heading"
+      >
         <div class="account-entry-intro-inner">
           <NuxtLink to="/" class="account-entry-brand"><BrandLogo /></NuxtLink>
           <div>
-            <p class="account-entry-eyebrow">The modern legal workspace</p>
+            <p class="account-entry-eyebrow">
+              <slot name="brand-eyebrow">The modern legal workspace</slot>
+            </p>
             <h2 id="account-entry-product-heading">
-              From scattered documents to <span>court-ready bundles.</span>
+              <slot name="brand-heading">
+                From scattered documents to <span>court-ready bundles.</span>
+              </slot>
             </h2>
             <p class="account-entry-product-description">
-              Organize case documents, build structured legal bundles, and automate pagination,
-              indexing, and bookmarks in one workspace.
+              <slot name="brand-description">
+                Organize case documents, build structured legal bundles, and automate pagination,
+                indexing, and bookmarks in one workspace.
+              </slot>
             </p>
           </div>
           <PortalSignInWorkflow />
