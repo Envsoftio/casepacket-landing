@@ -1,5 +1,21 @@
 # CasePacket UI redesign final verification
 
+## Final polish
+
+The single mobile font attempt used a 9,564-byte Latin Plus Jakarta Sans subset
+at weight 800 for the marketing H1s. Body text kept its local font. Lighthouse
+12.8.2 used the same simulated mobile profile as the follow-up audit.
+
+| Candidate route | LCP | CLS |
+| --- | ---: | ---: |
+| Homepage, run 1 | 2.57 s | 0.011 |
+| Homepage, run 2 | 2.33 s | 0.011 |
+| Homepage, run 3 | 2.55 s | 0.011 |
+| Court bundle feature | 2.25 s | 0 |
+
+Two homepage runs missed 2.50 s, so mobile marketing retains its
+metric-adjusted local font. The candidate also met the CSS and font budgets.
+
 ## Production deployment and verification
 
 Netlify published merge commit `f4da5b6` from `main` to production on
