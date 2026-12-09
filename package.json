@@ -28,7 +28,8 @@
     "db:migrate": "node scripts/migrate-database.mjs",
     "desktop:verify-installers": "node scripts/verify-installers.mjs",
     "desktop:verify-updates": "node scripts/verify-updates.mjs",
-    "staff:grant-access": "node scripts/grant-staff-access.mjs"
+    "staff:grant-access": "node scripts/grant-staff-access.mjs",
+    "db:reset": "node scripts/reset-database.mjs"
   },
   "dependencies": {
     "@better-auth/oauth-provider": "1.7.25",

@@ -63,10 +63,11 @@ function releaseArtifact(record: Row): ModelArtifact {
   }
 }
 
-const desktopReleases = `SELECT *, row_number() OVER (
-  PARTITION BY model_id ORDER BY desktop_published_at DESC, rowid DESC
-) AS release_rank FROM ai_model_release
-  WHERE desktop_published_at IS NOT NULL
+const desktopReleases = `SELECT sha256, model_id, source_revision AS revision, bytes, source_url,
+  license, desktop_tier, desktop_name, desktop_published_at, revoked,
+  row_number() OVER (PARTITION BY model_id ORDER BY desktop_published_at DESC, rowid DESC) AS release_rank
+  FROM ai_model
+  WHERE record_type = 'release' AND desktop_published_at IS NOT NULL
     AND (desktop_tier = 'search' OR (desktop_tier IS NOT NULL
       AND replace(lower(source_url), '_', '-') GLOB '*[-.]q8-0.gguf'))`
 
@@ -112,7 +113,8 @@ export async function listAiModels(db: Client): Promise<AdminAiModel[]> {
   const [metadata, releases] = await db.batch(
     [
       `SELECT id, name, mode, revision, artifact_url, artifact_revision, artifact_bytes,
-        artifact_sha256, artifact_license, downloads_enabled FROM ai_model ORDER BY name, id`,
+        artifact_sha256, artifact_license, downloads_enabled FROM ai_model
+        WHERE record_type = 'model' ORDER BY name, id`,
       `SELECT * FROM (${desktopReleases}) WHERE release_rank = 1`,
     ],
     'read',

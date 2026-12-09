@@ -128,10 +128,15 @@ function pageReports(offset: number) {
         :refresh="refresh"
       />
       <section v-if="data?.ocrRecovery" class="ui-card mt-6" aria-labelledby="ocr-recovery-heading">
-        <h2 id="ocr-recovery-heading" class="text-xl font-semibold">OCR recovery</h2>
+        <h2 id="ocr-recovery-heading" class="text-xl font-semibold">Better scan search</h2>
+        <p class="mt-1 text-sm text-casepacket-muted">
+          Helps users find more text in faint Hindi and English scans. It runs on supported Windows
+          PCs and Macs, and the scans stay on the user's device.
+        </p>
         <div class="mt-4 flex flex-wrap items-center justify-between gap-4">
           <p class="text-sm">
-            Model downloads are {{ data.ocrRecovery.download_enabled ? 'open' : 'paused' }}.
+            Downloads are {{ data.ocrRecovery.download_enabled ? 'allowed' : 'paused' }}. People who
+            already downloaded it can keep using it if use is allowed.
           </p>
           <button
             type="button"
@@ -145,11 +150,12 @@ function pageReports(offset: number) {
         <div class="mt-4 flex flex-wrap items-center justify-between gap-4">
           <div>
             <p class="text-sm">
-              Execution of installed models is
-              {{ data.ocrRecovery.execution_enabled ? 'allowed' : 'paused' }}.
+              Better scan search is {{ data.ocrRecovery.execution_enabled ? 'on' : 'paused' }} for
+              users who have downloaded it.
             </p>
             <p class="text-sm text-casepacket-muted">
-              Offline devices can use their last policy for up to 24 hours.
+              Installed copies can keep working offline if use was allowed at their last online
+              check. If you pause use, each device gets the change the next time it checks online.
             </p>
           </div>
           <button
@@ -158,7 +164,7 @@ function pageReports(offset: number) {
             :disabled="ocrPending"
             @click="changeOcrRecovery('execution', !data.ocrRecovery.execution_enabled)"
           >
-            {{ data.ocrRecovery.execution_enabled ? 'Pause execution' : 'Allow execution' }}
+            {{ data.ocrRecovery.execution_enabled ? 'Pause use' : 'Allow use' }}
           </button>
         </div>
         <p v-if="ocrError" role="alert" class="portal-error mt-4">{{ ocrError }}</p>

@@ -78,7 +78,7 @@ function modelTier(value: unknown): value is keyof typeof modelsByTier {
 async function approvedRelease(tx: Transaction, release: string, modelId: string) {
   const tier = Object.entries(modelsByTier).find(([, id]) => id === modelId)?.[0] ?? null
   const persisted = await tx.execute({
-    sql: `SELECT 1 FROM ai_model_release WHERE sha256 = ? AND first_published_at IS NOT NULL
+    sql: `SELECT 1 FROM ai_model WHERE sha256 = ? AND first_published_at IS NOT NULL
       AND (model_id = ? OR desktop_tier = ?)`,
     args: [release, modelId, tier],
   })
@@ -908,7 +908,7 @@ async function readAttemptMetrics(
         FROM recent GROUP BY model_id,release_sha256,backend
       ), metrics AS (SELECT * FROM counts LEFT JOIN latency USING (model_id,release_sha256,backend))
       SELECT metrics.*, release.source_url FROM metrics
-      LEFT JOIN ai_model_release release ON release.sha256=metrics.release_sha256
+      LEFT JOIN ai_model release ON release.sha256=metrics.release_sha256
       ORDER BY metrics.model_id,metrics.release_sha256,metrics.backend`,
     args: [boundary, cutoff, installationId],
   })
@@ -1056,7 +1056,7 @@ export async function readAiReportUsage(db: Client, days: number) {
        WHERE i.enabled=1 AND i.inventory_received_at>=? AND i.inventory_hour>=?
        GROUP BY model_id,sha256)
        SELECT inventory.*, r.source_url FROM inventory
-       LEFT JOIN ai_model_release r ON r.sha256=inventory.sha256
+       LEFT JOIN ai_model r ON r.sha256=inventory.sha256
        ORDER BY inventory.model_id,inventory.sha256`,
     args: [now - reportingRetention, Math.floor((now - reportingRetention) / HOUR)],
   })
@@ -1370,7 +1370,7 @@ export async function readAiInstallation(db: Client, actor: string, id: string, 
         json_extract(release.value,'$.modelId') AS model_id,
         json_extract(release.value,'$.releaseSha256') AS sha256
       FROM ai_reporting_installation i LEFT JOIN json_each(i.inventory_releases) release ON 1
-      LEFT JOIN ai_model_release r ON r.sha256=json_extract(release.value,'$.releaseSha256')
+      LEFT JOIN ai_model r ON r.sha256=json_extract(release.value,'$.releaseSha256')
       WHERE i.id=? AND i.inventory_received_at>=? AND i.inventory_hour>=? ORDER BY release.key`,
     args: [id, cutoff, Math.floor(cutoff / HOUR)],
   })

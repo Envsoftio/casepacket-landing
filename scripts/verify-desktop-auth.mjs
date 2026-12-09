@@ -618,7 +618,22 @@ try {
         sql: "UPDATE staff_access SET role = 'super_admin' WHERE user_id = ?",
         args: [staff.id],
       })
-      assert.equal((await call(endpoint)).status, 200)
+      const registry = await call(endpoint)
+      assert.equal(registry.status, 200)
+      const { models, variants } = await registry.json()
+      const productNames = [
+        'CasePacket AI Lite',
+        'CasePacket AI Core',
+        'CasePacket AI Plus',
+        'CasePacket AI Pro',
+        'CasePacket AI Search',
+      ]
+      assert.deepEqual(
+        models.map(({ displayName }) => displayName),
+        productNames,
+      )
+      assert.ok(variants.length > 0)
+      assert.ok(variants.every(({ displayName }) => productNames.includes(displayName)))
       assert.equal((await setEnabled('true')).status, 422)
       assert.equal((await setEnabled(true)).status, 200)
       assert.equal((await (await offer()).json()).enabled, true)

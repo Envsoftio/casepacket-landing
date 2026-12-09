@@ -423,20 +423,75 @@ export const vaultRecoveryKey = sqliteTable(
   (table) => [primaryKey({ columns: [table.accountId, table.userId, table.vaultId] })],
 )
 
-export const aiModel = sqliteTable('ai_model', {
-  id: text('id').primaryKey(),
-  name: text('name').notNull(),
-  mode: text('mode').notNull(),
-  artifactUrl: text('artifact_url'),
-  artifactRevision: text('artifact_revision'),
-  artifactBytes: integer('artifact_bytes'),
-  artifactSha256: text('artifact_sha256'),
-  artifactLicense: text('artifact_license'),
-  revision: integer('revision').notNull(),
-  downloadsEnabled: integer('downloads_enabled', { mode: 'boolean' }),
-  downloadsUpdatedAt: integer('downloads_updated_at'),
-  downloadsUpdatedByUserId: text('downloads_updated_by_user_id').references(() => user.id),
-})
+export const aiModel = sqliteTable(
+  'ai_model',
+  {
+    id: text('id').primaryKey().notNull(),
+    recordType: text('record_type', { enum: ['model', 'release'] })
+      .notNull()
+      .default('model'),
+    name: text('name'),
+    mode: text('mode'),
+    artifactUrl: text('artifact_url'),
+    artifactRevision: text('artifact_revision'),
+    artifactBytes: integer('artifact_bytes'),
+    artifactSha256: text('artifact_sha256'),
+    artifactLicense: text('artifact_license'),
+    revision: integer('revision'),
+    downloadsEnabled: integer('downloads_enabled', { mode: 'boolean' }),
+    downloadsUpdatedAt: integer('downloads_updated_at'),
+    downloadsUpdatedByUserId: text('downloads_updated_by_user_id').references(() => user.id),
+    executionEnabled: integer('execution_enabled', { mode: 'boolean' }),
+    executionUpdatedAt: integer('execution_updated_at'),
+    executionUpdatedByUserId: text('execution_updated_by_user_id').references(() => user.id),
+    modelId: text('model_id').references((): AnySQLiteColumn => aiModel.id),
+    sha256: text('sha256').unique(),
+    sourceRevision: text('source_revision'),
+    bytes: integer('bytes'),
+    sourceUrl: text('source_url'),
+    license: text('license'),
+    firstPublishedAt: integer('first_published_at'),
+    desktopTier: text('desktop_tier', {
+      enum: ['essential', 'balanced', 'advanced', 'professional', 'search'],
+    }),
+    desktopName: text('desktop_name'),
+    desktopPublishedAt: integer('desktop_published_at'),
+    revoked: integer('revoked', { mode: 'boolean' }).notNull().default(false),
+    replacementVariantId: text('replacement_variant_id').references(
+      (): AnySQLiteColumn => aiCatalogVariant.id,
+    ),
+  },
+  (table) => [
+    index('ai_model_release_history_idx')
+      .on(table.modelId, table.desktopPublishedAt)
+      .where(sql`${table.recordType} = 'release'`),
+    check(
+      'ai_model_ocr_execution_check',
+      sql`${table.executionEnabled} IS NULL OR (
+        ${table.id} = 'ocr:paddleocr-vl-1.6' AND ${table.executionEnabled} IN (0, 1)
+      )`,
+    ),
+    check(
+      'ai_model_record_type_check',
+      sql`
+      (${table.recordType} = 'model' AND ${table.id} NOT GLOB 'release:*'
+        AND ${table.name} IS NOT NULL AND ${table.mode} IS NOT NULL AND ${table.revision} IS NOT NULL
+        AND ${table.modelId} IS NULL AND ${table.sha256} IS NULL AND ${table.sourceRevision} IS NULL
+        AND ${table.bytes} IS NULL AND ${table.sourceUrl} IS NULL AND ${table.license} IS NULL
+        AND ${table.firstPublishedAt} IS NULL AND ${table.desktopTier} IS NULL AND ${table.desktopName} IS NULL
+        AND ${table.desktopPublishedAt} IS NULL AND ${table.revoked} = 0 AND ${table.replacementVariantId} IS NULL)
+      OR
+      (${table.recordType} = 'release' AND ${table.sha256} IS NOT NULL AND ${table.id} = 'release:' || ${table.sha256}
+        AND ${table.modelId} IS NOT NULL AND ${table.modelId} NOT GLOB 'release:*' AND ${table.sourceRevision} IS NOT NULL
+        AND ${table.bytes} IS NOT NULL AND ${table.sourceUrl} IS NOT NULL AND ${table.license} IS NOT NULL
+        AND ${table.name} IS NULL AND ${table.mode} IS NULL AND ${table.revision} IS NULL AND ${table.artifactUrl} IS NULL
+        AND ${table.artifactRevision} IS NULL AND ${table.artifactBytes} IS NULL AND ${table.artifactSha256} IS NULL
+        AND ${table.artifactLicense} IS NULL AND ${table.downloadsEnabled} IS NULL
+        AND ${table.downloadsUpdatedAt} IS NULL AND ${table.downloadsUpdatedByUserId} IS NULL)
+    `,
+    ),
+  ],
+)
 
 export const aiHealthAlert = sqliteTable(
   'ai_health_alert',
@@ -620,26 +675,6 @@ export const aiReportingDailyUsage = sqliteTable(
   ],
 )
 
-// Revocations apply to every variant with this digest.
-export const aiModelRelease = sqliteTable('ai_model_release', {
-  sha256: text('sha256').primaryKey(),
-  modelId: text('model_id').notNull(),
-  revision: text('revision').notNull(),
-  bytes: integer('bytes').notNull(),
-  sourceUrl: text('source_url').notNull(),
-  license: text('license').notNull(),
-  firstPublishedAt: integer('first_published_at'),
-  desktopTier: text('desktop_tier', {
-    enum: ['essential', 'balanced', 'advanced', 'professional', 'search'],
-  }),
-  desktopName: text('desktop_name'),
-  desktopPublishedAt: integer('desktop_published_at'),
-  revoked: integer('revoked', { mode: 'boolean' }).notNull().default(false),
-  replacementVariantId: text('replacement_variant_id').references(
-    (): AnySQLiteColumn => aiCatalogVariant.id,
-  ),
-})
-
 export const aiCatalogHead = sqliteTable(
   'ai_catalog_head',
   {
@@ -657,7 +692,7 @@ export const aiCatalogVariant = sqliteTable(
     modelId: text('model_id').notNull(),
     sha256: text('sha256')
       .notNull()
-      .references(() => aiModelRelease.sha256),
+      .references(() => aiModel.sha256),
     tier: text('tier').notNull(),
     name: text('name').notNull(),
     platform: text('platform').notNull(),
@@ -713,22 +748,6 @@ export const aiCatalogVariant = sqliteTable(
       'ai_catalog_variant_state',
       sql`${table.state} IN ('draft', 'approved', 'published', 'retired', 'revoked')`,
     ),
-  ],
-)
-
-export const ocrRecoveryPolicy = sqliteTable(
-  'ocr_recovery_policy',
-  {
-    id: integer('id').primaryKey(),
-    downloadEnabled: integer('download_enabled', { mode: 'boolean' }).notNull().default(false),
-    executionEnabled: integer('execution_enabled', { mode: 'boolean' }).notNull().default(false),
-    updatedAt: integer('updated_at').notNull(),
-    updatedByUserId: text('updated_by_user_id').notNull(),
-  },
-  (table) => [
-    check('ocr_recovery_policy_singleton', sql`${table.id} = 1`),
-    check('ocr_recovery_policy_download_boolean', sql`${table.downloadEnabled} IN (0, 1)`),
-    check('ocr_recovery_policy_execution_boolean', sql`${table.executionEnabled} IN (0, 1)`),
   ],
 )
 

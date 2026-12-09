@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
 import test from 'node:test'
+import { fileURLToPath } from 'node:url'
 import { createClient } from '@libsql/client'
+import { drizzle } from 'drizzle-orm/libsql'
+import { migrate } from 'drizzle-orm/libsql/migrator'
 import {
   changeOcrRecoveryPolicy,
   readOcrRecoveryPolicy,
@@ -10,13 +12,14 @@ import {
 test('OCR download pause and execution authorization are independent and audited', async () => {
   const db = createClient({ url: ':memory:' })
   try {
-    await db.execute(`CREATE TABLE audit_event (
-      id TEXT PRIMARY KEY, actor_user_id TEXT, event_type TEXT, subject_type TEXT,
-      subject_id TEXT, event_detail TEXT, created_at INTEGER
-    )`)
+    await migrate(drizzle(db), {
+      migrationsFolder: fileURLToPath(new URL('../drizzle/', import.meta.url)),
+    })
     await db.execute(
-      await readFile(new URL('../drizzle/0034_ocr_recovery_policy.sql', import.meta.url), 'utf8'),
+      "INSERT INTO user (id, email, name) VALUES ('synthetic-staff', 'staff@example.test', 'Staff')",
     )
+    const catalog = () => db.execute('SELECT sequence, issued_at FROM ai_catalog_head')
+    const originalCatalog = (await catalog()).rows
     const change = (control, enabled) =>
       changeOcrRecoveryPolicy(db, 'synthetic-staff', {
         action: 'ocr_recovery_policy',
@@ -42,15 +45,18 @@ test('OCR download pause and execution authorization are independent and audited
       execution_enabled: false,
     })
     await assert.rejects(() => change('model', true))
+    assert.deepEqual((await catalog()).rows, originalCatalog)
     assert.deepEqual(
-      (await db.execute('SELECT event_type FROM audit_event ORDER BY rowid')).rows.map(
-        (row) => row.event_type,
-      ),
+      (
+        await db.execute(
+          "SELECT event_type, subject_id FROM audit_event WHERE event_type GLOB 'ocr_recovery.*' ORDER BY rowid",
+        )
+      ).rows.map((row) => [row.event_type, row.subject_id]),
       [
-        'ocr_recovery.download',
-        'ocr_recovery.execution',
-        'ocr_recovery.download',
-        'ocr_recovery.execution',
+        ['ocr_recovery.download', 'ocr:paddleocr-vl-1.6'],
+        ['ocr_recovery.execution', 'ocr:paddleocr-vl-1.6'],
+        ['ocr_recovery.download', 'ocr:paddleocr-vl-1.6'],
+        ['ocr_recovery.execution', 'ocr:paddleocr-vl-1.6'],
       ],
     )
   } finally {

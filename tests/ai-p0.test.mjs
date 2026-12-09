@@ -385,7 +385,7 @@ test('Q8 cutover preserves existing tier settings and release-level reporting', 
           downloads_updated_by_user_id AS updated_by_user_id FROM ai_model
           WHERE downloads_enabled IS NOT NULL ORDER BY id`,
       )
-    ).rows.filter(({ model_id }) => model_id !== separate.id),
+    ).rows.filter(({ model_id }) => model_id !== separate.id && model_id !== 'ocr:paddleocr-vl-1.6'),
     controls
       .map(([model_id, enabled]) => ({
         model_id,
@@ -476,16 +476,6 @@ test('table consolidation guards retired data and preserves revocations and down
   cpSync('drizzle', before, { recursive: true })
   const journalPath = join(before, 'meta', '_journal.json')
   const journal = JSON.parse(readFileSync(journalPath, 'utf8'))
-  const target = mkdtempSync(join(tmpdir(), 'casepacket-ai-consolidation-target-'))
-  t.after(() => rmSync(target, { recursive: true }))
-  cpSync('drizzle', target, { recursive: true })
-  writeFileSync(
-    join(target, 'meta', '_journal.json'),
-    JSON.stringify({
-      ...journal,
-      entries: journal.entries.filter(({ idx }) => idx <= 57),
-    }),
-  )
   journal.entries = journal.entries.filter(({ idx }) => idx < 57)
   writeFileSync(journalPath, JSON.stringify(journal))
   const db = await database(t, before)
@@ -505,7 +495,7 @@ test('table consolidation guards retired data and preserves revocations and down
     'write',
   )
   const initialHead = (await db.execute('SELECT sequence, issued_at FROM ai_catalog_head')).rows[0]
-  const migrationsFolder = target
+  const migrationsFolder = './drizzle'
   await assert.rejects(
     migrate(drizzle(db), { migrationsFolder }),
     /ai_runtime_release_must_be_empty/,
@@ -519,7 +509,7 @@ test('table consolidation guards retired data and preserves revocations and down
   const { rows: tables } = await db.execute(
     "SELECT name FROM sqlite_schema WHERE type = 'table' AND name GLOB 'ai_*'",
   )
-  assert.equal(tables.length, 11)
+  assert.equal(tables.length, 9)
   const catalog = await publishedVariantCatalog(db)
   assert.equal(catalog.sequence, initialHead.sequence)
   assert.equal(catalog.issuedAt, initialHead.issued_at)
@@ -543,6 +533,76 @@ test('table consolidation guards retired data and preserves revocations and down
   assert.equal(paused.sequence, initialHead.sequence + 1)
   assert.equal(paused.releases.find(({ tier }) => tier === 'essential').download_enabled, false)
   assert.deepEqual((await db.execute('PRAGMA foreign_key_check')).rows, [])
+})
+
+test('merging the model tables preserves complete release history and catalogue variant references', async (t) => {
+  const before = mkdtempSync(join(tmpdir(), 'casepacket-ai-model-merge-'))
+  t.after(() => rmSync(before, { recursive: true }))
+  cpSync('drizzle', before, { recursive: true })
+  const journalPath = join(before, 'meta', '_journal.json')
+  const journal = JSON.parse(readFileSync(journalPath, 'utf8'))
+  journal.entries = journal.entries.filter(({ idx }) => idx < 59)
+  writeFileSync(journalPath, JSON.stringify(journal))
+  const db = await database(t, before)
+  await db.batch(
+    [
+      `INSERT INTO ai_model (id,name,mode,revision,downloads_enabled,downloads_updated_at,downloads_updated_by_user_id)
+        VALUES ('qwen3.5-2b','Staff draft name','Review',3,0,123,'u')`,
+      {
+        sql: `INSERT INTO ai_model_release (sha256,model_id,revision,bytes,source_url,license)
+          VALUES (?,'historical-id','unpublished',42,'https://example.test/draft.gguf','MIT')`,
+        args: ['f'.repeat(64)],
+      },
+      {
+        sql: 'UPDATE ai_model_release SET revoked=1,replacement_variant_id=? WHERE sha256=?',
+        args: [`${aiModel.sha256}-macos-arm64`, aiBalancedModel.sha256],
+      },
+      {
+        sql: "UPDATE ai_catalog_variant SET state='revoked' WHERE sha256=?",
+        args: [aiBalancedModel.sha256],
+      },
+    ],
+    'write',
+  )
+  const variants = async () =>
+    (await db.execute('SELECT * FROM ai_catalog_variant ORDER BY id')).rows
+  const beforeVariants = await variants()
+  const beforeHistory = (await db.execute('SELECT * FROM ai_model_release ORDER BY rowid')).rows
+  const {
+    rows: [head],
+  } = await db.execute('SELECT sequence,issued_at FROM ai_catalog_head')
+
+  await migrate(drizzle(db), { migrationsFolder: './drizzle' })
+
+  const { rows: history } = await db.execute(`SELECT sha256,model_id,source_revision AS revision,
+    bytes,source_url,license,first_published_at,desktop_tier,desktop_name,desktop_published_at,
+    revoked,replacement_variant_id FROM ai_model WHERE record_type='release' ORDER BY rowid`)
+  assert.deepEqual(history, beforeHistory)
+  assert.deepEqual(await variants(), beforeVariants)
+  assert.deepEqual(
+    (await db.execute("SELECT revision,sha256 FROM ai_model WHERE id='historical-id'")).rows,
+    [{ revision: 0, sha256: null }],
+  )
+  const [lite] = await listAiModels(db)
+  assert.equal(lite.name, 'Staff draft name')
+  assert.equal(lite.displayName, 'CasePacket AI Lite')
+  assert.equal(lite.downloads, false)
+  assert.equal(lite.version, 3)
+  const desktop = await publishedVariantCatalog(db)
+  assert.equal(desktop.sequence, head.sequence)
+  assert.equal(desktop.issuedAt, head.issued_at)
+  assert.deepEqual(desktop.revoked, [
+    { sha256: aiBalancedModel.sha256, replacement: aiModel.sha256 },
+  ])
+  assert.deepEqual((await db.execute('PRAGMA foreign_key_check')).rows, [])
+  assert.deepEqual(
+    (
+      await db.execute(
+        "SELECT name FROM sqlite_schema WHERE type='table' AND name='ai_model_release'",
+      )
+    ).rows,
+    [],
+  )
 })
 
 test('HTTPS catalogue publishes Q4 and Q5 and preserves independent approval and v2 revocation', async (t) => {

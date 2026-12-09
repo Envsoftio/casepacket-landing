@@ -30,6 +30,12 @@ node node_modules/nuxt/bin/nuxt.mjs dev --no-fork --no-tui --no-takeover --stric
 
 Open `http://127.0.0.1:3012/sign-up`. Account email previews are saved to `.data/mail-preview/` while SMTP is unset. Use a synthetic account. To grant a synthetic, verified user staff access, run `npm run staff:grant-access -- user@example.test "Local verification"` with the same disposable database URL and portal settings.
 
+## Reset an existing portal database
+
+After verifying a backup, pause portal writes and run `npm run db:migrate` against the selected database. Run `npm run db:reset -- --confirm <exact TURSO_DATABASE_URL>` to replace all application data with the current migration defaults in one transaction. This retains the migration journal and advances the AI catalogue sequence. The reset stops if the database is behind the current migrations, has unexpected tables, or contains catalogue revocations.
+
+To seed a verified super admin during the reset, add `--super-admin <email>` and pass its password on standard input. Use hidden terminal input so the password stays out of shell history and command arguments. Before reopening the portal, verify staff sign-in and review AI download settings. Customers need to sign in again, and any old vault recovery keys are removed from the reset database.
+
 ## Portal smoke checks
 
 Point the smoke scripts at the same loopback server and disposable file URL. Run the following in another terminal, substituting the database URL printed during setup.
@@ -90,7 +96,7 @@ The desktop uses the HTTPS variant catalogue at `/api/ai/model-catalog?catalog=v
 
 Super admins use **AI models → Catalogue variants** to draft, approve, publish, retire or revoke a model with a recorded reason. Document model approvals require an evaluation reference. `CASEPACKET_AI_CATALOG_SOLO_APPROVAL=true` permits the author to approve a pilot variant. Stable approval requires a second super admin. A retired variant still authorizes installed copies. Revocation withdraws that digest for every platform and channel at the next catalogue refresh. An approved replacement can be attached.
 
-Apply `0057_consolidate_ai_tables` and `0058_consolidate_portal_tables` in order to a backed-up database during the same release as the portal code that reads the consolidated tables. The migrations preserve download controls, revocations, inventory snapshots, request limits, welcome email state and trial participation. They stop if an unused AI, trial or billing table contains rows, or if a firm trial participant lacks a matching membership. Desktop response formats and the catalogue sequence stay the same.
+Apply `0057_consolidate_ai_tables`, `0058_consolidate_portal_tables` and `0059_merge_ai_model_releases` in order to a backed-up database during the same release as the portal code that reads the consolidated tables. The migrations preserve download controls, revocations, inventory snapshots, request limits, welcome email state and trial participation. They stop if an unused AI, trial or billing table contains rows, or if a firm trial participant lacks a matching membership. Desktop response formats and the catalogue sequence stay the same.
 
 Publish corrections as new catalogue revisions. The desktop rejects any sequence lower than its cached one and any catalogue that omits an already observed revocation.
 

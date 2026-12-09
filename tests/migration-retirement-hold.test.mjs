@@ -11,6 +11,7 @@ import { allowAuthRequest } from '../lib/account-auth-limits.ts'
 import { expireAiReports, reportingRetention } from '../lib/ai-reporting-retention.ts'
 import { reserveDownloadLinkEmail } from '../lib/download-link-email.ts'
 import { listFirmTrialParticipants } from '../server/utils/licence-trials.ts'
+import { readOcrRecoveryPolicy } from '../server/utils/ocr-recovery-policy.ts'
 import { admitVaultRecoveryAttempt } from '../server/utils/vault-recovery.ts'
 import { fileDatabase } from './file-database.mjs'
 
@@ -97,6 +98,7 @@ test('portal consolidation preserves live state and refuses to discard retired b
   await db.batch(
     [
       "INSERT INTO user (id,email,name) VALUES ('owner','owner@example.test','Owner'), ('other','other@example.test','Other')",
+      "INSERT INTO ocr_recovery_policy VALUES (1, 0, 1, 1, 'owner')",
       "INSERT INTO customer_account (id,name,account_type,created_at) VALUES ('firm','Firm','organisation',1)",
       "INSERT INTO account_membership (account_id,user_id,role,created_at) VALUES ('firm','owner','owner',1)",
       "INSERT INTO licence_trial VALUES ('firm','owner',1,200)",
@@ -138,7 +140,13 @@ test('portal consolidation preserves live state and refuses to discard retired b
   const { rows: tables } = await db.execute(
     "SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name <> '__drizzle_migrations'",
   )
-  assert.equal(tables.length, 46)
+  assert.equal(tables.length, 44)
+  assert.equal(tables.some(({ name }) => name === 'ocr_recovery_policy'), false)
+  assert.deepEqual(await readOcrRecoveryPolicy(db), {
+    version: 1,
+    download_enabled: false,
+    execution_enabled: true,
+  })
   assert.deepEqual(await listFirmTrialParticipants(db, 'firm'), [
     { id: 'owner', name: 'Owner', role: 'owner' },
   ])

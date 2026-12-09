@@ -114,7 +114,7 @@ export async function modelCatalog(db: Client, { legacySearch = false } = {}) {
   const [availability, revocations] = await db.batch(
     [
       'SELECT id FROM ai_model WHERE downloads_enabled = 1',
-      'SELECT sha256 FROM ai_model_release WHERE revoked = 1',
+      'SELECT sha256 FROM ai_model WHERE revoked = 1',
     ],
     'read',
   )
