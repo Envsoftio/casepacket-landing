@@ -571,9 +571,5 @@ html[data-theme='dark'] .account-entry {
     .account-entry-signup .account-entry-footer {
       padding-block: 6px;
     }
-
-    .account-entry-signup :deep(.signup-actions) {
-      gap: 5px;
-    }
   }
 }

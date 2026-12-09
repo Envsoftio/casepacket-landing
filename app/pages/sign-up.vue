@@ -336,6 +336,18 @@ async function submit() {
   text-align: center;
 }
 
+@container (height < 240px) {
+  .signup-actions {
+    gap: 5px;
+  }
+
+  .signup-legal,
+  .signup-register {
+    font-size: 12px;
+    line-height: 1.35;
+  }
+}
+
 @media (width > 900px) and (prefers-reduced-motion: no-preference) {
   .signup-actions {
     animation: signup-actions-enter 260ms ease-out both;

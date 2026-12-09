@@ -35,10 +35,11 @@ onMounted(() => {
 
     const field = focused.getBoundingClientRect()
     const area = scrollArea.getBoundingClientRect()
-    if (field.bottom > area.bottom - 12) {
-      scrollArea.scrollTop += field.bottom - area.bottom + 12
-    } else if (field.top < area.top + 12) {
-      scrollArea.scrollTop += field.top - area.top - 12
+    const inset = Math.min(12, Math.max(0, (area.height - field.height) / 2))
+    if (field.bottom > area.bottom - inset) {
+      scrollArea.scrollTop += field.bottom - area.bottom + inset
+    } else if (field.top < area.top + inset) {
+      scrollArea.scrollTop += field.top - area.top - inset
     }
   }
 
