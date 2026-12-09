@@ -173,11 +173,27 @@
 .feature-close {
   display: grid;
   justify-items: center;
+  gap: 12px;
   padding: 36px 20px;
   border-radius: var(--radius-xl);
   background: var(--brand-backdrop);
+  color: var(--on-navy);
+  text-align: center;
+}
+.feature-close h2 {
+  color: inherit;
+  font-size: clamp(var(--type-24), 3vw, var(--type-36));
+  font-weight: 700;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.feature-close p {
+  max-width: 56ch;
+  color: var(--on-navy-muted);
+  text-wrap: pretty;
 }
 .feature-close .action.primary {
+  margin-block-start: 8px;
   background: var(--on-navy);
   color: var(--navy);
 }

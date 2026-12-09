@@ -186,11 +186,13 @@ useSiteSeo(page, { marketing: true })
           </div>
         </nav>
         <div class="frame feature-close-frame">
-          <div class="feature-close">
+          <section class="feature-close" aria-labelledby="feature-close-title">
+            <h2 id="feature-close-title">Prepare your next court bundle with CasePacket</h2>
+            <p>Try CasePacket on your computer. Your trial starts when you open the desktop app.</p>
             <NuxtLink to="/sign-up" class="action primary">
               Start free 7-day trial <ArrowRight :size="16" aria-hidden="true" />
             </NuxtLink>
-          </div>
+          </section>
         </div>
       </article>
     </main>
