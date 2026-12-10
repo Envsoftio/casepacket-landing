@@ -6,7 +6,9 @@ import { casePacketEnv } from './lib/casepacket-env.mjs'
 import { discoveryHeaders, NO_INDEX } from './scripts/discovery.mjs'
 import { loadSiteConfig, publicPages, publicRedirects } from './scripts/site-config.mjs'
 
-const settings = loadSiteConfig()
+const settings = loadSiteConfig(
+  casePacketEnv('LOCAL_TRIAL_BUILD_DIR') ? { env: { ...process.env } } : undefined,
+)
 const seoHeaders = discoveryHeaders(settings)
 function sourcePath(path: string) {
   const nativePath = fileURLToPath(new URL(path, import.meta.url))

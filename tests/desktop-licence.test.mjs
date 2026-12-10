@@ -125,6 +125,7 @@ test('staff-granted personal licence has an automatic seat and a bounded signed 
   assert.equal(signed.version, 4)
   assert.equal(signed.assignmentGeneration, 1)
   assert.equal(signed.exp * 1000, result.expiresAt)
+  assert.equal(signed.termEndsAt, term.endsAt)
   const shorter = await changeLicenceTerm(
     db,
     'personal',
@@ -132,7 +133,9 @@ test('staff-granted personal licence has an automatic seat and a bounded signed 
     { ...term, action: 'revise', previousId: id, endsAt: now + oneDay },
     now,
   )
-  assert.equal((await issue('personal', 'owner', 'refresh', now)).expiresAt, now + oneDay)
+  const revised = await issue('personal', 'owner', 'refresh', now)
+  assert.equal(revised.expiresAt, now + oneDay)
+  assert.equal(claims(revised.grant).termEndsAt, now + oneDay)
   assert.equal(await currentLicenceTerm(db, 'personal', now + oneDay), null)
   await changeLicenceTerm(
     db,

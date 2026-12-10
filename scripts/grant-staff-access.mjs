@@ -1,7 +1,8 @@
 import { createClient } from '@libsql/client'
 import { randomUUID } from 'node:crypto'
+import { existsSync } from 'node:fs'
+import { devDatabase, devDatabaseUrl } from './dev-portal.mjs'
 
-process.loadEnvFile('.env')
 const email = process.argv[2]?.trim().toLowerCase()
 const reason = process.argv.slice(3).join(' ').trim()
 if (!email || !reason) {
@@ -10,8 +11,13 @@ if (!email || !reason) {
   )
   process.exit(2)
 }
+const databaseUrl = process.env.TURSO_DATABASE_URL || devDatabaseUrl
+if (databaseUrl === devDatabaseUrl && !existsSync(devDatabase)) {
+  console.error('Start the CasePacket dev portal before granting staff access.')
+  process.exit(1)
+}
 const client = createClient({
-  url: process.env.TURSO_DATABASE_URL,
+  url: databaseUrl,
   authToken: process.env.TURSO_AUTH_TOKEN,
 })
 try {

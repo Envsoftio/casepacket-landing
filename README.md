@@ -26,7 +26,9 @@ npm ci
 npm run dev
 ```
 
-Open `http://localhost:3000`. The development server listens on localhost and exits if port 3000 is occupied. The `predev` script refreshes generated content before Nuxt starts.
+Open `http://localhost:3000` or go to `http://localhost:3000/internal/overview` for staff administration. The dev server uses the persistent local `.data/local-trial/portal.db` for accounts, licence grants and seats. The launcher prints the database path, skips the checkout’s `.env`, and refreshes generated content before Nuxt starts.
+
+For desktop development, run `./dev.sh` from the desktop checkout. It starts this same portal and provides the matching licence verification key to Tauri. Start either command once per session because they share port 3000.
 
 To build and inspect the public static site, run the following.
 
