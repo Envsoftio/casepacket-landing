@@ -180,6 +180,7 @@ export async function issueDesktopLicence(
       exp,
       refreshAfter,
       assignmentGeneration,
+      ...(term ? { termEndsAt: term.endsAt } : {}),
       installationKey: proof.thumbprint,
       version: 4,
     })

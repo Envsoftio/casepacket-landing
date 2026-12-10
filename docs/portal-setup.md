@@ -11,7 +11,11 @@
 
 ## Local setup
 
-Install with the Node version pinned in [the Nuxt checkout](../.nvmrc) and `npm ci`. Use a disposable database for this routine. From that checkout:
+Install with the Node version pinned in [the Nuxt checkout](../.nvmrc) and `npm ci`. For routine development, run `./dev.sh` from the desktop checkout, or `npm run dev` from this checkout for browser-only development. Both use port 3000 and `.data/local-trial/portal.db`. Open `http://localhost:3000/internal/overview` for staff administration.
+
+To make a synthetic local user a super admin, sign up at `http://localhost:3000/sign-up`, verify the account via its preview in `.data/mail-preview/`, then run `npm run staff:grant-access -- user@example.test "Local development"` from this checkout. The command defaults to the same local database. For any other target, pass `TURSO_DATABASE_URL` and any required `TURSO_AUTH_TOKEN` explicitly.
+
+For a separate disposable verification database, run the following from the Nuxt checkout.
 
 ```sh
 portal_fixture_dir=$(mktemp -d /private/tmp/casepacket-portal.XXXXXX)
@@ -74,7 +78,7 @@ The footer, public policies and their Markdown exports use `hello@casepacket.leg
 `CASEPACKET_SUPPORT_EMAIL`, use the verified recipient for support, account security, billing and grievances.
 `ZEPTOMAIL_FROM` controls the outbound sender for account email.
 
-Local development defaults to `.data/casepacket-dev.db`. Set `TURSO_DATABASE_URL` to select another database.
+The dev launcher sets `TURSO_DATABASE_URL` to `.data/local-trial/portal.db`. When running Nuxt directly, set `TURSO_DATABASE_URL` explicitly. Nuxt’s development fallback is `.data/casepacket-dev.db`.
 
 The product scope is user login, subscription management, device licensing and support tickets. Organisation membership and staff administration support those workflows. Optional AI setup, diagnostics and feature reporting follows the CasePacket AI PRD §6D. See `PRD_CUSTOMER_AND_ADMIN_BACKEND.md`.
 
