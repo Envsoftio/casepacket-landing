@@ -10,13 +10,24 @@ const cdnHosts = new Set([
 
 export const stableReleaseTag = /^v(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/
 export const unsignedReleaseTag = /^v\d+\.\d+\.\d+-unsigned\.[1-9]\d*$/
+const selfSignedReleaseMarker = '<!-- casepacket-release-channel:self-signed -->'
 
 export type GithubAsset = { id: number; name: string; size: number }
 export type GithubRelease = {
   tag_name: string
   draft: boolean
   prerelease: boolean
+  body?: string | null
   assets: GithubAsset[]
+}
+
+export function isSelfSignedRelease(release: GithubRelease) {
+  return (
+    unsignedReleaseTag.test(release.tag_name) ||
+    (stableReleaseTag.test(release.tag_name) &&
+      typeof release.body === 'string' &&
+      release.body.includes(selfSignedReleaseMarker))
+  )
 }
 
 async function githubRequest(path: string, accept: string, timeout = 10_000) {

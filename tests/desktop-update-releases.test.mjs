@@ -38,6 +38,43 @@ function release(tag, brand = 'CasePacket', platforms = Object.keys(packages)) {
   }
 }
 
+test('Plain-version releases remain on the update channel identified by release metadata', async (t) => {
+  process.env.CASEPACKET_RELEASES_GITHUB_TOKEN = 'fixture-token'
+  t.after(() => delete process.env.CASEPACKET_RELEASES_GITHUB_TOKEN)
+  const platform = 'windows-x86_64'
+  const tag = 'v1.2.3'
+  const selfSigned = {
+    ...release(tag, 'CasePacket', [platform]),
+    body: '<!-- casepacket-release-channel:self-signed -->',
+  }
+  let active = selfSigned
+  t.mock.method(globalThis, 'fetch', async (input) => {
+    const path = String(input).slice(upstream.length)
+    if (path === '/contents/latest-windows-x86_64.json?ref=main') {
+      return Response.json({
+        encoding: 'base64',
+        content: Buffer.from(JSON.stringify({ version: '1.2.3' })).toString('base64'),
+      })
+    }
+    if (path === `/releases/tags/${tag}` || path === '/releases/latest')
+      return Response.json(active)
+    if (path === '/releases/assets/1') {
+      return Response.json({
+        version: '1.2.3',
+        platforms: { [platform]: { signature: 'fixture' } },
+      })
+    }
+    assert.fail(`Unexpected GitHub API request: ${path}`)
+  })
+  const manifest = await getDesktopUpdateManifest('unsigned', portal, platform)
+  assert.equal(manifest.version, '1.2.3')
+  assert.match(manifest.platforms[platform].url, /\/unsigned\/v1\.2\.3\/windows-x86_64$/)
+  assert.equal((await getDesktopUpdateAsset('unsigned', tag, platform)).id, 2)
+  assert.equal(await getDesktopUpdateManifest('stable', portal), null)
+  active = { ...active, body: 'Publisher-signed release' }
+  assert.equal(await getDesktopUpdateManifest('unsigned', portal, platform), null)
+})
+
 test('Apple Silicon uses its unsigned pointer with the same metadata and legacy fallback', async (t) => {
   process.env.CASEPACKET_RELEASES_GITHUB_TOKEN = 'fixture-token'
   t.after(() => delete process.env.CASEPACKET_RELEASES_GITHUB_TOKEN)
@@ -66,8 +103,7 @@ test('Apple Silicon uses its unsigned pointer with the same metadata and legacy 
       if (applePointer === 'malformed') return Response.json({ encoding: 'base64', content: '!' })
       return new Response(null, { status: 404 })
     }
-    if (path === '/contents/latest.json?ref=main')
-      return pointer(shared.tag_name)
+    if (path === '/contents/latest.json?ref=main') return pointer(shared.tag_name)
     if (path === '/releases?per_page=1') return Response.json([])
     if (path === '/releases/tags/' + shared.tag_name) return Response.json(shared)
     if (path === '/releases/tags/' + targeted.tag_name) return Response.json(targeted)
@@ -114,8 +150,7 @@ test('Windows unsigned routes serve their own release, return 204 without it, an
     assert.equal(options.headers.Authorization, 'Bearer fixture-token')
     if (path === '/contents/latest-windows-x86_64.json?ref=main')
       return windowsPointer ? pointer(tag) : new Response(null, { status: 404 })
-    if (path === '/contents/latest.json?ref=main')
-      return pointer('v1.2.3-unsigned.55')
+    if (path === '/contents/latest.json?ref=main') return pointer('v1.2.3-unsigned.55')
     if (path === '/releases?per_page=1') return Response.json([])
     if (path === '/releases/tags/' + tag) return Response.json(githubRelease)
     if (path === '/releases/assets/1')
@@ -173,7 +208,8 @@ test('Windows unsigned routes serve their own release, return 204 without it, an
   const { default: downloadRoute } =
     await import('../server/api/desktop/updates/[channel]/[tag]/[platform].get.ts')
   const app = h3.createApp()
-  const router = h3.createRouter()
+  const router = h3
+    .createRouter()
     .get('/api/desktop/updates/:channel/:tag/:platform', downloadRoute)
     .get('/api/desktop/updates/:channel', metadataRoute)
   app.use(router.handler)

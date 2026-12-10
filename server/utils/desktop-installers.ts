@@ -8,9 +8,9 @@ import { applicationFailure } from './application-error.ts'
 import {
   findReleaseAsset,
   isPublishedRelease,
+  isSelfSignedRelease,
   readGithubReleaseJson,
   stableReleaseTag,
-  unsignedReleaseTag,
   type GithubAsset,
   type GithubRelease,
 } from './desktop-releases.ts'
@@ -57,7 +57,7 @@ function completeInstallers(
 ): Installer[] | undefined {
   const version = release.tag_name.slice(1).split('-')[0]
   if (!version) return
-  const unsigned = unsignedReleaseTag.test(release.tag_name)
+  const unsigned = isSelfSignedRelease(release)
   const suffix = release.prerelease ? '-unsigned' : ''
   const installers = platforms.map((platform): Installer | null => {
     const config = installerPackages[platform]
@@ -93,11 +93,21 @@ export async function getDesktopInstallers(): Promise<Installer[]> {
 
   const published = releases.filter(isPublishedRelease)
   const stable = published
-    .filter((release) => !release.prerelease && stableReleaseTag.test(release.tag_name))
+    .filter(
+      (release) =>
+        !release.prerelease &&
+        stableReleaseTag.test(release.tag_name) &&
+        !isSelfSignedRelease(release),
+    )
     .sort((a, b) => b.tag_name.localeCompare(a.tag_name, 'en', { numeric: true }))
-  const unsigned = published
-    .filter((release) => unsignedReleaseTag.test(release.tag_name))
-    .sort((a, b) => Number(b.tag_name.split('.').at(-1)) - Number(a.tag_name.split('.').at(-1)))
+  const unsigned = published.filter(isSelfSignedRelease).sort((a, b) => {
+    const [left = a.tag_name, leftSeries] = a.tag_name.split('-unsigned.')
+    const [right = b.tag_name, rightSeries] = b.tag_name.split('-unsigned.')
+    const baseOrder = right.localeCompare(left, 'en', { numeric: true })
+    if (baseOrder || leftSeries === rightSeries) return baseOrder
+    if (!leftSeries || !rightSeries) return leftSeries ? 1 : -1
+    return rightSeries.localeCompare(leftSeries, 'en', { numeric: true })
+  })
 
   for (const release of [...stable, ...unsigned]) {
     const installers = completeInstallers(release, platforms)

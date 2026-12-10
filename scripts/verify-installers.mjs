@@ -13,9 +13,13 @@ import {
   unsignedReleaseTag,
 } from '../server/utils/desktop-releases.ts'
 
-export async function verifyInstallerAvailability(tag, installers) {
-  const unsigned = unsignedReleaseTag.test(tag)
-  if (!unsigned && !stableReleaseTag.test(tag))
+export async function verifyInstallerAvailability(
+  tag,
+  installers,
+  { selfSigned = unsignedReleaseTag.test(tag) } = {},
+) {
+  const legacy = unsignedReleaseTag.test(tag)
+  if ((!legacy && !stableReleaseTag.test(tag)) || (legacy && !selfSigned))
     throw new Error('Provide the tested CasePacket release tag.')
   const platforms = new Set(installers.map((installer) => installer.platform))
   const enabled = enabledInstallerPlatforms()
@@ -28,7 +32,7 @@ export async function verifyInstallerAvailability(tag, installers) {
       (installer) =>
         !isDesktopDownloadPlatform(installer.platform) ||
         installer.releaseTag !== tag ||
-        installer.unsigned !== unsigned ||
+        installer.unsigned !== selfSigned ||
         !installer.asset.name.startsWith('CasePacket-'),
     )
   ) {
@@ -91,7 +95,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     const installers = await getDesktopInstallers().catch((cause) => {
       throw new Error('Could not read the configured GitHub release repository.', { cause })
     })
-    await verifyInstallerAvailability(tag, installers)
+    await verifyInstallerAvailability(tag, installers, { selfSigned: installers[0]?.unsigned })
     console.log(
       `The configured release repository supplies ${installers.length} CasePacket installers for ${tag}.`,
     )

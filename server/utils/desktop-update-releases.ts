@@ -2,6 +2,7 @@ import { applicationFailure } from './application-error.ts'
 import {
   findReleaseAsset,
   isPublishedRelease,
+  isSelfSignedRelease,
   readGithubReleaseJson,
   readReleaseManifest,
   stableReleaseTag,
@@ -38,13 +39,16 @@ function updateAsset(release: GithubRelease, platform: UpdatePlatform) {
 }
 
 function matchesChannel(channel: UpdateChannel, tag: string) {
-  return (channel === 'stable' ? stableReleaseTag : unsignedReleaseTag).test(tag)
+  return stableReleaseTag.test(tag) || (channel === 'unsigned' && unsignedReleaseTag.test(tag))
 }
 
 async function releaseByTag(channel: UpdateChannel, tag: string) {
   if (!matchesChannel(channel, tag)) return null
   const release = await readGithubReleaseJson(`/releases/tags/${tag}`, true)
-  return isPublishedRelease(release) && !release.prerelease && release.tag_name === tag
+  return isPublishedRelease(release) &&
+    !release.prerelease &&
+    release.tag_name === tag &&
+    isSelfSignedRelease(release) === (channel === 'unsigned')
     ? release
     : null
 }
@@ -54,6 +58,7 @@ async function channelRelease(channel: UpdateChannel, requestedPlatform?: Update
     const release = await readGithubReleaseJson('/releases/latest', true)
     return isPublishedRelease(release) &&
       !release.prerelease &&
+      !isSelfSignedRelease(release) &&
       matchesChannel(channel, release.tag_name)
       ? release
       : null
@@ -69,7 +74,7 @@ async function channelRelease(channel: UpdateChannel, requestedPlatform?: Update
   const pointer =
     requestedPlatform === windowsX64
       ? platformPointer
-      : platformPointer ?? (await readGithubReleaseJson(`/contents/latest.json${feedRef}`, true))
+      : (platformPointer ?? (await readGithubReleaseJson(`/contents/latest.json${feedRef}`, true)))
   if (pointer === null) return null
   const file = pointer as { encoding?: unknown; content?: unknown }
   if (
