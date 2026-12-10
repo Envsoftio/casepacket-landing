@@ -1,6 +1,6 @@
 # CasePacket: pricing, prepaid payments and referral proposal
 
-**Proposal, 7 December 2026.** Only the seat-limit fix (section 2, item 4) is in the code; everything else is still a proposal. It covers:
+**Proposal, 7 December 2026, brought in line with the Codex prompt on 11 December 2026.** The seat-limit fix (section 2, item 4) is committed. Everything else is built from the Codex prompt, `/Users/vishnu/Work/CasePacket/PROMPT_PRICING_PAYMENTS_REFERRALS.md`. This document explains the reasoning; the prompt has the exact build steps and wins where the two differ. It covers:
 
 1. A review of the current checkout code, and what to change before live sales.
 2. How firms are onboarded, and how team changes mid-term work.
@@ -13,11 +13,13 @@ Owner decisions this builds on (7 December 2026):
 - **No subscriptions or AutoPay.** Customers buy a one-time pass.
 - **Keep any term from 1 to 12 months**, as the portal allows today.
 - **Solo advocates can't add seats for now.** A solo who needs colleagues creates a separate firm account.
-- **Launch with low prices**, because a new product is hard to sell at first.
+- **Launch with low prices**, because a new product is hard to sell at first. The launch, standard and junior price books in section 6 were approved as listed on 11 December 2026.
 - **Run the junior, student and bar association offers from launch**, not later.
 - **Development mode, no real users yet.** No backward compatibility with installed desktops or old API shapes is needed.
 - **Payment happens on our website**, in Razorpay Standard Checkout opened from an order our backend creates. The backend verifies each payment and handles webhooks (section 2, item 5).
 - **The business is GST-registered**, so the portal issues GST tax invoices and credit notes itself (section 2, item 5).
+- **No refunds on purchases** (10 December 2026, confirmed 11 December 2026). Passes and seats can't be refunded once bought, for any reason. The free trial is the way to try first (section 5).
+- **Billing details are shown on the customer dashboard**, with the payment history and invoices (section 2, item 5).
 - **Admins control coupons and the referral programme.** Coupons support rupees off, percent off or bonus days, with plan, term, audience and first-or-renewal rules, per-account and total limits, batch single-use codes and reports. Referral values (days, trial length, release delay, yearly cap, review threshold) are admin settings, versioned per attribution. The Codex prompt (`/Users/vishnu/Work/CasePacket/PROMPT_PRICING_PAYMENTS_REFERRALS.md`, Phases 7 and 9) has the full list.
 
 Tax and Bar Council points below are a product view, not legal or tax advice. Have a CA and an advocate confirm them before launch.
@@ -49,17 +51,15 @@ The portal already sells one-time prepaid access, not a subscription. That fits 
 
 1. **Keep any term from 1 to 12 months.** No change to `licence-purchases.ts:90` or the dropdown in `billing.vue`.
 
-2. **Replace percentage discounts with a 12-row price book.** Store an exact GST-inclusive price for each month count, 1 to 12, for each plan, in a versioned `licence_plan_price` table: `plan_id, plan_revision, access_months, total_paise, effective_from`. The full table is in section 6.
+2. **Replace percentage discounts with a 12-row price book.** Store an exact GST-inclusive price for each month count, 1 to 12, for each plan and each of two books (`launch` and `standard`), in a `licence_plan_price` table: `plan_id, price_book, access_months, total_paise`, unique on the first three. Editing prices bumps the plan revision, so open quotes fail. The full tables are in section 6.
    - The current percentage tiers give untidy totals, such as ₹5,089.80 for 12 months.
    - With a price book, the quote, the invoice and the public pricing page all show the same number.
    - When staff save prices, check that a longer term never costs more in total and never costs more per month.
-   - Retire `prepaid_discount`, or keep it only for staff analysis.
+   - Retire `prepaid_discount` and its editor.
 
-   If you'd rather keep percentages, add a rounding rule that makes totals end in 9, and check the same two conditions.
+3. **Fix Solo buying a 2-seat term.** Solo has `minimum_devices = 2` (meaning two computers), and personal checkout forces `quantity = minimum_devices`. `verifiedPurchaseTerm` copies that quantity into `licence_term.seat_quantity`, so a Solo purchase creates a 2-seat term. A staff grant for a personal account must have exactly 1 seat (`changeLicenceTerm`). Rename `minimum_devices` to `minimum_seats`: Solo 1, Chamber 2. Personal purchases get exactly 1 seat. The 2-computers-per-seat limit stays where it is today, in `licence-computers.ts`. Chamber is sold per advocate seat, not per device, as the licensing PRD already says.
 
-3. **Fix Solo buying a 2-seat term.** Solo has `minimum_devices = 2` (meaning two computers), and personal checkout forces `quantity = minimum_devices`. `verifiedPurchaseTerm` copies that quantity into `licence_term.seat_quantity`, so a Solo purchase creates a 2-seat term. A staff grant for a personal account must have exactly 1 seat (`changeLicenceTerm`). Split the column into `seats` (advocates) and `computers_per_seat` (2). Personal purchases get exactly 1 seat. Chamber is sold per advocate seat, not per device, as the licensing PRD already says.
-
-4. **Stop firms using more seats than they paid for. Fixed in the code on 7 December 2026; not committed.**
+4. **Stop firms using more seats than they paid for. Fixed on 7 December 2026 and committed.**
 
    The bug: the desktop checked only that a person had a seat assignment, never that the number of assignments fit the paid seat count. A firm with 5 people assigned could renew for 2 seats and all 5 kept working.
 
@@ -75,25 +75,25 @@ The portal already sells one-time prepaid access, not a subscription. That fits 
    - **Order first.** The server creates the purchase and a Razorpay order (receipt = purchase ID) and gives the browser only the order ID, amount and public key.
    - **Verify on the server.** After payment, a verify route checks the signature against the stored order ID, fetches the payment from Razorpay, captures it if it's only authorised, and applies the term once. A signature alone never grants access.
    - **Webhooks as the safety net.** `order.paid`, `payment.captured`, `payment.authorized`, `payment.failed`, refund and dispute events, each stored once by `x-razorpay-event-id`. The handler replies within 5 seconds, because Razorpay retries for 24 hours and then disables the webhook.
-   - **GST invoices from the portal.** The business is GST-registered, and Razorpay's docs say "You cannot create GST compliant invoices using APIs". So the portal issues them: consecutive numbers per financial year (at most 16 characters, for example `CP/26-27/000123`), seller GSTIN and SAC, buyer details and optional GSTIN, place of supply, CGST plus SGST or IGST back-calculated from the GST-inclusive price, a PDF on demand, and credit notes for refunds.
-   - **Billing profile:** name, email, phone, address and state, plus an optional GSTIN and business name. Required before the first checkout.
+   - **GST invoices from the portal.** The business is GST-registered, and Razorpay's docs say "You cannot create GST compliant invoices using APIs". So the portal issues them: consecutive numbers per financial year (at most 16 characters, for example `CP/26-27/000123`), seller GSTIN and SAC, buyer details and optional GSTIN, place of supply, CGST plus SGST or IGST back-calculated from the GST-inclusive price, a PDF on demand, and credit notes when money for an invoiced purchase goes back (a lost dispute).
+   - **Billing details on the dashboard:** name, email, phone, address and state, plus an optional GSTIN and business name. Required before the first checkout. Owners and billing managers see and edit them on Plans & billing, in this order: current pass, buy or renew, billing details, payment history (date, pass, amount, status, payment method such as UPI or a card's last 4 digits, invoice link), then invoices. Edits apply to future invoices only.
+   - **No-refund notice before Pay:** "Passes can't be refunded. Try the free trial first.", with an unticked box the buyer must tick. The acceptance time and policy version are stored on the purchase.
    - **CA check** before live payments: invoice format, SAC, rounding, and whether e-invoicing applies.
 
 6. **Run a scheduled reconciler.** Today a payment is confirmed only by the webhook, by the buyer returning to the billing page, or by the buyer clicking Check. If the webhook fails and the buyer closes the tab, the purchase stays pending. Add a Netlify scheduled function every 10 minutes, like `netlify/functions/ai-reporting-retention.mts`. It should fetch each pending purchase's order payments from Razorpay, apply captured ones, capture authorised ones, retry webhook events that didn't finish, and expire purchases with no payment after 30 minutes.
 
-7. **Hold orphan payments instead of ignoring them.** `reconcilePaymentWebhook` only looks up `status = 'pending'` (`licence-purchases.ts:413`). If Razorpay reports a paid link for a purchase already marked `expired`, the code returns `{received: true}` and nothing happens. The customer has paid and has no access. With orders this matters more, because a Razorpay order stays open after our purchase expires. Apply a late payment automatically when no later purchase for the account was paid; otherwise record it as `needs_review` and alert staff, who apply the term or refund it. The billing architecture document already requires this.
+7. **Hold orphan payments instead of ignoring them.** `reconcilePaymentWebhook` only looks up `status = 'pending'` (`licence-purchases.ts:413`). If Razorpay reports a paid link for a purchase already marked `expired`, the code returns `{received: true}` and nothing happens. The customer has paid and has no access. With orders this matters more, because a Razorpay order stays open after our purchase expires. Apply a late payment automatically when no later purchase for the account was paid; otherwise record it as `needs_review` and alert staff, who apply the term or return the payment. The billing architecture document already requires this.
 
-8. **Handle refunds and disputes.** Subscribe to the refund events (`refund.created`, `refund.processed`, `refund.failed`) and the dispute events. Add a staff refund action that uses Razorpay's Refund API.
-   - Full refund: revoke the purchase term and issue a credit note.
-   - Partial refund: shorten the term and issue a credit note.
-   - Failed refund: alert billing staff.
-   - Lost dispute: revoke the term and issue a credit note.
+8. **Handle disputes and return payments that bought nothing.** There are no purchase refunds.
+   - **Return payment:** a staff action, only for a second capture on one order or a late payment that couldn't be applied. It refunds the full amount through Razorpay's refund API and never touches a term. A failed return alerts billing staff.
+   - **A refund made from the Razorpay Dashboard** on an applied payment goes to staff review; access doesn't change automatically.
+   - **Disputes:** flag the purchase and keep access. Give staff an evidence summary (purchase, no-refund acceptance, invoice, activation dates). A lost dispute revokes the term and issues a credit note.
 
-   Each case reverses any pending referral reward. Local matters stay readable, as the PRD requires.
+   A dispute reverses any pending referral reward. Local matters stay readable, as the PRD requires.
 
 9. **Show exact access dates before payment.** The quote has amounts but no dates. Return `startsAt` and `endsAt` from the server, using the same `preparePurchaseTerm` logic, and show them: "Access from 7 Mar 2027 to 7 Mar 2028". This matters most for early renewals, where the term starts in the future.
 
-10. **Update the legal and public pages.** The refund policy still has a "Subscription cancellation" section (`content/legal/refund-policy.md:19`). Rewrite it for one-time passes. Razorpay's live-mode review also needs pricing visible without signing in. Publish a public `/pricing` page with GST-inclusive prices; Consumer Protection rules expect the total, tax-inclusive price.
+10. **Update the legal and public pages.** The refund policy (`content/legal/refund-policy.md`, updated 8 December 2026) no longer mentions subscriptions, but it still promises a refund of unused time when we end someone's access, and general refund remedies. Revise it into a no-refund policy for one-time passes at the same URL (section 5). Razorpay's live-mode review also needs pricing visible without signing in. Publish a public `/pricing` page with GST-inclusive prices; Consumer Protection rules expect the total, tax-inclusive price.
 
 ### P1: soon after launch
 
@@ -107,11 +107,11 @@ The portal already sells one-time prepaid access, not a subscription. That fits 
 
 14. **Keep trial days when buying during the trial.** At present a purchase during the trial starts at payment, and the rest of the trial is lost. Start the paid term at the later of payment or trial end, and say so: "Buy now and keep your remaining trial days". This encourages buying during the trial.
 
-15. **Cap prepaid future access at 24 months.** Stacking is unlimited today. A cap limits refund exposure and stops buyers stockpiling several annual passes just before a price rise.
+15. **Cap prepaid future access at 24 months.** Stacking is unlimited today. A cap limits dispute exposure and stops buyers stockpiling several annual passes just before a price rise.
 
 16. **Firm seat changes.** Today a mid-term firm purchase stacks a whole new term after the current one (`licence-terms.ts:82`), so there's no way to add a seat now. Section 4 has the full design.
 
-17. **Detect duplicate captures.** If two payments are captured on one order, for example from two tabs, only one can be applied. The second is the customer's money with no access. Flag any order with more than one captured payment for staff, who refund the extra.
+17. **Detect duplicate captures.** If two payments are captured on one order, for example from two tabs, only one can be applied. The second is the customer's money with no access. Flag any order with more than one captured payment for staff, who return the extra payment.
 
 ---
 
@@ -124,8 +124,8 @@ The portal already sells one-time prepaid access, not a subscription. That fits 
 | 3 | Payment declined or failed | Razorpay's reason, and **Try again** in the same checkout | The order stays open and accepts another attempt. The failure is recorded. No access change |
 | 4 | UPI or bank still pending | "We're confirming your payment. Don't pay again." | Webhook or reconciler applies it when it's captured. An authorised payment is captured by us, or Razorpay refunds it after 3 days |
 | 5 | Closes the checkout window | **Resume payment** within 30 minutes, or **Change plan** | Purchase expires or is abandoned locally (orders can't be cancelled). Coupon and referral reservation released |
-| 6 | Charged twice | The extra payment refunded, with an email | Second capture on one order flagged; staff refund it and it's audited (new) |
-| 7 | Paid, but our record had expired | "We received your payment. Activating…" or a support reference | Applied automatically if no later purchase was paid; otherwise held as `needs_review` for staff to apply or refund (new) |
+| 6 | Charged twice | The extra payment returned, with an email | Second capture on one order flagged; staff return it and it's audited. Not a purchase refund (new) |
+| 7 | Paid, but our record had expired | "We received your payment. Activating…" or a support reference | Applied automatically if no later purchase was paid; otherwise held as `needs_review` for staff to apply or return (new) |
 | 8 | Renews early | "Access from {current end} to {new end}" | Stacks after paid-through (already works) |
 | 9 | Renews within the 3-day grace | Continuous access, no gap | Term starts at the old end (new) |
 | 10 | Renews after lapse | Starts today | Term starts at payment (already works) |
@@ -133,11 +133,11 @@ The portal already sells one-time prepaid access, not a subscription. That fits 
 | 12 | Staff grant active when paying | Purchase dates shown | Staff grant ended, or purchase deferred (already works) |
 | 13 | Plan price changes while checkout is open | Pays the quoted price | Purchase keeps its price snapshot (already works) |
 | 14 | Firm adds a seat mid-term | "₹X today, ends on {current end}" | Prorated seat add-on ending with the current term (new, section 4) |
-| 15 | Firm wants fewer seats | Applies at the next renewal | Owner picks who keeps a seat before paying. Checkout is blocked until assignments fit (new) |
+| 15 | Firm wants fewer seats | Applies at the next renewal | Checkout isn't blocked. On the day the smaller term starts, seats beyond the paid count lose desktop access, most recently assigned first, until the owner removes the extra seats (already works, section 2 item 4) |
 | 16 | Solo wants a colleague on CasePacket | Create a firm account and buy firm seats there. The personal pass keeps running | No added seats on personal accounts for now (section 4) |
-| 17 | Refund approved | The refund amount, date and credit note | Refund API, credit note, then term revoked or shortened, referral reversed (new) |
-| 18 | Chargeback or dispute | Account flagged, support contacts them | Term frozen. Revoked if the dispute is lost (new) |
-| 19 | Wrong account bought | Support moves it | Staff transfer with an audit record |
+| 17 | Asks for a refund | "Passes can't be refunded", with help to get the app working | No refund. Support case opened; staff may add up to 30 goodwill days instead (Codex prompt Phase 4) |
+| 18 | Chargeback or dispute | Access continues while it's open | Purchase flagged; staff submit the evidence summary. Term revoked and credit note issued if the dispute is lost (new) |
+| 19 | Wrong account bought | Support moves it | Staff move the purchase to the right account, with an audit record. Only personal to personal or firm to firm; the invoice stays as issued (Codex prompt Phase 4) |
 | 20 | Wrong billing details | Correct them for future invoices | Billing profile edit applies to future invoices. Issued invoices are never edited; staff handle any correction with the CA (new) |
 | 21 | Expires during a bundle build | Build finishes, then read-only | Desktop checks at the start of each protected operation (PRD §7) |
 | 22 | Foreign card | Not accepted at launch | Keep international payments off in Razorpay. India only |
@@ -150,10 +150,10 @@ The portal already sells one-time prepaid access, not a subscription. That fits 
 
 | Area | Today | Where |
 |---|---|---|
-| Accounts | Every user gets a personal account automatically. It holds one seat and can't have members; the membership API returns 404 for personal accounts. | `lib/customer-accounts.ts`, `server/api/membership/[...path].ts` |
+| Accounts | A *Just me* sign-up gets a personal account; a *My chamber or firm* sign-up gets only the firm, with no personal account (8 December 2026). A personal account holds one seat and can't have members; the membership API returns 404 for personal accounts. | `lib/customer-accounts.ts`, `server/api/membership/[...path].ts` |
 | Firms | A firm is a separate organisation account. Its creator is the owner and invites people by email as admin, billing manager or member. Invitations last 7 days. | `server/api/membership/[...path].ts` |
 | Seats | Bought on the firm's billing page. After a person accepts, the owner or an admin assigns them a seat by hand. The desktop refuses a member without a seat (`no_seat`). Removing a member frees their seat. | `changeOrganisationSeat` in `licence-terms.ts`, `desktop-licence.ts` |
-| Trial | Only the firm owner can start a trial on a firm account, on one computer. Members can't try it. Each person gets one trial. | `desktop-licence.ts`, `licence-trials.ts` |
+| Trial | Built 8 December 2026: a firm trial covers the owner plus up to 2 members for 7 days, from when the first of them opens the desktop. Members are tracked in `account_membership.trial_joined_at`. A used personal trial doesn't block joining a firm trial. | `desktop-licence.ts`, `licence-trials.ts` |
 | Adding seats mid-term | Not possible. A purchase made while a paid term runs starts after that term ends. | `licence-terms.ts:82`, `billing.vue` |
 | Solo to firm | No path. Paid days stay on the personal account, and the new firm must buy its own term. Staying this way for now. | — |
 | Seat limit | Enforced at grant time since 7 December 2026: seats beyond the paid count are refused, most recent assignment first (item 4 in section 2). | `desktop-licence.ts`, `licence-terms.ts` |
@@ -164,12 +164,12 @@ A personal account keeps exactly one seat. A solo advocate who needs colleagues 
 
 ### Firm onboarding in the dashboard
 
-1. **Sign-up asks "Who is CasePacket for?"**, with two answers: *Just me* or *My chamber or firm*. Choosing a firm creates the organisation straight away and opens a setup checklist on the firm overview:
-   - Firm details and billing: name, state, optional GSTIN
+1. **Sign-up asks "Who is CasePacket for?"**, with two answers: *Just me* or *My chamber or firm* (built 8 December 2026). The firm is created after email verification. Still to build: turn the overview's "Get your chamber started" block into a setup checklist, with each item marked done from real data:
+   - Billing details
    - Invite your team
    - Start the firm trial, or buy seats
    - Download the desktop app
-2. **Firm trial.** 7 days for the owner and up to 2 invited people, each given a seat automatically. Today only the owner can try it, so a senior can't let the juniors who actually make the bundles test it. The one-trial-per-person rule still applies.
+2. **Firm trial** (built 8 December 2026). 7 days for the owner and up to 2 other people, so a senior can let the juniors who actually make the bundles test it. Members join when they first open the desktop while the trial runs.
 3. **Invite with a seat.** The invitation form gets a **Give a CasePacket seat** option, ticked by default while a seat is free. The seat is held while the invitation is pending and assigned the moment the person accepts. A revoked or expired invitation frees it. Today this takes two visits: invite, wait for them to accept, then come back and assign.
 4. **People without a seat are free.** Clerks and office managers can be billing managers or members with no seat, and pay nothing. Say this on the invitation form.
 5. **Members know the next step.** Invitation email → sign up with that email → accept → download link → the desktop opens the firm workspace, because that's where they have a seat.
@@ -206,21 +206,21 @@ A personal account keeps exactly one seat. A solo advocate who needs colleagues 
 | `licence_purchase` | Add `kind` (`term` or `seat_addon`) and `parent_purchase_id`. Add-ons skip the stacking in `preparePurchaseTerm`. |
 | `organisation_invitation` | Add `reserves_seat`. Assign the seat in the same transaction as acceptance. Count pending reservations against capacity. |
 | Desktop grant | Done: assignments beyond the paid seat count are refused. Capacity should become the sum across active terms once seat add-ons exist. |
-| Firm trial | Allow up to 3 trial seats on an organisation trial. |
+| Firm trial | Done (8 December 2026): up to 3 people, tracked in `account_membership.trial_joined_at`. |
 | Chamber plan | Price per advocate seat, minimum 2. Today it's priced per device, minimum 3. |
 
 ---
 
-## 5. Refund policy recommendation
+## 5. Refund policy: no refunds on purchases
 
-A free 7-day trial already lets advocates try before they buy, so keep a **narrow refund policy**, worded clearly.
+Owner decision, 10 December 2026, confirmed 11 December 2026: **passes and seats can't be refunded once bought, for any reason.** This includes unused time, unused seats and early renewals. The owner chose this over a "no change-of-mind refunds" rule that would have kept refunds for legal or our-fault cases.
 
-- **No change-of-mind refunds** once a pass is bought. Say this on the checkout screen, next to the Pay button, not only in the policy.
-- **Full refund within 14 days of a first purchase** if CasePacket doesn't work on the buyer's computer and support can't fix it within 7 days. A bug they hit is a support case; this is the fallback.
-- **Duplicate, wrong or unauthorised charges** are always refunded.
-- **Offline grants:** a refunded pass is revoked online straight away. A computer that stays offline keeps access until its signed grant expires, at most 14 days. Say this in the policy. To limit the exposure, issue 3-day offline grants for the first 14 days after a first purchase.
-
-The 14-day window also sets when referral rewards are released (section 7).
+- **Try first.** The free trial (7 days, or 14 with a referral) is how advocates check that CasePacket works for them. Make it easy to start, and remind trial users before it ends.
+- **Say it before payment.** Next to Pay: "Passes can't be refunded. Try the free trial first." with a link to the policy, and an unticked box the buyer must tick. Store the acceptance time and policy version on the purchase, and repeat the line in the confirmation email. Pre-ticked boxes or hidden terms would count as dark patterns.
+- **Money that bought nothing is returned.** A second payment captured on the same order, or a late payment that couldn't be applied, goes back in full. That isn't a purchase refund, and keeping it would invite chargebacks.
+- **Expect more chargebacks.** A no-refund policy pushes some unhappy buyers to their bank. Keep evidence ready: the acceptance record, the invoice, and desktop activation and refresh dates. Only a lost dispute revokes a term.
+- **Goodwill without refunds.** When support can't fix a problem quickly, staff can extend access with extra days instead of returning money: 1 to 30 days a grant, with `super_admin` needed past 60 days a year for one account (Codex prompt Phase 4; the limits are defaults to confirm).
+- **Legal check.** Consumer protection law can still give a buyer a remedy when a service doesn't work as described. Ask an advocate to confirm the policy wording and the checkout notice.
 
 ---
 
@@ -285,10 +285,10 @@ That leaves about ₹2,471, or ₹206 a month. A ₹399 monthly pass leaves abou
 The prices are already low, so don't add a discount on top. Promise to keep them.
 
 - **Promise:** everyone who buys before **31 March 2027** keeps launch prices on every renewal, as long as they renew within 30 days of their pass ending.
-- **New customers from 1 April 2027** pay standard prices. A sensible target is the earlier proposal: Solo ₹599 for 1 month up to ₹4,999 for 12; Chamber ₹499 up to ₹3,999 per seat.
+- **New customers from 1 April 2027** pay standard prices: Solo ₹599 for 1 month up to ₹4,999 for 12; Chamber ₹499 up to ₹3,999 per seat; Junior ₹299 up to ₹2,499. The full standard book is in the Codex prompt (Phases 1 and 8), approved 11 December 2026.
 - **Why it works:** it gives a real reason to buy and to tell colleagues now ("prices go up in April"), and it keeps early adopters loyal.
 - **Honesty:** only announce the April increase if it will really happen. False urgency is a dark pattern under the CCPA's 2023 guidelines.
-- **Code:** store `price_book_version` on the account at its first purchase in the launch window, and quote from that version on renewal. The coupon system can't do this today.
+- **Code:** `CASEPACKET_LAUNCH_PRICES_END` sets the cut-off date. An account whose first purchase is paid before it gets `customer_account.launch_price_locked_at`, and keeps the `launch` book on purchases that start within 30 days of its last paid access. Each purchase stores the book it used in `licence_purchase.price_book`.
 
 ### Offers that run from launch
 
@@ -297,7 +297,7 @@ The prices are already low, so don't add a discount on top. Promise to keep them
 - **Who qualifies:** advocates enrolled within the last 3 years.
 - **Verification:** upload the State Bar Council enrolment certificate or ID card in the portal. Staff approve within one working day from the internal customer page. Keep only the enrolment number, the State Bar Council and the enrolment date, and delete the uploaded image after review.
 - **How long:** any term, renewable at the junior price until the 3rd anniversary of enrolment.
-- **Code:** a separate `launch-junior` personal plan, shown only to accounts with `junior_verified_until` in the future.
+- **Code:** a separate `launch-junior` personal plan, shown only to accounts with `junior_until` in the future.
 - **Why:** juniors make most of the bundles, earn the least, and spread tools through bar WhatsApp groups and when they move chambers.
 
 **Law student pass (free)**
@@ -309,7 +309,7 @@ The prices are already low, so don't add a discount on top. Promise to keep them
 
 **Bar association offer**
 
-- **Member code:** 20% off any Solo or Chamber term for members, one code per association. Coupons are fixed-rupee today, so add a `discount_percent` option to `coupon_offer`.
+- **Member code:** 20% off any Solo or Chamber term for members, one code per association, using the percent-off coupons the Codex prompt adds (Phase 7).
 - **Free library licence:** 2 free seats, through a staff-granted annual term, for the association's library or bar-room computers. Advocates see it in daily use.
 - **No commission** to the association or its office bearers.
 
@@ -347,13 +347,13 @@ The short message to customers: *"Your colleague gets up to 2 months free. So do
 - **Who counts as a new customer:** a person who has never had a paid term on any account and is not on a paid chamber's seat. They use the link, or enter the code at signup or checkout, before their first payment.
 - **Attribution:** the link is remembered for 30 days. The first valid referrer wins, and the referrer is fixed at first payment. Codes are short and easy to say aloud, such as `CP-7KQ2M`, because advocates pass them on in person at the bar.
 - **The friend's bonus** is added to their first pass at payment, and shows on the quote and as a ₹0 line on the GST invoice, for example "30 bonus days".
-- **The referrer's reward** is released **14 days after the friend's payment**, once the refund window has passed with no refund or dispute. While pending it shows the expected release date. It's added after the end of the referrer's personal paid term. A referrer with no paid term keeps it banked, and it's applied to their first purchase. Banked rewards expire 12 months after release.
+- **The referrer's reward** is released **14 days after the friend's payment**, which leaves time for early disputes and fraud checks. While pending it shows the expected release date. It's added after the end of the referrer's personal paid term. A referrer with no paid term keeps it banked, and it's applied to their first purchase. Banked rewards expire 12 months after release.
 - **Annual cap:** 12 months of rewards per financial year (April to March).
 - **Chambers:** a referred chamber's first purchase counts under the same table, by pass length. The reward is per purchase, not per seat. A chamber owner can refer other chambers.
 - **What doesn't count:**
   - renewals
   - staff grants
-  - refunded or disputed purchases
+  - disputed purchases
   - referring yourself
   - referring a member of a chamber you own or administer
   - matches on the referrer's payment instrument (UPI VPA or card fingerprint in the Razorpay payment) or desktop installation key
@@ -377,14 +377,14 @@ The short message to customers: *"Your colleague gets up to 2 months free. So do
 | `licence_purchase` | add `bonus_days`, `referral_attribution_id` |
 | `licence_term` | allow `source = 'referral'` (CHECK constraint) |
 
-Release, reversal and refunds all go through the same reconciliation path as payments, so a repeated event can't apply a reward twice.
+Release, reversal and dispute handling all go through the same reconciliation path as payments, so a repeated event can't apply a reward twice.
 
 ### How to measure it
 
 - Share of paid users who refer anyone
 - Paid conversions per referrer
 - Trial-to-paid rate for referred users compared with others
-- Refund rate of referred users
+- Dispute rate of referred users
 - Referral days given per retained buyer at month 13
 
 ---
@@ -406,8 +406,8 @@ Release, reversal and refunds all go through the same reconciliation path as pay
 
 | # | Idea | Why it spreads | What it takes |
 |---|---|---|---|
-| 1 | **Free bundle checker on the website, no sign-up.** It checks a PDF against e-filing requirements for the Supreme Court and major High Courts: searchable text, bookmarks, page numbers, page size and file-size limits. It runs in the browser, so the file never leaves the computer. Each failed check says "CasePacket fixes this. Try it free for 7 days." | Registry objections for exactly these defects are a daily pain. A free tool gets shared in WhatsApp groups and shows up in search. | A Nuxt page using pdf.js. Each court's rule, cited and dated. Register it as a feature page for SEO. |
-| 2 | **Court format presets and guide pages.** One-click presets for each court's paper-book and e-filing format, plus a public checklist page per court, for example "Delhi High Court paper book format". | Advocates and clerks search for exactly this before filing. Each page leads to a trial. | Desktop presets; content pages in `content/features.json` under the existing SEO plan. |
+| 1 | **Free bundle checker on the website, no sign-up.** It checks a PDF for general problems: searchable text, bookmarks, page count, page sizes, file size and passwords. No court-specific rules until the owner supplies cited sources and an advocate approves them. It runs in the browser, so the file never leaves the computer. Each failed check says "CasePacket fixes this. Try it free for 7 days." | Registry objections for exactly these defects are a daily pain. A free tool gets shared in WhatsApp groups and shows up in search. | A Nuxt page using pdf.js. Register it as a feature page for SEO. |
+| 2 | **Court format presets and guide pages.** One-click presets for each court's paper-book and e-filing format, plus a public checklist page per court, for example "Delhi High Court paper book format". | Advocates and clerks search for exactly this before filing. Each page leads to a trial. | Desktop presets; content pages under the existing SEO plan. The Codex prompt builds only the page template: nothing is published until the owner supplies sources and approval. |
 | 3 | **Share after every export.** "Bundle ready: 340 pages with index and bookmarks in 9 minutes." A WhatsApp button shares an image card with the referral link. | Indian professionals share wins on WhatsApp status, and the card carries the "Give a month, get a month" offer. | The image is made on the computer and shows only page count and time, never matter names or contents. |
 | 4 | **Referral programme** (section 7), with English and Hindi WhatsApp messages. | Turns each happy user into an invitation with a reason to act. | New tables and a Refer page (section 7). |
 | 5 | **Juniors bring their seniors.** A junior on trial or the junior pass taps "Ask my senior for chamber seats". This sends a WhatsApp message with a one-tap link that creates the firm, invites the junior and opens checkout. The junior earns the referral reward when the chamber buys. | The junior is the user; the senior is the buyer. This links them. | A pre-filled firm-creation link plus referral attribution. |
@@ -416,7 +416,7 @@ Release, reversal and refunds all go through the same reconciliation path as pay
 | 8 | **WhatsApp-first support and tips.** A WhatsApp Business number for support in business hours, and a WhatsApp Channel with weekly tips such as "How to clear a missing-bookmarks objection". | Fast, friendly support is what advocates tell each other about, and tips get forwarded. | A WhatsApp Business account and someone to answer. |
 | 9 | **30-to-60-second before-and-after videos.** A pile of scanned PDFs becomes an indexed, bookmarked, paginated bundle. Hindi first, then Tamil, Telugu, Marathi, Bengali, Kannada, Malayalam and Gujarati subtitles. | Easy to forward. Shows the result in seconds. | Screen recordings made from synthetic matters only. |
 | 10 | **A printed 2027 court diary for founding annual buyers.** CasePacket-branded, with e-filing tips. | It sits on court tables all year where colleagues see it, a familiar habit from Indian legal publishers. | Get printing quotes and check the cost against the ₹2,471 net from an annual pass. Limit it to the first 500 annual buyers. |
-| 11 | **A trial that pays off in 2 minutes.** A synthetic sample matter in the app to build a first bundle immediately; Google or phone-OTP sign-up; 14-day trials for referred friends. | Referrals only work if a new user sees the value fast. | Desktop onboarding; check which sign-in methods Better Auth already supports. |
+| 11 | **A trial that pays off in 2 minutes.** A synthetic sample matter in the app to build a first bundle immediately; Google or phone-OTP sign-up; 14-day trials for referred friends. | Referrals only work if a new user sees the value fast. | Desktop onboarding; check which sign-in methods Better Auth already supports. Not in the Codex prompt; sign-up currently uses an emailed 6-digit code. |
 
 ### Track where customers come from
 
@@ -439,16 +439,19 @@ Release, reversal and refunds all go through the same reconciliation path as pay
 
 ## 9. Decisions needed from the owner
 
-1. Approve the launch price book in section 6: Solo ₹399 to ₹2,999; Chamber ₹349 to ₹2,499 per seat; Junior ₹199 to ₹1,499.
-2. Approve the founding advocate price lock for buyers before 31 March 2027, and the standard prices that follow.
-3. Approve the junior pass, the free student pass with its export footer, and the bar association member code and library seats.
-4. Approve the referral table, the 14-day release and the 12-month yearly cap.
-5. Approve the refund policy: no change of mind; full refund within 14 days if the app doesn't work on the buyer's computer.
-6. Approve the 3-day renewal grace.
-7. Approve the firm trial for the owner plus 2 people, invitations that hold a seat, and the limit on seat moves (no more moves in 30 days than there are seats).
-8. Approve daily proration for seats added mid-term, with all seats ending on one date. Chamber minimum drops to 2 seats.
-9. Choose the first growth items. Suggested: the bundle checker, court pages, share-after-export and referrals.
-10. The business is GST-registered (confirmed 7 December 2026), so the portal issues GST invoices. Supply the legal name, address, state and GSTIN as configuration. Ask a CA to confirm the invoice and credit-note format, the SAC, the rounding rule, whether e-invoicing applies, and the 194R-equivalent treatment of reward days. Ask an advocate to review the referral terms, the student footer and the growth plan against BCI Rules 36 and 47.
+Items marked **in the prompt** are built as described unless the owner changes them before Codex reaches that phase.
+
+1. **Approved 11 December 2026:** the launch price book in section 6 (Solo ₹399 to ₹2,999; Chamber ₹349 to ₹2,499 per seat; Junior ₹199 to ₹1,499).
+2. **Approved 11 December 2026:** the standard prices that follow. **In the prompt:** the founding advocate price lock; the cut-off date is set later with `CASEPACKET_LAUNCH_PRICES_END`.
+3. **In the prompt (Phase 8):** the junior pass, the free student pass with its export footer, and the bar association member code and library seats.
+4. **In the prompt (Phase 9):** the referral table, the 14-day release and the 12-month yearly cap.
+5. **Decided:** no refunds on purchases, for any reason (10 December 2026, confirmed 11 December 2026). Ask an advocate to confirm the wording and the checkout notice.
+6. **In the prompt (Phase 5):** the 3-day renewal grace.
+7. **Firm trial built 8 December 2026. In the prompt (Phase 6):** invitations that hold a seat, and the limit on seat moves (no more moves in 30 days than there are seats).
+8. **In the prompt (Phase 6):** daily proration for seats added mid-term, with all seats ending on one date. Chamber minimum drops to 2 seats.
+9. **In the prompt (Phase 10):** signup source tracking, the bundle checker (general checks only), court page templates (unpublished), share-after-export and "Ask my senior for chamber seats".
+10. **Decided 11 December 2026, in the prompt (Phase 4):** goodwill days and staff transfer of a purchase to the right account (cases 17 and 19). Confirm the goodwill limits.
+11. The business is GST-registered (confirmed 7 December 2026), so the portal issues GST invoices. Supply the legal name, address, state and GSTIN as configuration. Ask a CA to confirm the invoice and credit-note format, the SAC, the rounding rule, whether e-invoicing applies, and the 194R-equivalent treatment of reward days. Ask an advocate to review the referral terms, the student footer and the growth plan against BCI Rules 36 and 47.
 
 ## Sources
 
