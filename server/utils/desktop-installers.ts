@@ -51,34 +51,31 @@ export function enabledInstallerPlatforms() {
 
 let cached: { configuration: string; expires: number; installers: Installer[] } | undefined
 
-function completeInstallers(
+function installerFromRelease(
+  platform: DesktopDownloadPlatform,
   release: GithubRelease,
-  platforms: DesktopDownloadPlatform[],
-): Installer[] | undefined {
+): Installer | undefined {
   const version = release.tag_name.slice(1).split('-')[0]
   if (!version) return
   const unsigned = isSelfSignedRelease(release)
   const suffix = release.prerelease ? '-unsigned' : ''
-  const installers = platforms.map((platform): Installer | null => {
-    const config = installerPackages[platform]
-    const { extension } = desktopDownloadPlatforms[platform]
-    const name = `CasePacket-${version}-${config.label}${suffix}.${extension}`
-    const asset = findReleaseAsset(release, name)
-    if (!asset) return null
-    const mac = platform.startsWith('macos-')
-    return {
-      platform,
-      version,
-      requirements: config.requirements,
-      notarized: mac ? !unsigned : null,
-      extension,
-      unsigned,
-      releaseTag: release.tag_name,
-      ...(mac && { macAppBundle: 'CasePacket.app' }),
-      asset,
-    }
-  })
-  if (installers.every((installer) => installer !== null)) return installers
+  const config = installerPackages[platform]
+  const { extension } = desktopDownloadPlatforms[platform]
+  const name = `CasePacket-${version}-${config.label}${suffix}.${extension}`
+  const asset = findReleaseAsset(release, name)
+  if (!asset) return
+  const mac = platform.startsWith('macos-')
+  return {
+    platform,
+    version,
+    requirements: config.requirements,
+    notarized: mac ? !unsigned : null,
+    extension,
+    unsigned,
+    releaseTag: release.tag_name,
+    ...(mac && { macAppBundle: 'CasePacket.app' }),
+    asset,
+  }
 }
 
 export async function getDesktopInstallers(): Promise<Installer[]> {
@@ -109,16 +106,17 @@ export async function getDesktopInstallers(): Promise<Installer[]> {
     return rightSeries.localeCompare(leftSeries, 'en', { numeric: true })
   })
 
-  for (const release of [...stable, ...unsigned]) {
-    const installers = completeInstallers(release, platforms)
-    if (installers) {
-      cached = { configuration, expires: Date.now() + 5 * 60_000, installers }
-      return installers
+  const rankedReleases = [...stable, ...unsigned]
+  const installers = platforms.flatMap((platform) => {
+    for (const release of rankedReleases) {
+      const installer = installerFromRelease(platform, release)
+      if (installer) return [installer]
     }
-  }
-
-  cached = { configuration, expires: Date.now() + 60_000, installers: [] }
-  return []
+    return []
+  })
+  const cacheDuration = installers.length === platforms.length ? 5 * 60_000 : 60_000
+  cached = { configuration, expires: Date.now() + cacheDuration, installers }
+  return installers
 }
 
 export async function listDesktopInstallers() {

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { detectDesktopPlatform } from '../app/utils/detect-desktop-platform.ts'
 import { verifyInstallerAvailability } from '../scripts/verify-installers.mjs'
 
 const platforms = ['macOS-arm64.dmg', 'macOS-x64.dmg', 'Windows-x64.exe', 'Linux-x64.AppImage']
@@ -26,11 +27,32 @@ function stableRelease(run, version) {
   }
 }
 
-test('Desktop downloads prefer complete stable installers and omit legacy packages', async (t) => {
+test('Installer recommendation handles browser architecture hints and ambiguous devices', async () => {
+  const windows = { userAgent: 'Windows NT 10.0; Win64; x64', platform: 'Win32' }
+  const mac = { userAgent: 'Macintosh; Intel Mac OS X 10_15_7', platform: 'MacIntel' }
+  const browser = (device, platform, architecture, bitness = '64') => ({
+    ...device,
+    userAgentData: {
+      platform,
+      getHighEntropyValues: async () => ({ architecture, bitness }),
+    },
+  })
+  assert.equal(await detectDesktopPlatform(windows), 'windows-x64')
+  assert.equal(await detectDesktopPlatform(browser(windows, 'Windows', 'arm')), undefined)
+  assert.equal(await detectDesktopPlatform(browser(windows, 'Windows', 'x86', '32')), undefined)
+  assert.equal(await detectDesktopPlatform(browser(mac, 'macOS', 'arm')), 'macos-arm64')
+  assert.equal(await detectDesktopPlatform(browser(mac, 'macOS', 'x86')), 'macos-x64')
+  assert.equal(await detectDesktopPlatform(mac), undefined)
+  assert.equal(await detectDesktopPlatform({ ...mac, maxTouchPoints: 5 }), undefined)
+  assert.equal(await detectDesktopPlatform({ userAgent: 'X11; Linux x86_64' }), 'linux-x64')
+  assert.equal(await detectDesktopPlatform({ userAgent: 'Linux; Android 14' }), undefined)
+})
+
+test('Desktop downloads prefer stable installers per platform and omit legacy packages', async (t) => {
   const token = process.env.CASEPACKET_RELEASES_GITHUB_TOKEN
   const configuredPlatforms = process.env.CASEPACKET_DESKTOP_PLATFORMS
   process.env.CASEPACKET_RELEASES_GITHUB_TOKEN = 'fixture-token'
-  delete process.env.CASEPACKET_DESKTOP_PLATFORMS
+  process.env.CASEPACKET_DESKTOP_PLATFORMS = 'macos-arm64'
   t.after(() => {
     if (token === undefined) delete process.env.CASEPACKET_RELEASES_GITHUB_TOKEN
     else process.env.CASEPACKET_RELEASES_GITHUB_TOKEN = token
@@ -95,12 +117,27 @@ test('Desktop downloads prefer complete stable installers and omit legacy packag
 
   const { getDesktopInstaller, getDesktopInstallers } =
     await import('../server/utils/desktop-installers.ts?allowlist')
-  t.mock.method(globalThis, 'fetch', async () => Response.json([stable, appleSiliconOnly]))
+  const windowsOnly = release(16, false)
+  windowsOnly.assets = windowsOnly.assets.filter(({ name }) => name.endsWith('Windows-x64.exe'))
+  t.mock.method(globalThis, 'fetch', async () => Response.json([appleSiliconOnly, windowsOnly]))
+  delete process.env.CASEPACKET_DESKTOP_PLATFORMS
+  assert.deepEqual(
+    (await getDesktopInstallers()).map(({ platform, releaseTag }) => [platform, releaseTag]),
+    [
+      ['macos-arm64', appleSiliconOnly.tag_name],
+      ['windows-x64', windowsOnly.tag_name],
+    ],
+  )
+  assert.deepEqual((await getDesktopInstaller('windows-x64')).asset, windowsOnly.assets[0])
+  process.env.CASEPACKET_DESKTOP_PLATFORMS = 'macos-arm64'
   assert.deepEqual(
     (await getDesktopInstallers()).map(({ platform }) => platform),
     ['macos-arm64'],
   )
   await assert.rejects(getDesktopInstaller('windows-x64'), { code: 'NOT_FOUND' })
+  t.mock.method(globalThis, 'fetch', async () =>
+    Response.json([stable, appleSiliconOnly, windowsOnly]),
+  )
   process.env.CASEPACKET_DESKTOP_PLATFORMS = 'windows-x64, macos-arm64, windows-x64, unknown'
   assert.deepEqual(
     (await getDesktopInstallers()).map(({ platform }) => platform),

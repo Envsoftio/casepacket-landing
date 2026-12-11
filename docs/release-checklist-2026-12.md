@@ -13,7 +13,7 @@
    | `CASEPACKET_LICENCE_OFFLINE_DAYS` | `14` |
    | `CASEPACKET_LICENCE_REPLACEMENTS_PER_30_DAYS` | `3` |
    | `CASEPACKET_AI_AGGREGATE_RETENTION_DAYS` | `90` |
-   | `CASEPACKET_DESKTOP_PLATFORMS` | `macos-arm64` |
+   | `CASEPACKET_DESKTOP_PLATFORMS` | `macos-arm64,windows-x64` |
    | `CASEPACKET_AI_CATALOG_CHANNEL` | `stable`, or `pilot` for a designated pilot environment |
 
    Leave `CASEPACKET_AI_CATALOG_SOLO_APPROVAL` unset. Keep organisation trials owner-only. Keep production Razorpay checkout off.

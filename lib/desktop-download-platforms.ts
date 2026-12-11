@@ -14,7 +14,7 @@ export function isDesktopDownloadPlatform(value: unknown): value is DesktopDownl
 export function parseDesktopDownloadPlatforms(
   value: string | undefined,
 ): DesktopDownloadPlatform[] {
-  if (value === undefined) return ['macos-arm64']
+  if (value === undefined) return ['macos-arm64', 'windows-x64']
   return [
     ...new Set(
       value

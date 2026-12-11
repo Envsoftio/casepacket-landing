@@ -224,8 +224,14 @@
   flex: 0 0 auto;
   accent-color: var(--action);
 }
-.installer-option .title-4 {
+.installer-option-label {
+  display: grid;
   flex: 1;
+  min-width: 0;
+  gap: 4px;
+}
+.installer-recommendation {
+  color: var(--brand);
 }
 .installer-option:has(:disabled) {
   cursor: wait;
@@ -241,7 +247,7 @@
 .installer-selection {
   gap: 4px;
 }
-.installer-download-button[aria-disabled='true'] {
+.installer-download-button[aria-busy='true'] {
   cursor: wait;
   opacity: 0.65;
 }

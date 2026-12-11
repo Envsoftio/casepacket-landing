@@ -193,7 +193,7 @@
 }
 
 @media (hover: hover) {
-  .landing-page :is(.action.primary, .mini-action, .export-example):hover:not(:disabled) {
+  .landing-page :is(.action.primary, .mini-action, .export-example):hover:where(:not(:disabled)) {
     background: var(--primary-hover-fill);
   }
 }

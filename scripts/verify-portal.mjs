@@ -753,8 +753,24 @@ try {
     await api(owner, installerApi, 'POST', sample, 403, { Origin: 'https://other.example.test' })
     await api(owner, installerApi, 'POST', { ...sample, version: '0.1.0' }, 409)
     await api(owner, installerApi, 'POST', { ...sample, releaseTag: 'v0.1.1-unsigned.6' }, 409)
-    await screen(owner, installerPage, 'installer-mac')
+    await owner.page.addInitScript(() => {
+      Object.defineProperty(navigator, 'userAgentData', {
+        value: {
+          platform: 'Windows',
+          mobile: false,
+          getHighEntropyValues: async () => ({ architecture: 'x86', bitness: '64' }),
+        },
+      })
+    })
+    await screen(owner, installerPage, 'installer-windows')
+    await owner.page.getByText('Recommended for this computer').waitFor()
+    const windowsInstaller = owner.page.getByRole('radio', { name: 'Windows 64-bit' })
+    assert.ok(await windowsInstaller.isChecked())
+    assert.equal(await owner.page.getByRole('radio').first().getAttribute('value'), 'windows-x64')
+    await owner.page.getByRole('button', { name: 'Download for Windows 64-bit' }).waitFor()
     const installGuide = owner.page.getByRole('region', { name: 'How to install' })
+    await installGuide.getByText('Follow the installation wizard.', { exact: true }).waitFor()
+    await owner.page.getByRole('radio', { name: 'Mac with Apple silicon' }).check()
     await installGuide.getByText('Open Anyway', { exact: true }).waitFor()
     await installGuide.getByText(/^xattr -dr com\.apple\.quarantine/).waitFor()
     const issued = await api(owner, installerApi, 'POST', sample)
@@ -808,7 +824,9 @@ try {
     ]) {
       await owner.page.getByRole('radio', { name: fixture.label }).check()
       await installGuide.getByText(fixture.step, { exact: true }).waitFor()
-      const downloadButton = owner.page.getByRole('button', { name: 'Download installer' })
+      const downloadButton = owner.page.getByRole('button', {
+        name: `Download for ${fixture.label}`,
+      })
       const [transfer] = await Promise.all([
         owner.page.waitForEvent('download'),
         downloadButton.click(),
