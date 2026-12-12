@@ -744,138 +744,46 @@ try {
     undefined,
     { timeout: 5000 },
   )
-  const catalog = await api(owner, installerApi)
-  if (process.env.CASEPACKET_PORTAL_CHECK_INSTALLERS === '1') {
-    const sample = { platform: 'macos-arm64', version: '0.1.1', releaseTag: 'v0.1.1-unsigned.7' }
-    assert.equal(catalog.installers.length, 4)
-    assert.ok(catalog.installers.every((entry) => !Object.hasOwn(entry, 'asset')))
-    assert.ok(catalog.installers.every((entry) => entry.unsigned))
-    await api(owner, installerApi, 'POST', sample, 403, { Origin: 'https://other.example.test' })
-    await api(owner, installerApi, 'POST', { ...sample, version: '0.1.0' }, 409)
-    await api(owner, installerApi, 'POST', { ...sample, releaseTag: 'v0.1.1-unsigned.6' }, 409)
-    await owner.page.addInitScript(() => {
-      Object.defineProperty(navigator, 'userAgentData', {
-        value: {
-          platform: 'Windows',
-          mobile: false,
-          getHighEntropyValues: async () => ({ architecture: 'x86', bitness: '64' }),
-        },
-      })
+  const microsoftStoreUrl = 'https://apps.microsoft.com/detail/9p1xshmh49cg?hl=en-US'
+  assert.deepEqual(await api(owner, installerApi), {
+    installers: [],
+    windowsStoreUrl: microsoftStoreUrl,
+  })
+  await screen(owner, installerPage, 'installer-windows')
+  const storeLink = owner.page.getByRole('link', { name: /^Get it from Microsoft Store/ })
+  assert.equal(await storeLink.getAttribute('href'), microsoftStoreUrl)
+  await owner.page
+    .getByRole('region', { name: 'How to install' })
+    .getByText('Open CasePacket in the Microsoft Store.', { exact: true })
+    .waitFor()
+  assert.equal(await owner.page.getByRole('button', { name: /^Download for/ }).count(), 0)
+  await owner.context.route(microsoftStoreUrl, (route) => route.fulfill({ body: 'Store fixture' }))
+  const [storeTab] = await Promise.all([owner.page.waitForEvent('popup'), storeLink.press('Enter')])
+  await storeTab.waitForURL(microsoftStoreUrl)
+  await storeTab.close()
+  await owner.context.unroute(microsoftStoreUrl)
+
+  const sample = { platform: 'macos-arm64', version: '0.1.1', releaseTag: 'v0.1.1-unsigned.7' }
+  await api(owner, installerApi, 'POST', sample, 403, { Origin: 'https://other.example.test' })
+  assert.deepEqual(await api(owner, installerApi, 'POST', sample), { url: microsoftStoreUrl })
+  const legacyInstaller = (platform) => `${installerApi}/${platform}?releaseTag=v0.1.1-unsigned.7`
+  await api(unverified, legacyInstaller('macos-arm64'), 'GET', undefined, 403)
+  await api(outsider, legacyInstaller('macos-arm64'), 'GET', undefined, 404)
+  for (const platform of ['macos-arm64', 'macos-x64', 'windows-x64', 'linux-x64']) {
+    const response = await owner.context.request.get(origin + legacyInstaller(platform), {
+      maxRedirects: 0,
+      headers: { 'Sec-Fetch-Site': 'none' },
     })
-    await screen(owner, installerPage, 'installer-windows')
-    await owner.page.getByText('Recommended for this computer').waitFor()
-    const windowsInstaller = owner.page.getByRole('radio', { name: 'Windows 64-bit' })
-    assert.ok(await windowsInstaller.isChecked())
-    assert.equal(await owner.page.getByRole('radio').first().getAttribute('value'), 'windows-x64')
-    await owner.page.getByRole('button', { name: 'Download for Windows 64-bit' }).waitFor()
-    const installGuide = owner.page.getByRole('region', { name: 'How to install' })
-    await installGuide.getByText('Follow the installation wizard.', { exact: true }).waitFor()
-    await owner.page.getByRole('radio', { name: 'Mac with Apple silicon' }).check()
-    await installGuide.getByText('Open Anyway', { exact: true }).waitFor()
-    await installGuide.getByText(/^xattr -dr com\.apple\.quarantine/).waitFor()
-    const issued = await api(owner, installerApi, 'POST', sample)
-    assert.equal(issued.url, `${installerApi}/macos-arm64?releaseTag=v0.1.1-unsigned.7`)
-    await api(unverified, issued.url, 'GET', undefined, 403)
-    await api(outsider, issued.url, 'GET', undefined, 404)
-    await api(owner, issued.url, 'GET', undefined, 403, { 'Sec-Fetch-Site': 'cross-site' })
-    await owner.page.route(
-      (url) =>
-        url.origin === origin &&
-        ['macos-x64', 'windows-x64', 'linux-x64'].some(
-          (platform) => url.pathname === `${installerApi}/${platform}`,
-        ),
-      async (intercept) => {
-        const redirect = await intercept.fetch({ maxRedirects: 0 })
-        assert.equal(redirect.status(), 302)
-        const downloadUrl = new URL(redirect.headers().location)
-        assert.equal(downloadUrl.origin, 'https://release-assets.githubusercontent.com')
-        assert.equal(downloadUrl.pathname.split('/')[1], 'v0.1.1-unsigned.7')
-        await intercept.fulfill({
-          status: 200,
-          contentType: 'application/octet-stream',
-          headers: {
-            'Content-Disposition': `attachment; filename="${downloadUrl.pathname.split('/').at(-1)}"`,
-          },
-          body: 'isolated GitHub release fixture',
-        })
-      },
-    )
-    for (const fixture of [
-      {
-        label: 'Mac with Apple silicon',
-        step: 'Open Anyway',
-        package: 'macOS-arm64.dmg',
-      },
-      {
-        label: 'Mac with Intel',
-        step: 'Open Anyway',
-        package: 'macOS-x64.dmg',
-      },
-      {
-        label: 'Windows 64-bit',
-        step: 'Follow the installation wizard.',
-        package: 'Windows-x64.exe',
-      },
-      {
-        label: 'Linux 64-bit',
-        step: 'Allow the file to run as a program.',
-        package: 'Linux-x64.AppImage',
-      },
-    ]) {
-      await owner.page.getByRole('radio', { name: fixture.label }).check()
-      await installGuide.getByText(fixture.step, { exact: true }).waitFor()
-      const downloadButton = owner.page.getByRole('button', {
-        name: `Download for ${fixture.label}`,
-      })
-      const [transfer] = await Promise.all([
-        owner.page.waitForEvent('download'),
-        downloadButton.click(),
-      ])
-      assert.equal(transfer.suggestedFilename(), `CasePacket-0.1.1-${fixture.package}`)
-      assert.equal(await readFile(await transfer.path(), 'utf8'), 'isolated GitHub release fixture')
-      const guideDialog = owner.page.getByRole('dialog', { name: 'Install CasePacket' })
-      await guideDialog.getByText(fixture.step, { exact: true }).waitFor()
-      await guideDialog
-        .getByRole('status')
-        .filter({ hasText: 'Check your browser’s downloads' })
-        .waitFor()
-      if (fixture.label === 'Mac with Apple silicon') {
-        await guideDialog.getByText(/^xattr -dr com\.apple\.quarantine/).waitFor()
-      }
-      if (fixture.label === 'Windows 64-bit') {
-        await guideDialog.getByText('Select More info.', { exact: true }).waitFor()
-        await guideDialog.getByText('Select Run anyway.', { exact: true }).waitFor()
-      }
-      await owner.page.keyboard.press('Escape')
-      await guideDialog.waitFor({ state: 'hidden' })
-      await expect(
-        () => downloadButton.evaluate((button) => button === document.activeElement),
-        'Closing the installation guide restores focus to the download button',
-      )
-    }
-    const downloads = await db.execute({
-      sql: 'SELECT platform, version FROM desktop_download WHERE user_id = ? ORDER BY platform',
-      args: [owner.id],
-    })
-    assert.deepEqual(
-      downloads.rows.map(({ platform, version }) => [platform, version]),
-      [
-        ['linux-x64', 'v0.1.1-unsigned.7'],
-        ['macos-arm64', 'v0.1.1-unsigned.7'],
-        ['macos-x64', 'v0.1.1-unsigned.7'],
-        ['windows-x64', 'v0.1.1-unsigned.7'],
-      ],
-    )
-    await owner.page.unrouteAll()
-    note(
-      'Verified download authorization, release tag validation, Mac, Windows and Linux package handoff and download records',
-    )
-  } else {
-    assert.deepEqual(catalog.installers, [])
-    await owner.page.getByRole('heading', { name: 'No installer is available right now' }).waitFor()
-    await api(owner, installerApi, 'POST', { platform: 'macos-arm64', version: '1.2.3' }, 404)
-    note('Verified download authorization and the no-release state')
+    assert.equal(response.status(), 302)
+    assert.equal(response.headers().location, microsoftStoreUrl)
+    assert.match(response.headers()['cache-control'], /no-store/)
   }
+  const downloads = await db.execute({
+    sql: 'SELECT id FROM desktop_download WHERE user_id = ?',
+    args: [owner.id],
+  })
+  assert.deepEqual(downloads.rows, [])
+  note('Verified the Store-only dashboard, legacy installer redirects and account authorization')
   await owner.page.getByRole('link', { name: 'Back to Home' }).click()
   await owner.page.getByRole('heading', { name: 'Activate your trial in CasePacket' }).waitFor()
   assert.equal(await owner.page.getByRole('button', { name: 'Start free trial' }).count(), 0)
@@ -1159,24 +1067,7 @@ try {
   await api(staff, installerApi, 'GET', undefined, 403)
   await api(staff, installerApi, 'POST', {}, 403)
   const downloadHistory = await api(staff, '/api/internal/downloads')
-  if (process.env.CASEPACKET_PORTAL_CHECK_INSTALLERS === '1') {
-    const recorded = downloadHistory.downloads.find(
-      (entry) => entry.userId === owner.id && entry.platform === 'windows-x64',
-    )
-    assert.ok(recorded)
-    assert.equal(recorded.email, owner.email)
-    assert.equal(recorded.platform, 'windows-x64')
-    assert.equal(recorded.version, 'v0.1.1-unsigned.7')
-    assert.ok(Math.abs(Date.now() - recorded.requestedAt) < 300000)
-    await screen(staff, '/internal/downloads', 'installer-history')
-    await staff.page
-      .getByRole('row')
-      .filter({ hasText: owner.email })
-      .filter({ hasText: 'Windows' })
-      .waitFor()
-    note('Super Admin download history shows the customer, platform, version and request time')
-  }
-
+  assert.ok(downloadHistory.downloads.every((entry) => entry.userId !== owner.id))
   const staffContext = await api(staff, '/api/portal/context')
   assert.equal(staffContext.staffRole, 'super_admin')
   assert.deepEqual(staffContext.accounts, [])

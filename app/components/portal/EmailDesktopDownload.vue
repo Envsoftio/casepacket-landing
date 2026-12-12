@@ -26,7 +26,7 @@ async function send() {
 
 <template>
   <div class="space-y-2 text-sm sm:hidden">
-    <p>CasePacket runs on your Windows or Mac computer.</p>
+    <p>Get CasePacket for Windows from the Microsoft Store.</p>
     <button type="button" class="portal-link" :disabled="busy" @click="send">
       {{ busy ? 'Sending…' : 'Email me the download link' }}
     </button>

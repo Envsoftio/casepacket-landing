@@ -2,19 +2,24 @@
 import type { DesktopDownloadPlatform } from '~~/lib/desktop-download-platforms'
 
 const props = defineProps<{
-  installer: {
-    platform: DesktopDownloadPlatform
-    extension: string
-    notarized: boolean | null
-    unsigned: boolean
-    macAppBundle?: string
-  }
+  installer:
+    | { platform: 'windows-x64'; storeUrl: string }
+    | {
+        platform: DesktopDownloadPlatform
+        extension: string
+        notarized: boolean | null
+        macAppBundle?: string
+      }
   supportPath: string
 }>()
 
 const isMac = computed(() => props.installer.platform.startsWith('macos-'))
 const warningHeading = useId()
-const macAppBundle = computed(() => props.installer.macAppBundle ?? 'CasePacket.app')
+const macAppBundle = computed(() =>
+  'macAppBundle' in props.installer
+    ? (props.installer.macAppBundle ?? 'CasePacket.app')
+    : 'CasePacket.app',
+)
 const macTerminalCommands = computed(
   () => `xattr -dr com.apple.quarantine "/Applications/${macAppBundle.value}"
 open "/Applications/${macAppBundle.value}"`,
@@ -23,7 +28,15 @@ open "/Applications/${macAppBundle.value}"`,
 
 <template>
   <div class="installation-guide-body">
-    <template v-if="isMac">
+    <ol v-if="'storeUrl' in installer" class="installation-steps body-6">
+      <li><strong>Open CasePacket in the Microsoft Store.</strong></li>
+      <li>Select <strong>Get</strong> or <strong>Install</strong>.</li>
+      <li>
+        <strong>Open CasePacket from the Start menu.</strong>
+        <span>Sign in with the same email address you used here.</span>
+      </li>
+    </ol>
+    <template v-else-if="isMac">
       <ol class="installation-steps body-6">
         <li>
           <strong>Open the downloaded .{{ installer.extension }} file.</strong>
@@ -71,29 +84,6 @@ open "/Applications/${macAppBundle.value}"`,
       <li><strong>Download the .AppImage file.</strong></li>
       <li><strong>Allow the file to run as a program.</strong></li>
       <li><strong>Open the downloaded app.</strong></li>
-    </ol>
-    <ol v-else class="installation-steps body-6">
-      <li>
-        <strong>Open the downloaded .{{ installer.extension }} file.</strong>
-        <section
-          v-if="installer.unsigned"
-          class="installation-warning body-6"
-          :aria-labelledby="warningHeading"
-        >
-          <h3 :id="warningHeading" class="title-3">If you see “Windows protected your PC”</h3>
-          <p><strong>Continue only if you downloaded the installer here and trust it.</strong></p>
-          <ol class="installation-steps">
-            <li>Select <strong>More info</strong>.</li>
-            <li>Check that the app name matches the file you downloaded.</li>
-            <li>Select <strong>Run anyway</strong>.</li>
-          </ol>
-        </section>
-      </li>
-      <li><strong>Follow the installation wizard.</strong></li>
-      <li>
-        <strong>Open the installed app from the Start menu.</strong>
-        <span>Sign in with the same email address you used here.</span>
-      </li>
     </ol>
   </div>
 </template>

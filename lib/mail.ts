@@ -18,7 +18,7 @@ function accountEmailContent(email: AccountEmail) {
         preheader: 'Open your download page when you are back at your computer.',
         heading: 'Download CasePacket',
         message:
-          'Open this link on your computer, then sign in to download CasePacket for Windows or macOS.',
+          'Open this link on your Windows computer, then sign in to get CasePacket from the Microsoft Store.',
         action: 'Open your download page',
         footer:
           'You received this email because you asked CasePacket to send you the download link.',

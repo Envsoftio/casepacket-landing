@@ -1,3 +1,5 @@
+export const windowsStoreUrl = 'https://apps.microsoft.com/detail/9p1xshmh49cg?hl=en-US'
+
 export const desktopDownloadPlatforms = {
   'macos-arm64': { label: 'Mac with Apple silicon', extension: 'dmg' },
   'macos-x64': { label: 'Mac with Intel', extension: 'dmg' },

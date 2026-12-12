@@ -82,7 +82,7 @@ The dev launcher sets `TURSO_DATABASE_URL` to `.data/local-trial/portal.db`. Whe
 
 The product scope is user login, subscription management, device licensing and support tickets. Organisation membership and staff administration support those workflows. Optional AI setup, diagnostics and feature reporting follows the CasePacket AI PRD §6D. See `PRD_CUSTOMER_AND_ADMIN_BACKEND.md`.
 
-The account download list and installer transfer honor `CASEPACKET_DESKTOP_PLATFORMS`. The defaults are `macos-arm64,windows-x64`. An explicit comma-separated list overrides the defaults, and an empty list disables account downloads. Each enabled platform is offered when it has a published CasePacket installer. The portal prefers a stable build for each platform, then falls back to a self-signed build. For a release published separately by platform, set `CASEPACKET_DESKTOP_PLATFORMS` to the platform being qualified when running `desktop:verify-installers`.
+The account download page offers CasePacket for Windows through the [Microsoft Store](https://apps.microsoft.com/detail/9p1xshmh49cg?hl=en-US). Previous portal installer URLs redirect signed-in account members to the same listing. `CASEPACKET_DESKTOP_PLATFORMS` controls GitHub installer qualification when running `desktop:verify-installers`. It defaults to `macos-arm64,windows-x64` and does not affect the Store link.
 
 Apply `0048_licence_terms_and_seats` after `0047_ai_reporting_defaults` before deploying the desktop licence endpoint. The migration carries verified paid purchases into licence terms. Staff can grant or revise terms from customer and organisation details. Organisation owners and administrators manage assignment from Members. The personal owner receives the seat on desktop activation. Set `CASEPACKET_LICENCE_OFFLINE_DAYS` to the approved duration in days. It defaults to 14, and a signed grant expires by the term's exclusive end. The desktop can use saved v3 trial grants and older portal trial endpoints during rollout. The trial service honours existing trials and issues a new one only once per verified person.
 
@@ -180,12 +180,10 @@ Deploy the portal before advancing the platform feeds. The release tool checks f
 Older Apple Silicon installations that use
 the shared or direct GitHub feed need one manual installation to join the Apple Silicon feed.
 
-If GitHub is unavailable, the page shows an error and retry action. When there is no complete release in the download
-channel, the page shows an unavailable state. Verify a signed-in browser download and a clean-device installation for
-each published build. For an isolated browser check, start the disposable Nuxt portal with
-`--import ./scripts/mock-github-release.mjs` immediately after `node`, then run the harness with
-`CASEPACKET_PORTAL_CHECK_INSTALLERS=1`. The fixture returns a synthetic release and dummy download bytes without
-publishing them.
+Verify the dashboard link and legacy installer redirects in a signed-in browser. For isolated desktop updater checks,
+start the disposable Nuxt portal with `--import ./scripts/mock-github-release.mjs` immediately after `node`, then run
+the desktop auth harness with `CASEPACKET_PORTAL_CHECK_INSTALLERS=1`. The fixture provides synthetic releases and
+dummy packages.
 
 ## Desktop authorization contract
 
