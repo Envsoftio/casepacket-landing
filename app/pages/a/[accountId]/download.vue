@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { BookOpen, ExternalLink } from '@lucide/vue'
+import { BookOpen, Download, ExternalLink } from '@lucide/vue'
 import InstallationGuide from '~/components/portal/InstallationGuide.vue'
 import { parseApiError } from '~/utils/api-error'
+import { desktopDownloadPlatforms } from '~~/lib/desktop-download-platforms'
 
 definePageMeta({
   layout: false,
   pageTransition: false,
 })
-usePrivatePageSeo('Download and install', 'Get CasePacket for Windows from the Microsoft Store.')
+const description = 'Get CasePacket for Windows or Mac and follow the installation steps.'
+usePrivatePageSeo('Download and install', description)
 
 const accountId = String(useRoute().params.accountId)
 const accountPath = `/a/${accountId}`
@@ -22,7 +24,7 @@ const { data, error, refresh, pending } = useDashboardFetch(downloadPath)
     :pending="pending"
     name="portal"
     title="Download and install"
-    description="Get CasePacket for Windows from the Microsoft Store."
+    :description="description"
   >
     <div class="portal-content customer-content customer-page">
       <div v-if="error" role="alert" class="portal-error">
@@ -32,7 +34,7 @@ const { data, error, refresh, pending } = useDashboardFetch(downloadPath)
       <div v-else-if="data" class="installer-layout">
         <section class="customer-panel" aria-labelledby="download-heading">
           <header class="customer-panel-heading">
-            <h2 id="download-heading" class="title-3">CasePacket for Windows</h2>
+            <h2 id="download-heading" class="title-3">Download CasePacket</h2>
           </header>
           <div class="customer-panel-body installer-picker-body">
             <a
@@ -46,6 +48,26 @@ const { data, error, refresh, pending } = useDashboardFetch(downloadPath)
                 Get it from Microsoft Store<span class="sr-only"> (opens in a new tab)</span>
               </span>
             </a>
+            <section
+              class="grid gap-3 border-t border-casepacket-rule pt-4"
+              aria-labelledby="other-devices-heading"
+            >
+              <h3 id="other-devices-heading" class="title-4">Other devices</h3>
+              <a
+                v-for="installer in data.installers"
+                :key="installer.platform"
+                :href="`${downloadPath}/${installer.platform}?releaseTag=${encodeURIComponent(installer.releaseTag)}`"
+                class="ui-button ui-button--secondary installer-download-button"
+              >
+                <span class="ui-button__label">
+                  <Download :size="18" class="shrink-0" aria-hidden="true" />
+                  Download for {{ desktopDownloadPlatforms[installer.platform].label }}
+                </span>
+              </a>
+              <p v-if="!data.installers.length" class="customer-muted body-6">
+                The Mac installer is currently unavailable.
+              </p>
+            </section>
           </div>
         </section>
         <section class="customer-panel installation-guide" aria-labelledby="install-heading">
@@ -57,6 +79,17 @@ const { data, error, refresh, pending } = useDashboardFetch(downloadPath)
             :installer="{ platform: 'windows-x64', storeUrl: data.windowsStoreUrl }"
             :support-path="supportPath"
           />
+          <details
+            v-for="installer in data.installers"
+            :key="installer.platform"
+            class="mx-4 mb-4 border-t border-casepacket-rule pt-4 md:mx-6 md:mb-6"
+          >
+            <summary class="title-4 cursor-pointer">
+              Install on a {{ desktopDownloadPlatforms[installer.platform].label }}
+            </summary>
+            <p class="customer-muted body-6 mt-2">Requires {{ installer.requirements }}.</p>
+            <InstallationGuide :installer="installer" :support-path="supportPath" />
+          </details>
         </section>
         <aside
           class="customer-page-aside installer-help ui-card"

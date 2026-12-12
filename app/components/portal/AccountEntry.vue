@@ -114,4 +114,4 @@ onBeforeUnmount(() => stopViewportUpdates?.())
   </main>
 </template>
 
-<style scoped src="../../assets/css/account-entry.css"></style>
+<style scoped src="~/assets/css/account-entry.css"></style>

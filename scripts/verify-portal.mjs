@@ -745,10 +745,13 @@ try {
     { timeout: 5000 },
   )
   const microsoftStoreUrl = 'https://apps.microsoft.com/detail/9p1xshmh49cg?hl=en-US'
-  assert.deepEqual(await api(owner, installerApi), {
-    installers: [],
-    windowsStoreUrl: microsoftStoreUrl,
-  })
+  const { installers, windowsStoreUrl } = await api(owner, installerApi)
+  assert.equal(windowsStoreUrl, microsoftStoreUrl)
+  assert.ok(
+    installers.every(
+      ({ platform, extension }) => platform.startsWith('macos-') && extension === 'dmg',
+    ),
+  )
   await screen(owner, installerPage, 'installer-windows')
   const storeLink = owner.page.getByRole('link', { name: /^Get it from Microsoft Store/ })
   assert.equal(await storeLink.getAttribute('href'), microsoftStoreUrl)
@@ -756,20 +759,23 @@ try {
     .getByRole('region', { name: 'How to install' })
     .getByText('Open CasePacket in the Microsoft Store.', { exact: true })
     .waitFor()
-  assert.equal(await owner.page.getByRole('button', { name: /^Download for/ }).count(), 0)
+  const otherDevices = owner.page.getByRole('region', { name: 'Other devices' })
+  const macLinks = otherDevices.getByRole('link', { name: /^Download for Mac/ })
+  assert.equal(await macLinks.count(), installers.length)
+  assert.equal(await owner.page.locator('#portal-navigation a[href$="/ai-reporting"]').count(), 0)
   await owner.context.route(microsoftStoreUrl, (route) => route.fulfill({ body: 'Store fixture' }))
   const [storeTab] = await Promise.all([owner.page.waitForEvent('popup'), storeLink.press('Enter')])
   await storeTab.waitForURL(microsoftStoreUrl)
   await storeTab.close()
   await owner.context.unroute(microsoftStoreUrl)
 
-  const sample = { platform: 'macos-arm64', version: '0.1.1', releaseTag: 'v0.1.1-unsigned.7' }
+  const sample = { platform: 'windows-x64', version: '0.1.1' }
   await api(owner, installerApi, 'POST', sample, 403, { Origin: 'https://other.example.test' })
   assert.deepEqual(await api(owner, installerApi, 'POST', sample), { url: microsoftStoreUrl })
   const legacyInstaller = (platform) => `${installerApi}/${platform}?releaseTag=v0.1.1-unsigned.7`
   await api(unverified, legacyInstaller('macos-arm64'), 'GET', undefined, 403)
   await api(outsider, legacyInstaller('macos-arm64'), 'GET', undefined, 404)
-  for (const platform of ['macos-arm64', 'macos-x64', 'windows-x64', 'linux-x64']) {
+  for (const platform of ['windows-x64', 'linux-x64']) {
     const response = await owner.context.request.get(origin + legacyInstaller(platform), {
       maxRedirects: 0,
       headers: { 'Sec-Fetch-Site': 'none' },
@@ -778,12 +784,32 @@ try {
     assert.equal(response.headers().location, microsoftStoreUrl)
     assert.match(response.headers()['cache-control'], /no-store/)
   }
+  for (const [index, { platform, version, releaseTag }] of installers.entries()) {
+    const url = `${installerApi}/${platform}?releaseTag=${encodeURIComponent(releaseTag)}`
+    assert.equal(await macLinks.nth(index).getAttribute('href'), url)
+    assert.deepEqual(await api(owner, installerApi, 'POST', { platform, version, releaseTag }), {
+      url,
+    })
+    await api(owner, installerApi, 'POST', { platform, version, releaseTag: 'v0.0.0' }, 409)
+    await api(owner, url, 'GET', undefined, 403, { 'Sec-Fetch-Site': 'cross-site' })
+  }
+  if (process.env.CASEPACKET_PORTAL_CHECK_INSTALLERS === '1') {
+    const appleSilicon = otherDevices.getByRole('link', {
+      name: 'Download for Mac with Apple silicon',
+    })
+    const [download] = await Promise.all([
+      owner.page.waitForEvent('download'),
+      appleSilicon.press('Enter'),
+    ])
+    assert.match(download.suggestedFilename(), /^CasePacket-.*-macOS-arm64.*\.dmg$/)
+    assert.equal(await download.failure(), null)
+  }
   const downloads = await db.execute({
     sql: 'SELECT id FROM desktop_download WHERE user_id = ?',
     args: [owner.id],
   })
   assert.deepEqual(downloads.rows, [])
-  note('Verified the Store-only dashboard, legacy installer redirects and account authorization')
+  note('Verified Windows and Mac download options and account authorization')
   await owner.page.getByRole('link', { name: 'Back to Home' }).click()
   await owner.page.getByRole('heading', { name: 'Activate your trial in CasePacket' }).waitFor()
   assert.equal(await owner.page.getByRole('button', { name: 'Start free trial' }).count(), 0)

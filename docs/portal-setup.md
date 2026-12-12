@@ -82,7 +82,7 @@ The dev launcher sets `TURSO_DATABASE_URL` to `.data/local-trial/portal.db`. Whe
 
 The product scope is user login, subscription management, device licensing and support tickets. Organisation membership and staff administration support those workflows. Optional AI setup, diagnostics and feature reporting follows the CasePacket AI PRD §6D. See `PRD_CUSTOMER_AND_ADMIN_BACKEND.md`.
 
-The account download page offers CasePacket for Windows through the [Microsoft Store](https://apps.microsoft.com/detail/9p1xshmh49cg?hl=en-US). Previous portal installer URLs redirect signed-in account members to the same listing. `CASEPACKET_DESKTOP_PLATFORMS` controls GitHub installer qualification when running `desktop:verify-installers`. It defaults to `macos-arm64,windows-x64` and does not affect the Store link.
+The account download page offers CasePacket for Windows through the [Microsoft Store](https://apps.microsoft.com/detail/9p1xshmh49cg?hl=en-US) and published Mac disk images under **Other devices**. `CASEPACKET_DESKTOP_PLATFORMS` defaults to `macos-arm64,windows-x64`. It controls which Mac builds the page offers and which platforms `desktop:verify-installers` checks.
 
 Apply `0048_licence_terms_and_seats` after `0047_ai_reporting_defaults` before deploying the desktop licence endpoint. The migration carries verified paid purchases into licence terms. Staff can grant or revise terms from customer and organisation details. Organisation owners and administrators manage assignment from Members. The personal owner receives the seat on desktop activation. Set `CASEPACKET_LICENCE_OFFLINE_DAYS` to the approved duration in days. It defaults to 14, and a signed grant expires by the term's exclusive end. The desktop can use saved v3 trial grants and older portal trial endpoints during rollout. The trial service honours existing trials and issues a new one only once per verified person.
 
@@ -135,16 +135,15 @@ Account owners and billing managers see the published plans for their selected a
 
 ## Desktop installers
 
-Home links to **Download and install** inside the signed-in workspace. The server reads the newest complete build from
+Home links to **Download and install** inside the signed-in workspace. The server looks up Mac installers in
 private [`Envsoftio/advocate_app` GitHub Releases](https://github.com/Envsoftio/advocate_app/releases). Configure
 `CASEPACKET_RELEASES_GITHUB_TOKEN` in Netlify with Functions scope. Use a fine-grained token restricted to that
-repository with **Contents → Read-only**. The server requires the Apple Silicon installer and offers any other packages
-in the selected release. It prefers the newest eligible stable release and offers a self-signed release when a stable one
-is unavailable.
-It caches the installer list for five minutes. A successful availability probe confirms the tag and download bytes.
+repository with **Contents → Read-only**. For each enabled Mac platform, the server prefers the newest eligible stable
+release and offers a self-signed release when a stable one is unavailable. The server caches a complete installer list
+for five minutes. A successful availability probe confirms the tag and download bytes.
 Signature and installed-upgrade checks are separate release checks.
 
-The installer list and transfer require a verified customer with access to the selected account. The transfer endpoint records the user, platform, exact release tag and request time in `desktop_download`. Super Admins can review requests under **Installer downloads**. GitHub normally issues a short-lived download redirect, which goes straight to its release CDN. A recipient can reuse that URL until it expires. If GitHub returns the bytes directly, the portal streams the response within the hosting platform's response limits.
+The installer list and transfer require a verified customer with access to the selected account. GitHub normally issues a short-lived download redirect, which goes straight to its release CDN. A recipient can reuse that URL until it expires. If GitHub returns the bytes directly, the portal streams the response within the hosting platform's response limits.
 
 Signed-in desktop clients check `/api/desktop/updates/unsigned` or `/api/desktop/updates/stable` using their
 portal OAuth session. On the unsigned channel, Apple Silicon clients that send `?platform=darwin-aarch64`
@@ -180,10 +179,10 @@ Deploy the portal before advancing the platform feeds. The release tool checks f
 Older Apple Silicon installations that use
 the shared or direct GitHub feed need one manual installation to join the Apple Silicon feed.
 
-Verify the dashboard link and legacy installer redirects in a signed-in browser. For isolated desktop updater checks,
-start the disposable Nuxt portal with `--import ./scripts/mock-github-release.mjs` immediately after `node`, then run
-the desktop auth harness with `CASEPACKET_PORTAL_CHECK_INSTALLERS=1`. The fixture provides synthetic releases and
-dummy packages.
+Verify the Microsoft Store link and Mac installer download in a signed-in browser. For isolated installer and updater
+checks, start the disposable Nuxt portal with `--import ./scripts/mock-github-release.mjs` immediately after `node`.
+Run the portal or desktop auth harness with `CASEPACKET_PORTAL_CHECK_INSTALLERS=1`. The fixture provides synthetic
+releases and dummy packages.
 
 ## Desktop authorization contract
 

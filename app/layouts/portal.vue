@@ -140,7 +140,7 @@ const customerLinks = computed(() => {
     { path: 'overview', label: 'Home', icon: House },
     { path: 'download', label: 'Download app', icon: Download },
     { path: 'computers', label: 'Computers', icon: Cpu },
-    { path: 'ai-reporting', label: 'Usage reporting', icon: LockKeyhole },
+    // { path: 'ai-reporting', label: 'Usage reporting', icon: LockKeyhole },
     ...(['owner', 'billing_manager'].includes(currentAccount.value.role)
       ? [{ path: 'billing', label: 'Plans & billing', icon: CreditCard }]
       : []),
