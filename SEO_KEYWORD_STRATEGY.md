@@ -14,6 +14,6 @@ The mapping is based on search intent and product scope. It contains no volume, 
 
 Keep the homepage focused on the complete workflow and the court bundle feature page on the steps for assembling an export. Keep pagination copy focused on page order and reference changes. Keep indexing copy focused on navigation and verification. Both pages can link to the same sample rather than repeating its explanation.
 
-Future educational pages could explain how to review a bundle after inserting a late annexure, verify index and bookmark destinations, check OCR for names and dates, or organise originals and working copies. Build guides around fictional examples and review steps. Link each guide to its corresponding feature and add a distinct canonical URL only when the guide answers a separate question.
+Educational guides are published from the article portal and chosen by the local SEO pipeline. See `seo_pipeline/PRD_SEO_AEO_GEO.md` for the guide plan, topic backlog and publishing path. Build guides around fictional examples and review steps. Link each guide to its corresponding feature and give it a distinct canonical URL only when it answers a separate question.
 
 After deployment, use Search Console page and query reports to check whether users reach the intended landing page for each topic. Compare query and page data across equivalent periods before updating copy or consolidating content.

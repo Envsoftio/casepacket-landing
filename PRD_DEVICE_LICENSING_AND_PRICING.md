@@ -4,6 +4,14 @@
 
 **Updated:** 22 November 2026
 
+> **Superseded in part (14 December 2026).** These parts of this PRD are replaced by
+> [docs/pricing-payments-referral-proposal.md](docs/pricing-payments-referral-proposal.md) and its build prompt
+> `PROMPT_PRICING_PAYMENTS_REFERRALS.md`:
+>
+> prices (₹499 and ₹4,999), AutoPay, refunds, the "Give ₹100, get ₹100" referral and Payment Links.
+>
+> The rest of this PRD still applies: device licensing, trial security and verification.
+
 **Scope:** Initial India offering for CasePacket
 
 **Related architecture:** [Billing, licensing and invoice architecture](ARCHITECTURE_BILLING_AND_LICENSING.md).
