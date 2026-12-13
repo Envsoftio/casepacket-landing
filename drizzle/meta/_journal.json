@@ -393,6 +393,13 @@
       "when": 1796148600019,
       "tag": "0060_move_ocr_recovery_to_ai_model",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "6",
+      "when": 1796148600020,
+      "tag": "0061_ai_gpu_check_reporting",
+      "breakpoints": true
     }
   ]
 }

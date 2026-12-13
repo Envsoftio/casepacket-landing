@@ -562,6 +562,28 @@ export const aiReportingOptOut = sqliteTable(
   (table) => [primaryKey({ columns: [table.accountId, table.userId] })],
 )
 
+export const aiReportingGpuCheck = sqliteTable(
+  'ai_reporting_gpu_check',
+  {
+    installationId: text('installation_id')
+      .notNull()
+      .references(() => aiReportingInstallation.id, { onDelete: 'cascade' }),
+    id: text('id').notNull(),
+    hour: integer('hour').notNull(),
+    receivedAt: integer('received_at').notNull(),
+    report: text('report').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.installationId, table.id] }),
+    index('ai_reporting_gpu_check_received_idx').on(table.receivedAt),
+    index('ai_reporting_gpu_check_hour_idx').on(table.hour),
+    check(
+      'ai_reporting_gpu_check_report_size',
+      sql`length(${table.report}) <= 6500 AND json_valid(${table.report})`,
+    ),
+  ],
+)
+
 export const aiReportingEvent = sqliteTable(
   'ai_reporting_event',
   {

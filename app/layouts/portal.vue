@@ -173,6 +173,7 @@ const staffGroups = computed(() => {
         { path: 'email-domains', label: 'Email domains', icon: Globe, allowed: superAdmin },
         { path: 'downloads', label: 'Installer downloads', icon: Download, allowed: superAdmin },
         { path: 'ai-models', label: 'AI models', icon: Cpu, allowed: superAdmin },
+        { path: 'ai-gpu-checks', label: 'GPU checks', icon: Cpu, allowed: superAdmin },
         {
           path: 'ai-analytics',
           label: 'AI analytics',

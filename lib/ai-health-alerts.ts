@@ -13,6 +13,7 @@ const alertMetrics = [
   'runtime_attempt_failures',
   'model_fallbacks',
   'delayed_reports',
+  'gpu_check_failures',
 ] as const
 
 type HealthMetric = (typeof alertMetrics)[number]
@@ -45,7 +46,7 @@ export async function runAiHealthAlerts(
   const windowStart = windowEnd - HOUR
   const { rows } = await db.execute({
     sql: `WITH eligible AS (
-      SELECT i.id,i.account_id,i.feature_activity FROM ai_reporting_installation i
+      SELECT i.id,i.account_id,i.feature_activity,i.diagnostics FROM ai_reporting_installation i
       JOIN account_membership m ON m.account_id=i.account_id AND m.user_id=i.user_id
       WHERE i.enabled=1
     ), event_samples AS (
@@ -65,6 +66,12 @@ export async function runAiHealthAlerts(
         WHEN kind='resource_wait' THEN 'resource_waits'
         WHEN kind='job_terminal' AND fallback=1 THEN 'model_fallbacks'
       END AS metric FROM event_samples
+      UNION ALL SELECT i.account_id,g.received_at,'gpu_check_failures'
+        FROM ai_reporting_gpu_check g JOIN eligible i ON i.id=g.installation_id AND i.diagnostics=1
+        WHERE g.received_at>=?1 AND g.received_at<?2 AND (
+          json_extract(g.report,'$.runtimeFailure') IS NOT NULL OR
+          json_type(g.report,'$.integratedCheck.faster')='null' OR
+          json_extract(g.report,'$.outcome') IN ('loader_missing','timeout','crashed','invalid_reply'))
       UNION ALL SELECT account_id,received_at,'runtime_attempt_failures' FROM attempt_samples
         WHERE outcome IN ('failed','timed_out')
       UNION ALL SELECT account_id,received_at,'delayed_reports' FROM event_samples

@@ -509,7 +509,8 @@ test('table consolidation guards retired data and preserves revocations and down
   const { rows: tables } = await db.execute(
     "SELECT name FROM sqlite_schema WHERE type = 'table' AND name GLOB 'ai_*'",
   )
-  assert.equal(tables.length, 9)
+  assert.equal(tables.length, 10)
+  assert.ok(tables.some(({ name }) => name === 'ai_reporting_gpu_check'))
   const catalog = await publishedVariantCatalog(db)
   assert.equal(catalog.sequence, initialHead.sequence)
   assert.equal(catalog.issuedAt, initialHead.issued_at)

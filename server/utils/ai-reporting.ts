@@ -8,6 +8,7 @@ import {
   reportingRetention,
   reportingRetentionWrites,
 } from '../../lib/ai-reporting-retention.ts'
+import { gpuCheckEvent } from './gpu-check-report.ts'
 import { ApplicationError, applicationFailure } from './application-error.ts'
 import {
   aiBalancedModel,
@@ -241,6 +242,7 @@ function inventoryData(record: unknown, currentHour: number, cutoff: number) {
 
 function eventData(record: unknown, currentHour: number, cutoff: number) {
   const kind = (record as { kind?: unknown } | null)?.kind
+  if (kind === 'gpu_check') return gpuCheckEvent(record, currentHour, Math.floor(cutoff / HOUR))
   if (kind === 'model_attempt') return attemptData(record, currentHour, cutoff)
   if (kind === 'model_inventory') return inventoryData(record, currentHour, cutoff)
   if (kind === 'review_counts') {
@@ -446,7 +448,7 @@ export async function updateAiReporting(
         },
         ...(deleting
           ? [
-              ...['daily_usage', 'model_attempt', 'event'].map((table) => ({
+              ...['daily_usage', 'model_attempt', 'event', 'gpu_check'].map((table) => ({
                 sql: `DELETE FROM ai_reporting_${table} WHERE installation_id IN (${scopedInstallations})`,
                 args: [accountId, userId],
               })),
@@ -680,6 +682,15 @@ export async function updateAiReporting(
     const aggregateDays = configuredAggregateRetention()
     await tx.batch(reportingRetentionWrites(now, aggregateDays))
     for (const item of events) {
+      if ('gpuCheck' in item) {
+        await tx.execute({
+          sql: `INSERT INTO ai_reporting_gpu_check (installation_id,id,hour,received_at,report)
+            VALUES (?,?,?,?,?) ON CONFLICT(installation_id,id) DO NOTHING`,
+          args: [installation, item.id, item.hour, now, JSON.stringify(item.report)],
+        })
+        accepted.push(item.id)
+        continue
+      }
       if ('inventory' in item) {
         let allowedInventory = true
         for (const release of item.releases) {

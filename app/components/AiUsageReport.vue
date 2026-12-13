@@ -81,6 +81,7 @@ const alertLabels = {
   runtime_attempt_failures: 'Model runtime failures',
   model_fallbacks: 'Model fallbacks',
   delayed_reports: 'Delayed reports',
+  gpu_check_failures: 'GPU check failures',
 }
 
 const format = new Intl.NumberFormat('en')

@@ -72,9 +72,14 @@ features. Reporting is on by default.
 - **What a report contains.** Your account, a randomly generated installation identifier, the app and AI model versions,
   the platform, which features ran, whether they completed or failed, model download and test results, resource limits
   reached, and coarse activity time buckets.
+- **GPU diagnostics.** Reports can include the app and operating-system versions, processor model and physical, performance and logical core counts, installed
+  memory, worker variant and software checksum, graphics loader and probe results, adapter model and vendor and device model
+  IDs, driver and Vulkan versions, available and total graphics memory, the selected processing backend and reason, probe duration, worker exit status and
+  graphics-versus-processor speed check results. A runtime failure can include a random job ID, stage and fixed error code.
+  GPU diagnostics linked to your account are available to CasePacket super administrators.
 - **What it never contains.** Case files and names, document text, file paths, matter and document identifiers, search
-  queries, prompts, AI results, credentials, device serial numbers, screenshots or crash dumps. Report identifiers are
-  generated separately from matter and document identifiers.
+  queries, prompts, AI results, credentials, user or computer names, device serial numbers, screenshots, raw worker logs
+  or crash dumps. Report identifiers are generated separately from matter and document identifiers.
 - **Who can see it.** Only CasePacket super administrators can see reports linked to a named account, and their access
   is logged. Product analysts see only aggregate figures. We do not use reports to train AI models.
 - **How long we keep it.** Raw reports are kept for up to 90 days. Daily account usage summaries are kept for 90 days by

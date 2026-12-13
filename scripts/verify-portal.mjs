@@ -12,6 +12,8 @@ import { readFile, readdir, mkdir } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { createClient } from '@libsql/client'
+import { hashPassword } from 'better-auth/crypto'
+import { updateAiReporting } from '../server/utils/ai-reporting.ts'
 
 const origin = process.env.CASEPACKET_PORTAL_CHECK_URL || 'http://127.0.0.1:3012'
 const database = process.env.CASEPACKET_PORTAL_CHECK_DATABASE || ''
@@ -650,6 +652,126 @@ async function verifyRelease() {
   note(
     'Synthetic reporting intake, analytics counts and coverage, enrollment labels and portal withdrawal',
   )
+}
+
+async function verifyGpuChecks() {
+  const accountId = randomUUID()
+  const installationId = randomUUID()
+  const hour = Math.floor(Date.now() / 3_600_000)
+  const hashed = await hashPassword(password)
+  const viewer = async (name, staff = false) => {
+    const id = randomUUID()
+    const email = `${name}-${run}@example.test`
+    const context = await browser.newContext()
+    const page = await context.newPage()
+    page.setDefaultTimeout(10_000)
+    page.on('pageerror', (error) => browserErrors.push(error.name))
+    page.on('console', (message) => {
+      if (/hydration.*mismatch/i.test(message.text())) browserErrors.push('HydrationMismatch')
+    })
+    await db.batch(
+      [
+        {
+          sql: 'INSERT INTO user (id,name,email,canonical_email,email_verified,created_at,updated_at) VALUES (?,?,?,?,1,?,?)',
+          args: [id, name, email, email, Date.now(), Date.now()],
+        },
+        {
+          sql: "INSERT INTO account (id,account_id,provider_id,user_id,password,created_at,updated_at) VALUES (?,?,'credential',?,?,?,?)",
+          args: [randomUUID(), id, id, hashed, Date.now(), Date.now()],
+        },
+        ...(staff
+          ? [
+              {
+                sql: "INSERT INTO staff_access (user_id,role,active,created_at) VALUES (?,'super_admin',1,?)",
+                args: [id, Date.now()],
+              },
+            ]
+          : [
+              {
+                sql: "INSERT INTO customer_account (id,name,account_type,created_at) VALUES (?,'Synthetic GPU firm','organisation',?)",
+                args: [accountId, Date.now()],
+              },
+              {
+                sql: "INSERT INTO account_membership (account_id,user_id,role,created_at) VALUES (?,?,'admin',?)",
+                args: [accountId, id, Date.now()],
+              },
+            ]),
+      ],
+      'write',
+    )
+    const person = { id, email, context, page }
+    await api(person, '/api/auth/sign-in/email', 'POST', { email, password })
+    return person
+  }
+  const owner = await viewer('gpu-firm')
+  const staff = await viewer('gpu-staff', true)
+  const gpuDiagnostic = {
+    id: randomUUID(),
+    kind: 'gpu_check',
+    hour,
+    schema_version: 1,
+    gpu_check: {
+      appVersion: '1.2.3',
+      os: 'windows',
+      osBuild: '10.0.26100',
+      cpuModel: 'Intel Core i9-14900K',
+      physicalCores: 6,
+      performanceCores: null,
+      logicalCores: 12,
+      installedRamBytes: 16 * 1024 ** 3,
+      cpuWorker: 'avx2',
+      vulkanWorkerSha256: 'a'.repeat(64),
+      loaderPresent: false,
+      outcome: 'loader_missing',
+      probeMs: 29,
+      workerExitCode: 0xc0000135,
+      adapters: [],
+      selectedBackend: 'cpu',
+      reason: 'probe_failed',
+      runtimeFailure: null,
+      integratedCheck: null,
+    },
+  }
+  const consent = await updateAiReporting(db, owner.id, accountId, {
+    action: 'enroll_usage',
+    accountId,
+    installationId,
+  })
+  const saved = await updateAiReporting(db, owner.id, accountId, {
+    action: 'report',
+    accountId,
+    installationId,
+    consentVersion: consent.consentVersion,
+    events: [gpuDiagnostic],
+  })
+  assert.deepEqual(saved.accepted, [gpuDiagnostic.id])
+  await api(owner, '/api/internal/ai-gpu-checks', 'GET', undefined, 403)
+  await owner.page.goto(origin + '/internal/ai-gpu-checks')
+  await owner.page.waitForURL((url) => !url.pathname.startsWith('/internal/'))
+  assert.equal(await owner.page.getByRole('link', { name: 'GPU checks', exact: true }).count(), 0)
+  await screen(staff, '/internal/ai-gpu-checks', 'graphics-diagnostics', 1280)
+  await staff.page.getByRole('heading', { name: 'GPU checks', exact: true }).waitFor()
+  await staff.page.getByRole('combobox', { name: 'Outcome' }).selectOption('loader_missing')
+  await staff.page.getByRole('button', { name: 'Apply filters' }).click()
+  const gpuList = staff.page.getByRole('region', { name: 'Reports', exact: true })
+  await gpuList.getByText('Loader missing', { exact: true }).first().waitFor()
+  await gpuList.getByRole('button', { name: /^Details for/ }).click()
+  await staff.page.getByText('0xc0000135', { exact: true }).waitFor()
+  note(
+    'GPU checks use the reporting intake, render filtered staff details and reject customer access',
+  )
+}
+
+if (process.argv.includes('--gpu-checks')) {
+  try {
+    await verifyGpuChecks()
+    assert.equal((await db.execute('PRAGMA foreign_key_check')).rows.length, 0)
+    assert.deepEqual(browserErrors, [], 'Uncaught GPU page browser errors')
+  } finally {
+    await browser.close()
+    db.close()
+  }
+  process.exit(0)
 }
 
 if (process.argv.includes('--release')) {

@@ -140,8 +140,12 @@ test('portal consolidation preserves live state and refuses to discard retired b
   const { rows: tables } = await db.execute(
     "SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name <> '__drizzle_migrations'",
   )
-  assert.equal(tables.length, 44)
-  assert.equal(tables.some(({ name }) => name === 'ocr_recovery_policy'), false)
+  assert.equal(tables.length, 45)
+  assert.ok(tables.some(({ name }) => name === 'ai_reporting_gpu_check'))
+  assert.equal(
+    tables.some(({ name }) => name === 'ocr_recovery_policy'),
+    false,
+  )
   assert.deepEqual(await readOcrRecoveryPolicy(db), {
     version: 1,
     download_enabled: false,

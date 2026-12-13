@@ -22,6 +22,10 @@ export function reportingRetentionWrites(now: number, aggregateDays: number) {
       args: [cutoff, earliestHour],
     },
     {
+      sql: 'DELETE FROM ai_reporting_gpu_check WHERE received_at < ? OR hour < ?',
+      args: [cutoff, earliestHour],
+    },
+    {
       sql: 'DELETE FROM ai_reporting_model_attempt WHERE received_at < ? OR hour < ?',
       args: [cutoff, earliestHour],
     },

@@ -1,0 +1,325 @@
+<script setup lang="ts">
+import { parseApiError } from '~/utils/api-error'
+
+definePageMeta({
+  layout: false,
+  pageTransition: false,
+  middleware: async (to) => {
+    const response = await useRequestFetch().raw('/api/portal/context', {
+      ignoreResponseError: true,
+    })
+    if (response.status === 401) {
+      return navigateTo({ path: '/sign-in', query: { returnTo: to.fullPath } })
+    }
+    if (response.status !== 200 || response._data?.staffRole !== 'super_admin') {
+      return navigateTo(response._data?.isStaff ? '/internal/overview' : '/portal', {
+        replace: true,
+      })
+    }
+  },
+})
+usePrivatePageSeo('GPU checks', 'Review local AI graphics diagnostics in the staff workspace.')
+
+const labels: Record<string, string> = {
+  ok: 'Available',
+  loader_missing: 'Loader missing',
+  zero_adapters: 'No adapters',
+  software_only: 'Software only',
+  timeout: 'Timed out',
+  crashed: 'Worker crashed',
+  invalid_reply: 'Invalid reply',
+  catalog_unpublished: 'Model unavailable on graphics',
+  insufficient_vram: 'Insufficient graphics memory',
+  integrated_slower: 'Processor was faster',
+  ram_below_floor: 'Insufficient installed RAM',
+  probe_failed: 'Graphics check failed',
+  selected: 'Selected',
+  vulkan_worker_launch_failed: 'Vulkan worker could not start',
+  vulkan_device_lost: 'Vulkan device lost',
+  vulkan_timeout: 'Vulkan runtime timed out',
+  metal_working_set_refused: 'Metal memory limit reached',
+}
+const filter = reactive({
+  outcome: '',
+  vendor: '',
+  model: '',
+  driver: '',
+  appVersion: '',
+  osBuild: '',
+  from: '',
+  to: '',
+})
+const page = ref(1)
+const reportId = ref('')
+const installation = ref('')
+const detailHeading = useTemplateRef<HTMLHeadingElement>('detailHeading')
+const { data, error, pending, execute } = useDashboardFetch('/api/internal/ai-gpu-checks', {
+  server: false,
+  immediate: false,
+  query: computed(() => ({
+    ...filter,
+    page: page.value,
+    report: reportId.value,
+    installation: installation.value,
+  })),
+  watch: false,
+})
+onMounted(() => {
+  void execute()
+})
+const show = (value: number | string | boolean | null) =>
+  value === null
+    ? 'Unavailable'
+    : typeof value === 'boolean'
+      ? value
+        ? 'Yes'
+        : 'No'
+      : String(value)
+const label = (value: string | null) => (value ? (labels[value] ?? value) : 'No probe')
+const hex = (value: number | null) => (value === null ? 'Unavailable' : `0x${value.toString(16)}`)
+const apiVersion = (value: number | null) =>
+  value === null
+    ? 'Unavailable'
+    : `${(value >>> 22) & 127}.${(value >>> 12) & 1023}.${value & 4095}`
+const bytes = (value: number | null) =>
+  value === null ? 'Unavailable' : `${(value / 1024 ** 3).toFixed(2)} GiB`
+async function select(id: string, source: string) {
+  reportId.value = id
+  installation.value = source
+  await execute()
+  await nextTick()
+  detailHeading.value?.focus()
+}
+function refreshList(nextPage = 1) {
+  page.value = nextPage
+  reportId.value = ''
+  installation.value = ''
+  void execute()
+}
+</script>
+
+<template>
+  <NuxtLayout
+    name="portal"
+    title="GPU checks"
+    description="Review graphics checks and runtime fallbacks reported by the desktop app."
+  >
+    <div class="portal-content staff-page">
+      <p v-if="error" role="alert" class="portal-error">{{ parseApiError(error).text }}</p>
+      <template v-else-if="data">
+        <form
+          class="ui-card grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+          @submit.prevent="refreshList()"
+        >
+          <label
+            >Outcome
+            <select v-model="filter.outcome" class="ui-input w-full">
+              <option value="">All outcomes</option>
+              <option
+                v-for="key in [
+                  'ok',
+                  'loader_missing',
+                  'zero_adapters',
+                  'software_only',
+                  'timeout',
+                  'crashed',
+                  'invalid_reply',
+                ]"
+                :key="key"
+                :value="key"
+              >
+                {{ label(key) }}
+              </option>
+            </select>
+          </label>
+          <label
+            >Vendor ID<input
+              v-model.trim="filter.vendor"
+              class="ui-input w-full"
+              placeholder="0x10de"
+              maxlength="10"
+          /></label>
+          <label
+            >GPU model<input v-model.trim="filter.model" class="ui-input w-full" maxlength="80"
+          /></label>
+          <label
+            >Driver version<input
+              v-model.trim="filter.driver"
+              class="ui-input w-full"
+              maxlength="10"
+          /></label>
+          <label
+            >App version<input
+              v-model.trim="filter.appVersion"
+              class="ui-input w-full"
+              maxlength="80"
+          /></label>
+          <label
+            >OS build<input v-model.trim="filter.osBuild" class="ui-input w-full" maxlength="80"
+          /></label>
+          <label>From<input v-model="filter.from" class="ui-input w-full" type="date" /></label>
+          <label>Through<input v-model="filter.to" class="ui-input w-full" type="date" /></label>
+          <button class="ui-button ui-button--secondary" type="submit" :disabled="pending">
+            Apply filters
+          </button>
+        </form>
+        <section class="ui-card mt-5" aria-labelledby="gpu-report-list">
+          <h2 id="gpu-report-list" class="text-xl font-semibold">Reports</h2>
+          <p v-if="!data.rows.length" class="mt-3">No reports match these filters.</p>
+          <div v-else class="mt-3 overflow-x-auto">
+            <table class="w-full text-left text-sm [&_td]:p-2 [&_th]:p-2">
+              <thead>
+                <tr>
+                  <th scope="col">Time</th>
+                  <th scope="col">Account</th>
+                  <th scope="col">GPU</th>
+                  <th scope="col">Outcome</th>
+                  <th scope="col">Backend</th>
+                  <th scope="col">App / OS build</th>
+                  <th scope="col">Report</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="entry in data.rows" :key="`${entry.installation}:${entry.id}`">
+                  <td>
+                    <NuxtTime
+                      :datetime="entry.at"
+                      locale="en-IN"
+                      date-style="medium"
+                      time-style="short"
+                      time-zone="UTC"
+                    />
+                  </td>
+                  <td>
+                    <NuxtLink :to="entry.accountHref" class="ui-action-link">{{
+                      entry.account
+                    }}</NuxtLink>
+                  </td>
+                  <td>{{ entry.report.adapterNames.join(', ') || 'No adapter' }}</td>
+                  <td>
+                    {{
+                      entry.report.failure
+                        ? label(entry.report.failure)
+                        : label(entry.report.outcome)
+                    }}
+                  </td>
+                  <td>{{ entry.report.selectedBackend.toUpperCase() }}</td>
+                  <td>{{ entry.report.appVersion }} / {{ show(entry.report.osBuild) }}</td>
+                  <td>
+                    <button
+                      class="ui-action-link"
+                      type="button"
+                      :aria-label="`Details for ${entry.account} at ${new Date(entry.at).toISOString()}`"
+                      @click="select(entry.id, entry.installation)"
+                    >
+                      Details
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="mt-3 flex gap-4">
+            <button
+              class="ui-action-link"
+              type="button"
+              :disabled="pending || page <= 1"
+              @click="refreshList(page - 1)"
+            >
+              Previous
+            </button>
+            <button
+              class="ui-action-link"
+              type="button"
+              :disabled="pending || !data.hasNext"
+              @click="refreshList(page + 1)"
+            >
+              Next
+            </button>
+          </div>
+        </section>
+        <section v-if="data.detail" class="ui-card mt-5">
+          <h2 ref="detailHeading" class="text-xl font-semibold" tabindex="-1">GPU check details</h2>
+          <NuxtLink :to="data.detail.accountHref" class="ui-action-link">{{
+            data.detail.account
+          }}</NuxtLink>
+          <dl class="staff-summary-list mt-3">
+            <div
+              v-for="[key, value] in [
+                ['App', data.detail.report.appVersion],
+                ['OS', data.detail.report.os],
+                ['OS build', show(data.detail.report.osBuild)],
+                ['CPU model', show(data.detail.report.cpuModel)],
+                ['Physical cores', show(data.detail.report.physicalCores)],
+                ['Performance cores', show(data.detail.report.performanceCores)],
+                ['Logical cores', show(data.detail.report.logicalCores)],
+                ['Installed RAM', bytes(data.detail.report.installedRamBytes)],
+                ['CPU worker', show(data.detail.report.cpuWorker)],
+                ['Vulkan worker SHA-256', show(data.detail.report.vulkanWorkerSha256)],
+                ['Loader present', show(data.detail.report.loaderPresent)],
+                ['Probe outcome', label(data.detail.report.outcome)],
+                ['Probe time (ms)', show(data.detail.report.probeMs)],
+                ['Exit code / NTSTATUS', hex(data.detail.report.workerExitCode)],
+                ['Selected backend', data.detail.report.selectedBackend.toUpperCase()],
+                ['Reason', label(data.detail.report.reason)],
+              ]"
+              :key="key"
+            >
+              <dt>{{ key }}</dt>
+              <dd class="break-all">{{ value }}</dd>
+            </div>
+          </dl>
+          <div v-for="adapter in data.detail.report.adapters" :key="adapter.index" class="mt-4">
+            <h3 class="font-semibold">{{ adapter.name || `Adapter ${adapter.index}` }}</h3>
+            <p class="text-sm">
+              {{ adapter.kind }} · Vendor {{ hex(adapter.vendorId) }} · Device
+              {{ hex(adapter.deviceId) }} · Driver {{ show(adapter.driverVersion) }} · Vulkan API
+              {{ apiVersion(adapter.apiVersion) }} · {{ bytes(adapter.availableBytes) }} of
+              {{ bytes(adapter.totalBytes) }} available
+            </p>
+          </div>
+          <p v-if="data.detail.report.runtimeFailure" class="mt-4">
+            Job {{ data.detail.report.runtimeFailure.jobId }} ·
+            {{ data.detail.report.runtimeFailure.stage }} ·
+            {{ label(data.detail.report.runtimeFailure.code) }}
+          </p>
+          <p v-if="data.detail.report.integratedCheck" class="mt-4">
+            Integrated GPU check · Adapter {{ data.detail.report.integratedCheck.adapterIndex }} ·
+            Processor {{ data.detail.report.integratedCheck.cpuElapsedMs }} ms · Graphics
+            {{
+              data.detail.report.integratedCheck.gpuElapsedMs === null
+                ? 'check did not complete'
+                : `${data.detail.report.integratedCheck.gpuElapsedMs} ms · ${data.detail.report.integratedCheck.faster ? 'Graphics was faster' : 'Processor was at least as fast'}`
+            }}
+          </p>
+        </section>
+        <section v-if="data.groups.length" class="ui-card mt-5">
+          <h2 class="text-xl font-semibold">Counts by GPU, driver and outcome</h2>
+          <div class="mt-3 overflow-x-auto">
+            <table class="w-full text-left text-sm [&_td]:p-2 [&_th]:p-2">
+              <thead>
+                <tr>
+                  <th scope="col">GPU model</th>
+                  <th scope="col">Vendor / device</th>
+                  <th scope="col">Driver</th>
+                  <th scope="col">Outcome</th>
+                  <th scope="col">Reports</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="(group, index) in data.groups" :key="index">
+                  <td>{{ group.model || 'Unspecified' }}</td>
+                  <td>{{ hex(group.vendor) }} / {{ hex(group.device) }}</td>
+                  <td>{{ show(group.driver) }}</td>
+                  <td>{{ label(group.outcome) }}</td>
+                  <td>{{ group.count }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </template>
+      <p v-else role="status">Loading GPU checks…</p>
+    </div>
+  </NuxtLayout>
+</template>
