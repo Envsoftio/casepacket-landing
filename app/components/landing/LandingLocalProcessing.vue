@@ -9,7 +9,7 @@ const protections = [
   ],
   [
     'Encrypted matter backups',
-    'Save a .casepacket backup and restore it with the PIN or recovery key used to protect it.',
+    'Save a .casepacket backup and sign in to CasePacket to restore it on another computer.',
   ],
   ['Originals stay intact', 'Edit working copies while keeping the files you imported intact.'],
 ]

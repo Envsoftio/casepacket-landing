@@ -413,9 +413,8 @@ export const vaultRecoveryKey = sqliteTable(
     accountId: text('account_id')
       .notNull()
       .references(() => customerAccount.id, { onDelete: 'cascade' }),
-    userId: text('user_id')
-      .notNull()
-      .references(() => user.id, { onDelete: 'cascade' }),
+    // Preserve firm backup access after the creator's login is deleted.
+    userId: text('user_id').notNull(),
     vaultId: text('vault_id').notNull(),
     ciphertext: text('ciphertext').notNull(),
     createdAt: integer('created_at').notNull(),

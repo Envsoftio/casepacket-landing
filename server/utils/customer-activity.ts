@@ -5,12 +5,13 @@ const pageSize = 25
 const customerAccount = `NOT EXISTS (
   SELECT 1 FROM staff_access s WHERE s.user_id = a.personal_owner_user_id
 )`
-const membershipEvents = `e.event_type IN (
+const accountEvents = `e.event_type IN (
   'invitation.created', 'invitation.revoked', 'invitation.reissued', 'invitation.accepted',
-  'membership.role_changed', 'membership.removed', 'ownership.transfer_requested', 'ownership.transferred'
+  'membership.role_changed', 'membership.removed', 'ownership.transfer_requested', 'ownership.transferred',
+  'vault_recovery.member_key_released'
 )`
 const needsSupport = "t.status IN ('open', 'awaiting_support')"
-const matchingAudit = `e.account_id = a.id AND ${membershipEvents}`
+const matchingAudit = `e.account_id = a.id AND ${accountEvents}`
 const matchingMessage = "t.account_id = a.id AND m.author_type = 'customer'"
 
 export async function businessOperations(db: Client, since: number) {
@@ -109,7 +110,7 @@ export async function getAccountActivity(db: Client, accountId: string, page: nu
     UNION ALL
       SELECT e.id, e.event_type, e.created_at, u.name, NULL
       FROM audit_event e LEFT JOIN user u ON u.id = e.actor_user_id
-      WHERE e.account_id = ? AND ${membershipEvents}
+      WHERE e.account_id = ? AND ${accountEvents}
     UNION ALL
       SELECT m.id, 'support.customer_message', m.created_at, u.name, t.id
       FROM support_message m JOIN support_ticket t ON t.id = m.ticket_id

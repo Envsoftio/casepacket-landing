@@ -110,6 +110,9 @@ export async function prepareDevPortal() {
   const verificationKeys = `${keyId}:${publicKey.subarray(-32).toString('base64url')}`
 
   await generateContent({ env: { ...process.env } })
+  const vaultRecoverySecret = localSecret(join(trial, 'vault-recovery-secret'), () =>
+    randomBytes(32).toString('hex'),
+  )
   await prepareDatabase(devDatabaseUrl)
   console.log(`CasePacket dev admin: ${origin}/internal/overview`)
   console.log(`CasePacket dev database: ${devDatabase}`)
@@ -140,6 +143,7 @@ export async function prepareDevPortal() {
         CASEPACKET_LOCAL_TRIAL_BROWSER_CALLBACK: '1',
         BETTER_AUTH_URL: origin,
         BETTER_AUTH_SECRET: authSecret,
+        CASEPACKET_DESKTOP_VAULT_RECOVERY_ENCRYPTION_KEY: vaultRecoverySecret,
         CASEPACKET_TRIAL_PER_INBOX: 'false',
         ZEPTOMAIL_SMTP_PASSWORD: '',
         ZEPTOMAIL_FROM: '',

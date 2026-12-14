@@ -6,7 +6,9 @@ import { drizzle } from 'drizzle-orm/libsql'
 import { migrate } from 'drizzle-orm/libsql/migrator'
 import {
   admitVaultRecoveryAttempt,
+  checkDepartedMemberBackup,
   hasRecentVaultSignIn,
+  recoverDepartedMemberVaultKey,
   recoverVaultKey,
   saveVaultRecoveryKey,
 } from '../server/utils/vault-recovery.ts'
@@ -106,4 +108,87 @@ test('backup restore requires a recent browser sign-in', () => {
   assert.equal(hasRecentVaultSignIn(now - 5 * 60 * 1000, now), false)
   assert.equal(hasRecentVaultSignIn(now + 1000, now), false)
   assert.equal(hasRecentVaultSignIn(undefined, now), false)
+})
+
+test('firm backups survive member and login removal and are released only to the owner', async (t) => {
+  const name = 'CASEPACKET_DESKTOP_VAULT_RECOVERY_ENCRYPTION_KEY'
+  const original = process.env[name]
+  process.env[name] = randomBytes(32).toString('hex')
+  t.after(() => {
+    if (original === undefined) delete process.env[name]
+    else process.env[name] = original
+  })
+  const db = createClient({ url: 'file::memory:' })
+  t.after(() => db.close())
+  await migrate(drizzle(db), { migrationsFolder: './drizzle' })
+  await db.execute('PRAGMA foreign_keys = ON')
+  for (const id of ['former', 'owner', 'admin', 'billing_manager', 'member', 'outsider']) {
+    await db.execute({
+      sql: 'INSERT INTO user (id, email, name) VALUES (?, ?, ?)',
+      args: [id, id + '@example.test', id],
+    })
+  }
+  await db.execute(
+    "INSERT INTO customer_account (id, name, account_type, created_at) VALUES ('firm', 'Firm', 'organisation', 1)",
+  )
+  for (const id of ['former', 'owner', 'admin', 'billing_manager', 'member']) {
+    await db.execute({
+      sql: "INSERT INTO account_membership (account_id, user_id, role, created_at) VALUES ('firm', ?, ?, 1)",
+      args: [id, id === 'former' ? 'member' : id],
+    })
+  }
+  const identity = { accountId: 'firm', userId: 'former', vaultId: 'ef'.repeat(32) }
+  const recoveryKey = randomBytes(32).toString('hex')
+  await saveVaultRecoveryKey(db, identity, recoveryKey)
+  await assert.rejects(checkDepartedMemberBackup(db, identity, 'owner'), { code: 'ACCESS_DENIED' })
+  await assert.rejects(recoverDepartedMemberVaultKey(db, identity, 'owner'), {
+    code: 'ACCESS_DENIED',
+  })
+
+  await db.execute(
+    "DELETE FROM account_membership WHERE account_id = 'firm' AND user_id = 'former'",
+  )
+  await assert.rejects(recoverVaultKey(db, identity), { code: 'NOT_FOUND' })
+  await checkDepartedMemberBackup(db, identity, 'owner')
+  await db.execute("DELETE FROM user WHERE id = 'former'")
+  const retained = await db.execute(
+    "SELECT user_id FROM vault_recovery_key WHERE account_id = 'firm'",
+  )
+  assert.deepEqual(
+    retained.rows.map((row) => row.user_id),
+    ['former'],
+  )
+
+  for (const denied of ['admin', 'billing_manager', 'member', 'outsider']) {
+    await assert.rejects(checkDepartedMemberBackup(db, identity, denied), { code: 'ACCESS_DENIED' })
+    await assert.rejects(recoverDepartedMemberVaultKey(db, identity, denied), {
+      code: 'ACCESS_DENIED',
+    })
+  }
+  await assert.rejects(
+    recoverDepartedMemberVaultKey(db, { ...identity, vaultId: '99'.repeat(32) }, 'owner'),
+    {
+      code: 'ACCESS_DENIED',
+    },
+  )
+  assert.equal(
+    (await db.execute("SELECT id FROM audit_event WHERE account_id = 'firm'")).rows.length,
+    0,
+  )
+  assert.equal(await recoverDepartedMemberVaultKey(db, identity, 'owner'), recoveryKey)
+  const audit = await db.execute(
+    "SELECT event_type, actor_user_id, subject_type, subject_id FROM audit_event WHERE account_id = 'firm'",
+  )
+  assert.deepEqual(
+    { ...audit.rows[0] },
+    {
+      event_type: 'vault_recovery.member_key_released',
+      actor_user_id: 'owner',
+      subject_type: 'user',
+      subject_id: 'former',
+    },
+  )
+  assert.equal(audit.rows.length, 1)
+  await db.execute("DELETE FROM customer_account WHERE id = 'firm'")
+  assert.equal((await db.execute('SELECT * FROM vault_recovery_key')).rows.length, 0)
 })

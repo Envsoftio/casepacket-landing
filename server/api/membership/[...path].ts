@@ -367,7 +367,7 @@ export default applicationRoute('/api/membership/[...path]', async (event) => {
     if (action === 'audit' && parts.length === 3 && method === 'GET') {
       if (!canManage(account.role)) fail(403, 'Activity access denied')
       const result = await client.execute({
-        sql: "SELECT event_type, subject_type, subject_id, created_at, actor_user_id FROM audit_event WHERE account_id = ? AND event_type IN ('organisation.created','organisation.renamed','invitation.created','invitation.revoked','invitation.reissued','invitation.accepted','membership.role_changed','membership.removed','ownership.transfer_requested','ownership.transferred') ORDER BY created_at DESC LIMIT 100",
+        sql: "SELECT event_type, subject_type, subject_id, created_at, actor_user_id FROM audit_event WHERE account_id = ? AND event_type IN ('organisation.created','organisation.renamed','invitation.created','invitation.revoked','invitation.reissued','invitation.accepted','membership.role_changed','membership.removed','ownership.transfer_requested','ownership.transferred','vault_recovery.member_key_released') ORDER BY created_at DESC LIMIT 100",
         args: [id],
       })
       return { events: result.rows }

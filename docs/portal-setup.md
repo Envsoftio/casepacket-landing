@@ -50,6 +50,11 @@ export CASEPACKET_PORTAL_CHECK_DATABASE="file:/private/tmp/<fixture-directory>/p
 node scripts/verify-desktop-auth.mjs
 ```
 
+Set `CASEPACKET_PORTAL_CHECK_VAULT_RECOVERY=true` to exercise backup authorization and PIN reset. Supply
+`CASEPACKET_PORTAL_CHECK_BACKUP_DRIVER` with the path to the desktop's built `vault_contract` example to
+create a real backup and restore it in a separate Rust workspace during the owner flow. Set
+`CASEPACKET_PORTAL_CHECK_SEED_USERS=1` if local DNS rejects the reserved fixture email domain.
+
 For interactive account, membership and support coverage, run `node scripts/verify-portal.mjs` with the same environment. Set `PLAYWRIGHT_MODULE_PATH` if Playwright is installed in a separate checkout, and set `CHROME_EXECUTABLE` if you want a specific local Chrome binary. The harness uses synthetic identities and local email previews. For packaged trial, licence and reporting journeys, see [release verification](#december-release-verification).
 
 ## CasePacket rollout

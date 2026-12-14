@@ -9,14 +9,17 @@ import {
   sign,
   verify,
 } from 'node:crypto'
-import { readFile } from 'node:fs/promises'
+import { readFile, mkdtemp, rm } from 'node:fs/promises'
+import { spawnSync } from 'node:child_process'
+import { join } from 'node:path'
 import { createClient } from '@libsql/client'
+import { hashPassword } from 'better-auth/crypto'
 import { runAiHealthAlerts } from '../lib/ai-health-alerts.ts'
 import { modelRegistryIds } from '../server/utils/ai-models.ts'
 
 const origin = process.env.CASEPACKET_PORTAL_CHECK_URL || 'http://127.0.0.1:3012'
 const database = process.env.CASEPACKET_PORTAL_CHECK_DATABASE || ''
-assert.equal(new URL(origin).hostname, '127.0.0.1')
+assert.ok(['127.0.0.1', 'localhost'].includes(new URL(origin).hostname))
 assert.match(database, /^file:\/private\/tmp\/.+\.db$/)
 const db = createClient({ url: database })
 const clientId = 'casepacket-desktop'
@@ -26,6 +29,7 @@ const unregisteredRedirectUri = 'org.example.desktop:/oauth/callback'
 const email = `desktop-${randomUUID()}@example.test`
 const password = `Disposable-${randomUUID()}!`
 let cookie = ''
+const testDirectories = []
 
 async function call(path, { method = 'GET', body, form, session = true } = {}) {
   return fetch(new URL(path, origin), {
@@ -101,16 +105,43 @@ async function exchange(attempt, overrides = {}) {
   })
 }
 
-try {
+async function verifiedFixture(name, email) {
+  if (process.env.CASEPACKET_PORTAL_CHECK_SEED_USERS === '1') {
+    // Use the disposable database when public DNS rejects reserved fixture domains.
+    const id = randomUUID()
+    await db.batch(
+      [
+        {
+          sql: 'INSERT INTO user (id, name, email, email_verified) VALUES (?, ?, ?, 1)',
+          args: [id, name, email],
+        },
+        {
+          sql: "INSERT INTO account (id, account_id, provider_id, user_id, password, updated_at) VALUES (?, ?, 'credential', ?, ?, ?)",
+          args: [randomUUID(), id, id, await hashPassword(password), Date.now()],
+        },
+      ],
+      'write',
+    )
+    return { id }
+  }
   const signup = await call('/api/auth/sign-up/email', {
     method: 'POST',
-    body: { name: 'Desktop verification', email, password },
+    session: false,
+    body: { name, email, password },
   })
   assert.equal(signup.status, 200, await signup.clone().text())
-  const user = (await db.execute({ sql: 'SELECT id FROM user WHERE email = ?', args: [email] }))
-    .rows[0]
+  const user = (
+    await db.execute({
+      sql: 'UPDATE user SET email_verified = 1 WHERE email = ? RETURNING id',
+      args: [email],
+    })
+  ).rows[0]
   assert.ok(user, 'The server must use this disposable database')
-  await db.execute({ sql: 'UPDATE user SET email_verified = 1 WHERE id = ?', args: [user.id] })
+  return user
+}
+
+try {
+  const user = await verifiedFixture('Desktop verification', email)
   const login = await call('/api/auth/sign-in/email', {
     method: 'POST',
     body: { email, password },
@@ -257,7 +288,7 @@ try {
   }
 
   if (process.env.CASEPACKET_PORTAL_CHECK_VAULT_RECOVERY === 'true') {
-    const vaultId = randomBytes(32).toString('hex')
+    let vaultId = randomBytes(32).toString('hex')
     const recoveryKey = randomBytes(32).toString('hex')
     const vaultRequest = (body, token = tokens.access_token) =>
       fetch(`${origin}/api/desktop/vault-recovery`, {
@@ -277,6 +308,183 @@ try {
     assert.equal(recovered.status, 200, await recovered.clone().text())
     assert.match(recovered.headers.get('cache-control'), /no-store/)
     assert.equal((await recovered.json()).recoveryKey === recoveryKey, true)
+    const signedIn = await vaultRequest({ action: 'recover' })
+    assert.equal(signedIn.status, 200, await signedIn.clone().text())
+    assert.equal((await signedIn.json()).recoveryKey === recoveryKey, true)
+    await db.execute({
+      sql: 'UPDATE session SET created_at = ? WHERE user_id = ?',
+      args: [Date.now() - 6 * 60 * 1000, user.id],
+    })
+    assert.equal((await vaultRequest({ action: 'recover' })).status, 428)
+
+    const ownerCookie = cookie
+    async function fixtureMember(role) {
+      const email = `backup-${role}-${randomUUID()}@example.test`
+      const { id } = await verifiedFixture(role, email)
+      const signIn = await call('/api/auth/sign-in/email', {
+        method: 'POST',
+        session: false,
+        body: { email, password },
+      })
+      assert.equal(signIn.status, 200)
+      cookie = signIn.headers
+        .getSetCookie()
+        .map((item) => item.split(';')[0])
+        .join('; ')
+      const response = await exchange(await codeFor())
+      assert.equal(response.status, 200, await response.clone().text())
+      const { access_token: access } = await response.json()
+      cookie = ownerCookie
+      return { id, access }
+    }
+
+    const accountId = randomUUID()
+    const [creator, admin, outsider] = [
+      await fixtureMember('member'),
+      await fixtureMember('admin'),
+      await fixtureMember('outsider'),
+    ]
+    await db.execute({
+      sql: "INSERT INTO customer_account (id, name, account_type, created_at) VALUES (?, 'Backup verification firm', 'organisation', 1)",
+      args: [accountId],
+    })
+    for (const [id, role] of [
+      [user.id, 'owner'],
+      [creator.id, 'member'],
+      [admin.id, 'admin'],
+    ]) {
+      await db.execute({
+        sql: 'INSERT INTO account_membership (account_id, user_id, role, created_at) VALUES (?, ?, ?, 1)',
+        args: [accountId, id, role],
+      })
+    }
+
+    const backupDriver = process.env.CASEPACKET_PORTAL_CHECK_BACKUP_DRIVER
+    const fixture = backupDriver ? await mkdtemp('/private/tmp/casepacket-firm-backup-') : null
+    if (fixture) testDirectories.push(fixture)
+    const backup = fixture ? join(fixture, 'firm.casepacket') : null
+    function rustWorkspace(name, commands) {
+      const run = spawnSync(backupDriver, ['workflow', join(fixture, name)], {
+        input: commands.map((command) => JSON.stringify(command)).join('\n') + '\n',
+        encoding: 'utf8',
+      })
+      assert.equal(run.status, 0, run.stderr)
+      return run.stdout
+        .trim()
+        .split('\n')
+        .map((line) => JSON.parse(line))
+    }
+    const memberMatter = 'Synthetic former member backup'
+    if (backup) {
+      const [setup, status, matter] = rustWorkspace('member', [
+        {
+          method: 'POST',
+          path: '/vault/device-setup',
+          body: { password: 'synthetic source credential', recovery_key: recoveryKey },
+        },
+        { method: 'GET', path: '/vault/status' },
+        { method: 'POST', path: '/matters', body: { name: memberMatter } },
+      ])
+      assert.equal(setup.status, 200)
+      assert.equal(matter.status, 201)
+      vaultId = status.body.recovery_id
+      const [, savedBackup] = rustWorkspace('member', [
+        {
+          method: 'POST',
+          path: '/vault/unlock',
+          body: { credential: 'synthetic source credential' },
+        },
+        {
+          method: 'SAVE_BACKUP',
+          path: matter.body.id,
+          destination: backup,
+          account_id: accountId,
+          user_id: creator.id,
+        },
+      ])
+      assert.equal(savedBackup.status, 200)
+    }
+    assert.equal(
+      (await vaultRequest({ action: 'save', accountId, recoveryKey }, creator.access)).status,
+      200,
+    )
+    assert.equal(
+      (await vaultRequest({ action: 'recover', accountId }, outsider.access)).status,
+      403,
+    )
+    const departed = { accountId, memberUserId: creator.id }
+    assert.equal((await vaultRequest({ action: 'check_departed', ...departed })).status, 403)
+    assert.equal(
+      (await vaultRequest({ action: 'recover_departed', ...departed, password })).status,
+      403,
+    )
+    await db.execute({
+      sql: 'DELETE FROM account_membership WHERE account_id = ? AND user_id = ?',
+      args: [accountId, creator.id],
+    })
+    await db.execute({
+      sql: 'DELETE FROM customer_account WHERE personal_owner_user_id = ?',
+      args: [creator.id],
+    })
+    await db.execute({ sql: 'DELETE FROM user WHERE id = ?', args: [creator.id] })
+    assert.equal(
+      (await vaultRequest({ action: 'check_departed', ...departed }, admin.access)).status,
+      403,
+    )
+    assert.equal(
+      (await vaultRequest({ action: 'recover_departed', ...departed, password }, admin.access))
+        .status,
+      403,
+    )
+    assert.equal((await vaultRequest({ action: 'check_departed', ...departed })).status, 200)
+    assert.equal(
+      (await vaultRequest({ action: 'recover_departed', ...departed, password: 'incorrect' }))
+        .status,
+      403,
+    )
+    const ownerRestore = await vaultRequest({ action: 'recover_departed', ...departed, password })
+    assert.equal(ownerRestore.status, 200, await ownerRestore.clone().text())
+    const ownerKey = (await ownerRestore.json()).recoveryKey
+    assert.equal(ownerKey === recoveryKey, true)
+    if (backup) {
+      const [setup, restored, matters] = rustWorkspace('owner', [
+        {
+          method: 'POST',
+          path: '/vault/device-setup',
+          body: { password: 'synthetic owner credential' },
+        },
+        { method: 'RESTORE_BACKUP', path: '', source: backup, recovery_key: ownerKey },
+        { method: 'GET', path: '/matters' },
+      ])
+      assert.equal(setup.status, 200)
+      assert.equal(restored.status, 201, JSON.stringify(restored))
+      assert.equal(matters.body[0].name, memberMatter)
+      console.log('PASS the owner opened the former member’s backup in a separate Rust workspace')
+    }
+    const activity = await call(`/api/membership/accounts/${accountId}/audit`)
+    assert.equal(activity.status, 200, await activity.clone().text())
+    const releases = (await activity.json()).events.filter(
+      (event) => event.event_type === 'vault_recovery.member_key_released',
+    )
+    assert.equal(releases.length, 1)
+    assert.equal(releases[0].actor_user_id, user.id)
+    assert.equal(releases[0].subject_id, creator.id)
+    // The owner has used six attempts across both actions. The next two
+    // password checks consume the shared limit before either route can release again.
+    for (let i = 0; i < 2; i++)
+      assert.equal(
+        (await vaultRequest({ action: 'recover_departed', ...departed, password: 'incorrect' }))
+          .status,
+        403,
+      )
+    assert.equal((await vaultRequest({ action: 'recover', password })).status, 429)
+    assert.equal(
+      (await vaultRequest({ action: 'recover_departed', ...departed, password })).status,
+      429,
+    )
+    console.log(
+      'PASS recent sign-in, account isolation, departed-member restore, owner activity and shared rate limit',
+    )
     console.log('PASS desktop vault recovery requires the current account password')
   }
 
@@ -509,13 +717,7 @@ try {
     const customerCookie = cookie
     const staffLogin = async (role = 'super_admin') => {
       const email = `report-admin-${randomUUID()}@example.test`
-      const signup = await call('/api/auth/sign-up/email', {
-        method: 'POST',
-        body: { name: 'Synthetic AI administrator', email, password },
-        session: false,
-      })
-      assert.equal(signup.status, 200)
-      await db.execute({ sql: 'UPDATE user SET email_verified = 1 WHERE email = ?', args: [email] })
+      await verifiedFixture('Synthetic AI administrator', email)
       await db.execute({
         sql: 'INSERT INTO staff_access (user_id, role, active, created_at) SELECT id, ?, 1, ? FROM user WHERE email = ?',
         args: [role, Date.now(), email],
@@ -780,4 +982,5 @@ try {
   console.log('PASS admin status/compatibility lookup and staff desktop sign-in rejection')
 } finally {
   db.close()
+  for (const directory of testDirectories) await rm(directory, { recursive: true, force: true })
 }

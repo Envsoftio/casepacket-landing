@@ -4403,19 +4403,6 @@
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
-        },
-        "vault_recovery_key_user_id_user_id_fk": {
-          "name": "vault_recovery_key_user_id_user_id_fk",
-          "tableFrom": "vault_recovery_key",
-          "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {

@@ -4,7 +4,9 @@ import { applicationFailure, applicationRoute } from '../../utils/application-er
 import { readJsonBytes } from '../../utils/json-request'
 import {
   admitVaultRecoveryAttempt,
+  checkDepartedMemberBackup,
   hasRecentVaultSignIn,
+  recoverDepartedMemberVaultKey,
   recoverVaultKey,
   saveVaultRecoveryKey,
 } from '../../utils/vault-recovery'
@@ -31,7 +33,10 @@ export default applicationRoute('/api/desktop/vault-recovery', async (event) => 
     bytes.fill(0)
   }
   if (!body || typeof body !== 'object' || Array.isArray(body)) applicationFailure(400)
-  const { action, accountId, vaultId, recoveryKey, password } = body as Record<string, unknown>
+  const { action, accountId, vaultId, recoveryKey, password, memberUserId } = body as Record<
+    string,
+    unknown
+  >
   if (
     typeof accountId !== 'string' ||
     !accountId ||
@@ -48,28 +53,51 @@ export default applicationRoute('/api/desktop/vault-recovery', async (event) => 
     await saveVaultRecoveryKey(client, identity, recoveryKey)
     return { saved: true }
   }
+  if (action === 'check_departed' || action === 'recover_departed') {
+    if (typeof memberUserId !== 'string' || !memberUserId || memberUserId.length > 128)
+      applicationFailure(422)
+    const departed = { ...identity, userId: memberUserId }
+    if (action === 'check_departed') {
+      await checkDepartedMemberBackup(client, departed, profile.sub)
+      return { allowed: true }
+    }
+    // Check the current role and membership again in the same transaction as release.
+    if (!(await verifyRecoveryPassword(profile.sub, password))) {
+      setResponseStatus(event, 403)
+      return { passwordIncorrect: true }
+    }
+    return { recoveryKey: await recoverDepartedMemberVaultKey(client, departed, profile.sub) }
+  }
   if (action === 'recover') {
     if (password === undefined) {
-      if (!hasRecentVaultSignIn(profile.casepacket_authenticated_at)) {
+      if (
+        !hasRecentVaultSignIn(
+          'casepacket_authenticated_at' in profile
+            ? profile.casepacket_authenticated_at
+            : undefined,
+        )
+      ) {
         setResponseStatus(event, 428)
         return { signInRequired: true }
       }
       await admitVaultRecoveryAttempt(client, profile.sub)
     } else {
-      if (typeof password !== 'string' || !password || password.length > 128)
-        applicationFailure(422)
-      await admitVaultRecoveryAttempt(client, profile.sub)
-      const context = await auth.$context
-      const credential = (await context.internalAdapter.findAccounts(profile.sub)).find(
-        (account) => account.providerId === 'credential',
-      )
-      if (
-        !credential?.password ||
-        !(await context.password.verify({ hash: credential.password, password }))
-      )
-        applicationFailure(403)
+      if (!(await verifyRecoveryPassword(profile.sub, password))) applicationFailure(403)
     }
     return { recoveryKey: await recoverVaultKey(client, identity) }
   }
   applicationFailure(422)
 })
+
+async function verifyRecoveryPassword(userId: string, password: unknown) {
+  if (typeof password !== 'string' || !password || password.length > 128) applicationFailure(422)
+  await admitVaultRecoveryAttempt(client, userId)
+  const context = await auth.$context
+  const credential = (await context.internalAdapter.findAccounts(userId)).find(
+    (account) => account.providerId === 'credential',
+  )
+  return Boolean(
+    credential?.password &&
+    (await context.password.verify({ hash: credential.password, password })),
+  )
+}

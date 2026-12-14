@@ -116,3 +116,60 @@ export async function recoverVaultKey(db: Client, identity: VaultIdentity) {
     tx.close()
   }
 }
+
+async function findDepartedMemberVaultKey(
+  db: Pick<Client, 'execute'>,
+  identity: VaultIdentity,
+  ownerId: string,
+) {
+  const { rows } = await db.execute({
+    sql: `SELECT k.ciphertext FROM vault_recovery_key k
+      JOIN customer_account a ON a.id = k.account_id AND a.account_type = 'organisation'
+      JOIN account_membership owner ON owner.account_id = a.id AND owner.role = 'owner'
+      WHERE owner.user_id = ? AND k.account_id = ? AND k.user_id = ? AND k.vault_id = ?
+        AND NOT EXISTS (
+          SELECT 1 FROM account_membership m
+          WHERE m.account_id = k.account_id AND m.user_id = k.user_id
+        )`,
+    args: [ownerId, identity.accountId, identity.userId, identity.vaultId],
+  })
+  return typeof rows[0]?.ciphertext === 'string' ? rows[0].ciphertext : null
+}
+
+export async function checkDepartedMemberBackup(
+  db: Client,
+  identity: VaultIdentity,
+  ownerId: string,
+) {
+  if (!(await findDepartedMemberVaultKey(db, identity, ownerId))) applicationFailure(403)
+}
+
+export async function recoverDepartedMemberVaultKey(
+  db: Client,
+  identity: VaultIdentity,
+  ownerId: string,
+) {
+  const tx = await db.transaction('write')
+  try {
+    const ciphertext = await findDepartedMemberVaultKey(tx, identity, ownerId)
+    if (!ciphertext) applicationFailure(403)
+    const recoveryKey = decrypt(identity, ciphertext)
+    await tx.execute({
+      sql: `INSERT INTO audit_event
+        (id, account_id, actor_user_id, event_type, subject_type, subject_id, event_detail, created_at)
+        VALUES (?, ?, ?, 'vault_recovery.member_key_released', 'user', ?, ?, ?)`,
+      args: [
+        randomUUID(),
+        identity.accountId,
+        ownerId,
+        identity.userId,
+        JSON.stringify({ vaultId: identity.vaultId }),
+        Date.now(),
+      ],
+    })
+    await tx.commit()
+    return recoveryKey
+  } finally {
+    tx.close()
+  }
+}

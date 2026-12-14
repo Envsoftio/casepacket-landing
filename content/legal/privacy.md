@@ -41,10 +41,10 @@ emails and early-access forms. To get help, describe the issue without sharing c
   licence. For each registered computer we keep a cryptographic public key, the platform (for example, macOS on Apple
   silicon), a short label, and the times it registered and last checked in. We do not collect device names, serial
   numbers or hardware identifiers. We also record free-trial start and end dates, seat assignments and licence terms.
-- **Workspace recovery key.** The desktop app encrypts your local workspace. So that you can recover it if you lose
-  access on a computer, the app sends us a recovery key for that workspace. We store it encrypted with a separate server
-  key and release it only to the same signed-in account, with limits on attempts. The recovery key cannot open your files
-  without the encrypted workspace, which never leaves your computer.
+- **PIN reset and backup restore.** The desktop app sends us encrypted information that lets you reset your PIN or
+  restore a backup after you sign in. We limit attempts and record access. A firm owner can restore a former member’s
+  backup after confirming their own password. We keep the information needed to restore firm backups until the firm
+  account is deleted, even if a former member deletes their login. Case files and backups stay where you save them.
 - **Purchases.** When paid checkout is available, our payment provider (Razorpay) collects your payment details. We do
   not receive or store full card numbers, UPI PINs or bank passwords. We keep the order reference, amount, currency,
   status, the pass you bought and any coupon applied. We use these to activate your licence, issue tax invoices, handle
@@ -126,8 +126,7 @@ advertising.
 
 ## Security
 
-We protect account records with sign-in, role-based access, encryption in transit and audit logging. We encrypt workspace
-recovery keys with a separate server key. No system is perfectly secure. If a breach affects your personal information,
+We protect account records with sign-in, role-based access, encryption in transit and audit logging. We protect information used for PIN reset and backup restore with separate encryption. No system is perfectly secure. If a breach affects your personal information,
 we will investigate and notify you and the authorities as the law requires.
 
 ## How long we keep information

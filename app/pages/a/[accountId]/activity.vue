@@ -24,6 +24,7 @@ const eventLabels: Record<string, string> = {
   'invitation.accepted': 'Invitation accepted',
   'membership.role_changed': 'Member role changed',
   'membership.removed': 'Member removed',
+  'vault_recovery.member_key_released': 'Owner approved a former member’s backup restore',
   'ownership.transfer_requested': 'Ownership transfer requested',
   'ownership.transferred': 'Ownership transferred',
 }
