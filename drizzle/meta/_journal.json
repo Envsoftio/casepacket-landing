@@ -400,6 +400,13 @@
       "when": 1796148600020,
       "tag": "0061_ai_gpu_check_reporting",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "6",
+      "when": 1796148600021,
+      "tag": "0062_keep_firm_backup_keys",
+      "breakpoints": true
     }
   ]
 }

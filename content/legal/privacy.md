@@ -1,7 +1,7 @@
 # CasePacket — Privacy Policy
 
 **Effective date:** 19 November 2026\
-**Last updated:** 8 December 2026
+**Last updated:** 14 December 2026
 
 Envsoft Solutions LLP, based in India, operates CasePacket ("we", "us"). This policy explains what personal information
 we handle when you use the website at casepacket.legal, the CasePacket account portal and the CasePacket desktop app, why

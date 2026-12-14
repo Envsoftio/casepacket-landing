@@ -12,5 +12,6 @@ CREATE TABLE `vault_recovery_key` (
 	`ciphertext` text NOT NULL,
 	`created_at` integer NOT NULL,
 	PRIMARY KEY(`account_id`, `user_id`, `vault_id`),
-	FOREIGN KEY (`account_id`) REFERENCES `customer_account`(`id`) ON UPDATE no action ON DELETE cascade
+	FOREIGN KEY (`account_id`) REFERENCES `customer_account`(`id`) ON UPDATE no action ON DELETE cascade,
+	FOREIGN KEY (`user_id`) REFERENCES `user`(`id`) ON UPDATE no action ON DELETE cascade
 );
