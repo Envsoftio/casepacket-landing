@@ -7,6 +7,14 @@ type VaultIdentity = { accountId: string; userId: string; vaultId: string }
 const attemptWindow = 15 * 60 * 1000
 const attemptLimit = 8
 
+export function hasRecentVaultSignIn(authenticatedAt: unknown, now = Date.now()) {
+  return (
+    typeof authenticatedAt === 'number' &&
+    authenticatedAt <= now &&
+    authenticatedAt > now - 5 * 60 * 1000
+  )
+}
+
 function encryptionKey() {
   const secret = casePacketEnv('DESKTOP_VAULT_RECOVERY_ENCRYPTION_KEY')
   if (!secret || !/^[0-9a-f]{64}$/i.test(secret)) applicationFailure(503)

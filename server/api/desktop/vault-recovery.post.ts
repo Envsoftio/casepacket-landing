@@ -4,6 +4,7 @@ import { applicationFailure, applicationRoute } from '../../utils/application-er
 import { readJsonBytes } from '../../utils/json-request'
 import {
   admitVaultRecoveryAttempt,
+  hasRecentVaultSignIn,
   recoverVaultKey,
   saveVaultRecoveryKey,
 } from '../../utils/vault-recovery'
@@ -47,17 +48,27 @@ export default applicationRoute('/api/desktop/vault-recovery', async (event) => 
     await saveVaultRecoveryKey(client, identity, recoveryKey)
     return { saved: true }
   }
-  if (action === 'recover' && typeof password === 'string' && password && password.length <= 128) {
-    await admitVaultRecoveryAttempt(client, profile.sub)
-    const context = await auth.$context
-    const credential = (await context.internalAdapter.findAccounts(profile.sub)).find(
-      (account) => account.providerId === 'credential',
-    )
-    if (
-      !credential?.password ||
-      !(await context.password.verify({ hash: credential.password, password }))
-    )
-      applicationFailure(403)
+  if (action === 'recover') {
+    if (password === undefined) {
+      if (!hasRecentVaultSignIn(profile.casepacket_authenticated_at)) {
+        setResponseStatus(event, 428)
+        return { signInRequired: true }
+      }
+      await admitVaultRecoveryAttempt(client, profile.sub)
+    } else {
+      if (typeof password !== 'string' || !password || password.length > 128)
+        applicationFailure(422)
+      await admitVaultRecoveryAttempt(client, profile.sub)
+      const context = await auth.$context
+      const credential = (await context.internalAdapter.findAccounts(profile.sub)).find(
+        (account) => account.providerId === 'credential',
+      )
+      if (
+        !credential?.password ||
+        !(await context.password.verify({ hash: credential.password, password }))
+      )
+        applicationFailure(403)
+    }
     return { recoveryKey: await recoverVaultKey(client, identity) }
   }
   applicationFailure(422)

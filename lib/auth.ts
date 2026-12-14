@@ -325,9 +325,20 @@ export const auth = betterAuth({
           listCustomerAccounts(user.id),
           listDesktopTrialWorkspaces(client, user.id),
         ])
+        // The OAuth provider supplies sid from the validated token. Refreshing
+        // a token keeps the original sign-in session and cannot renew this proof.
+        const session =
+          typeof jwt.sid === 'string'
+            ? await client.execute({
+                sql: 'SELECT created_at FROM session WHERE id = ? AND user_id = ?',
+                args: [jwt.sid, user.id],
+              })
+            : null
+        const authenticatedAt = Number(session?.rows[0]?.created_at || 0)
         return {
           casepacket_accounts: accounts,
           casepacket_trials: trials,
+          casepacket_authenticated_at: authenticatedAt,
         }
       },
       clientPrivileges: async ({ user }) => {

@@ -6,6 +6,7 @@ import { drizzle } from 'drizzle-orm/libsql'
 import { migrate } from 'drizzle-orm/libsql/migrator'
 import {
   admitVaultRecoveryAttempt,
+  hasRecentVaultSignIn,
   recoverVaultKey,
   saveVaultRecoveryKey,
 } from '../server/utils/vault-recovery.ts'
@@ -97,4 +98,12 @@ test('recovery encrypts keys, binds them to vault and membership, and audits rel
     "UPDATE request_limit SET window_start = 0 WHERE scope = 'vault_recovery' AND user_id = 'advocate'",
   )
   await admitVaultRecoveryAttempt(db, 'advocate')
+})
+
+test('backup restore requires a recent browser sign-in', () => {
+  const now = Date.now()
+  assert.equal(hasRecentVaultSignIn(now - 1000, now), true)
+  assert.equal(hasRecentVaultSignIn(now - 5 * 60 * 1000, now), false)
+  assert.equal(hasRecentVaultSignIn(now + 1000, now), false)
+  assert.equal(hasRecentVaultSignIn(undefined, now), false)
 })
