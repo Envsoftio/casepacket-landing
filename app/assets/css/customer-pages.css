@@ -183,11 +183,6 @@
 }
 
 /* Installer selection and platform-specific guidance. */
-.installer-layout {
-  display: grid;
-  align-items: start;
-  gap: 24px;
-}
 .installer-groups {
   display: grid;
   min-width: 0;
@@ -257,15 +252,6 @@
 .installer-action.ui-button {
   --button-height: 44px;
   padding-inline: 10px;
-}
-.installer-chip-help {
-  padding: 16px;
-  border: 1px solid var(--rule-soft);
-  border-radius: var(--radius);
-  background: var(--surface);
-}
-.installer-chip-help p {
-  margin-top: 6px;
 }
 .installation-dialog-heading .heading-6 {
   font-size: 1.25rem;
@@ -389,9 +375,6 @@ li > .installation-warning {
 }
 
 @media (min-width: 960px) {
-  .installer-layout:has(> .installer-chip-help) {
-    grid-template-columns: minmax(0, 1fr) 240px;
-  }
   .installer-group-heading {
     padding-inline: 20px;
   }
@@ -401,9 +384,6 @@ li > .installation-warning {
 }
 
 @media (max-width: 767px) {
-  .installer-layout {
-    gap: 16px;
-  }
   .installation-guide-body,
   .installation-dialog-heading {
     padding: 16px;

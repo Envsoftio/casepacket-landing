@@ -65,7 +65,7 @@ const groups = computed(() => {
   }
   const directOptions = (data.value?.installers ?? [])
     .filter(({ platform }) => platform !== 'windows-x64')
-    .map((installer): InstallOption => {
+    .map((installer) => {
       const { platform, releaseTag, extension, requirements, version } = installer
       const query = new URLSearchParams({ releaseTag })
       if (isLinuxDownloadFormat(extension)) query.set('format', extension)
@@ -91,7 +91,13 @@ const groups = computed(() => {
     {
       os: 'linux',
       label: 'Linux',
-      options: directOptions.filter(({ installer }) => installer.platform === 'linux-x64'),
+      options: directOptions
+        .filter(({ installer }) => installer.platform === 'linux-x64')
+        .sort(
+          (a, b) =>
+            Number(b.installer.extension === 'AppImage') -
+            Number(a.installer.extension === 'AppImage'),
+        ),
     },
   ]
   return platforms
@@ -133,96 +139,83 @@ function restoreGuideFocus(event: Event) {
         {{ downloadError.text }}
         <button type="button" class="portal-link ml-2" @click="refresh()">Try again</button>
       </div>
-      <div v-else-if="data || error" class="installer-layout">
-        <div class="installer-groups">
-          <section
-            v-for="group in groups"
-            :key="group.os"
-            class="customer-panel installer-group"
-            :class="{ 'is-detected': group.os === detectedOs }"
-            :aria-labelledby="`installer-heading-${group.os}`"
-          >
-            <header class="installer-group-heading">
-              <span class="installer-platform-icon" aria-hidden="true">
-                <Apple v-if="group.os === 'macos'" :size="22" />
-                <svg v-else-if="group.os === 'windows'" width="21" height="21" viewBox="0 0 24 24">
-                  <path fill="currentColor" d="M2 2h9v9H2zm11 0h9v9h-9zM2 13h9v9H2zm11 0h9v9h-9z" />
-                </svg>
-                <svg
-                  v-else
-                  width="24"
-                  height="24"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.7"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <path
-                    d="M7.8 8.5v-2a4.2 4.2 0 0 1 8.4 0v2c0 1.8 3.4 4.3 3.4 8.1l-2.5-1.4c0 1.4-.3 2.7-1 3.7l2.2 1.2a.7.7 0 0 1-.3 1.3h-2.7l-1.7-1.1h-3.2l-1.7 1.1H6a.7.7 0 0 1-.3-1.3l2.2-1.2c-.7-1-1-2.3-1-3.7l-2.5 1.4c0-3.8 3.4-6.3 3.4-8.1Z"
-                  />
-                  <path d="M10.4 6h.1m3 0h.1M10.2 8.5l1.8 1.2 1.8-1.2" />
-                </svg>
-              </span>
-              <h2 :id="`installer-heading-${group.os}`" class="title-3">{{ group.label }}</h2>
-              <span v-if="group.os === detectedOs" class="installer-device-badge caption-4">
-                <Check :size="14" aria-hidden="true" />
-                Detected on this device
-              </span>
-            </header>
-            <ul class="installer-builds">
-              <li v-for="option in group.options" :key="option.id" class="installer-build">
-                <div class="installer-build-info">
-                  <span class="title-4">
-                    {{ option.label }}
-                    <span
-                      v-if="group.os === 'macos' && isRecommended(option)"
-                      class="installer-match caption-4"
-                    >
-                      Recommended
-                    </span>
-                  </span>
-                  <p v-if="option.details" class="customer-muted body-6">{{ option.details }}</p>
-                </div>
-                <component
-                  :is="option.url ? 'a' : 'button'"
-                  :href="option.url"
-                  :type="option.url ? undefined : 'button'"
-                  class="ui-button installer-action"
-                  :class="isRecommended(option) ? 'ui-button--primary' : 'ui-button--secondary'"
-                  aria-haspopup="dialog"
-                  @click="showGuide($event, option)"
-                >
-                  <span class="ui-button__label">
-                    Install<span class="sr-only">
-                      {{ option.url ? option.label : 'for Windows' }}</span
-                    >
-                    <ArrowRight :size="16" aria-hidden="true" />
-                  </span>
-                </component>
-              </li>
-            </ul>
-          </section>
-          <div v-if="error" class="body-6" role="alert">
-            We couldn’t load the Mac and Linux downloads.
-            <button type="button" class="portal-link ml-2" @click="refresh()">Try again</button>
-          </div>
-          <p v-else-if="groups.length === 1" class="customer-muted body-6">
-            Mac and Linux downloads are currently unavailable.
-          </p>
-        </div>
-        <aside
-          v-if="groups.some(({ os }) => os === 'macos')"
-          class="installer-chip-help"
-          aria-labelledby="mac-installer-heading"
+      <div v-else-if="data || error" class="installer-groups">
+        <section
+          v-for="group in groups"
+          :key="group.os"
+          class="customer-panel installer-group"
+          :class="{ 'is-detected': group.os === detectedOs }"
+          :aria-labelledby="`installer-heading-${group.os}`"
         >
-          <h2 id="mac-installer-heading" class="title-4">Which Mac installer?</h2>
-          <p class="body-6 customer-muted">
-            Open the Apple menu and choose <strong>About This Mac</strong>. Check for an Apple chip
-            or an Intel processor.
-          </p>
-        </aside>
+          <header class="installer-group-heading">
+            <span class="installer-platform-icon" aria-hidden="true">
+              <Apple v-if="group.os === 'macos'" :size="22" />
+              <svg v-else-if="group.os === 'windows'" width="21" height="21" viewBox="0 0 24 24">
+                <path fill="currentColor" d="M2 2h9v9H2zm11 0h9v9h-9zM2 13h9v9H2zm11 0h9v9h-9z" />
+              </svg>
+              <svg
+                v-else
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path
+                  d="M7.8 8.5v-2a4.2 4.2 0 0 1 8.4 0v2c0 1.8 3.4 4.3 3.4 8.1l-2.5-1.4c0 1.4-.3 2.7-1 3.7l2.2 1.2a.7.7 0 0 1-.3 1.3h-2.7l-1.7-1.1h-3.2l-1.7 1.1H6a.7.7 0 0 1-.3-1.3l2.2-1.2c-.7-1-1-2.3-1-3.7l-2.5 1.4c0-3.8 3.4-6.3 3.4-8.1Z"
+                />
+                <path d="M10.4 6h.1m3 0h.1M10.2 8.5l1.8 1.2 1.8-1.2" />
+              </svg>
+            </span>
+            <h2 :id="`installer-heading-${group.os}`" class="title-3">{{ group.label }}</h2>
+            <span v-if="group.os === detectedOs" class="installer-device-badge caption-4">
+              <Check :size="14" aria-hidden="true" />
+              Detected on this device
+            </span>
+          </header>
+          <ul class="installer-builds">
+            <li v-for="option in group.options" :key="option.id" class="installer-build">
+              <div class="installer-build-info">
+                <span class="title-4">
+                  {{ option.label }}
+                  <span
+                    v-if="group.os === 'macos' && isRecommended(option)"
+                    class="installer-match caption-4"
+                  >
+                    Recommended
+                  </span>
+                </span>
+                <p v-if="option.details" class="customer-muted body-6">{{ option.details }}</p>
+              </div>
+              <component
+                :is="option.url ? 'a' : 'button'"
+                :href="option.url"
+                :type="option.url ? undefined : 'button'"
+                class="ui-button installer-action"
+                :class="isRecommended(option) ? 'ui-button--primary' : 'ui-button--secondary'"
+                aria-haspopup="dialog"
+                @click="showGuide($event, option)"
+              >
+                <span class="ui-button__label">
+                  Install<span class="sr-only">
+                    {{ option.url ? option.label : 'for Windows' }}</span
+                  >
+                  <ArrowRight :size="16" aria-hidden="true" />
+                </span>
+              </component>
+            </li>
+          </ul>
+        </section>
+        <div v-if="error" class="body-6" role="alert">
+          We couldn’t load the Mac and Linux downloads.
+          <button type="button" class="portal-link ml-2" @click="refresh()">Try again</button>
+        </div>
+        <p v-else-if="groups.length === 1" class="customer-muted body-6">
+          Mac and Linux downloads are currently unavailable.
+        </p>
       </div>
 
       <DialogRoot v-model:open="guideOpen">
