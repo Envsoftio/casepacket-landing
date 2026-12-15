@@ -5,8 +5,8 @@ import { licenceTrialsEnabled, personalTrialAlreadyUsed, trialDuration } from '.
 import { casePacketEnv } from '../../lib/casepacket-env.mjs'
 
 export function signingKey() {
-  const keyId = casePacketEnv('DESKTOP_TRIAL_SIGNING_KEY_ID')
-  const pem = casePacketEnv('DESKTOP_TRIAL_SIGNING_KEY')
+  const keyId = casePacketEnv('DESKTOP_LICENCE_SIGNING_KEY_ID')
+  const pem = casePacketEnv('DESKTOP_LICENCE_SIGNING_KEY')
   if (!keyId || !/^[A-Za-z0-9_-]{1,64}$/.test(keyId) || !pem) applicationFailure(503)
   try {
     const privateKey = createPrivateKey(pem)

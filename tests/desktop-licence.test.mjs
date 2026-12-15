@@ -40,8 +40,8 @@ const term = {
 async function fixture(t, file = false) {
   const key = generateKeyPairSync('ed25519')
   const env = {
-    CASEPACKET_DESKTOP_TRIAL_SIGNING_KEY_ID: 'test-licensing',
-    CASEPACKET_DESKTOP_TRIAL_SIGNING_KEY: key.privateKey.export({ format: 'pem', type: 'pkcs8' }),
+    CASEPACKET_DESKTOP_LICENCE_SIGNING_KEY_ID: 'test-licensing',
+    CASEPACKET_DESKTOP_LICENCE_SIGNING_KEY: key.privateKey.export({ format: 'pem', type: 'pkcs8' }),
     CASEPACKET_LICENCE_OFFLINE_DAYS: '14',
     CASEPACKET_LICENCE_TRIALS_ENABLED: 'true',
   }

@@ -529,7 +529,7 @@ async function verifyRelease() {
   const keys = Array.from({ length: 3 }, () => generateKeyPairSync('ed25519'))
   function claims(grant, version) {
     const [header, payload, signature] = grant.split('.')
-    const key = createPublicKey(process.env.CASEPACKET_DESKTOP_TRIAL_SIGNING_KEY)
+    const key = createPublicKey(process.env.CASEPACKET_DESKTOP_LICENCE_SIGNING_KEY)
     assert.ok(
       verify(null, Buffer.from(header + '.' + payload), key, Buffer.from(signature, 'base64url')),
     )

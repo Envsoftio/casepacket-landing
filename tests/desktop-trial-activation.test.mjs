@@ -10,8 +10,8 @@ import { listDesktopTrialWorkspaces, trialDuration } from '../server/utils/licen
 test('legacy personal activation preserves existing expiries and cannot activate a firm', async (t) => {
   const signing = generateKeyPairSync('ed25519')
   const env = {
-    CASEPACKET_DESKTOP_TRIAL_SIGNING_KEY_ID: 'CASEPACKET_DESKTOP_TRIAL_SIGNING_KEY',
-    CASEPACKET_DESKTOP_TRIAL_SIGNING_KEY: signing.privateKey.export({
+    CASEPACKET_DESKTOP_LICENCE_SIGNING_KEY_ID: 'CASEPACKET_DESKTOP_LICENCE_SIGNING_KEY',
+    CASEPACKET_DESKTOP_LICENCE_SIGNING_KEY: signing.privateKey.export({
       format: 'pem',
       type: 'pkcs8',
     }),

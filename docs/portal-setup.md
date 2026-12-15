@@ -246,8 +246,9 @@ vault created by the current CasePacket build. This rehearsal does not clear the
 
 ### Desktop trial activation
 
-Desktop activation uses the existing account trial records. Set `CASEPACKET_DESKTOP_TRIAL_SIGNING_KEY_ID` and provide
-the Ed25519 PKCS#8 PEM in the server secret `CASEPACKET_DESKTOP_TRIAL_SIGNING_KEY`. New trials are enabled by default.
+The portal signs both trial and paid desktop grants. Set `CASEPACKET_DESKTOP_LICENCE_SIGNING_KEY_ID` and provide
+the Ed25519 PKCS#8 PEM in the server secret `CASEPACKET_DESKTOP_LICENCE_SIGNING_KEY`. When upgrading, set these
+names in the portal environment before deploying and reuse the existing key and key ID. New trials are enabled by default.
 Set `CASEPACKET_LICENCE_TRIALS_ENABLED=false` to pause new trials. Existing trials keep their original expiry.
 
 Desktop licensing issues a signed grant bound to the installation. Trial activation requires an eligible account owner. Open the workspace online in CasePacket to renew offline trial access with the original trial expiry.
@@ -359,7 +360,7 @@ Run the release journeys against a fresh loopback portal using a disposable SQLi
 ```sh
 CASEPACKET_PORTAL_CHECK_URL=http://127.0.0.1:3015 \
 CASEPACKET_PORTAL_CHECK_DATABASE=file:/private/tmp/release-verification/portal.db \
-CASEPACKET_DESKTOP_TRIAL_SIGNING_KEY="$(cat /private/tmp/release-verification/signing.pem)" \
+CASEPACKET_DESKTOP_LICENCE_SIGNING_KEY="$(cat /private/tmp/release-verification/signing.pem)" \
 PLAYWRIGHT_MODULE_PATH="$(pwd)/../casepacket_app/frontend/node_modules/playwright/index.mjs" \
 CHROME_EXECUTABLE='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' \
 node scripts/verify-portal.mjs --release

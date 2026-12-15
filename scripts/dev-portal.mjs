@@ -148,8 +148,8 @@ export async function prepareDevPortal() {
         ZEPTOMAIL_SMTP_PASSWORD: '',
         ZEPTOMAIL_FROM: '',
         CASEPACKET_LICENCE_TRIALS_ENABLED: 'true',
-        CASEPACKET_DESKTOP_TRIAL_SIGNING_KEY_ID: keyId,
-        CASEPACKET_DESKTOP_TRIAL_SIGNING_KEY: signingKey,
+        CASEPACKET_DESKTOP_LICENCE_SIGNING_KEY_ID: keyId,
+        CASEPACKET_DESKTOP_LICENCE_SIGNING_KEY: signingKey,
       },
     },
   }
