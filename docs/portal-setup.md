@@ -154,14 +154,19 @@ Signed-in desktop clients check `/api/desktop/updates/unsigned` or `/api/desktop
 portal OAuth session. On the unsigned channel, Apple Silicon clients that send `?platform=darwin-aarch64`
 read `latest-darwin-aarch64.json` on `Envsoftio/advocate_app`'s `main` branch. A missing Apple Silicon
 pointer falls back to `latest.json`. Windows x64 clients that send `?platform=windows-x86_64` read
-`latest-windows-x86_64.json` on `main`. A missing Windows pointer returns HTTP 204. Legacy requests
-without a platform and requests for Intel Mac or Linux still read the shared pointer. The stable channel
+`latest-windows-x86_64.json` on `main`. Linux x64 AppImage clients that send `?platform=linux-x86_64`
+read `latest-linux-x86_64.json` on `main`. A missing Windows or Linux pointer returns HTTP 204. Legacy requests
+without a platform and requests for Intel Mac read the shared pointer. The stable channel
 resolves GitHub's Latest designated release. The portal returns HTTP 204 when a requested platform has no
 package. Tauri verifies each update using the channel's embedded public key.
 
 Windows metadata uses the `windows-x86_64` key, the NSIS EXE's updater signature, and the authenticated
 `/api/desktop/updates/unsigned/<tag>/windows-x86_64` download route. The route redirects to the private
 release asset through the same flow as macOS. Windows users install the first updater-enabled build by hand.
+
+Linux metadata uses the `linux-x86_64` key, the AppImage signature and the authenticated
+`/api/desktop/updates/unsigned/<tag>/linux-x86_64` download route. Enable `linux-x64` in
+`CASEPACKET_DESKTOP_PLATFORMS` to offer the first AppImage on the customer download page.
 
 The update routes use the same `CASEPACKET_RELEASES_GITHUB_TOKEN` as the installer routes. From the portal
 repository run `npm run desktop:verify-updates` with the token set in the environment or in the local `.env`.
@@ -181,6 +186,7 @@ portal error response.
 
 Deploy the portal before advancing the platform feeds. The release tool checks for
 `X-CasePacket-Update-Protocol: 2` on the protected metadata route for each selected updater platform.
+For a Linux publication it also checks `X-CasePacket-Update-Linux-AppImage: 1` on that route.
 Older Apple Silicon installations that use
 the shared or direct GitHub feed need one manual installation to join the Apple Silicon feed.
 

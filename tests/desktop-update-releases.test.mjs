@@ -135,21 +135,25 @@ test('Apple Silicon uses its unsigned pointer with the same metadata and legacy 
   })
 })
 
-test('Windows unsigned routes serve their own release, return 204 without it, and redirect the EXE', async (t) => {
-  const platform = 'windows-x86_64'
+for (const platform of ['windows-x86_64', 'linux-x86_64']) {
+  test(`${platform} unsigned routes serve their platform release and require sign-in`, (t) =>
+    checkPlatformUpdateRoutes(t, platform))
+}
+
+async function checkPlatformUpdateRoutes(t, platform) {
   const tag = 'v1.2.3-unsigned.57'
   const githubRelease = release(tag, 'CasePacket', [platform])
   githubRelease.assets.push({ id: 3, size: 50, name: githubRelease.assets[1].name + '.sig' })
-  const signature = 'fixture-windows-exe-signature'
+  const signature = `fixture-${platform}-signature`
   const upstreamPaths = []
-  let windowsPointer = true
+  let platformPointer = true
   t.mock.method(globalThis, 'fetch', async (input, options) => {
     const path = input.slice(upstream.length)
     upstreamPaths.push(path)
     assert.ok(input.startsWith(upstream))
     assert.equal(options.headers.Authorization, 'Bearer fixture-token')
-    if (path === '/contents/latest-windows-x86_64.json?ref=main')
-      return windowsPointer ? pointer(tag) : new Response(null, { status: 404 })
+    if (path === `/contents/latest-${platform}.json?ref=main`)
+      return platformPointer ? pointer(tag) : new Response(null, { status: 404 })
     if (path === '/contents/latest.json?ref=main') return pointer('v1.2.3-unsigned.55')
     if (path === '/releases?per_page=1') return Response.json([])
     if (path === '/releases/tags/' + tag) return Response.json(githubRelease)
@@ -220,7 +224,12 @@ test('Windows unsigned routes serve their own release, return 204 without it, an
   const headers = { authorization: 'Bearer fixture-access-token' }
 
   t.mock.method(console, 'warn', () => {})
-  assert.equal((await request(new Request(query))).status, 401)
+  const signedOut = await request(new Request(query))
+  assert.equal(signedOut.status, 401)
+  assert.equal(
+    signedOut.headers.get('X-CasePacket-Update-Linux-AppImage'),
+    platform === 'linux-x86_64' ? '1' : null,
+  )
   const manifest = await request(new Request(query, { headers }))
   assert.equal(manifest.status, 200)
   assert.equal(manifest.headers.get('X-CasePacket-Update-Protocol'), '2')
@@ -228,18 +237,19 @@ test('Windows unsigned routes serve their own release, return 204 without it, an
     version: tag.slice(1),
     platforms: { [platform]: { signature, url } },
   })
+  assert.equal((await request(new Request(url))).status, 401)
   const download = await request(new Request(url, { headers }))
   assert.equal(download.status, 302)
   assert.equal(download.headers.get('location'), cdn)
   assert.equal(download.headers.get('cache-control'), 'private, no-store')
 
-  windowsPointer = false
+  platformPointer = false
   const missing = await request(new Request(query, { headers }))
   assert.equal(missing.status, 204)
   assert.equal(missing.headers.get('X-CasePacket-Update-Protocol'), '2')
   assert.equal(await missing.text(), '')
   assert.ok(!upstreamPaths.includes('/contents/latest.json?ref=main'))
-})
+}
 
 test('private manifest keeps exact release signatures and delivers through authenticated portal routes', async (t) => {
   process.env.CASEPACKET_RELEASES_GITHUB_TOKEN = 'fixture-token'
