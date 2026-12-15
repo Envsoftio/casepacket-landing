@@ -2,13 +2,18 @@
 import { BookOpen, Download, ExternalLink } from '@lucide/vue'
 import InstallationGuide from '~/components/portal/InstallationGuide.vue'
 import { parseApiError } from '~/utils/api-error'
-import { desktopDownloadPlatforms } from '~~/lib/desktop-download-platforms'
+import {
+  desktopDownloadPlatforms,
+  isLinuxDownloadFormat,
+  linuxDownloadFormats,
+  type DesktopDownloadPlatform,
+} from '~~/lib/desktop-download-platforms'
 
 definePageMeta({
   layout: false,
   pageTransition: false,
 })
-const description = 'Get CasePacket for Windows or Mac and follow the installation steps.'
+const description = 'Get CasePacket for your computer and follow the installation steps.'
 usePrivatePageSeo('Download and install', description)
 
 const accountId = String(useRoute().params.accountId)
@@ -16,6 +21,18 @@ const accountPath = `/a/${accountId}`
 const supportPath = `${accountPath}/tickets`
 const downloadPath = `/api/accounts/${accountId}/download` as const
 const { data, error, refresh, pending } = useDashboardFetch(downloadPath)
+
+function installerLabel(platform: DesktopDownloadPlatform, extension: string) {
+  return isLinuxDownloadFormat(extension)
+    ? linuxDownloadFormats[extension].label
+    : desktopDownloadPlatforms[platform].label
+}
+
+function installerUrl(platform: DesktopDownloadPlatform, releaseTag: string, extension: string) {
+  const query = new URLSearchParams({ releaseTag })
+  if (isLinuxDownloadFormat(extension)) query.set('format', extension)
+  return `${downloadPath}/${platform}?${query}`
+}
 </script>
 
 <template>
@@ -53,19 +70,29 @@ const { data, error, refresh, pending } = useDashboardFetch(downloadPath)
               aria-labelledby="other-devices-heading"
             >
               <h3 id="other-devices-heading" class="title-4">Other devices</h3>
-              <a
+              <div
                 v-for="installer in data.installers"
-                :key="installer.platform"
-                :href="`${downloadPath}/${installer.platform}?releaseTag=${encodeURIComponent(installer.releaseTag)}`"
-                class="ui-button ui-button--secondary installer-download-button"
+                :key="`${installer.platform}-${installer.extension}`"
+                class="grid gap-1"
               >
-                <span class="ui-button__label">
-                  <Download :size="18" class="shrink-0" aria-hidden="true" />
-                  Download for {{ desktopDownloadPlatforms[installer.platform].label }}
-                </span>
-              </a>
+                <a
+                  :href="
+                    installerUrl(installer.platform, installer.releaseTag, installer.extension)
+                  "
+                  class="ui-button ui-button--secondary installer-download-button"
+                >
+                  <span class="ui-button__label">
+                    <Download :size="18" class="shrink-0" aria-hidden="true" />
+                    {{ installer.platform === 'linux-x64' ? 'Download' : 'Download for' }}
+                    {{ installerLabel(installer.platform, installer.extension) }}
+                  </span>
+                </a>
+                <p v-if="installer.platform === 'linux-x64'" class="customer-muted body-6">
+                  {{ installer.requirements }} · Version {{ installer.version }}
+                </p>
+              </div>
               <p v-if="!data.installers.length" class="customer-muted body-6">
-                The Mac installer is currently unavailable.
+                Mac and Linux downloads are currently unavailable.
               </p>
             </section>
           </div>
@@ -81,11 +108,12 @@ const { data, error, refresh, pending } = useDashboardFetch(downloadPath)
           />
           <details
             v-for="installer in data.installers"
-            :key="installer.platform"
+            :key="`${installer.platform}-${installer.extension}`"
             class="mx-4 mb-4 border-t border-casepacket-rule pt-4 md:mx-6 md:mb-6"
           >
             <summary class="title-4 cursor-pointer">
-              Install on a {{ desktopDownloadPlatforms[installer.platform].label }}
+              {{ installer.platform === 'linux-x64' ? 'Install' : 'Install on a' }}
+              {{ installerLabel(installer.platform, installer.extension) }}
             </summary>
             <p class="customer-muted body-6 mt-2">Requires {{ installer.requirements }}.</p>
             <InstallationGuide :installer="installer" :support-path="supportPath" />

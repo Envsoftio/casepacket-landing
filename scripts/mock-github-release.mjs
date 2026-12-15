@@ -1,6 +1,6 @@
 // Opt-in fixture for a disposable loopback portal. Load with node --import.
 if (
-  !/^file:\/private\/tmp\/.+\.db$/.test(process.env.TURSO_DATABASE_URL || '') ||
+  !/^file:\/(private\/)?tmp\/.+\.db$/.test(process.env.TURSO_DATABASE_URL || '') ||
   !/^http:\/\/127\.0\.0\.1:\d+$/.test(process.env.BETTER_AUTH_URL || '')
 ) {
   throw new Error('Use the release fixture only with a disposable loopback portal.')
@@ -11,9 +11,13 @@ const installerTag = process.env.CASEPACKET_PORTAL_CHECK_STABLE_INSTALLERS === '
 const installerVersion = installerTag.slice(1).split('-')[0]
 const api = 'https://api.github.com/repos/Envsoftio/advocate_app'
 process.env.CASEPACKET_RELEASES_GITHUB_TOKEN = 'fixture-only'
-const names = ['macOS-arm64.dmg', 'macOS-x64.dmg', 'Windows-x64.exe', 'Linux-x64.AppImage'].map(
-  (name) => `CasePacket-${installerVersion}-${name}`,
-)
+const names = [
+  'macOS-arm64.dmg',
+  'macOS-x64.dmg',
+  'Windows-x64.exe',
+  'Linux-x64.deb',
+  'Linux-x64.AppImage',
+].map((name) => `CasePacket-${installerVersion}-${name}`)
 const bytes = 'isolated GitHub release fixture'
 const updateNames = {
   'darwin-aarch64': 'macOS-arm64.app.tar.gz',

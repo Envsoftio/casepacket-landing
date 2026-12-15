@@ -7,6 +7,7 @@ const props = defineProps<{
     | {
         platform: DesktopDownloadPlatform
         extension: string
+        filename: string
         notarized: boolean | null
         macAppBundle?: string
       }
@@ -80,10 +81,35 @@ open "/Applications/${macAppBundle.value}"`,
         </div>
       </section>
     </template>
-    <ol v-else-if="installer.platform === 'linux-x64'" class="installation-steps body-6">
-      <li><strong>Download the .AppImage file.</strong></li>
-      <li><strong>Allow the file to run as a program.</strong></li>
-      <li><strong>Open the downloaded app.</strong></li>
+    <ol v-else-if="installer.extension === 'deb'" class="installation-steps body-6">
+      <li><strong>Download the .deb file.</strong> Open a terminal in the download folder.</li>
+      <li>
+        <strong>Install CasePacket.</strong>
+        <pre><code>sudo apt install ./{{ installer.filename }}</code></pre>
+      </li>
+      <li>
+        <strong>Open CasePacket from your applications menu.</strong>
+        <span>Sign in with the same email address you used here.</span>
+      </li>
+      <li>
+        <strong>Check for updates under Settings → Software updates.</strong>
+        <span>Approve the system prompt when installing an update.</span>
+        <span
+          >If your copy has no update option, install the latest .deb using the command above.</span
+        >
+      </li>
+    </ol>
+    <ol v-else-if="installer.extension === 'AppImage'" class="installation-steps body-6">
+      <li><strong>Download the AppImage.</strong> Save it in a folder you can write to.</li>
+      <li>
+        <strong>Make it executable and launch it.</strong> Open a terminal in that folder.
+        <pre><code>chmod +x {{ installer.filename }}
+./{{ installer.filename }}</code></pre>
+      </li>
+      <li>
+        <strong>Sign in with the same email address you used here.</strong>
+        <span>Check for newer releases under Settings → Software updates.</span>
+      </li>
     </ol>
   </div>
 </template>

@@ -8,21 +8,26 @@ export const desktopDownloadPlatforms = {
 } as const
 
 export type DesktopDownloadPlatform = keyof typeof desktopDownloadPlatforms
+export const desktopReleasePlatforms = ['macos-arm64', 'windows-x64', 'linux-x64'] as const
+
+export const linuxDownloadFormats = {
+  deb: { label: 'Linux .deb', requirements: '64-bit Debian or Ubuntu with WebKitGTK 4.1' },
+  AppImage: { label: 'Linux AppImage', requirements: '64-bit Linux with AppImage support' },
+} as const
+
+type LinuxDownloadFormat = keyof typeof linuxDownloadFormats
+export type DesktopDownloadFormat = 'dmg' | 'exe' | LinuxDownloadFormat
+
+export function isLinuxDownloadFormat(value: unknown): value is LinuxDownloadFormat {
+  return typeof value === 'string' && Object.hasOwn(linuxDownloadFormats, value)
+}
+
+export function desktopDownloadFormats(platform: DesktopDownloadPlatform): DesktopDownloadFormat[] {
+  return platform === 'linux-x64'
+    ? ['deb', 'AppImage']
+    : [desktopDownloadPlatforms[platform].extension]
+}
 
 export function isDesktopDownloadPlatform(value: unknown): value is DesktopDownloadPlatform {
   return typeof value === 'string' && Object.hasOwn(desktopDownloadPlatforms, value)
-}
-
-export function parseDesktopDownloadPlatforms(
-  value: string | undefined,
-): DesktopDownloadPlatform[] {
-  if (value === undefined) return ['macos-arm64', 'windows-x64']
-  return [
-    ...new Set(
-      value
-        .split(',')
-        .map((platform) => platform.trim())
-        .filter(isDesktopDownloadPlatform),
-    ),
-  ]
 }

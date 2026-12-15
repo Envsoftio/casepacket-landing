@@ -19,9 +19,14 @@ const packages = {
   'darwin-x86_64': 'macOS-x64.app.tar.gz',
   'windows-x86_64': 'Windows-x64.exe',
   'linux-x86_64': 'Linux-x64.AppImage',
+  'linux-x86_64-deb': 'Linux-x64.deb',
 }
 
-function release(tag, brand = 'CasePacket', platforms = Object.keys(packages)) {
+function release(
+  tag,
+  brand = 'CasePacket',
+  platforms = Object.keys(packages).filter((platform) => platform !== 'linux-x86_64-deb'),
+) {
   const version = tag.slice(1).split('-')[0]
   return {
     tag_name: tag,
@@ -135,7 +140,7 @@ test('Apple Silicon uses its unsigned pointer with the same metadata and legacy 
   })
 })
 
-for (const platform of ['windows-x86_64', 'linux-x86_64']) {
+for (const platform of ['windows-x86_64', 'linux-x86_64', 'linux-x86_64-deb']) {
   test(`${platform} unsigned routes serve their platform release and require sign-in`, (t) =>
     checkPlatformUpdateRoutes(t, platform))
 }
@@ -230,6 +235,10 @@ async function checkPlatformUpdateRoutes(t, platform) {
     signedOut.headers.get('X-CasePacket-Update-Linux-AppImage'),
     platform === 'linux-x86_64' ? '1' : null,
   )
+  assert.equal(
+    signedOut.headers.get('X-CasePacket-Update-Linux-Deb'),
+    platform === 'linux-x86_64-deb' ? '1' : null,
+  )
   const manifest = await request(new Request(query, { headers }))
   assert.equal(manifest.status, 200)
   assert.equal(manifest.headers.get('X-CasePacket-Update-Protocol'), '2')
@@ -251,6 +260,36 @@ async function checkPlatformUpdateRoutes(t, platform) {
   assert.ok(!upstreamPaths.includes('/contents/latest.json?ref=main'))
 }
 
+test('An existing AppImage feed can list an installer-only Debian package without serving it as an update', async (t) => {
+  process.env.CASEPACKET_RELEASES_GITHUB_TOKEN = 'fixture-token'
+  t.after(() => delete process.env.CASEPACKET_RELEASES_GITHUB_TOKEN)
+  const tag = 'v1.2.3-unsigned.57'
+  const image = 'linux-x86_64'
+  const deb = 'linux-x86_64-deb'
+  const published = release(tag, 'CasePacket', [image, deb])
+  t.mock.method(globalThis, 'fetch', async (input) => {
+    const path = String(input).slice(upstream.length)
+    if (path === `/contents/latest-${image}.json?ref=main`)
+      return Response.json({
+        encoding: 'base64',
+        content: Buffer.from(JSON.stringify({ version: tag.slice(1) })).toString('base64'),
+      })
+    if (path === `/contents/latest-${deb}.json?ref=main`) return new Response(null, { status: 404 })
+    if (path === '/releases?per_page=1') return Response.json([])
+    if (path === `/releases/tags/${tag}`) return Response.json(published)
+    if (path === '/releases/assets/1')
+      return Response.json({
+        version: tag.slice(1),
+        platforms: { [image]: { signature: 'fixture' } },
+      })
+    assert.fail(`Unexpected GitHub API request: ${path}`)
+  })
+  const manifest = await getDesktopUpdateManifest('unsigned', portal, image)
+  assert.deepEqual(Object.keys(manifest.platforms), [image])
+  assert.equal(await getDesktopUpdateManifest('unsigned', portal, deb), null)
+  await assert.rejects(getDesktopUpdateAsset('unsigned', tag, deb), { code: 'NOT_FOUND' })
+})
+
 test('private manifest keeps exact release signatures and delivers through authenticated portal routes', async (t) => {
   process.env.CASEPACKET_RELEASES_GITHUB_TOKEN = 'fixture-token'
   t.after(() => delete process.env.CASEPACKET_RELEASES_GITHUB_TOKEN)
@@ -260,6 +299,8 @@ test('private manifest keeps exact release signatures and delivers through authe
   ]) {
     await t.test(channel, async (t) => {
       const githubRelease = release(tag, 'CasePacket', platforms)
+      if (platforms.includes('linux-x86_64-deb'))
+        githubRelease.assets.push({ id: 20, size: 70, name: 'CasePacket-1.2.3-Linux-x64.deb.sig' })
       const version = tag.slice(1)
       const manifest = {
         version,

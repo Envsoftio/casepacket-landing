@@ -8,7 +8,8 @@ import {
   sign,
   verify,
 } from 'node:crypto'
-import { readFile, readdir, mkdir } from 'node:fs/promises'
+import { readFile, readdir, mkdtemp } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { createClient } from '@libsql/client'
@@ -18,7 +19,7 @@ import { updateAiReporting } from '../server/utils/ai-reporting.ts'
 const origin = process.env.CASEPACKET_PORTAL_CHECK_URL || 'http://127.0.0.1:3012'
 const database = process.env.CASEPACKET_PORTAL_CHECK_DATABASE || ''
 assert.equal(new URL(origin).hostname, '127.0.0.1', 'Only a loopback server is permitted')
-assert.match(database, /^file:\/private\/tmp\/.+\.db$/, 'Use a disposable /private/tmp database')
+assert.match(database, /^file:\/(private\/)?tmp\/.+\.db$/, 'Use a disposable temporary database')
 const db = createClient({ url: database })
 // Also verify that the server has been started against THIS database, below.
 const modulePath = process.env.PLAYWRIGHT_MODULE_PATH
@@ -30,8 +31,7 @@ const browser = await chromium.launch({
   ...(process.env.CHROME_EXECUTABLE ? { executablePath: process.env.CHROME_EXECUTABLE } : {}),
 })
 const run = randomUUID().slice(0, 8)
-const directory = resolve('/private/tmp', `casepacket-portal-${run}`)
-await mkdir(directory, { mode: 0o700 })
+const directory = await mkdtemp(resolve(tmpdir(), `casepacket-portal-${run}-`))
 const password = `Disposable-${randomUUID()}!`
 const evidence = []
 const errorRequestIds = []
@@ -870,8 +870,10 @@ try {
   const { installers, windowsStoreUrl } = await api(owner, installerApi)
   assert.equal(windowsStoreUrl, microsoftStoreUrl)
   assert.ok(
-    installers.every(
-      ({ platform, extension }) => platform.startsWith('macos-') && extension === 'dmg',
+    installers.every(({ platform, extension }) =>
+      platform === 'linux-x64'
+        ? ['deb', 'AppImage'].includes(extension)
+        : platform.startsWith('macos-') && extension === 'dmg',
     ),
   )
   await screen(owner, installerPage, 'installer-windows')
@@ -883,7 +885,9 @@ try {
     .waitFor()
   const otherDevices = owner.page.getByRole('region', { name: 'Other devices' })
   const macLinks = otherDevices.getByRole('link', { name: /^Download for Mac/ })
-  assert.equal(await macLinks.count(), installers.length)
+  const macInstallers = installers.filter(({ platform }) => platform.startsWith('macos-'))
+  const linuxInstallers = installers.filter(({ platform }) => platform === 'linux-x64')
+  assert.equal(await macLinks.count(), macInstallers.length)
   assert.equal(await owner.page.locator('#portal-navigation a[href$="/ai-reporting"]').count(), 0)
   await owner.context.route(microsoftStoreUrl, (route) => route.fulfill({ body: 'Store fixture' }))
   const [storeTab] = await Promise.all([owner.page.waitForEvent('popup'), storeLink.press('Enter')])
@@ -897,16 +901,14 @@ try {
   const legacyInstaller = (platform) => `${installerApi}/${platform}?releaseTag=v0.1.1-unsigned.7`
   await api(unverified, legacyInstaller('macos-arm64'), 'GET', undefined, 403)
   await api(outsider, legacyInstaller('macos-arm64'), 'GET', undefined, 404)
-  for (const platform of ['windows-x64', 'linux-x64']) {
-    const response = await owner.context.request.get(origin + legacyInstaller(platform), {
-      maxRedirects: 0,
-      headers: { 'Sec-Fetch-Site': 'none' },
-    })
-    assert.equal(response.status(), 302)
-    assert.equal(response.headers().location, microsoftStoreUrl)
-    assert.match(response.headers()['cache-control'], /no-store/)
-  }
-  for (const [index, { platform, version, releaseTag }] of installers.entries()) {
+  const storeResponse = await owner.context.request.get(origin + legacyInstaller('windows-x64'), {
+    maxRedirects: 0,
+    headers: { 'Sec-Fetch-Site': 'none' },
+  })
+  assert.equal(storeResponse.status(), 302)
+  assert.equal(storeResponse.headers().location, microsoftStoreUrl)
+  assert.match(storeResponse.headers()['cache-control'], /no-store/)
+  for (const [index, { platform, version, releaseTag }] of macInstallers.entries()) {
     const url = `${installerApi}/${platform}?releaseTag=${encodeURIComponent(releaseTag)}`
     assert.equal(await macLinks.nth(index).getAttribute('href'), url)
     assert.deepEqual(await api(owner, installerApi, 'POST', { platform, version, releaseTag }), {
@@ -916,6 +918,37 @@ try {
     await api(owner, url, 'GET', undefined, 403, { 'Sec-Fetch-Site': 'cross-site' })
   }
   if (process.env.CASEPACKET_PORTAL_CHECK_INSTALLERS === '1') {
+    assert.deepEqual(linuxInstallers.map(({ extension }) => extension).sort(), ['AppImage', 'deb'])
+    for (const { platform, version, releaseTag, extension: format, filename } of linuxInstallers) {
+      const url = `${installerApi}/${platform}?${new URLSearchParams({ releaseTag, format })}`
+      const link = otherDevices.getByRole('link', {
+        name: format === 'deb' ? 'Download Linux .deb' : 'Download Linux AppImage',
+      })
+      assert.equal(await link.getAttribute('href'), url)
+      assert.deepEqual(
+        await api(owner, installerApi, 'POST', { platform, version, releaseTag, format }),
+        { url },
+      )
+      await api(owner, url, 'GET', undefined, 403, { 'Sec-Fetch-Site': 'cross-site' })
+      await api(unverified, url, 'GET', undefined, 403)
+      await api(outsider, url, 'GET', undefined, 404)
+      const response = await owner.context.request.get(origin + url, {
+        maxRedirects: 0,
+        headers: { 'Sec-Fetch-Site': 'same-origin' },
+      })
+      assert.equal(response.status(), 302)
+      assert.equal(
+        response.headers().location,
+        `https://release-assets.githubusercontent.com/${releaseTag}/${filename}`,
+      )
+      const instructions = owner.page.getByText(
+        format === 'deb' ? 'Install Linux .deb' : 'Install Linux AppImage',
+        { exact: true },
+      )
+      await instructions.press('Enter')
+      await owner.page.getByText(format === 'deb' ? /^sudo apt install / : /^chmod \+x /).waitFor()
+    }
+    assert.ok(await owner.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
     const appleSilicon = otherDevices.getByRole('link', {
       name: 'Download for Mac with Apple silicon',
     })
@@ -931,7 +964,7 @@ try {
     args: [owner.id],
   })
   assert.deepEqual(downloads.rows, [])
-  note('Verified Windows and Mac download options and account authorization')
+  note('Verified desktop download options and account authorization')
   await owner.page.getByRole('link', { name: 'Back to Home' }).click()
   await owner.page.getByRole('heading', { name: 'Activate your trial in CasePacket' }).waitFor()
   assert.equal(await owner.page.getByRole('button', { name: 'Start free trial' }).count(), 0)

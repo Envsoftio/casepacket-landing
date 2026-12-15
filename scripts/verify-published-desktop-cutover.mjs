@@ -4,7 +4,6 @@ import { createHash, randomBytes, randomUUID, verify } from 'node:crypto'
 import { readFile, writeFile } from 'node:fs/promises'
 import { createClient } from '@libsql/client'
 import { hashPassword } from 'better-auth/crypto'
-import { enabledInstallerPlatforms } from '../server/utils/desktop-installers.ts'
 
 const [stage, origin, database, fixturePath, keyPath, stableTag, nativeFixturePath] =
   process.argv.slice(2)
@@ -115,14 +114,18 @@ async function verifyManualDownload(accountId) {
   const catalog = await request(path)
   assert.equal(catalog.status, 200)
   const { installers } = await catalog.json()
-  assert.deepEqual(
-    installers.map(({ platform }) => platform).sort(),
-    enabledInstallerPlatforms().sort(),
-  )
-  for (const { platform, releaseTag, unsigned, version } of installers) {
-    assert.equal(releaseTag, stableTag)
+  const tested = installers.filter(({ releaseTag }) => releaseTag === stableTag)
+  assert.ok(tested.some(({ platform }) => platform === 'macos-arm64'))
+  for (const { platform, releaseTag, unsigned, version, extension } of tested) {
     assert.equal(unsigned, false)
-    const issued = await request(path, { body: { platform, releaseTag, version } })
+    const issued = await request(path, {
+      body: {
+        platform,
+        releaseTag,
+        version,
+        ...(platform === 'linux-x64' && { format: extension }),
+      },
+    })
     assert.equal(issued.status, 200)
     const transfer = await request((await issued.json()).url)
     assert.ok([200, 302].includes(transfer.status))

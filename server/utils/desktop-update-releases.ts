@@ -10,11 +10,13 @@ import {
   type GithubRelease,
 } from './desktop-releases.ts'
 
+const debianUpdatePlatform = 'linux-x86_64-deb'
 const updatePackages = {
   'darwin-aarch64': 'macOS-arm64.app.tar.gz',
   'darwin-x86_64': 'macOS-x64.app.tar.gz',
   'windows-x86_64': 'Windows-x64.exe',
   'linux-x86_64': 'Linux-x64.AppImage',
+  [debianUpdatePlatform]: 'Linux-x64.deb',
 } as const
 
 export function isDesktopUpdateChannel(channel: unknown): channel is 'stable' | 'unsigned' {
@@ -27,6 +29,7 @@ const unsignedPlatformPointers: Partial<Record<UpdatePlatform, string>> = {
   [appleSilicon]: 'latest-darwin-aarch64.json',
   'windows-x86_64': 'latest-windows-x86_64.json',
   'linux-x86_64': 'latest-linux-x86_64.json',
+  [debianUpdatePlatform]: 'latest-linux-x86_64-deb.json',
 }
 
 export function isDesktopUpdatePlatform(platform: unknown): platform is UpdatePlatform {
@@ -35,7 +38,9 @@ export function isDesktopUpdatePlatform(platform: unknown): platform is UpdatePl
 
 function updateAsset(release: GithubRelease, platform: UpdatePlatform) {
   const version = release.tag_name.slice(1).split('-')[0]
-  return findReleaseAsset(release, `CasePacket-${version}-${updatePackages[platform]}`)
+  const name = `CasePacket-${version}-${updatePackages[platform]}`
+  if (platform === debianUpdatePlatform && !findReleaseAsset(release, `${name}.sig`)) return
+  return findReleaseAsset(release, name)
 }
 
 function matchesChannel(channel: UpdateChannel, tag: string) {
@@ -120,6 +125,8 @@ export async function getDesktopUpdateManifest(
   const platforms = Object.fromEntries(
     (Object.keys(updatePackages) as UpdatePlatform[]).flatMap((platform) => {
       const entry = payload.platforms?.[platform]
+      // Previously published releases may contain a Debian installer with no updater entry.
+      if (platform === debianUpdatePlatform && entry === undefined) return []
       const asset = updateAsset(release, platform)
       if (entry === undefined && !asset && platform !== requiredPlatform) return []
       const signature = entry?.signature

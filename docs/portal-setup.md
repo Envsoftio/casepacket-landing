@@ -87,7 +87,7 @@ The dev launcher sets `TURSO_DATABASE_URL` to `.data/local-trial/portal.db`. Whe
 
 The product scope is user login, subscription management, device licensing and support tickets. Organisation membership and staff administration support those workflows. Optional AI setup, diagnostics and feature reporting follows the CasePacket AI PRD §6D. See `PRD_CUSTOMER_AND_ADMIN_BACKEND.md`.
 
-The account download page offers CasePacket for Windows through the [Microsoft Store](https://apps.microsoft.com/detail/9p1xshmh49cg?hl=en-US) and published Mac disk images under **Other devices**. `CASEPACKET_DESKTOP_PLATFORMS` defaults to `macos-arm64,windows-x64`. It controls which Mac builds the page offers and which platforms `desktop:verify-installers` checks.
+The account download page offers CasePacket for Windows through the [Microsoft Store](https://apps.microsoft.com/detail/9p1xshmh49cg?hl=en-US). Published Mac disk images and Linux `.deb` and AppImage packages appear automatically under **Other devices**, with instructions for each available format. The shared release availability check requires Apple Silicon, Windows x64, and both Linux x64 packages. Intel Mac installers appear when published.
 
 Apply `0048_licence_terms_and_seats` after `0047_ai_reporting_defaults` before deploying the desktop licence endpoint. The migration carries verified paid purchases into licence terms. Staff can grant or revise terms from customer and organisation details. Organisation owners and administrators manage assignment from Members. The personal owner receives the seat on desktop activation. Set `CASEPACKET_LICENCE_OFFLINE_DAYS` to the approved duration in days. It defaults to 14, and a signed grant expires by the term's exclusive end. The desktop can use saved v3 trial grants and older portal trial endpoints during rollout. The trial service honours existing trials and issues a new one only once per verified person.
 
@@ -140,12 +140,14 @@ Account owners and billing managers see the published plans for their selected a
 
 ## Desktop installers
 
-Home links to **Download and install** inside the signed-in workspace. The server looks up Mac installers in
-private [`Envsoftio/advocate_app` GitHub Releases](https://github.com/Envsoftio/advocate_app/releases). Configure
-`CASEPACKET_RELEASES_GITHUB_TOKEN` in Netlify with Functions scope. Use a fine-grained token restricted to that
-repository with **Contents → Read-only**. For each enabled Mac platform, the server prefers the newest eligible stable
-release and offers a self-signed release when a stable one is unavailable. The server caches a complete installer list
-for five minutes. A successful availability probe confirms the tag and download bytes.
+Home links to **Download and install** inside the signed-in workspace. The dashboard links to the Microsoft Store
+for Windows and discovers Mac installers and both Linux formats in private GitHub Releases.
+[Desktop releases](https://github.com/Envsoftio/advocate_app/releases)
+
+Configure `CASEPACKET_RELEASES_GITHUB_TOKEN` in Netlify with Functions scope. Use a fine-grained token restricted to
+that repository with **Contents → Read-only**. For each installer, the server prefers the newest eligible stable release
+and offers a self-signed release when a stable one is unavailable. The server caches a complete installer list for
+five minutes. A successful availability probe confirms the tag and download bytes.
 Signature and installed-upgrade checks are separate release checks.
 
 The installer list and transfer require a verified customer with access to the selected account. GitHub normally issues a short-lived download redirect, which goes straight to its release CDN. A recipient can reuse that URL until it expires. If GitHub returns the bytes directly, the portal streams the response within the hosting platform's response limits.
@@ -155,7 +157,8 @@ portal OAuth session. On the unsigned channel, Apple Silicon clients that send `
 read `latest-darwin-aarch64.json` on `Envsoftio/advocate_app`'s `main` branch. A missing Apple Silicon
 pointer falls back to `latest.json`. Windows x64 clients that send `?platform=windows-x86_64` read
 `latest-windows-x86_64.json` on `main`. Linux x64 AppImage clients that send `?platform=linux-x86_64`
-read `latest-linux-x86_64.json` on `main`. A missing Windows or Linux pointer returns HTTP 204. Legacy requests
+read `latest-linux-x86_64.json` on `main`. Debian clients that send `?platform=linux-x86_64-deb`
+read `latest-linux-x86_64-deb.json` on `main`. A missing Windows or Linux pointer returns HTTP 204. Legacy requests
 without a platform and requests for Intel Mac read the shared pointer. The stable channel
 resolves GitHub's Latest designated release. The portal returns HTTP 204 when a requested platform has no
 package. Tauri verifies each update using the channel's embedded public key.
@@ -164,9 +167,11 @@ Windows metadata uses the `windows-x86_64` key, the NSIS EXE's updater signature
 `/api/desktop/updates/unsigned/<tag>/windows-x86_64` download route. The route redirects to the private
 release asset through the same flow as macOS. Windows users install the first updater-enabled build by hand.
 
-Linux metadata uses the `linux-x86_64` key, the AppImage signature and the authenticated
-`/api/desktop/updates/unsigned/<tag>/linux-x86_64` download route. Enable `linux-x64` in
-`CASEPACKET_DESKTOP_PLATFORMS` to offer the first AppImage on the customer download page.
+Linux metadata uses the AppImage signature for `linux-x86_64` and the Debian signature for `linux-x86_64-deb`.
+The authenticated `/api/desktop/updates/unsigned/<tag>/<platform>` route serves the corresponding package.
+On the account download page, the AppImage and `.deb` use the same authenticated installer endpoint with
+`format=AppImage` or `format=deb`. Existing Debian users install the first updater-enabled `.deb` with APT.
+Later updates are available in **Settings → Software updates** and install through APT after system authorization.
 
 The update routes use the same `CASEPACKET_RELEASES_GITHUB_TOKEN` as the installer routes. From the portal
 repository run `npm run desktop:verify-updates` with the token set in the environment or in the local `.env`.
@@ -190,7 +195,7 @@ For a Linux publication it also checks `X-CasePacket-Update-Linux-AppImage: 1` o
 Older Apple Silicon installations that use
 the shared or direct GitHub feed need one manual installation to join the Apple Silicon feed.
 
-Verify the Microsoft Store link and Mac installer download in a signed-in browser. For isolated installer and updater
+Verify the Microsoft Store link, Mac installer, and both Linux downloads in a signed-in browser. For isolated installer and updater
 checks, start the disposable Nuxt portal with `--import ./scripts/mock-github-release.mjs` immediately after `node`.
 Run the portal or desktop auth harness with `CASEPACKET_PORTAL_CHECK_INSTALLERS=1`. The fixture provides synthetic
 releases and dummy packages.

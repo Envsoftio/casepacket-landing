@@ -18,6 +18,7 @@ export default applicationRoute('/api/desktop/updates/[channel]', async (event) 
   const { platform } = getQuery(event)
   if (channel === 'unsigned' && platform === 'linux-x86_64')
     setHeader(event, 'X-CasePacket-Update-Linux-AppImage', '1')
+  if (platform === 'linux-x86_64-deb') setHeader(event, 'X-CasePacket-Update-Linux-Deb', '1')
   await requireDesktopUpdateAccount(event)
   if (platform !== undefined && !isDesktopUpdatePlatform(platform)) applicationFailure(400)
   const origin = portalRequestOrigin(event) ?? new URL(portalBaseUrl()).origin

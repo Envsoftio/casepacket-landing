@@ -1,7 +1,11 @@
-import { casePacketEnv } from '../../lib/casepacket-env.mjs'
 import {
+  desktopDownloadFormats,
   desktopDownloadPlatforms,
-  parseDesktopDownloadPlatforms,
+  desktopReleasePlatforms,
+  isDesktopDownloadPlatform,
+  isLinuxDownloadFormat,
+  linuxDownloadFormats,
+  type DesktopDownloadFormat,
   type DesktopDownloadPlatform,
 } from '../../lib/desktop-download-platforms.ts'
 import { applicationFailure } from './application-error.ts'
@@ -20,7 +24,8 @@ type Installer = {
   version: string
   requirements: string
   notarized: boolean | null
-  extension: 'dmg' | 'exe' | 'AppImage'
+  extension: DesktopDownloadFormat
+  filename: string
   unsigned: boolean
   releaseTag: string
   macAppBundle?: 'CasePacket.app'
@@ -42,35 +47,33 @@ const installerPackages = {
   },
   'linux-x64': {
     label: 'Linux-x64',
-    requirements: '64-bit Linux with AppImage support',
+    requirements: linuxDownloadFormats.AppImage.requirements,
   },
-} as const satisfies Record<DesktopDownloadPlatform, { label: string; requirements: string }>
-export function enabledInstallerPlatforms() {
-  return parseDesktopDownloadPlatforms(casePacketEnv('DESKTOP_PLATFORMS'))
-}
-
-let cached: { configuration: string; expires: number; installers: Installer[] } | undefined
+} as const
+let cached: { expires: number; installers: Installer[] } | undefined
 
 function installerFromRelease(
   platform: DesktopDownloadPlatform,
+  extension: DesktopDownloadFormat,
   release: GithubRelease,
 ): Installer | undefined {
   const version = release.tag_name.slice(1).split('-')[0]
   if (!version) return
   const unsigned = isSelfSignedRelease(release)
   const suffix = release.prerelease ? '-unsigned' : ''
-  const config = installerPackages[platform]
-  const { extension } = desktopDownloadPlatforms[platform]
-  const name = `CasePacket-${version}-${config.label}${suffix}.${extension}`
+  const name = `CasePacket-${version}-${installerPackages[platform].label}${suffix}.${extension}`
   const asset = findReleaseAsset(release, name)
   if (!asset) return
   const mac = platform.startsWith('macos-')
   return {
     platform,
     version,
-    requirements: config.requirements,
+    requirements: isLinuxDownloadFormat(extension)
+      ? linuxDownloadFormats[extension].requirements
+      : installerPackages[platform].requirements,
     notarized: mac ? !unsigned : null,
     extension,
+    filename: asset.name,
     unsigned,
     releaseTag: release.tag_name,
     ...(mac && { macAppBundle: 'CasePacket.app' }),
@@ -79,11 +82,7 @@ function installerFromRelease(
 }
 
 export async function getDesktopInstallers(): Promise<Installer[]> {
-  const platforms = enabledInstallerPlatforms()
-  if (!platforms.length) return []
-  const configuration = platforms.join(',')
-  if (cached?.configuration === configuration && cached.expires > Date.now())
-    return cached.installers
+  if (cached && cached.expires > Date.now()) return cached.installers
 
   const releases = await readGithubReleaseJson('/releases?per_page=30')
   if (!Array.isArray(releases)) applicationFailure(503, 'release_feed_invalid')
@@ -107,15 +106,24 @@ export async function getDesktopInstallers(): Promise<Installer[]> {
   })
 
   const rankedReleases = [...stable, ...unsigned]
-  const installers = platforms.flatMap((platform) => {
+  const formats = Object.keys(desktopDownloadPlatforms)
+    .filter(isDesktopDownloadPlatform)
+    .flatMap((platform) =>
+      desktopDownloadFormats(platform).map((extension) => ({ platform, extension })),
+    )
+  const installers = formats.flatMap(({ platform, extension }) => {
     for (const release of rankedReleases) {
-      const installer = installerFromRelease(platform, release)
+      const installer = installerFromRelease(platform, extension, release)
       if (installer) return [installer]
     }
     return []
   })
-  const cacheDuration = installers.length === platforms.length ? 5 * 60_000 : 60_000
-  cached = { configuration, expires: Date.now() + cacheDuration, installers }
+  const complete = desktopReleasePlatforms.every((platform) =>
+    desktopDownloadFormats(platform).every((extension) =>
+      installers.some((entry) => entry.platform === platform && entry.extension === extension),
+    ),
+  )
+  cached = { expires: Date.now() + (complete ? 5 : 1) * 60_000, installers }
   return installers
 }
 
@@ -124,9 +132,13 @@ export async function listDesktopInstallers() {
   return installers.map(({ asset, ...entry }) => entry)
 }
 
-export async function getDesktopInstaller(platform: DesktopDownloadPlatform) {
-  if (!enabledInstallerPlatforms().includes(platform)) applicationFailure(404)
-  const installer = (await getDesktopInstallers()).find((entry) => entry.platform === platform)
+export async function getDesktopInstaller(
+  platform: DesktopDownloadPlatform,
+  extension: DesktopDownloadFormat = desktopDownloadPlatforms[platform].extension,
+) {
+  const installer = (await getDesktopInstallers()).find(
+    (entry) => entry.platform === platform && entry.extension === extension,
+  )
   if (!installer) applicationFailure(404)
   return installer
 }

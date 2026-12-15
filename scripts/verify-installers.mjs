@@ -2,11 +2,12 @@ import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { casePacketEnv } from '../lib/casepacket-env.mjs'
-import { isDesktopDownloadPlatform } from '../lib/desktop-download-platforms.ts'
 import {
-  getDesktopInstallers,
-  enabledInstallerPlatforms,
-} from '../server/utils/desktop-installers.ts'
+  desktopDownloadFormats,
+  desktopReleasePlatforms,
+  isDesktopDownloadPlatform,
+} from '../lib/desktop-download-platforms.ts'
+import { getDesktopInstallers } from '../server/utils/desktop-installers.ts'
 import {
   openReleaseAsset,
   stableReleaseTag,
@@ -21,16 +22,20 @@ export async function verifyInstallerAvailability(
   const legacy = unsignedReleaseTag.test(tag)
   if ((!legacy && !stableReleaseTag.test(tag)) || (legacy && !selfSigned))
     throw new Error('Provide the tested CasePacket release tag.')
-  const platforms = new Set(installers.map((installer) => installer.platform))
-  const enabled = enabledInstallerPlatforms()
+  const selected = installers.filter(
+    ({ platform, releaseTag }) => platform !== 'macos-x64' || releaseTag === tag,
+  )
+  const formats = new Set(selected.map(({ platform, extension }) => `${platform}/${extension}`))
+  const required = desktopReleasePlatforms.flatMap((platform) =>
+    desktopDownloadFormats(platform).map((extension) => `${platform}/${extension}`),
+  )
   if (
-    !enabled.length ||
-    platforms.size !== enabled.length ||
-    platforms.size !== installers.length ||
-    enabled.some((platform) => !platforms.has(platform)) ||
-    installers.some(
+    formats.size !== selected.length ||
+    required.some((format) => !formats.has(format)) ||
+    selected.some(
       (installer) =>
         !isDesktopDownloadPlatform(installer.platform) ||
+        !desktopDownloadFormats(installer.platform).includes(installer.extension) ||
         installer.releaseTag !== tag ||
         installer.unsigned !== selfSigned ||
         !installer.asset.name.startsWith('CasePacket-'),
@@ -41,7 +46,7 @@ export async function verifyInstallerAvailability(
     )
   }
 
-  for (const { platform, asset } of installers) {
+  for (const { platform, asset } of selected) {
     try {
       const download = await openReleaseAsset(asset, 10_000)
       // Ask the trusted release CDN for one byte. Large responses from either
@@ -77,6 +82,7 @@ export async function verifyInstallerAvailability(
       })
     }
   }
+  return selected.length
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
@@ -95,9 +101,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     const installers = await getDesktopInstallers().catch((cause) => {
       throw new Error('Could not read the configured GitHub release repository.', { cause })
     })
-    await verifyInstallerAvailability(tag, installers, { selfSigned: installers[0]?.unsigned })
+    const count = await verifyInstallerAvailability(tag, installers, {
+      selfSigned: installers.find(
+        ({ platform, releaseTag }) => platform === 'macos-arm64' && releaseTag === tag,
+      )?.unsigned,
+    })
     console.log(
-      `The configured release repository supplies ${installers.length} CasePacket installers for ${tag}.`,
+      `The configured release repository supplies ${count} CasePacket installers for ${tag}.`,
     )
   } catch (error) {
     console.error(`Installer availability check failed. ${error.message}`)

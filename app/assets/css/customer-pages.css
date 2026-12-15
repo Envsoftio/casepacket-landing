@@ -323,7 +323,8 @@ li > .installation-warning {
   border-top: 1px solid color-mix(in srgb, var(--warning) 24%, var(--rule-soft));
   padding-top: 12px;
 }
-.installation-method pre {
+.installation-method pre,
+.installation-steps pre {
   min-width: 0;
   border: 1px solid var(--rule-soft);
   border-radius: 4px;

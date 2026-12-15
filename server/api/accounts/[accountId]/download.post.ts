@@ -1,4 +1,8 @@
-import { isDesktopDownloadPlatform, windowsStoreUrl } from '~~/lib/desktop-download-platforms'
+import {
+  isDesktopDownloadPlatform,
+  isLinuxDownloadFormat,
+  windowsStoreUrl,
+} from '~~/lib/desktop-download-platforms'
 import { applicationFailure, applicationRoute } from '~~/server/utils/application-error'
 import { requireAccount } from '~~/server/utils/customer-account'
 import { getDesktopInstaller } from '~~/server/utils/desktop-installers'
@@ -8,13 +12,16 @@ export default applicationRoute('/api/accounts/[accountId]/download', async (eve
   setHeader(event, 'Cache-Control', 'private, no-store')
   const accountId = getRouterParam(event, 'accountId') || ''
   await requireAccount(event, accountId)
-  const { platform, version, releaseTag } = await readSameOriginJson(event)
+  const { platform, version, releaseTag, format } = await readSameOriginJson(event)
   if (!isDesktopDownloadPlatform(platform) || typeof version !== 'string') applicationFailure(422)
 
-  if (!platform.startsWith('macos-')) return { url: windowsStoreUrl }
-  const installer = await getDesktopInstaller(platform)
+  if (platform === 'windows-x64') return { url: windowsStoreUrl }
+  if (format !== undefined && (platform !== 'linux-x64' || !isLinuxDownloadFormat(format)))
+    applicationFailure(422)
+  const installer = await getDesktopInstaller(platform, format)
   if (version !== installer.version || releaseTag !== installer.releaseTag) applicationFailure(409)
 
   const query = new URLSearchParams({ releaseTag: installer.releaseTag })
+  if (platform === 'linux-x64') query.set('format', installer.extension)
   return { url: `/api/accounts/${encodeURIComponent(accountId)}/download/${platform}?${query}` }
 })
