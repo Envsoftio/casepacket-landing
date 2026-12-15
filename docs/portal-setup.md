@@ -253,7 +253,7 @@ Set `CASEPACKET_LICENCE_TRIALS_ENABLED=false` to pause new trials. Existing tria
 
 Desktop licensing issues a signed grant bound to the installation. Trial activation requires an eligible account owner. Open the workspace online in CasePacket to renew offline trial access with the original trial expiry.
 
-Build the macOS app with `CASEPACKET_TRIAL_VERIFY_KEYS` set to the matching key ID and unpadded base64url encoding of
+Build the desktop app with `CASEPACKET_DESKTOP_LICENCE_VERIFY_KEYS` set to the matching key ID and unpadded base64url encoding of
 the raw 32-byte Ed25519 public key, in the form `key-id:public-key`. The build accepts a comma-separated list for
 overlapping key rotations. Keep the private key on the server. For the isolated OAuth smoke test, set
 `CASEPACKET_PORTAL_CHECK_TRIAL_PUBLIC_KEY` to the matching public PEM to exercise activation and verify that retries
@@ -268,7 +268,7 @@ Open a customer to see their free trial history.
 For local testing, run `./dev.sh --local-trial` from the desktop checkout to start a loopback portal with an isolated
 database and matching signing and verification keys. Use a synthetic account and local mail previews. The former portal trial-start POST
 returns 404, and the portal continues showing existing trial dates. Configure the matching GitHub repository variable
-`CASEPACKET_TRIAL_VERIFY_KEYS` before releasing the macOS package. Verify the staged portal and packaged app together
+`CASEPACKET_DESKTOP_LICENCE_VERIFY_KEYS` before releasing the desktop package. Verify the staged portal and packaged app together
 before distributing the enforced build. Roll out the desktop and portal together.
 
 On macOS, the local-trial debug build opens the default browser and receives the authorization response at
