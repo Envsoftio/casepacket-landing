@@ -8,9 +8,9 @@ type BrowserPlatformHints = {
   ) => Promise<{ architecture?: string; bitness?: string; wow64?: boolean }>
 }
 
-export async function detectDesktopPlatform(
-  browser: Navigator & { userAgentData?: BrowserPlatformHints },
-): Promise<DesktopDownloadPlatform | undefined> {
+type DesktopBrowser = Navigator & { userAgentData?: BrowserPlatformHints }
+
+export function detectDesktopOs(browser: DesktopBrowser) {
   const { userAgent, platform, userAgentData } = browser
   if (
     userAgentData?.mobile ||
@@ -20,16 +20,22 @@ export async function detectDesktopPlatform(
     return
 
   const os = userAgentData?.platform || userAgent
-  const isMac = /macOS|Macintosh/i.test(os)
-  const isWindows = /Windows/i.test(os)
-  const isLinux = /Linux/i.test(os)
-  if (!isMac && !isWindows && !isLinux) return
+  if (/macOS|Macintosh/i.test(os)) return 'macos'
+  if (/Windows/i.test(os)) return 'windows'
+  if (/Linux/i.test(os)) return 'linux'
+}
 
+export async function detectDesktopPlatform(
+  browser: DesktopBrowser,
+): Promise<DesktopDownloadPlatform | undefined> {
+  const os = detectDesktopOs(browser)
+  if (!os) return
+  const { userAgent, userAgentData } = browser
   const hints = await userAgentData
     ?.getHighEntropyValues?.(['architecture', 'bitness', 'wow64'])
     .catch(() => undefined)
   const architecture = hints?.architecture?.toLowerCase()
-  if (isMac) {
+  if (os === 'macos') {
     if (architecture === 'arm') return 'macos-arm64'
     if (architecture === 'x86') return 'macos-x64'
     if (/\b(?:arm64|aarch64)\b/i.test(userAgent)) return 'macos-arm64'
@@ -43,5 +49,5 @@ export async function detectDesktopPlatform(
     (architecture && hints?.bitness
       ? architecture === 'x86' && hints.bitness === '64'
       : /\b(?:x86_64|x64|amd64|WOW64|Win64)\b/i.test(userAgent))
-  if (x64) return isWindows ? 'windows-x64' : 'linux-x64'
+  if (x64) return os === 'windows' ? 'windows-x64' : 'linux-x64'
 }

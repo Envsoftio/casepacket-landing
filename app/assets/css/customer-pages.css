@@ -63,12 +63,6 @@
   display: inline-block;
   margin-top: 16px;
 }
-.installer-help.customer-page-aside {
-  padding-block-start: var(--card-padding, 20px);
-}
-.installer-help .ui-action-link {
-  margin-top: 12px;
-}
 .customer-form-actions {
   display: flex;
   align-items: center;
@@ -194,90 +188,90 @@
   align-items: start;
   gap: 24px;
 }
-.installer-picker-body {
+.installer-groups {
+  display: grid;
+  min-width: 0;
   gap: 16px;
 }
-.installer-options {
-  display: grid;
-  gap: 8px;
+.installer-group.is-detected {
+  border-color: color-mix(in srgb, var(--brand) 62%, var(--rule-soft));
 }
-.installer-option {
+.installer-group-heading {
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: 52px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  padding: 12px;
-  cursor: pointer;
-}
-.installer-option:hover {
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  border-bottom: 1px solid var(--rule-soft);
+  border-radius: var(--radius) var(--radius) 0 0;
   background: var(--tint);
+  padding: 12px 16px;
 }
-.installer-option.is-selected {
-  border-color: var(--brand);
+.installer-group.is-detected .installer-group-heading {
   background: var(--brand-soft);
 }
-.installer-option input {
-  width: 16px;
-  height: 16px;
-  flex: 0 0 auto;
-  accent-color: var(--action);
-}
-.installer-option-label {
-  display: grid;
-  flex: 1;
-  min-width: 0;
-  gap: 4px;
-}
-.installer-recommendation {
-  color: var(--brand);
-}
-.installer-option:has(:disabled) {
-  cursor: wait;
-  opacity: 0.65;
-}
-.installer-extension {
-  color: var(--text-subtle);
-}
 .installer-platform-icon {
-  color: var(--brand);
-  flex: 0 0 auto;
-}
-.installer-selection {
-  gap: 4px;
-}
-.installer-download-button[aria-busy='true'] {
-  cursor: wait;
-  opacity: 0.65;
-}
-.installer-layout .installer-help {
-  padding-top: 0;
-}
-.installation-guide {
-  border-color: color-mix(in srgb, var(--accent) 44%, var(--rule-soft));
-}
-.installation-guide-heading {
-  justify-content: flex-start;
-  flex-wrap: nowrap;
-  gap: 12px;
-  border-start-start-radius: var(--radius);
-  border-start-end-radius: var(--radius);
-  background: var(--chip);
-}
-.installation-guide-heading svg {
+  display: grid;
+  width: 36px;
+  height: 36px;
   flex: none;
-  color: var(--accent);
+  place-items: center;
+  border: 1px solid var(--rule-soft);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--heading);
 }
-.installation-guide-heading .heading-6,
+.installer-device-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: auto;
+  color: var(--brand);
+  font-weight: 600;
+}
+.installer-builds {
+  padding-inline: 16px;
+}
+.installer-build {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+  padding-block: 12px;
+}
+.installer-build + .installer-build {
+  border-top: 1px solid var(--rule-soft);
+}
+.installer-build-info {
+  display: grid;
+  gap: 2px;
+}
+.installer-match {
+  display: inline-block;
+  margin-inline-start: 4px;
+  border-radius: var(--radius-xs);
+  background: var(--brand-soft);
+  padding: 2px 6px;
+  color: var(--brand);
+  font-weight: 600;
+}
+.installer-action.ui-button {
+  --button-height: 44px;
+  padding-inline: 10px;
+}
+.installer-chip-help {
+  padding: 16px;
+  border: 1px solid var(--rule-soft);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.installer-chip-help p {
+  margin-top: 6px;
+}
 .installation-dialog-heading .heading-6 {
   font-size: 1.25rem;
   line-height: 1.75rem;
   font-weight: 600;
   text-wrap: balance;
-}
-#install-heading {
-  scroll-margin-top: 48px;
 }
 .installation-guide-body {
   display: grid;
@@ -332,18 +326,6 @@ li > .installation-warning {
   padding: 12px;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
-}
-.installer-chip-help {
-  display: grid;
-  gap: 16px;
-  margin-top: 24px;
-}
-.installer-chip-help dt {
-  font-weight: 500;
-}
-.installer-chip-help dd {
-  margin-top: 4px;
-  color: var(--body-text);
 }
 .installation-dialog-overlay {
   position: fixed;
@@ -406,16 +388,15 @@ li > .installation-warning {
   outline-offset: -2px;
 }
 
-@media (min-width: 768px) {
-  .installer-layout {
-    grid-template-columns: minmax(248px, 2fr) minmax(0, 3fr);
-    grid-template-rows: auto 1fr;
+@media (min-width: 960px) {
+  .installer-layout:has(> .installer-chip-help) {
+    grid-template-columns: minmax(0, 1fr) 240px;
   }
-  .installer-layout > .installation-guide {
-    grid-area: 1 / 2 / span 2;
+  .installer-group-heading {
+    padding-inline: 20px;
   }
-  .installer-guide-link {
-    display: none;
+  .installer-builds {
+    padding-inline: 20px;
   }
 }
 

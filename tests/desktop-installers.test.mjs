@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { detectDesktopPlatform } from '../app/utils/detect-desktop-platform.ts'
+import { detectDesktopOs, detectDesktopPlatform } from '../app/utils/detect-desktop-platform.ts'
 import { verifyInstallerAvailability } from '../scripts/verify-installers.mjs'
 
 const platforms = [
@@ -48,10 +48,11 @@ test('Installer recommendation handles browser architecture hints and ambiguous 
   assert.equal(await detectDesktopPlatform(browser(windows, 'Windows', 'x86', '32')), undefined)
   assert.equal(await detectDesktopPlatform(browser(mac, 'macOS', 'arm')), 'macos-arm64')
   assert.equal(await detectDesktopPlatform(browser(mac, 'macOS', 'x86')), 'macos-x64')
+  assert.equal(detectDesktopOs(mac), 'macos')
   assert.equal(await detectDesktopPlatform(mac), undefined)
-  assert.equal(await detectDesktopPlatform({ ...mac, maxTouchPoints: 5 }), undefined)
+  assert.equal(detectDesktopOs({ ...mac, maxTouchPoints: 5 }), undefined)
   assert.equal(await detectDesktopPlatform({ userAgent: 'X11; Linux x86_64' }), 'linux-x64')
-  assert.equal(await detectDesktopPlatform({ userAgent: 'Linux; Android 14' }), undefined)
+  assert.equal(detectDesktopOs({ userAgent: 'Linux; Android 14' }), undefined)
 })
 
 test('Desktop downloads prefer stable installers per platform and omit legacy packages', async (t) => {
