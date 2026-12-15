@@ -456,9 +456,12 @@ const assignable = computed(() =>
               : 'This chamber or firm is unavailable to you.'
           }}
         </p>
+        <NuxtLink :to="`/a/${accountId}/overview`" class="ui-action-link mt-4">
+          Return to workspace home
+        </NuxtLink>
       </div>
     </div>
-    <div class="portal-content customer-page members-licence">
+    <div v-if="data" class="portal-content customer-page members-licence">
       <LicenceSeats :account-id="accountId" />
     </div>
   </NuxtLayout>

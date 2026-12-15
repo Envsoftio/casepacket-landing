@@ -249,6 +249,27 @@ export const auth = betterAuth({
     after: createAuthMiddleware(
       async ({ path, body, context, request, headers }): Promise<void> => {
         const result = context.returned
+        if (path === '/sign-up/email' && typeof body?.email === 'string') {
+          const signup = result as { user?: { id: string } } | undefined
+          if (
+            signup?.user ||
+            (isAPIError(result) && result.body?.code === 'FAILED_TO_CREATE_USER')
+          ) {
+            // Better Auth can return a synthetic user for duplicate signup. A signup
+            // can proceed to verification only when that response names the saved user.
+            const { rows } = await client.execute({
+              sql: 'SELECT id FROM user WHERE email = ?',
+              args: [body.email],
+            })
+            if (rows[0] && rows[0].id !== signup?.user?.id) {
+              throw new APIError('CONFLICT', {
+                code: 'ACCOUNT_ALREADY_EXISTS',
+                message: 'An account already exists for this email address.',
+              })
+            }
+          }
+          return
+        }
         if (
           path !== '/sign-in/email' ||
           !isAPIError(result) ||

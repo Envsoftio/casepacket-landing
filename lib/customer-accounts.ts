@@ -24,11 +24,11 @@ export async function ensureInitialAccount(
             AND signup_account_type IS NOT 'organisation'
             AND NOT EXISTS (SELECT 1 FROM staff_access WHERE user_id = ?)
             AND NOT EXISTS (SELECT 1 FROM account_membership WHERE user_id = ?)
-            AND NOT EXISTS (
+            AND (signup_account_type = 'personal' OR NOT EXISTS (
               SELECT 1 FROM organisation_invitation
               WHERE invitee_email = ? AND invitation_type = 'member'
                 AND invitation_status = 'pending' AND expires_at > ?
-            )
+            ))
           ON CONFLICT(personal_owner_user_id) DO NOTHING`,
         args: [
           accountId,

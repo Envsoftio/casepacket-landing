@@ -59,7 +59,7 @@ function accountEmailContent(email: AccountEmail) {
         preheader: 'Your email is verified. Open your workspace to get started.',
         heading: 'Welcome to CasePacket',
         message: email.organisationName
-          ? `Your workspace for ${email.organisationName} is ready. Your free trial starts when you open CasePacket on your computer.`
+          ? `Your workspace for ${email.organisationName} is ready. Open CasePacket on your computer to get started.`
           : 'Your email address is verified and your account is ready. Sign in to download CasePacket and start organising case papers, making scans searchable, and building indexed court bundles on your computer.',
         action: 'Open your workspace',
         footer: 'For help getting started, open Support in your CasePacket workspace.',

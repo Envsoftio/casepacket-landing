@@ -85,7 +85,8 @@ test('initial workspace creation is idempotent across two clients and respects p
   await db.execute({
     sql: `INSERT INTO organisation_invitation (id, account_id, invitee_email, invited_role,
       invitation_type, token_hash, invitation_status, invited_by_user_id, created_at, expires_at)
-      VALUES ('pending', ?, 'invited@example.test', 'member', 'member', 'fixture', 'pending', 'firm', 0, ?)`,
+      VALUES ('pending', ?1, 'invited@example.test', 'member', 'member', 'fixture', 'pending', 'firm', 0, ?2),
+             ('solo-pending', ?1, 'solo@example.test', 'member', 'member', 'solo-fixture', 'pending', 'firm', 0, ?2)`,
     args: [firmId, Date.now() + 60_000],
   })
   assert.equal(await canUseOrganisationAsPersonal(db, firmId, 'firm'), false)

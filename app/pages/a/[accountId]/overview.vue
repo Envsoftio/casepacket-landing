@@ -221,13 +221,10 @@ const workspaceLinks = computed(() => {
                   >
                   <PortalEmailDesktopDownload :account-id="accountId" class="mt-3" />
                 </li>
-                <li>
-                  {{
-                    accessStatus && trial?.status !== 'available'
-                      ? accessTitle
-                      : 'Your free trial starts when you open CasePacket'
-                  }}
+                <li v-if="data.trialAccess.canStart">
+                  Activate your free trial in the desktop app
                 </li>
+                <li v-else-if="accessStatus">{{ accessTitle }}</li>
                 <li>
                   <NuxtLink :to="`${accountPath}/members`" class="ui-action-link"
                     >Invite your team</NuxtLink

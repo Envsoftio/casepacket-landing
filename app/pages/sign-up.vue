@@ -31,7 +31,8 @@ const mobile = ref('')
 const choiceError = ref(false)
 const firstChoice = ref<HTMLInputElement>()
 const draft = useSignupDraft()
-const { name, email, password } = toRefs(draft.value)
+const { name, email } = toRefs(draft.value)
+const password = ref('')
 if (import.meta.client && route.query.differentEmail === '1') {
   accountType.value = draft.value.accountType
   firmName.value = draft.value.firmName
@@ -49,13 +50,15 @@ watch(
 const busy = ref(false)
 const error = ref('')
 const emailError = ref('')
+const accountExists = ref(false)
 const suggestedEmail = computed(() => emailTypo(email.value))
 watch(email, () => {
   emailError.value = ''
+  accountExists.value = false
 })
 
 async function submit() {
-  if (invited.value && !activeInvitation.value) return
+  if (busy.value || (invited.value && !activeInvitation.value)) return
   if (!invited.value && !accountType.value) {
     choiceError.value = true
     await nextTick()
@@ -65,6 +68,7 @@ async function submit() {
   busy.value = true
   error.value = ''
   emailError.value = ''
+  accountExists.value = false
   try {
     const signupBody = {
       invitationToken: inviteToken.value,
@@ -79,7 +83,11 @@ async function submit() {
     }
     const result = await authClient.signUp.email(signupBody)
     if (result.error) {
-      if (['TEMPORARY_EMAIL', 'UNDELIVERABLE_EMAIL'].includes(result.error.code || '')) {
+      accountExists.value = result.error.code === 'ACCOUNT_ALREADY_EXISTS'
+      if (
+        accountExists.value ||
+        ['TEMPORARY_EMAIL', 'UNDELIVERABLE_EMAIL'].includes(result.error.code || '')
+      ) {
         emailError.value = result.error.message || 'Enter your work or personal email.'
         await nextTick()
         document.getElementById('email')?.focus()
@@ -216,6 +224,7 @@ async function submit() {
       />
       <p v-if="emailError" id="signup-email-error" role="alert" class="portal-error">
         {{ emailError }}
+        <NuxtLink v-if="accountExists" class="portal-link" :to="signIn">Sign in</NuxtLink>
       </p>
       <p v-if="suggestedEmail && !invited" id="signup-email-suggestion" class="text-sm">
         Did you mean

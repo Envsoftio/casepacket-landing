@@ -6,6 +6,5 @@ export function useSignupDraft() {
     mobile: '',
     name: '',
     email: '',
-    password: '',
   }))
 }

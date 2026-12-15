@@ -155,6 +155,8 @@ async function person(
     browserSignIn = true,
     staffOnly = false,
     retryVerification = false,
+    firmName,
+    verifyInNewBrowser = false,
   } = {},
 ) {
   const { locale, timeZone } = Intl.DateTimeFormat().resolvedOptions()
@@ -195,7 +197,11 @@ async function person(
       assert.equal(await email.getAttribute('readonly'), '')
     } else {
       await screen(result, '/sign-up', 'sign-up')
-      await page.getByRole('radio', { name: /^Just me/ }).check()
+      await page.getByRole('radio', { name: firmName ? /^My chamber or firm/ : /^Just me/ }).check()
+      if (firmName) {
+        await page.getByLabel('Chamber or firm name').fill(firmName)
+        await page.getByLabel('How many people will use CasePacket?').selectOption('2-3')
+      }
       await page.getByLabel('Email address').fill(result.email)
     }
     await page.getByLabel('Full name').fill(name)
@@ -234,6 +240,19 @@ async function person(
   )
   assert.equal(denied.code, 'EMAIL_NOT_VERIFIED')
   if (retryVerification) {
+    const duplicate = await api(
+      result,
+      '/api/auth/sign-up/email',
+      'POST',
+      {
+        name,
+        email: result.email.toUpperCase(),
+        password,
+        signupAccountType: 'personal',
+      },
+      409,
+    )
+    assert.equal(duplicate.code, 'ACCOUNT_ALREADY_EXISTS')
     assert.ok(
       (await mail(result.email, 'Verify')) === originalVerification,
       'Cooldown must reuse the original code',
@@ -280,7 +299,22 @@ async function person(
   assert.equal(params.get('email'), result.email)
   const otp = params.get('code') || ''
   assert.match(otp, /^\d{6}$/)
-  if (ui) {
+  if (verifyInNewBrowser) {
+    const other = await browser.newContext()
+    try {
+      const linkedPage = await other.newPage()
+      linkedPage.on('console', (message) => {
+        if (message.text().includes(otp)) browserErrors.push('Verification code in browser console')
+      })
+      await linkedPage.goto(verification.href)
+      await linkedPage.getByRole('heading', { name: 'Email confirmed', exact: true }).waitFor()
+      await linkedPage.getByRole('link', { name: 'Open your workspace' }).click()
+      await linkedPage.waitForURL((url) => /^\/a\/[^/]+\/overview$/.test(url.pathname))
+      await linkedPage.getByRole('heading', { name: firmName?.trim(), exact: true }).waitFor()
+    } finally {
+      await other.close()
+    }
+  } else if (ui) {
     await page.getByLabel('Confirmation code').fill(otp)
     await page.getByRole('button', { name: 'Confirm email', exact: true }).click()
     await page.waitForURL((url) => /^\/a\/[^/]+\/overview$/.test(url.pathname))
@@ -300,6 +334,72 @@ async function invite(owner, recipient, accountId, role = 'member') {
   const path = `/api/membership/accounts/${accountId}/invitations`
   await api(owner, path, 'POST', { email: recipient.email, role })
   return new URL(await mail(recipient.email, 'Invitation')).pathname.split('/').pop()
+}
+
+async function verifyOnboarding() {
+  const owner = await person('OnboardingSolo', { ui: true, retryVerification: true })
+  const personalPath = `/a/${owner.accounts[0].id}`
+  await owner.page.getByRole('heading', { name: 'Your workspace', exact: true }).waitFor()
+  assert.equal(await owner.page.getByRole('link', { name: 'Members', exact: true }).count(), 0)
+  assert.equal(await owner.page.getByRole('link', { name: 'Invite your team' }).count(), 0)
+  await owner.page.goto(`${origin}${personalPath}/members`)
+  await owner.page.getByRole('heading', { name: 'Members unavailable' }).waitFor()
+  await owner.page.getByRole('link', { name: 'Return to workspace home' }).waitFor()
+  assert.equal(await owner.page.getByRole('button', { name: 'Send invitation' }).count(), 0)
+  assert.equal(await owner.page.getByRole('heading', { name: 'Your licence seat' }).count(), 0)
+  await api(
+    owner,
+    `/api/membership/accounts/${owner.accounts[0].id}/invitations`,
+    'POST',
+    {
+      email: owner.email,
+      role: 'member',
+    },
+    404,
+  )
+
+  const firmName = '  Rao & Partners ' + 'Chamber'.repeat(9) + '  '
+  const firm = await person('OnboardingFirm', { ui: true, firmName, verifyInNewBrowser: true })
+  assert.deepEqual(
+    firm.accounts.map(({ name, accountType }) => [name, accountType]),
+    [[firmName.trim(), 'organisation']],
+  )
+  await screen(firm, '/portal', 'firm-signup-home')
+  await firm.page.getByRole('heading', { name: firmName.trim(), exact: true }).waitFor()
+  await firm.page.getByRole('link', { name: 'Invite your team' }).waitFor()
+  const token = await invite(firm, owner, firm.accounts[0].id)
+  const verificationBefore = await mail(owner.email, 'Verify')
+  await owner.context.clearCookies()
+  await owner.page.goto(`${origin}/sign-up?returnTo=${encodeURIComponent(`/invite/${token}`)}`)
+  await hydrated(owner.page)
+  await owner.page.getByLabel('Full name').fill('Duplicate Name')
+  await owner.page.getByLabel('Password', { exact: true }).fill('DifferentPassword')
+  await owner.page.getByRole('button', { name: /^Create account and join/ }).click()
+  const duplicate = owner.page.getByRole('alert').filter({ hasText: 'An account already exists' })
+  await duplicate.waitFor()
+  assert.equal(new URL(owner.page.url()).pathname, '/sign-up')
+  assert.equal(await mail(owner.email, 'Verify'), verificationBefore)
+  await duplicate.getByRole('link', { name: 'Sign in' }).click()
+  await owner.page.waitForURL('**/sign-in?**')
+  assert.equal(new URL(owner.page.url()).searchParams.get('returnTo'), `/invite/${token}`)
+  await signIn(
+    owner,
+    `/invite/${token}`,
+    `/sign-in?returnTo=${encodeURIComponent(`/invite/${token}`)}`,
+  )
+  await owner.page.getByRole('button', { name: 'Accept invitation' }).click()
+  await owner.page.waitForURL(`**/a/${firm.accounts[0].id}/overview`)
+  await owner.page.getByRole('heading', { name: firmName.trim(), exact: true }).waitFor()
+  assert.equal(await owner.page.getByRole('link', { name: 'Invite your team' }).count(), 0)
+  await screen(owner, '/portal/accounts', 'onboarding-workspaces')
+  await owner.page.getByText('Create a chamber or firm workspace', { exact: true }).click()
+  await owner.page.getByLabel('Chamber or firm name').fill('New Firm Workspace')
+  await owner.page.getByRole('button', { name: 'Create workspace' }).click()
+  await owner.page.getByRole('heading', { name: 'New Firm Workspace', exact: true }).waitFor()
+  assert.match(new URL(owner.page.url()).pathname, /^\/a\/[^/]+\/overview$/)
+  note(
+    'Solo permissions, duplicate signup recovery, separate-browser verification, invitations, and named firm dashboards',
+  )
 }
 
 async function desktopSignIn(
@@ -762,6 +862,19 @@ async function verifyGpuChecks() {
   )
 }
 
+if (process.argv.includes('--onboarding')) {
+  try {
+    await verifyOnboarding()
+    assert.equal((await db.execute('PRAGMA foreign_key_check')).rows.length, 0)
+    assert.deepEqual(browserErrors, [], 'Uncaught onboarding browser errors')
+    console.log(`Artifacts: ${directory}`)
+  } finally {
+    await browser.close()
+    db.close()
+  }
+  process.exit(0)
+}
+
 if (process.argv.includes('--gpu-checks')) {
   try {
     await verifyGpuChecks()
@@ -1013,8 +1126,10 @@ try {
   await owner.page.getByText('Create a chamber or firm workspace', { exact: true }).click()
   await owner.page.getByLabel('Chamber or firm name').fill(`Verification ${run}`)
   await owner.page.getByRole('button', { name: 'Create workspace' }).click()
-  await owner.page.waitForURL('**/members')
+  await owner.page.getByRole('heading', { name: `Verification ${run}`, exact: true }).waitFor()
   const accountId = owner.page.url().split('/')[4]
+  await owner.page.getByRole('link', { name: 'Invite your team' }).click()
+  await owner.page.waitForURL('**/members')
   const memberPath = `/api/membership/accounts/${accountId}`
   const tickets = `/api/accounts/${accountId}/tickets`
   const associateToken = await invite(owner, { email: `associate-${run}@example.test` }, accountId)

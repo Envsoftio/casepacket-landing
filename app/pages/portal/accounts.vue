@@ -39,7 +39,7 @@ async function createOrganisation() {
       body: { name: name.value },
     })
     await refresh()
-    await navigateTo(`/a/${result.accountId}/members`)
+    await navigateTo(`/a/${result.accountId}/overview`)
   } catch (cause) {
     const problem = parseApiError(cause)
     if (problem.ambiguous) {
@@ -56,7 +56,7 @@ async function createOrganisation() {
             !existingIds.has(account.id),
         ) || []
       if (matching.length === 1) {
-        await navigateTo(`/a/${matching[0]!.id}/members`)
+        await navigateTo(`/a/${matching[0]!.id}/overview`)
         return
       }
       uncertain.value = true

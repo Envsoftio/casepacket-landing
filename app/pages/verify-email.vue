@@ -9,10 +9,10 @@ import {
 import { authReturnTo } from '~/utils/auth-return-to'
 import { openDesktop, type DesktopRequest } from '~/utils/open-desktop'
 
-definePageMeta({ layout: false })
+// The email link fragment carries confirmation details, so it must stay out of scroll selectors.
+definePageMeta({ layout: false, scrollToTop: false })
 usePrivatePageSeo('Confirm email', 'Confirm the email address on your CasePacket account.')
 const route = useRoute()
-const draft = useSignupDraft()
 // Shared across tabs, so the email link continues where the person was going when it opens a new tab.
 const pendingLifetime = 60 * 60_000
 const email = ref(typeof route.query.email === 'string' ? route.query.email : '')
@@ -25,7 +25,7 @@ const busy = ref(false)
 const ready = ref(false)
 const message = ref('')
 const error = ref('')
-const confirmedElsewhere = ref(false)
+const confirmed = ref(false)
 const confirmedInAnotherTab = ref(false)
 const continued = ref(false)
 const fromSignIn = ref(false)
@@ -35,16 +35,22 @@ let interval: ReturnType<typeof setInterval> | undefined
 const retryAfter = computed(() =>
   Math.max(0, Math.ceil((sentAt.value + 60_000 - now.value) / 1000)),
 )
-const differentEmail = computed(() =>
-  fromSignIn.value
-    ? { path: '/sign-in', query: query.value }
-    : {
-        path: '/sign-up',
-        query: invitationToken.value
-          ? { differentEmail: '1' }
-          : { ...query.value, differentEmail: '1' },
-      },
+const signIn = computed(() => ({ path: '/sign-in', query: query.value }))
+const backToSignup = computed(() => ({
+  path: '/sign-up',
+  query: { ...query.value, differentEmail: '1' },
+}))
+const invitationPath = computed(() =>
+  invitationToken.value ? `/invite/${invitationToken.value}` : undefined,
 )
+
+function readPending() {
+  try {
+    return JSON.parse(localStorage.getItem(storageKey) || 'null')
+  } catch {
+    return null
+  }
+}
 
 function remember() {
   localStorage.setItem(
@@ -82,7 +88,7 @@ async function confirm(fromLink = false) {
     if (result.error) {
       if (result.error.code === 'INVALID_OTP') {
         wrongAttempts.value++
-        if (continued.value || !fromLink) remember()
+        if (continued.value) remember()
         const attemptsLeft = Math.max(0, 5 - wrongAttempts.value)
         error.value =
           sentAt.value && Date.now() - sentAt.value >= 15 * 60_000
@@ -93,23 +99,26 @@ async function confirm(fromLink = false) {
       } else error.value = 'We could not confirm your email. Try again or request a new code.'
       return
     }
-    localStorage.removeItem(storageKey)
-    clearNuxtState('signup-draft')
-    if (desktop && result.data && 'url' in result.data && typeof result.data.url === 'string') {
-      await openDesktop(desktop, result.data.url)
+    confirmed.value = true
+    if (continued.value) {
+      if (readPending()?.email === email.value) localStorage.removeItem(storageKey)
+      clearNuxtState('signup-draft')
+    }
+    if (desktop) {
+      if (result.data && 'url' in result.data && typeof result.data.url === 'string') {
+        await openDesktop(desktop, result.data.url)
+      } else error.value = 'Return to CasePacket on your computer and start sign-in again.'
       return
     }
-    if ((fromLink && !continued.value) || query.value.sig) {
-      confirmedElsewhere.value = true
-      return
-    }
+    if ((fromLink && !continued.value) || query.value.sig) return
     const destination = authReturnTo(query.value.returnTo) || '/portal'
-    if (invitationToken.value && destination.startsWith('/invite/' + invitationToken.value)) {
+    if (invitationPath.value && destination === invitationPath.value) {
       try {
         const invitation = await $fetch<{ accountId: string }>(
           `/api/membership/invitations/${invitationToken.value}`,
           { method: 'POST' },
         )
+        await refreshNuxtData('portal-context')
         await navigateTo(`/a/${invitation.accountId}/overview`, { replace: true })
         return
       } catch {
@@ -118,7 +127,9 @@ async function confirm(fromLink = false) {
     }
     await navigateTo(destination, { replace: true })
   } catch {
-    error.value = 'We could not finish confirming your email. Try signing in.'
+    error.value = confirmed.value
+      ? 'We could not open your workspace. Try opening it below.'
+      : 'We could not finish confirming your email. Try signing in.'
   } finally {
     busy.value = false
   }
@@ -163,26 +174,21 @@ async function confirmedByAnotherTab(event: StorageEvent) {
 
 onMounted(() => {
   window.addEventListener('storage', confirmedByAnotherTab)
-  const pending = localStorage.getItem(storageKey)
+  const saved = readPending()
   const link = new URLSearchParams(window.location.hash.slice(1))
   const linkedEmail = link.get('email')?.trim().toLowerCase()
   const linkedCode = link.get('code')
-  if (pending) {
-    try {
-      const saved = JSON.parse(pending)
-      if (Date.now() - (Number(saved.sentAt) || 0) > pendingLifetime) {
-        localStorage.removeItem(storageKey)
-      } else if (!linkedEmail || saved.email === linkedEmail) {
-        email.value = saved.email
-        query.value = saved.query
-        sentAt.value = saved.sentAt
-        wrongAttempts.value = saved.wrongAttempts || 0
-        continued.value = true
-        invitationToken.value = saved.invitationToken
-        fromSignIn.value = saved.fromSignIn === true
-      }
-    } catch {
+  if (saved) {
+    if (Date.now() - (Number(saved.sentAt) || 0) > pendingLifetime) {
       localStorage.removeItem(storageKey)
+    } else if (typeof saved.email === 'string' && (!linkedEmail || saved.email === linkedEmail)) {
+      email.value = saved.email
+      query.value = saved.query || {}
+      sentAt.value = saved.sentAt
+      wrongAttempts.value = saved.wrongAttempts || 0
+      continued.value = true
+      invitationToken.value = saved.invitationToken
+      fromSignIn.value = saved.fromSignIn === true
     }
   }
   if (linkedEmail && linkedCode) {
@@ -210,28 +216,30 @@ onUnmounted(() => {
 <template>
   <PortalAuthShell>
     <h1 class="portal-auth-title">
-      {{ confirmedElsewhere || confirmedInAnotherTab ? 'Email confirmed' : 'Confirm your email' }}
+      {{ confirmed || confirmedInAnotherTab ? 'Email confirmed' : 'Confirm your email' }}
     </h1>
-    <template v-if="confirmedElsewhere || confirmedInAnotherTab">
+    <template v-if="confirmed || confirmedInAnotherTab">
       <p class="portal-auth-intro">
         {{
-          confirmedInAnotherTab
-            ? 'Your email is confirmed in another tab. You can close this one.'
-            : 'Your email is confirmed. Go back to CasePacket on your computer and sign in.'
+          query.sig
+            ? 'You can return to CasePacket on your computer to sign in.'
+            : 'You can now open your CasePacket workspace.'
         }}
       </p>
+      <p v-if="error" role="alert" class="portal-error mt-3">{{ error }}</p>
       <NuxtLink class="ui-action-link mt-6" to="/portal">Open your workspace</NuxtLink>
     </template>
     <template v-else>
       <p v-if="fromSignIn" class="portal-auth-intro">
-        Confirm your email address to finish signing in. Check {{ email }} for a six-digit code.
+        Confirm your email address to finish signing in. Use the latest six-digit code sent to
+        {{ email }}.
       </p>
       <p v-else class="portal-auth-intro">
-        Enter the six-digit code we sent{{ email ? ` to ${email}` : ' to your email address' }}.
+        Enter the six-digit code from your confirmation email{{ email ? ` (${email})` : '' }}.
       </p>
       <FormRoot class="auth-form" method="post" @submit.prevent="confirm()">
         <PortalAuthField
-          v-if="!email || !continued"
+          v-if="!continued"
           id="verification-email"
           v-model="email"
           label="Email address"
@@ -269,7 +277,13 @@ onUnmounted(() => {
         >
           {{ retryAfter ? `Resend in ${retryAfter}s` : 'Resend code' }}
         </button>
-        <NuxtLink class="ui-action-link" :to="differentEmail">Use a different email</NuxtLink>
+        <NuxtLink class="ui-action-link" :to="signIn">Sign in</NuxtLink>
+        <NuxtLink v-if="invitationPath" class="ui-action-link" :to="invitationPath">
+          Back to invitation
+        </NuxtLink>
+        <NuxtLink v-else-if="!fromSignIn" class="ui-action-link" :to="backToSignup">
+          Use a different email
+        </NuxtLink>
       </div>
     </template>
   </PortalAuthShell>

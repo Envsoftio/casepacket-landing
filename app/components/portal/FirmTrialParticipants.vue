@@ -11,7 +11,7 @@ defineProps<{
   <section class="dashboard-management space-y-2">
     <h2 class="title-3">Firm trial</h2>
     <p v-if="summary.daysLeft === null" class="body-6">
-      The trial starts when someone on the team opens CasePacket.
+      A team member starts the trial by activating it in the desktop app.
     </p>
     <p v-else class="body-6">
       {{

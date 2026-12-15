@@ -124,11 +124,11 @@ async function closeNavigation() {
   await nextTick()
   navigationTrigger.value?.focus()
 }
-const currentAccount = computed(
-  () =>
-    context.value?.accounts.find((account) => currentPath.value.startsWith(`/a/${account.id}/`)) ||
-    context.value?.accounts[0],
-)
+const currentAccount = computed(() => {
+  const accountId = router.currentRoute.value.params.accountId
+  const accounts = context.value?.accounts
+  return accountId ? accounts?.find((account) => account.id === accountId) : accounts?.[0]
+})
 const accountPath = computed(() => (currentAccount.value ? `/a/${currentAccount.value.id}` : ''))
 const workspaceName = computed(() => {
   if (currentAccount.value?.accountType === 'personal') return 'Personal workspace'
