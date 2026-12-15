@@ -81,6 +81,13 @@ open "/Applications/${macAppBundle.value}"`,
         </div>
       </section>
     </template>
+    <ol v-else-if="installer.extension === 'exe'" class="installation-steps body-6">
+      <li><strong>Open the downloaded .exe file.</strong> Follow the installer prompts.</li>
+      <li>
+        <strong>Open CasePacket from the Start menu.</strong>
+        <span>Sign in with the same email address you used here.</span>
+      </li>
+    </ol>
     <ol v-else-if="installer.extension === 'deb'" class="installation-steps body-6">
       <li><strong>Download the .deb file.</strong> Open a terminal in the download folder.</li>
       <li>

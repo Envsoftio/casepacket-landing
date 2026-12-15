@@ -6,6 +6,7 @@ import {
   desktopDownloadPlatforms,
   isLinuxDownloadFormat,
   linuxDownloadFormats,
+  windowsStoreUrl,
   type DesktopDownloadPlatform,
 } from '~~/lib/desktop-download-platforms'
 
@@ -21,6 +22,7 @@ const accountPath = `/a/${accountId}`
 const supportPath = `${accountPath}/tickets`
 const downloadPath = `/api/accounts/${accountId}/download` as const
 const { data, error, refresh, pending } = useDashboardFetch(downloadPath)
+const downloadError = computed(() => (error.value ? parseApiError(error.value) : null))
 
 function installerLabel(platform: DesktopDownloadPlatform, extension: string) {
   return isLinuxDownloadFormat(extension)
@@ -30,7 +32,7 @@ function installerLabel(platform: DesktopDownloadPlatform, extension: string) {
 
 function installerUrl(platform: DesktopDownloadPlatform, releaseTag: string, extension: string) {
   const query = new URLSearchParams({ releaseTag })
-  if (isLinuxDownloadFormat(extension)) query.set('format', extension)
+  if (extension === 'exe' || isLinuxDownloadFormat(extension)) query.set('format', extension)
   return `${downloadPath}/${platform}?${query}`
 }
 </script>
@@ -44,18 +46,18 @@ function installerUrl(platform: DesktopDownloadPlatform, releaseTag: string, ext
     :description="description"
   >
     <div class="portal-content customer-content customer-page">
-      <div v-if="error" role="alert" class="portal-error">
-        {{ parseApiError(error).text }}
+      <div v-if="downloadError && downloadError.status !== 503" role="alert" class="portal-error">
+        {{ downloadError.text }}
         <button type="button" class="portal-link ml-2" @click="refresh()">Try again</button>
       </div>
-      <div v-else-if="data" class="installer-layout">
+      <div v-else-if="data || error" class="installer-layout">
         <section class="customer-panel" aria-labelledby="download-heading">
           <header class="customer-panel-heading">
             <h2 id="download-heading" class="title-3">Download CasePacket</h2>
           </header>
           <div class="customer-panel-body installer-picker-body">
             <a
-              :href="data.windowsStoreUrl"
+              :href="data?.windowsStoreUrl ?? windowsStoreUrl"
               target="_blank"
               rel="noopener noreferrer"
               class="ui-button ui-button--primary installer-download-button"
@@ -67,33 +69,40 @@ function installerUrl(platform: DesktopDownloadPlatform, releaseTag: string, ext
             </a>
             <section
               class="grid gap-3 border-t border-casepacket-rule pt-4"
-              aria-labelledby="other-devices-heading"
+              aria-labelledby="direct-downloads-heading"
             >
-              <h3 id="other-devices-heading" class="title-4">Other devices</h3>
-              <div
-                v-for="installer in data.installers"
-                :key="`${installer.platform}-${installer.extension}`"
-                class="grid gap-1"
-              >
-                <a
-                  :href="
-                    installerUrl(installer.platform, installer.releaseTag, installer.extension)
-                  "
-                  class="ui-button ui-button--secondary installer-download-button"
-                >
-                  <span class="ui-button__label">
-                    <Download :size="18" class="shrink-0" aria-hidden="true" />
-                    {{ installer.platform === 'linux-x64' ? 'Download' : 'Download for' }}
-                    {{ installerLabel(installer.platform, installer.extension) }}
-                  </span>
-                </a>
-                <p v-if="installer.platform === 'linux-x64'" class="customer-muted body-6">
-                  {{ installer.requirements }} · Version {{ installer.version }}
-                </p>
+              <h3 id="direct-downloads-heading" class="title-4">Direct downloads</h3>
+              <div v-if="error" class="body-6" role="alert">
+                We couldn’t load the direct downloads.
+                <button type="button" class="portal-link ml-2" @click="refresh()">Try again</button>
               </div>
-              <p v-if="!data.installers.length" class="customer-muted body-6">
-                Mac and Linux downloads are currently unavailable.
+              <p v-else-if="!data?.installers.length" class="customer-muted body-6">
+                There are no direct installers listed right now.
               </p>
+              <template v-else>
+                <div
+                  v-for="installer in data.installers"
+                  :key="`${installer.platform}-${installer.extension}`"
+                  class="grid gap-1"
+                >
+                  <a
+                    :href="
+                      installerUrl(installer.platform, installer.releaseTag, installer.extension)
+                    "
+                    class="ui-button ui-button--secondary installer-download-button"
+                  >
+                    <span class="ui-button__label">
+                      <Download :size="18" class="shrink-0" aria-hidden="true" />
+                      {{ installer.platform === 'linux-x64' ? 'Download' : 'Download for' }}
+                      {{ installerLabel(installer.platform, installer.extension) }}
+                      <template v-if="installer.extension === 'exe'"> (.exe)</template>
+                    </span>
+                  </a>
+                  <p class="customer-muted body-6">
+                    {{ installer.requirements }} · Version {{ installer.version }}
+                  </p>
+                </div>
+              </template>
             </section>
           </div>
         </section>
@@ -103,17 +112,21 @@ function installerUrl(platform: DesktopDownloadPlatform, releaseTag: string, ext
             <h2 id="install-heading" class="heading-6">How to install</h2>
           </header>
           <InstallationGuide
-            :installer="{ platform: 'windows-x64', storeUrl: data.windowsStoreUrl }"
+            :installer="{
+              platform: 'windows-x64',
+              storeUrl: data?.windowsStoreUrl ?? windowsStoreUrl,
+            }"
             :support-path="supportPath"
           />
           <details
-            v-for="installer in data.installers"
+            v-for="installer in data?.installers"
             :key="`${installer.platform}-${installer.extension}`"
             class="mx-4 mb-4 border-t border-casepacket-rule pt-4 md:mx-6 md:mb-6"
           >
             <summary class="title-4 cursor-pointer">
-              {{ installer.platform === 'linux-x64' ? 'Install' : 'Install on a' }}
+              {{ installer.platform.startsWith('macos-') ? 'Install on a' : 'Install' }}
               {{ installerLabel(installer.platform, installer.extension) }}
+              <template v-if="installer.extension === 'exe'"> from the .exe</template>
             </summary>
             <p class="customer-muted body-6 mt-2">Requires {{ installer.requirements }}.</p>
             <InstallationGuide :installer="installer" :support-path="supportPath" />

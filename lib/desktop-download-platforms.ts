@@ -28,6 +28,13 @@ export function desktopDownloadFormats(platform: DesktopDownloadPlatform): Deskt
     : [desktopDownloadPlatforms[platform].extension]
 }
 
+export function isDesktopDownloadFormat(
+  platform: DesktopDownloadPlatform,
+  value: unknown,
+): value is DesktopDownloadFormat {
+  return desktopDownloadFormats(platform).some((format) => format === value)
+}
+
 export function isDesktopDownloadPlatform(value: unknown): value is DesktopDownloadPlatform {
   return typeof value === 'string' && Object.hasOwn(desktopDownloadPlatforms, value)
 }

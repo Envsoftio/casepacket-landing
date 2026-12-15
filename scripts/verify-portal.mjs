@@ -980,13 +980,19 @@ try {
     { timeout: 5000 },
   )
   const microsoftStoreUrl = 'https://apps.microsoft.com/detail/9p1xshmh49cg?hl=en-US'
-  const { installers, windowsStoreUrl } = await api(owner, installerApi)
-  assert.equal(windowsStoreUrl, microsoftStoreUrl)
+  const catalogueResponse = await owner.context.request.get(origin + installerApi)
+  const catalogue = await catalogueResponse.json()
+  assert.ok([200, 503].includes(catalogueResponse.status()))
+  const installers = catalogue.installers ?? []
+  if (catalogueResponse.ok()) assert.equal(catalogue.windowsStoreUrl, microsoftStoreUrl)
+  else assert.equal(catalogue.error.code, 'DEPENDENCY_UNAVAILABLE')
   assert.ok(
     installers.every(({ platform, extension }) =>
       platform === 'linux-x64'
         ? ['deb', 'AppImage'].includes(extension)
-        : platform.startsWith('macos-') && extension === 'dmg',
+        : platform === 'windows-x64'
+          ? extension === 'exe'
+          : platform.startsWith('macos-') && extension === 'dmg',
     ),
   )
   await screen(owner, installerPage, 'installer-windows')
@@ -996,8 +1002,8 @@ try {
     .getByRole('region', { name: 'How to install' })
     .getByText('Open CasePacket in the Microsoft Store.', { exact: true })
     .waitFor()
-  const otherDevices = owner.page.getByRole('region', { name: 'Other devices' })
-  const macLinks = otherDevices.getByRole('link', { name: /^Download for Mac/ })
+  const directDownloads = owner.page.getByRole('region', { name: 'Direct downloads' })
+  const macLinks = directDownloads.getByRole('link', { name: /^Download for Mac/ })
   const macInstallers = installers.filter(({ platform }) => platform.startsWith('macos-'))
   const linuxInstallers = installers.filter(({ platform }) => platform === 'linux-x64')
   assert.equal(await macLinks.count(), macInstallers.length)
@@ -1031,10 +1037,34 @@ try {
     await api(owner, url, 'GET', undefined, 403, { 'Sec-Fetch-Site': 'cross-site' })
   }
   if (process.env.CASEPACKET_PORTAL_CHECK_INSTALLERS === '1') {
+    const windowsInstaller = installers.find(({ platform }) => platform === 'windows-x64')
+    assert.ok(windowsInstaller)
+    const { platform, version, releaseTag, filename } = windowsInstaller
+    const url = `${installerApi}/${platform}?${new URLSearchParams({ releaseTag, format: 'exe' })}`
+    const windowsLink = directDownloads.getByRole('link', {
+      name: 'Download for Windows 64-bit (.exe)',
+    })
+    assert.equal(await windowsLink.getAttribute('href'), url)
+    assert.deepEqual(
+      await api(owner, installerApi, 'POST', { platform, version, releaseTag, format: 'exe' }),
+      { url },
+    )
+    await api(outsider, url, 'GET', undefined, 404)
+    await api(owner, url, 'GET', undefined, 403, { 'Sec-Fetch-Site': 'cross-site' })
+    await api(owner, url.replace('format=exe', 'format=deb'), 'GET', undefined, 422)
+    const windowsResponse = await owner.context.request.get(origin + url, {
+      maxRedirects: 0,
+      headers: { 'Sec-Fetch-Site': 'same-origin' },
+    })
+    assert.equal(windowsResponse.status(), 302)
+    assert.equal(
+      windowsResponse.headers().location,
+      `https://release-assets.githubusercontent.com/${releaseTag}/${filename}`,
+    )
     assert.deepEqual(linuxInstallers.map(({ extension }) => extension).sort(), ['AppImage', 'deb'])
     for (const { platform, version, releaseTag, extension: format, filename } of linuxInstallers) {
       const url = `${installerApi}/${platform}?${new URLSearchParams({ releaseTag, format })}`
-      const link = otherDevices.getByRole('link', {
+      const link = directDownloads.getByRole('link', {
         name: format === 'deb' ? 'Download Linux .deb' : 'Download Linux AppImage',
       })
       assert.equal(await link.getAttribute('href'), url)
@@ -1062,7 +1092,7 @@ try {
       await owner.page.getByText(format === 'deb' ? /^sudo apt install / : /^chmod \+x /).waitFor()
     }
     assert.ok(await owner.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
-    const appleSilicon = otherDevices.getByRole('link', {
+    const appleSilicon = directDownloads.getByRole('link', {
       name: 'Download for Mac with Apple silicon',
     })
     const [download] = await Promise.all([
@@ -1080,6 +1110,22 @@ try {
   note('Verified desktop download options and account authorization')
   await owner.page.getByRole('link', { name: 'Back to Home' }).click()
   await owner.page.getByRole('heading', { name: 'Activate your trial in CasePacket' }).waitFor()
+  if (catalogueResponse.ok()) {
+    await owner.page.route(`${origin}${installerApi}`, (route) =>
+      route.fulfill({ status: 503, json: { error: { code: 'DEPENDENCY_UNAVAILABLE' } } }),
+    )
+    await owner.page.getByRole('link', { name: 'Download and install', exact: true }).click()
+    await directDownloads
+      .getByRole('alert')
+      .filter({ hasText: /couldn’t load the direct downloads/ })
+      .waitFor()
+    assert.equal(await storeLink.getAttribute('href'), microsoftStoreUrl)
+    await owner.page.unroute(`${origin}${installerApi}`)
+    await directDownloads.getByRole('button', { name: 'Try again' }).click()
+    await directDownloads.getByRole('alert').waitFor({ state: 'hidden' })
+    await owner.page.getByRole('link', { name: 'Back to Home' }).click()
+    await owner.page.getByRole('heading', { name: 'Activate your trial in CasePacket' }).waitFor()
+  }
   assert.equal(await owner.page.getByRole('button', { name: 'Start free trial' }).count(), 0)
   // The desktop activation path owns trial issuance. Seed its saved state for the portal views.
   const trialStartedAt = Date.now()

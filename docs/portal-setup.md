@@ -87,7 +87,7 @@ The dev launcher sets `TURSO_DATABASE_URL` to `.data/local-trial/portal.db`. Whe
 
 The product scope is user login, subscription management, device licensing and support tickets. Organisation membership and staff administration support those workflows. Optional AI setup, diagnostics and feature reporting follows the CasePacket AI PRD §6D. See `PRD_CUSTOMER_AND_ADMIN_BACKEND.md`.
 
-The account download page offers CasePacket for Windows through the [Microsoft Store](https://apps.microsoft.com/detail/9p1xshmh49cg?hl=en-US). Published Mac disk images and Linux `.deb` and AppImage packages appear automatically under **Other devices**, with instructions for each available format. The shared release availability check requires Apple Silicon, Windows x64, and both Linux x64 packages. Intel Mac installers appear when published.
+The account download page offers CasePacket for Windows through the [Microsoft Store](https://apps.microsoft.com/detail/9p1xshmh49cg?hl=en-US). Published Windows `.exe` installers, Mac disk images, and Linux `.deb` and AppImage packages appear under **Direct downloads**, with instructions for each format. The shared release availability check requires Apple Silicon, Windows x64, and both Linux x64 packages. Intel Mac installers appear when published.
 
 Apply `0048_licence_terms_and_seats` after `0047_ai_reporting_defaults` before deploying the desktop licence endpoint. The migration carries verified paid purchases into licence terms. Staff can grant or revise terms from customer and organisation details. Organisation owners and administrators manage assignment from Members. The personal owner receives the seat on desktop activation. Set `CASEPACKET_LICENCE_OFFLINE_DAYS` to the approved duration in days. It defaults to 14, and a signed grant expires by the term's exclusive end. The desktop can use saved v3 trial grants and older portal trial endpoints during rollout. The trial service honours existing trials and issues a new one only once per verified person.
 
@@ -141,12 +141,12 @@ Account owners and billing managers see the published plans for their selected a
 ## Desktop installers
 
 Home links to **Download and install** inside the signed-in workspace. The dashboard links to the Microsoft Store
-for Windows and discovers Mac installers and both Linux formats in private GitHub Releases.
+for Windows and discovers direct installers in published GitHub releases in the private desktop repository.
 [Desktop releases](https://github.com/Envsoftio/advocate_app/releases)
 
 Configure `CASEPACKET_RELEASES_GITHUB_TOKEN` in Netlify with Functions scope. Use a fine-grained token restricted to
 that repository with **Contents → Read-only**. For each installer, the server prefers the newest eligible stable release
-and offers a self-signed release when a stable one is unavailable. The server caches a complete installer list for
+and offers a self-signed release when a stable one is unavailable. Uploading an installer to a draft release keeps it out of the dashboard until the release is published. The server caches a complete installer list for
 five minutes. A successful availability probe confirms the tag and download bytes.
 Signature and installed-upgrade checks are separate release checks.
 
