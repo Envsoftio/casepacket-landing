@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Copy } from '@lucide/vue'
 import type { DesktopDownloadPlatform } from '~~/lib/desktop-download-platforms'
 
 const props = defineProps<{
@@ -25,6 +26,29 @@ const macTerminalCommands = computed(
   () => `xattr -dr com.apple.quarantine "/Applications/${macAppBundle.value}"
 open "/Applications/${macAppBundle.value}"`,
 )
+
+const linuxTerminalCommands = computed(() => {
+  const installer = props.installer
+  if ('storeUrl' in installer) return
+
+  if (installer.extension === 'deb') return `sudo apt install ./${installer.filename}`
+  if (installer.extension === 'AppImage') {
+    return `chmod +x ${installer.filename}\n./${installer.filename}`
+  }
+})
+const copyStatus = ref('')
+
+async function copyLinuxCommands() {
+  const commands = linuxTerminalCommands.value
+  if (!commands) return
+
+  try {
+    await navigator.clipboard.writeText(commands)
+    copyStatus.value = 'Copied to clipboard.'
+  } catch {
+    copyStatus.value = 'Couldn’t copy. Select the text above to copy it manually.'
+  }
+}
 </script>
 
 <template>
@@ -88,32 +112,46 @@ open "/Applications/${macAppBundle.value}"`,
         <span>Sign in with the same email address you used here.</span>
       </li>
     </ol>
-    <ol v-else-if="installer.extension === 'deb'" class="installation-steps body-6">
-      <li><strong>Download the .deb file.</strong> Open a terminal in the download folder.</li>
-      <li>
-        <strong>Install CasePacket.</strong>
-        <pre><code>sudo apt install ./{{ installer.filename }}</code></pre>
+    <ol v-else-if="linuxTerminalCommands" class="installation-steps body-6">
+      <li v-if="installer.extension === 'deb'">
+        <strong>Download the .deb file.</strong> Open a terminal in the download folder.
       </li>
+      <li v-else><strong>Download the AppImage.</strong> Save it in a folder you can write to.</li>
       <li>
-        <strong>Open CasePacket from your applications menu.</strong>
-        <span>Sign in with the same email address you used here.</span>
+        <strong v-if="installer.extension === 'deb'">Install CasePacket.</strong>
+        <template v-else>
+          <strong>Make it executable and launch it.</strong> Open a terminal in that folder.
+        </template>
+        <pre><code>{{ linuxTerminalCommands }}</code></pre>
+        <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <button
+            type="button"
+            class="ui-button ui-button--secondary ui-button--sm"
+            @click="copyLinuxCommands"
+          >
+            <span class="ui-button__label">
+              <Copy :size="14" aria-hidden="true" />
+              {{ installer.extension === 'deb' ? 'Copy command' : 'Copy commands' }}
+            </span>
+          </button>
+          <p role="status" class="customer-muted body-6">{{ copyStatus }}</p>
+        </div>
       </li>
-      <li>
-        <strong>Check for updates under Settings → Software updates.</strong>
-        <span>Approve the system prompt when installing an update.</span>
-        <span
-          >If your copy has no update option, install the latest .deb using the command above.</span
-        >
-      </li>
-    </ol>
-    <ol v-else-if="installer.extension === 'AppImage'" class="installation-steps body-6">
-      <li><strong>Download the AppImage.</strong> Save it in a folder you can write to.</li>
-      <li>
-        <strong>Make it executable and launch it.</strong> Open a terminal in that folder.
-        <pre><code>chmod +x {{ installer.filename }}
-./{{ installer.filename }}</code></pre>
-      </li>
-      <li>
+      <template v-if="installer.extension === 'deb'">
+        <li>
+          <strong>Open CasePacket from your applications menu.</strong>
+          <span>Sign in with the same email address you used here.</span>
+        </li>
+        <li>
+          <strong>Check for updates under Settings → Software updates.</strong>
+          <span>Approve the system prompt when installing an update.</span>
+          <span
+            >If your copy has no update option, install the latest .deb using the command
+            above.</span
+          >
+        </li>
+      </template>
+      <li v-else>
         <strong>Sign in with the same email address you used here.</strong>
         <span>Check for newer releases under Settings → Software updates.</span>
       </li>
