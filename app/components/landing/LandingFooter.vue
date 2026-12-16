@@ -62,7 +62,7 @@ defineProps<{ policy?: boolean; home?: boolean }>()
           <NuxtLink to="/privacy/">Privacy</NuxtLink>
           <NuxtLink to="/terms/">Terms</NuxtLink>
           <NuxtLink to="/refund-policy/">Refund policy</NuxtLink>
-          <NuxtLink to="/portal">Account portal</NuxtLink>
+          <a href="/portal" rel="noreferrer">Account portal</a>
           <a :href="`mailto:${supportEmail}`">Contact support</a>
         </nav>
       </div>

@@ -2,6 +2,7 @@
   "name": "CasePacket",
   "shortName": "CasePacket",
   "defaultOrigin": "https://casepacket.legal",
+  "googleTagManagerId": "GTM-WBGFKLRK",
   "language": "en-IN",
   "advocateSurveyUrl": "https://forms.gle/oZ4ziNTZoQ3QWEoh6",
   "publisher": {
@@ -158,7 +159,7 @@
       "path": "/privacy/",
       "title": "Privacy Policy",
       "description": "How CasePacket keeps legal files on your device and handles account, licence, payment, usage reporting and support information.",
-      "lastModified": "2026-12-14",
+      "lastModified": "2026-12-16",
       "markdownPath": "/privacy.md"
     },
     {

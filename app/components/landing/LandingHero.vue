@@ -107,10 +107,10 @@ function finishGesture(event: PointerEvent) {
         to find key facts and check suggested chronology events against the original pages.
       </p>
       <div class="hero-actions">
-        <NuxtLink to="/sign-up" class="action primary" no-prefetch data-magnetic>
+        <LandingTrialLink class="action primary" data-magnetic>
           <Zap aria-hidden="true" />
           Start free 7-day trial
-        </NuxtLink>
+        </LandingTrialLink>
         <a href="#workflow" class="action secondary">
           Explore the workflow
           <ArrowDown aria-hidden="true" />

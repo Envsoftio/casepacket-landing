@@ -103,6 +103,10 @@ export function resolveSiteConfig(
         : casePacketEnv('SITE_URL', env) || facts.defaultOrigin,
     ),
     indexable: !isPreview && requestedIndexing,
+    googleTagManagerId:
+      env.CONTEXT === 'production' && !casePacketEnv('LOCAL_TRIAL_BUILD_DIR', env)
+        ? facts.googleTagManagerId
+        : '',
     earlyAccessEnabled: Boolean(getEarlyAccessDestination(env)),
     supportEmail: supportMailbox(env.CASEPACKET_SUPPORT_EMAIL),
     facts,

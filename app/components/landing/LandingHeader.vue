@@ -98,31 +98,32 @@ onBeforeUnmount(() => {
   <span ref="top" class="landing-top" aria-hidden="true" />
   <header class="casepacket-header" :data-scrolled="scrolled">
     <div class="frame header-inner">
-      <a :href="feature ? '/' : '#top'" aria-label="CasePacket home"><BrandLogo /></a>
+      <NuxtLink :to="feature ? '/' : '#top'" aria-label="CasePacket home" no-prefetch>
+        <BrandLogo />
+      </NuxtLink>
       <nav aria-label="Main navigation" class="casepacket-nav" ref="nav">
-        <a
+        <NuxtLink
           v-for="[name, href] in links"
           :key="href"
-          :href="destination(href)"
+          :to="destination(href)"
+          no-prefetch
           :class="{ current: current === href }"
           :aria-current="current === href ? 'location' : undefined"
           @click="selectAnchor(href)"
         >
           {{ name }}
-        </a>
+        </NuxtLink>
       </nav>
       <div class="header-actions">
         <ThemeToggle />
-        <NuxtLink to="/sign-in" class="header-portal-link" no-prefetch>Sign in</NuxtLink>
-        <NuxtLink
+        <a href="/sign-in" class="header-portal-link" rel="noreferrer">Sign in</a>
+        <LandingTrialLink
           class="action primary header-access"
           :class="{ 'header-access-quiet': !heroPassed }"
-          to="/sign-up"
-          no-prefetch
         >
           <Zap aria-hidden="true" />
           Start free 7-day trial
-        </NuxtLink>
+        </LandingTrialLink>
         <DropdownMenuRoot>
           <DropdownMenuTrigger class="mobile-links-trigger" aria-label="Navigation">
             <Menu :size="20" aria-hidden="true" />
@@ -141,21 +142,22 @@ onBeforeUnmount(() => {
                 :style="{ '--nav-delay': `${index * 60}ms` }"
                 as-child
               >
-                <a
+                <NuxtLink
                   class="casepacket-option"
-                  :href="destination(href)"
+                  :to="destination(href)"
+                  no-prefetch
                   :aria-current="current === href ? 'location' : undefined"
                   @click="selectAnchor(href)"
                 >
                   {{ name }}
-                </a>
+                </NuxtLink>
               </DropdownMenuItem>
               <DropdownMenuSeparator class="menu-divider" />
               <DropdownMenuItem as-child>
-                <NuxtLink to="/sign-in" class="casepacket-option" no-prefetch>
+                <a href="/sign-in" class="casepacket-option" rel="noreferrer">
                   Sign in
                   <ArrowUpRight :size="14" />
-                </NuxtLink>
+                </a>
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenuPortal>

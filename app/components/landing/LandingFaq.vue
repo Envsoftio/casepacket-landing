@@ -24,7 +24,10 @@ import supportEmail from '~/data/support-contact'
         >
           <h3>{{ question }}</h3>
           <p>{{ answer }}</p>
-          <NuxtLink v-if="link" :to="link.path" class="text-action">
+          <LandingTrialLink v-if="link?.path === '/sign-up'" class="text-action">
+            {{ link.label }}
+          </LandingTrialLink>
+          <NuxtLink v-else-if="link" :to="link.path" class="text-action">
             {{ link.label }}
           </NuxtLink>
         </div>

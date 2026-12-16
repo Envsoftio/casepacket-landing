@@ -37,7 +37,7 @@ useSiteSeo(page, { marketing: true })
               <p class="feature-eyebrow">{{ page.breadcrumbName }}</p>
               <h1>{{ copy.heading }}</h1>
               <p class="feature-intro">{{ copy.intro }}</p>
-              <NuxtLink to="/sign-up" class="action primary">Start free 7-day trial</NuxtLink>
+              <LandingTrialLink class="action primary">Start free 7-day trial</LandingTrialLink>
             </div>
             <figure class="feature-preview">
               <figcaption>
@@ -47,13 +47,13 @@ useSiteSeo(page, { marketing: true })
               <ul class="feature-preview-facts">
                 <li v-for="[heading] in copy.sections" :key="heading">{{ heading }}</li>
               </ul>
-              <a
-                :href="workedExample ? '#worked-example' : '/#' + copy.exampleAnchor"
+              <NuxtLink
+                :to="workedExample ? '#worked-example' : '/#' + copy.exampleAnchor"
                 class="feature-example-link ui-action-link"
               >
                 {{ workedExample ? 'See the worked example' : copy.exampleLabel }}
                 <ArrowRight :size="16" aria-hidden="true" />
-              </a>
+              </NuxtLink>
             </figure>
           </div>
         </header>
@@ -92,10 +92,10 @@ useSiteSeo(page, { marketing: true })
               <ol class="feature-example-steps">
                 <li v-for="step in workedExample.steps" :key="step">{{ step }}</li>
               </ol>
-              <a :href="'/#' + copy.exampleAnchor" class="ui-action-link feature-action">
+              <NuxtLink :to="'/#' + copy.exampleAnchor" class="ui-action-link feature-action">
                 {{ copy.exampleLabel }}
                 <ArrowRight :size="16" aria-hidden="true" />
-              </a>
+              </NuxtLink>
             </div>
             <div class="feature-example-paper ui-card" data-reveal>
               <table class="ui-table">
@@ -157,9 +157,9 @@ useSiteSeo(page, { marketing: true })
           <section class="feature-close" aria-labelledby="feature-close-title">
             <h2 id="feature-close-title">Prepare your next court bundle with CasePacket</h2>
             <p>Try CasePacket on your computer. Your trial starts when you open the desktop app.</p>
-            <NuxtLink to="/sign-up" class="action primary">
+            <LandingTrialLink class="action primary">
               Start free 7-day trial <ArrowRight :size="16" aria-hidden="true" />
-            </NuxtLink>
+            </LandingTrialLink>
           </section>
         </div>
       </article>

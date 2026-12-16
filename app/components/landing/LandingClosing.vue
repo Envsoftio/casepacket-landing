@@ -15,10 +15,10 @@ import { ArrowRight } from '@lucide/vue'
           </template>
         </h2>
         <p>Try CasePacket on your computer. Your trial starts when you open the desktop app.</p>
-        <NuxtLink class="action primary" data-magnetic to="/sign-up">
+        <LandingTrialLink class="action primary" data-magnetic>
           Start free 7-day trial
           <ArrowRight aria-hidden="true" />
-        </NuxtLink>
+        </LandingTrialLink>
       </div>
     </div>
   </section>

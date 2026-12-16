@@ -1,9 +1,9 @@
 import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
-import { createHash } from 'node:crypto'
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib'
 import { dirname, extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { discoveryHeaders } from './discovery.mjs'
+import { addPolicyMeta, documentPolicy, inlineScriptHashes } from './document-policy.mjs'
 import { loadSiteConfig } from './site-config.mjs'
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)))
@@ -25,43 +25,26 @@ async function filesIn(directory) {
 }
 
 const files = await filesIn(destination)
-const scriptHashes = new Set()
-for (const file of files.filter((file) => file.endsWith('.html'))) {
-  const html = await readFile(file, 'utf8')
-  for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
-    if (!/\bsrc\s*=/.test(match[1]) && match[2]) {
-      scriptHashes.add(`'sha256-${createHash('sha256').update(match[2]).digest('base64')}'`)
-    }
+const documents = await Promise.all(
+  files
+    .filter((file) => file.endsWith('.html'))
+    .map(async (file) => [file, await readFile(file, 'utf8')]),
+)
+const csp = documentPolicy(
+  documents.flatMap(([, html]) => inlineScriptHashes(html)),
+  Boolean(settings.googleTagManagerId),
+)
+for (const [file, html] of documents) {
+  // Nitro already protects rendered public pages. Cover the remaining static documents.
+  if (!html.includes('<meta http-equiv="Content-Security-Policy"')) {
+    await writeFile(file, addPolicyMeta(html, documentPolicy(inlineScriptHashes(html))))
   }
-}
-const csp = [
-  "default-src 'self'",
-  `script-src 'self' ${[...scriptHashes].join(' ')}`,
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data:",
-  "font-src 'self'",
-  "connect-src 'self'",
-  "object-src 'none'",
-  "base-uri 'self'",
-  "frame-ancestors 'none'",
-  "form-action 'self'",
-].join('; ')
-// Keep the hash policy beside the exact HTML it protects. Netlify serves the
-// matching full policy from _headers; frame-ancestors requires that HTTP header.
-const metaCsp = csp.replace(/; frame-ancestors 'none'/, '')
-const escapedMetaCsp = metaCsp.replaceAll('&', '&amp;').replaceAll('"', '&quot;')
-for (const file of files.filter((file) => file.endsWith('.html'))) {
-  const html = await readFile(file, 'utf8')
-  const meta = `<meta http-equiv="Content-Security-Policy" content="${escapedMetaCsp}">`
-  const updated = html.replace(/(<head>\s*<meta charset="[^"]+"\s*\/?>)/i, `$1${meta}`)
-  if (updated === html) throw new Error(`Cannot place the CSP before scripts in ${file}`)
-  await writeFile(file, updated)
 }
 const commonHeaders = {
   'Content-Security-Policy': csp,
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
-  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Referrer-Policy': 'strict-origin',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
   ...seoHeaders['/**'],
 }

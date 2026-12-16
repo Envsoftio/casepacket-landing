@@ -167,7 +167,7 @@ The build generates:
 
 ## Static deployment and headers
 
-`npm run generate` performs three steps: content generation, Nuxt prerendering, then `scripts/export-static.mjs`. The export copies `.output/public/` into a fresh `dist/` directory, adds a Content Security Policy meta tag before scripts in each HTML document, generates security/cache settings and adds Brotli/gzip sidecar files for eligible assets.
+`npm run generate` generates content, prerenders Nuxt pages and runs `scripts/export-static.mjs`. The export copies `.output/public/` into a fresh `dist/` directory, adds a Content Security Policy meta tag to standalone HTML that Nuxt did not render, generates security and cache headers and adds Brotli/gzip sidecar files for eligible assets.
 
 Deploy **the contents of `dist/`** to the origin root. Configure the host to serve `/privacy` from `privacy/index.html` and similarly for the other policy pages, and to use the generated `404.html` with an actual 404 response for missing pages.
 
@@ -180,9 +180,9 @@ The export writes two header files.
 | `dist/_headers`       | Static header rules for hosts that support this format, including Netlify and Cloudflare Pages.     |
 | `deploy/headers.json` | Shared header values consumed by the included preview server; useful when configuring another host. |
 
-The Content Security Policy allows local scripts and hashes of the actual generated inline scripts. It does not enable script `unsafe-inline` or `unsafe-eval`. Inline styles remain allowed because the illustrations and interactions use style attributes. Fonts and network connections are limited to the same origin.
+The Content Security Policy allows local scripts and hashes of the actual inline scripts. The public pages of a production build also allow the endpoints in [Google's policy for Analytics without Ads](https://developers.google.com/tag-platform/security/guides/csp#google_analytics). Inline styles support the illustrations and interactions. Fonts are served from the same origin.
 
-The build-specific policy is embedded in each exported HTML page, so the script hashes travel with the content they protect. Netlify reads `_headers` and delivers the full policy as an HTTP header. The local preview does the same. Framing restrictions require the HTTP headers; they are not supplied by the meta tag.
+The policy is embedded in the HTML before its scripts. Netlify's `npm run build` writes each prerendered public page's policy to `dist/_headers`. Nitro also sets the HTTP header when rendering a public page at request time. The standalone export writes its own `_headers` and the local static preview uses `deploy/headers.json`. Framing restrictions use HTTP headers.
 
 Additional headers include `X-Content-Type-Options`, frame restrictions, `Referrer-Policy`, a camera/microphone/geolocation `Permissions-Policy`, discovery links and applicable indexing controls. Hashed `/_nuxt/` assets receive a long immutable cache lifetime; the mutable `/_nuxt/builds/latest.json` has an explicit no-cache override. Inspect the generated files for the full rules.
 
@@ -191,6 +191,19 @@ Additional headers include `X-Content-Type-Options`, frame restrictions, `Referr
 Hosts do not universally interpret `_headers` or automatically select `.br`/`.gz` files. Configure equivalent headers and content negotiation where necessary, or let the CDN compress the original assets. The included preview server demonstrates negotiation with the correct content type, content encoding and `Vary: Accept-Encoding`.
 
 Hosting reference: [Netlify custom headers](https://docs.netlify.com/manage/routing/headers/).
+
+## Public website analytics
+
+The container ID lives in `content/site.json`. A build with Netlify `CONTEXT=production` loads it on the routes listed by `publicPages()` in `scripts/site-config.mjs`. The published container counts page views during public navigation. Links to the account area open a fresh document. The origin-only referrer policy keeps private paths and query strings out of referrers when visitors return to the public site.
+
+To check a production copy locally, use the disposable database and auth environment from [Portal setup](docs/portal-setup.md), then run the following instead of starting the dev server. Open `http://127.0.0.1:3012/` in a clean browser profile. This build sends real page views to the production Analytics property.
+
+```sh
+CONTEXT=production npm run build
+HOST=127.0.0.1 PORT=3012 npm run preview:ssr
+```
+
+For a preview-context copy, use `CONTEXT=deploy-preview npm run build` and restart the local server. The preview serves with analytics disabled.
 
 ## Validation and maintenance
 

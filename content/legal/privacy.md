@@ -1,7 +1,7 @@
 # CasePacket — Privacy Policy
 
 **Effective date:** 19 November 2026\
-**Last updated:** 14 December 2026
+**Last updated:** 16 December 2026
 
 Envsoft Solutions LLP, based in India, operates CasePacket ("we", "us"). This policy explains what personal information
 we handle when you use the website at casepacket.legal, the CasePacket account portal and the CasePacket desktop app, why
@@ -94,7 +94,13 @@ The account portal uses strictly necessary cookies to keep you signed in, protec
 authorised desktop sign-in. Your browser also stores your light or dark theme preference. You can clear these in your
 browser settings. Clearing account cookies signs you out of that browser.
 
-CasePacket does not use advertising cookies, tracking pixels or third-party analytics on the website.
+The public pages of casepacket.legal use Google Analytics, loaded through Google Tag Manager. We use it to count
+visits, see which pages people read and what they click, and learn which website or search brought them. Google
+receives your IP address, browser and device details, and the pages you visit. It sets its own cookies.
+
+The account portal, sign-in pages and desktop app do not use Google Analytics. Your case files never reach it.
+We do not use it for advertising. You can block or delete these cookies in your browser, or install the
+[Google Analytics opt-out browser add-on](https://tools.google.com/dlpage/gaoptout).
 
 ## Why we use your information
 
@@ -116,6 +122,7 @@ We use these providers to run CasePacket. Each handles only the information it n
 | GitHub                 | Hosts desktop installers and update packages                                  |
 | Hugging Face           | Hosts the AI model files the desktop app downloads, if you choose to use AI   |
 | Google (Apps Script, Sheets, Forms) | Records early-access registrations and hosts the optional advocate survey |
+| Google (Analytics, Tag Manager) | Measures visits and interactions on the public website |
 
 When the desktop app downloads an installer, update or AI model, the hosting provider receives your IP address and the
 request, as with any download. Account and website information may be processed or stored outside India.

@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict'
+import { readFile, readdir } from 'node:fs/promises'
+import { join } from 'node:path'
+import { documentPolicy, googleTag, inlineScriptHashes } from './document-policy.mjs'
+import { prepareLegalMarkdown } from './generate-content.mjs'
+import { loadSiteConfig, PROJECT_ROOT, publicPages } from './site-config.mjs'
+
+const settings = loadSiteConfig()
+const netlify = process.env.NITRO_PRESET === 'netlify' && process.argv[2] !== 'dist'
+const output = join(PROJECT_ROOT, process.argv[2] || (netlify ? 'dist' : '.output/public'))
+const publicFiles = new Set(
+  publicPages(settings).map(({ path }) => join(output, path, 'index.html')),
+)
+const { googleTagManagerId } = settings
+const expectedTag = googleTag(settings.facts.googleTagManagerId)
+const headers = netlify ? await readFile(join(output, '_headers'), 'utf8') : ''
+
+for (const entry of await readdir(output, { recursive: true, withFileTypes: true })) {
+  if (!entry.isFile() || !entry.name.endsWith('.html')) continue
+  const file = join(entry.parentPath, entry.name)
+  const isPublic = publicFiles.delete(file)
+  const html = await readFile(file, 'utf8')
+  const hasAnalytics = isPublic && Boolean(googleTagManagerId)
+  const tags = html.match(
+    /<script\b[^>]*src="https:\/\/www\.googletagmanager\.com\/gtm\.js\?[^>]*>/g,
+  )
+  assert.equal(tags?.length ?? 0, Number(hasAnalytics), file)
+  assert.equal(html.includes(expectedTag), hasAnalytics, `Tag format or order in ${file}`)
+  assert.equal(html.includes('window.dataLayer = window.dataLayer || [];'), hasAnalytics, file)
+  if (!isPublic) continue
+
+  const policy = documentPolicy(inlineScriptHashes(html), hasAnalytics)
+  assert(html.includes(policy.replace("; frame-ancestors 'none'", '')), `HTML CSP in ${file}`)
+  if (netlify) {
+    const route = '/' + file.slice(output.length + 1, -'index.html'.length)
+    const block = headers.split(/\n(?=\/)/).find((entry) => entry.startsWith(`${route}\n`))
+    assert(block?.includes(`Content-Security-Policy: ${policy}`), `Netlify HTTP CSP on ${route}`)
+  }
+  for (const [link] of html.matchAll(
+    /<a\b[^>]*\bhref="\/(?:sign-in|sign-up|verify-email|forgot-password|reset-password|consent|invite|a|portal|internal)(?=[/?#"])[^>]*>/g,
+  )) {
+    assert.match(link, /\brel="noreferrer"/, `Account link in ${file}`)
+  }
+}
+assert.deepEqual([...publicFiles], [], 'Missing prerendered public pages')
+
+const privacy = settings.facts.legalDocuments.find(({ slug }) => slug === 'privacy')
+const source = await readFile(join(PROJECT_ROOT, 'content/legal/privacy.md'), 'utf8')
+const markdown = prepareLegalMarkdown(source.replaceAll('{{supportEmail}}', settings.supportEmail))
+assert.equal(
+  await readFile(join(output, privacy.markdownPath), 'utf8'),
+  `---\ntitle: ${privacy.title}\ndescription: ${privacy.description}\n---\n${markdown}`,
+)
+for (const [file, target] of [
+  ['llms.txt', privacy.markdownPath],
+  ['llms-full.txt', privacy.path],
+]) {
+  const text = await readFile(join(output, file), 'utf8')
+  assert(text.includes(new URL(target, settings.siteUrl).href), `${file} privacy link`)
+}
+console.log('Analytics scope, account links, CSP and privacy artifacts verified.')

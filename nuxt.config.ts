@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import { casePacketEnv } from './lib/casepacket-env.mjs'
+import { documentPolicy, inlineScriptHashes } from './scripts/document-policy.mjs'
 import { discoveryHeaders, NO_INDEX } from './scripts/discovery.mjs'
 import { loadSiteConfig, publicPages, publicRedirects } from './scripts/site-config.mjs'
 
@@ -10,6 +11,8 @@ const settings = loadSiteConfig(
   casePacketEnv('LOCAL_TRIAL_BUILD_DIR') ? { env: { ...process.env } } : undefined,
 )
 const seoHeaders = discoveryHeaders(settings)
+const publicPagePaths: string[] = publicPages(settings).map(({ path }) => path)
+const { googleTagManagerId } = settings
 function sourcePath(path: string) {
   const nativePath = fileURLToPath(new URL(path, import.meta.url))
   return process.platform === 'win32' ? nativePath.replaceAll('\\', '/') : nativePath
@@ -56,6 +59,8 @@ export default defineNuxtConfig({
   typescript: { strict: true, typeCheck: false },
   sourcemap: { server: false, client: false },
   runtimeConfig: {
+    publicPagePaths,
+    googleTagManagerId,
     publicPageRedirects: publicRedirects(settings),
     public: {
       casepacket: {
@@ -66,6 +71,7 @@ export default defineNuxtConfig({
     },
   },
   appConfig: {
+    publicPagePaths,
     publicSeo: { siteUrl: settings.siteUrl, indexable: settings.indexable },
   },
   app: {
@@ -107,10 +113,23 @@ export default defineNuxtConfig({
   experimental: { payloadExtraction: true, viewTransition: true },
   hooks: {
     'nitro:init'(nitro) {
+      nitro.hooks.hook('prerender:config', (config) => {
+        // Render from the current build, even when a prior context left HTML in .output.
+        config.serveStatic = false
+      })
       nitro.hooks.hook('prerender:generate', async (page) => {
         const route = page.route?.replace(/\/?$/, '/')
+        if (!route || !page.contents || page.error) return
+        if (nitro.options.preset === 'netlify' && publicPagePaths.includes(route)) {
+          // Netlify serves prerendered assets directly, so copy their CSP to _headers.
+          const rule = (nitro.options.routeRules[route] ??= {})
+          const headers = (rule.headers ??= {})
+          headers['Content-Security-Policy'] = documentPolicy(
+            inlineScriptHashes(page.contents),
+            Boolean(googleTagManagerId),
+          )
+        }
         const homepage = route === settings.facts.homepage.path
-        if (!page.contents || page.error) return
         if (!homepage && !settings.features.some(({ path }: { path: string }) => path === route))
           return
 
@@ -152,11 +171,10 @@ export default defineNuxtConfig({
   },
   prerender: {
     crawlLinks: false,
-    routes: publicPages(settings).map(({ path }) => path),
+    routes: publicPagePaths,
   },
   nitro: {
-    // This server-side settings module is shared with builds and Netlify Functions.
-    externals: { inline: [/\/lib\/casepacket-env\.mjs$/] },
+    externals: { inline: [/\/lib\/casepacket-env\.mjs$/, /\/scripts\/document-policy\.mjs$/] },
     prerender: { failOnError: true, concurrency: 4 },
   },
   serverHandlers: [
@@ -171,7 +189,7 @@ export default defineNuxtConfig({
       headers: {
         'X-Content-Type-Options': 'nosniff',
         'X-Frame-Options': 'DENY',
-        'Referrer-Policy': 'strict-origin-when-cross-origin',
+        'Referrer-Policy': 'strict-origin',
         'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
         ...seoHeaders['/**'],
       },
