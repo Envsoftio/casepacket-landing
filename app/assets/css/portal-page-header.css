@@ -404,6 +404,23 @@
   }
 }
 
+@media (768px <= width < 1024px) {
+  .customer-portal .portal-page-header--inline-actions:has(.portal-header-actions) {
+    grid-template-areas: 'navigation heading controls' '. actions actions';
+  }
+
+  .customer-portal .portal-page-header--inline-actions .portal-header-actions {
+    justify-content: start;
+  }
+}
+
+@media (min-width: 1024px) {
+  .customer-portal .portal-page-header--inline-actions:has(.portal-header-actions) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, max-content) auto;
+    grid-template-areas: 'heading actions controls';
+  }
+}
+
 @media (min-width: 1280px) {
   .portal-page-header--inline-actions:has(.portal-header-actions) {
     grid-template-columns: minmax(min-content, 1fr) minmax(0, max-content) auto;

@@ -1066,6 +1066,7 @@ try {
       `https://release-assets.githubusercontent.com/${releaseTag}/${filename}`,
     )
     assert.deepEqual(linuxInstallers.map(({ extension }) => extension).sort(), ['AppImage', 'deb'])
+    await owner.context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin })
     for (const { platform, version, releaseTag, extension: format, filename } of linuxInstallers) {
       const url = `${installerApi}/${platform}?${new URLSearchParams({ releaseTag, format })}`
       const link = owner.page.getByRole('link', {
@@ -1088,17 +1089,36 @@ try {
         response.headers().location,
         `https://release-assets.githubusercontent.com/${releaseTag}/${filename}`,
       )
+      await owner.context.route(origin + url, (route) =>
+        route.fulfill({
+          headers: { 'Content-Disposition': `attachment; filename="${filename}"` },
+          contentType: 'application/octet-stream',
+          body: 'Linux installer fixture',
+        }),
+      )
       const [download] = await Promise.all([
         owner.page.waitForEvent('download'),
         link.press('Enter'),
       ])
+      await owner.context.unroute(origin + url)
       assert.equal(download.suggestedFilename(), filename)
+      const commands =
+        format === 'deb' ? `sudo apt install ./${filename}` : `chmod +x ${filename}\n./${filename}`
+      assert.equal(await installGuide.locator('pre code').textContent(), commands)
+      const copyStatus = installGuide.getByRole('status')
+      assert.equal(await copyStatus.textContent(), '')
       await installGuide
-        .getByText(format === 'deb' ? /^sudo apt install / : /^chmod \+x /)
-        .waitFor()
+        .getByRole('button', {
+          name: format === 'deb' ? 'Copy command' : 'Copy commands',
+          exact: true,
+        })
+        .press('Enter')
+      await copyStatus.filter({ hasText: /^Copied to clipboard\.$/ }).waitFor()
+      assert.equal(await owner.page.evaluate(() => navigator.clipboard.readText()), commands)
       await owner.page.keyboard.press('Escape')
       await installGuide.waitFor({ state: 'hidden' })
     }
+    await owner.context.clearPermissions()
     assert.ok(await owner.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
     const appleSilicon = owner.page.getByRole('link', {
       name: 'Install Mac with Apple silicon',

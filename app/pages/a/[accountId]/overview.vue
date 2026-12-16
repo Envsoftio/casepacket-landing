@@ -106,6 +106,7 @@ const workspaceLinks = computed(() => {
     :loading="!data && !error"
     :pending="pending"
     name="portal"
+    inline-actions
     :title="
       data
         ? data.account.accountType === 'personal'
