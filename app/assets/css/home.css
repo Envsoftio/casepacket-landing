@@ -1,7 +1,4 @@
 /* Homepage frame and motion. The interactive demos share the landing controls. */
-.home-page {
-  --font-sans: 'Plus Jakarta Sans', 'CasePacket Arial', ui-sans-serif, system-ui, sans-serif;
-}
 .home-page .landing-utility {
   width: 100%;
   margin: 10px 0 0;
@@ -388,18 +385,6 @@ html[data-theme='dark'] .home-page #local-processing {
 .home-page .closing-card .action:hover {
   background: #e5eeff;
 }
-.home-page .home-footer-columns {
-  grid-template-columns: 1.3fr 1fr 1fr 1fr;
-}
-.home-page .footer-columns nav a {
-  color: var(--text-muted);
-}
-.home-page .footer-columns nav a:hover {
-  color: var(--text);
-}
-.home-page .footer-columns nav strong {
-  font-size: 13px;
-}
 .home-page .bookmark-group button,
 .home-page .index-list button {
   min-height: 32px;
@@ -414,9 +399,6 @@ html[data-theme='dark'] .home-page #local-processing {
   .home-motion-control {
     margin-bottom: 0;
   }
-  .home-page .home-footer-columns {
-    grid-template-columns: 1fr 1fr;
-  }
   .home-page
     :is(
       .bookmark-group button,
@@ -424,19 +406,13 @@ html[data-theme='dark'] .home-page #local-processing {
       .part-file,
       .pdf-toolbar button,
       .target-row button,
-      .part-actions button,
-      .footer-columns nav a
+      .part-actions button
     ) {
     min-height: 44px;
-  }
-  .home-page .footer-columns nav a {
-    display: flex;
-    align-items: center;
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .motion-ready .home-page .home-footer-columns .brand-logo,
   .motion-ready .home-page .utility-card {
     transition:
       transform var(--dur-2) var(--ease-out),
@@ -470,15 +446,11 @@ html[data-theme='dark'] .home-page #local-processing {
   .motion-ready .home-page .action:hover {
     transform: translateY(-2px);
   }
-  .motion-ready .home-page .utility-card:hover .icon-tile svg,
-  .motion-ready .home-page .home-footer-columns a:hover .brand-logo {
-    animation: home-tile-icon var(--dur-3) var(--ease-out);
+  .motion-ready .home-page .utility-card:hover .icon-tile svg {
+    animation: landing-icon-tilt var(--dur-3) var(--ease-out);
   }
   .motion-ready .home-page .utility-card:nth-child(even):hover .icon-tile svg {
     --icon-twist: 9deg;
-  }
-  .motion-ready .home-page .home-footer-columns [data-reveal-item] {
-    --reveal-y: 6px;
   }
   .motion-ready .home-page .bundle-note [data-reveal-item] {
     --reveal-y: 8px;
@@ -606,12 +578,6 @@ html[data-theme='dark'] .home-page #local-processing {
 @keyframes home-step-flip {
   from {
     rotate: x 90deg;
-  }
-}
-@keyframes home-tile-icon {
-  45% {
-    rotate: var(--icon-twist, -9deg);
-    scale: 1.08;
   }
 }
 @keyframes home-drift {

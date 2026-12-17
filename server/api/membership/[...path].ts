@@ -3,6 +3,8 @@ import {
   applicationFailure,
   ApplicationError,
 } from '../../utils/application-error'
+import { reportPage } from '../../utils/report-query'
+import { readSameOriginJson } from '../../utils/json-request'
 import { requireSamePortalOrigin } from '../../utils/portal-request-origin'
 import { firmTrialGuestLimit, getFirmTrialSummary } from '../../utils/licence-trials'
 import { endLicenceSeat } from '../../utils/licence-terms'
@@ -55,8 +57,9 @@ const audit = (
   })
 const recent = (session: Awaited<ReturnType<typeof requireUser>>) => {
   const value = session.session.createdAt
-  if (Date.now() - new Date(value).getTime() > recentMs)
-    fail(403, 'Sign in again before transferring ownership')
+  const age = Date.now() - new Date(value).getTime()
+  if (!Number.isFinite(age) || age < 0 || age > recentMs)
+    throw new ApplicationError('RECENT_SIGN_IN_REQUIRED')
 }
 const canManage = (role: AccountRole) => role === 'owner' || role === 'admin'
 const currentRole = async (
@@ -80,19 +83,12 @@ export default applicationRoute('/api/membership/[...path]', async (event) => {
     .filter(Boolean)
   const method = getMethod(event)
   const origin = method === 'GET' ? undefined : requireSamePortalOrigin(event)
-  const rawBody =
-    method === 'GET'
-      ? {}
-      : await readBody<Record<string, unknown>>(event).catch(() =>
-          fail(400, 'We could not read your request. Try again'),
-        )
-  const body: Record<string, unknown> =
-    rawBody && typeof rawBody === 'object' && !Array.isArray(rawBody) ? rawBody : {}
   const [resource = '', id = '', action = '', target = ''] = parts
   const now = Date.now()
 
   if (resource === 'organisations' && parts.length === 1 && method === 'POST') {
     const session = await requireCustomer(event)
+    const body = await readSameOriginJson(event)
     const name =
       organisationName(body.name) ??
       fail(422, 'Enter a chamber or firm name of 2 to 100 characters')
@@ -277,6 +273,7 @@ export default applicationRoute('/api/membership/[...path]', async (event) => {
     const { user, account } = await requireAccount(event, id)
     if (account.accountType !== 'organisation') fail(404, 'Organisation not found')
     if (action === 'name' && parts.length === 3 && method === 'PATCH') {
+      const body = await readSameOriginJson(event)
       const name =
         organisationName(body.name) ??
         fail(422, 'Enter a chamber or firm name of 2 to 100 characters')
@@ -366,14 +363,31 @@ export default applicationRoute('/api/membership/[...path]', async (event) => {
     }
     if (action === 'audit' && parts.length === 3 && method === 'GET') {
       if (!canManage(account.role)) fail(403, 'Activity access denied')
+      const page = reportPage(getQuery(event).page)
       const result = await client.execute({
-        sql: "SELECT event_type, subject_type, subject_id, created_at, actor_user_id FROM audit_event WHERE account_id = ? AND event_type IN ('organisation.created','organisation.renamed','invitation.created','invitation.revoked','invitation.reissued','invitation.accepted','membership.role_changed','membership.removed','ownership.transfer_requested','ownership.transferred','vault_recovery.member_key_released') ORDER BY created_at DESC LIMIT 100",
-        args: [id],
+        sql: `SELECT e.id,e.event_type,e.subject_type,e.subject_id,e.created_at,e.actor_user_id,
+          actor.name AS actor_name,subject.name AS subject_name
+          FROM audit_event e
+          LEFT JOIN account_membership am ON am.account_id=e.account_id AND am.user_id=e.actor_user_id
+          LEFT JOIN user actor ON actor.id=am.user_id
+          LEFT JOIN account_membership sm ON sm.account_id=e.account_id AND e.subject_type='user' AND sm.user_id=e.subject_id
+          LEFT JOIN user subject ON subject.id=sm.user_id
+          WHERE e.account_id=? AND e.event_type IN
+          ('organisation.created','organisation.renamed','invitation.created','invitation.revoked','invitation.reissued','invitation.accepted',
+          'membership.role_changed','membership.removed','ownership.transfer_requested','ownership.transferred','vault_recovery.member_key_released',
+          'licence_seat.assign','licence_seat.reassign','licence_seat.revoke','licence_computer.added','licence_computer.removed','licence_computer.replacement_approved')
+          ORDER BY e.created_at DESC,e.id DESC LIMIT 51 OFFSET ?`,
+        args: [id, (page - 1) * 50],
       })
-      return { events: result.rows }
+      return {
+        events: result.rows.slice(0, 50),
+        page,
+        hasMore: page < 1000 && result.rows.length > 50,
+      }
     }
     if (action === 'invitations' && parts.length === 3 && method === 'POST') {
       if (!canManage(account.role)) fail(403, 'Invitation access denied')
+      const body = await readSameOriginJson(event)
       const address = normaliseEmail(emailOf(body.email))
       const email = address?.email || ''
       const role = roleOf(body.role)
@@ -476,7 +490,7 @@ export default applicationRoute('/api/membership/[...path]', async (event) => {
       (method === 'PATCH' || method === 'DELETE')
     ) {
       if (!canManage(account.role)) fail(403, 'Membership access denied')
-      const nextRole = method === 'PATCH' ? roleOf(body.role) : null
+      const nextRole = method === 'PATCH' ? roleOf((await readSameOriginJson(event)).role) : null
       if (nextRole && (nextRole === 'owner' || !canAssign(account.role, nextRole)))
         fail(403, 'This role cannot be assigned')
       if (nextRole === 'admin' || nextRole === 'billing_manager') recent(await requireUser(event))
@@ -535,7 +549,7 @@ export default applicationRoute('/api/membership/[...path]', async (event) => {
     if (action === 'transfers' && parts.length === 3 && method === 'POST') {
       if (account.role !== 'owner') fail(403, 'Only owners can transfer ownership')
       recent(await requireUser(event))
-      const targetUserId = String(body.userId || '')
+      const targetUserId = String((await readSameOriginJson(event)).userId || '')
       if (!validUserId(targetUserId) || targetUserId === user.id)
         fail(422, 'Choose another verified member')
       const recipientQuery = {

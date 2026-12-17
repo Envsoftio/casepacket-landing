@@ -109,6 +109,6 @@ onBeforeUnmount(() => {
         <article class="policy-prose" v-html="html" />
       </div>
     </main>
-    <LandingFooter policy />
+    <LandingFooter />
   </div>
 </template>

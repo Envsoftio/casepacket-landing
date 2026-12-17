@@ -407,6 +407,20 @@
       "when": 1796148600021,
       "tag": "0062_keep_firm_backup_keys",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "6",
+      "when": 1796148600022,
+      "tag": "0063_ai_attempt_tokens",
+      "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "6",
+      "when": 1796148600023,
+      "tag": "0064_membership_quota_indexes",
+      "breakpoints": true
     }
   ]
 }

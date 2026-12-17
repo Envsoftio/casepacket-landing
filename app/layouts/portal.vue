@@ -14,12 +14,19 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   FocusScope,
+  TooltipProvider,
+  TooltipRoot,
+  TooltipTrigger,
+  TooltipPortal,
+  TooltipContent,
 } from 'reka-ui'
 import {
   ChevronsLeft,
   ChevronsRight,
   Globe,
   LayoutDashboard,
+  ChartNoAxesCombined,
+  MonitorCheck,
   LogOut,
   Menu,
   X,
@@ -64,8 +71,15 @@ async function checkAccess() {
   if (error.value && (error.value as { statusCode?: number }).statusCode === 401) {
     clearDashboardData()
     await navigateTo({ path: '/sign-in', query: { returnTo: route.fullPath } })
-  } else if (context.value?.isStaff && !isInternal.value && route.path !== '/portal') {
-    await navigateTo('/internal/overview', { replace: true })
+  } else if (context.value && !context.value.isStaff && isInternal.value) {
+    await navigateTo('/portal', { replace: true })
+  } else if (
+    context.value?.isStaff &&
+    route.path !== '/portal' &&
+    (!isInternal.value ||
+      (context.value.staffRole === 'product_analyst' && route.path === '/internal/overview'))
+  ) {
+    await navigateTo(staffHome(context.value.staffRole), { replace: true })
   }
 }
 if (import.meta.server) {
@@ -140,7 +154,7 @@ const customerLinks = computed(() => {
     { path: 'overview', label: 'Home', icon: House },
     { path: 'download', label: 'Download app', icon: Download },
     { path: 'computers', label: 'Computers', icon: Cpu },
-    // { path: 'ai-reporting', label: 'Usage reporting', icon: LockKeyhole },
+    { path: 'ai-reporting', label: 'Usage reporting', icon: LockKeyhole },
     ...(['owner', 'billing_manager'].includes(currentAccount.value.role)
       ? [{ path: 'billing', label: 'Plans & billing', icon: CreditCard }]
       : []),
@@ -161,7 +175,7 @@ const staffGroups = computed(() => {
     {
       label: 'Workspace',
       links: [
-        { path: 'overview', label: 'Dashboard', icon: LayoutDashboard, allowed: true },
+        { path: 'overview', label: 'Dashboard', icon: LayoutDashboard, allowed: superAdmin },
         { path: 'organisations', label: 'Organisations', icon: Users, allowed: superAdmin },
         { path: 'customers', label: 'Customers', icon: ContactRound, allowed: superAdmin },
       ],
@@ -173,11 +187,11 @@ const staffGroups = computed(() => {
         { path: 'email-domains', label: 'Email domains', icon: Globe, allowed: superAdmin },
         { path: 'downloads', label: 'Installer downloads', icon: Download, allowed: superAdmin },
         { path: 'ai-models', label: 'AI models', icon: Cpu, allowed: superAdmin },
-        { path: 'ai-gpu-checks', label: 'GPU checks', icon: Cpu, allowed: superAdmin },
+        { path: 'ai-gpu-checks', label: 'GPU checks', icon: MonitorCheck, allowed: superAdmin },
         {
           path: 'ai-analytics',
           label: 'AI analytics',
-          icon: LayoutDashboard,
+          icon: ChartNoAxesCombined,
           allowed: superAdmin || role === 'product_analyst',
         },
         { path: 'tickets', label: 'Support tickets', icon: LifeBuoy, allowed: superAdmin },
@@ -286,7 +300,7 @@ async function signOut() {
             <NuxtLink
               :to="
                 isInternal
-                  ? '/internal/overview'
+                  ? staffHome(context?.staffRole)
                   : accountPath
                     ? `${accountPath}/overview`
                     : '/portal'
@@ -339,18 +353,31 @@ async function signOut() {
                 <template v-for="group in staffGroups" :key="group.label">
                   <div v-if="group.links.length" class="portal-nav-group">
                     <p class="portal-nav-label">{{ group.label }}</p>
-                    <NuxtLink
-                      v-for="link in group.links"
-                      :key="link.path"
-                      :to="`/internal/${link.path}`"
-                      class="portal-nav-link ui-nav-link"
-                      :aria-label="link.label"
-                      :title="link.label"
-                      :aria-current="isStaffLinkCurrent(link.path) ? 'page' : undefined"
+                    <TooltipProvider :delay-duration="250"
+                      ><TooltipRoot
+                        v-for="link in group.links"
+                        :key="link.path"
+                        :disabled="!desktopNavigation || !sidebarCollapsed"
+                      >
+                        <TooltipTrigger as-child>
+                          <NuxtLink
+                            :to="`/internal/${link.path}`"
+                            class="portal-nav-link ui-nav-link"
+                            :aria-label="link.label"
+                            :title="sidebarCollapsed && desktopNavigation ? undefined : link.label"
+                            :aria-current="isStaffLinkCurrent(link.path) ? 'page' : undefined"
+                          >
+                            <component :is="link.icon" :size="18" aria-hidden="true" />
+                            <span class="portal-nav-text">{{ link.label }}</span>
+                          </NuxtLink>
+                        </TooltipTrigger>
+                        <TooltipPortal
+                          ><TooltipContent side="right" :side-offset="8" class="ui-tooltip">{{
+                            link.label
+                          }}</TooltipContent></TooltipPortal
+                        >
+                      </TooltipRoot></TooltipProvider
                     >
-                      <component :is="link.icon" :size="18" aria-hidden="true" />
-                      <span class="portal-nav-text">{{ link.label }}</span>
-                    </NuxtLink>
                   </div>
                 </template>
               </nav>
@@ -358,18 +385,31 @@ async function signOut() {
             <nav v-else class="portal-sidebar-nav" aria-label="Workspace">
               <div class="portal-nav-group">
                 <p class="portal-nav-label">Workspace</p>
-                <NuxtLink
-                  v-for="link in customerLinks"
-                  :key="link.path"
-                  :to="`${accountPath}/${link.path}`"
-                  class="portal-nav-link customer-side-link ui-nav-link"
-                  :aria-label="link.label"
-                  :title="link.label"
-                  :aria-current="isCustomerLinkCurrent(link.path) ? 'page' : undefined"
+                <TooltipProvider :delay-duration="250"
+                  ><TooltipRoot
+                    v-for="link in customerLinks"
+                    :key="link.path"
+                    :disabled="!desktopNavigation || !sidebarCollapsed"
+                  >
+                    <TooltipTrigger as-child>
+                      <NuxtLink
+                        :to="`${accountPath}/${link.path}`"
+                        class="portal-nav-link customer-side-link ui-nav-link"
+                        :aria-label="link.label"
+                        :title="sidebarCollapsed && desktopNavigation ? undefined : link.label"
+                        :aria-current="isCustomerLinkCurrent(link.path) ? 'page' : undefined"
+                      >
+                        <component :is="link.icon" :size="18" aria-hidden="true" />
+                        <span class="portal-nav-text">{{ link.label }}</span>
+                      </NuxtLink>
+                    </TooltipTrigger>
+                    <TooltipPortal
+                      ><TooltipContent side="right" :side-offset="8" class="ui-tooltip">{{
+                        link.label
+                      }}</TooltipContent></TooltipPortal
+                    >
+                  </TooltipRoot></TooltipProvider
                 >
-                  <component :is="link.icon" :size="18" aria-hidden="true" />
-                  <span class="portal-nav-text">{{ link.label }}</span>
-                </NuxtLink>
               </div>
             </nav>
           </div>

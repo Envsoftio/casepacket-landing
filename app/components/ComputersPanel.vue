@@ -12,7 +12,11 @@ type Computer = {
   lastVerifiedAt: number
   nextCheckAt: number
 }
-type View = { viewerId: string; computers: Computer[]; members?: { id: string; name: string }[] }
+type View = {
+  viewerId: string
+  computers: Computer[]
+  members?: { id: string; name: string; email: string }[]
+}
 const url = computed(() =>
   props.staff
     ? `/api/internal/computers/${encodeURIComponent(props.accountId)}`
@@ -223,7 +227,7 @@ async function apply(body: Record<string, unknown>) {
             <select v-model="approvalUser" class="portal-input" required>
               <option value="" disabled>Select a member</option>
               <option v-for="member in data.members" :key="member.id" :value="member.id">
-                {{ member.name }}
+                {{ member.name }} ({{ member.email }})
               </option>
             </select>
           </label>

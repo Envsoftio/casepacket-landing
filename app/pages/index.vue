@@ -84,6 +84,6 @@ useHead({
       <LandingHero />
       <LandingFeatures />
     </main>
-    <LandingFooter home />
+    <LandingFooter />
   </div>
 </template>

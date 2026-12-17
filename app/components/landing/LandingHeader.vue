@@ -12,7 +12,8 @@ import { playMotion } from '~/composables/useMotion'
 import '~/assets/css/landing-header.css'
 
 const props = defineProps<{ feature?: boolean }>()
-const links = [
+const { guidesEnabled } = useAppConfig()
+const sections = [
   ['Product', '#product'],
   ['PDF Tools', '#pdf-engine'],
   ['Workflow', '#workflow'],
@@ -20,16 +21,17 @@ const links = [
   ['Document Privacy', '#local-processing'],
   ['FAQ', '#faq'],
 ] as const
-const current = ref('')
+const links = guidesEnabled ? [...sections, ['Guides', '/guides/'] as const] : sections
+const current = ref(useRoute().path.startsWith('/guides/') ? '/guides/' : '')
 const heroPassed = ref(false)
 const scrolled = ref(false)
 const nav = useTemplateRef('nav')
 const top = useTemplateRef('top')
-const destination = (anchor: string) => (props.feature ? '/' + anchor : anchor)
+const destination = (href: string) => (props.feature && href.startsWith('#') ? '/' + href : href)
 let topObserver: IntersectionObserver | undefined
 let indicator: Animation | undefined
 async function selectAnchor(href: string) {
-  if (props.feature || current.value === href) return
+  if (props.feature || !href.startsWith('#') || current.value === href) return
   const old = nav.value?.querySelector('.current')?.getBoundingClientRect()
   current.value = href
   await nextTick()
@@ -61,7 +63,7 @@ onMounted(() => {
       },
       { rootMargin: '-8% 0px -48% 0px' },
     )
-    for (const [, href] of links) {
+    for (const [, href] of sections) {
       const element = document.querySelector(href)
       if (element) navigationObserver.observe(element)
     }

@@ -47,6 +47,18 @@ export function messageView(row: Record<string, unknown>) {
   }
 }
 
+const messageLimit = 50
+async function conversationPage(db: Client, ticketId: string, before: unknown) {
+  if (before !== undefined && !validKey(before)) applicationFailure(422)
+  return db.execute({
+    sql: `SELECT id, author_user_id, author_type, body, submission_key, created_at
+      FROM support_message WHERE ticket_id=?1
+      ${before ? 'AND (created_at,id) < (SELECT created_at,id FROM support_message WHERE ticket_id=?1 AND id=?3)' : ''}
+      ORDER BY created_at DESC, id DESC LIMIT ?2`,
+    args: before ? [ticketId, messageLimit + 1, String(before)] : [ticketId, messageLimit + 1],
+  })
+}
+
 export async function listCustomerTickets(
   db: Client,
   accountId: string,
@@ -57,13 +69,18 @@ export async function listCustomerTickets(
     sql: 'SELECT id, account_id, category, subject, status, created_at, updated_at FROM support_ticket WHERE account_id = ? AND created_by_user_id = ? ORDER BY updated_at DESC, id DESC LIMIT 26 OFFSET ?',
     args: [accountId, userId, (page - 1) * 25],
   })
-  return { tickets: rows.rows.slice(0, 25).map(ticketView), page, hasMore: rows.rows.length > 25 }
+  return {
+    tickets: rows.rows.slice(0, 25).map(ticketView),
+    page,
+    hasMore: page < 1000 && rows.rows.length > 25,
+  }
 }
 export async function getCustomerTicket(
   db: Client,
   accountId: string,
   userId: string,
   ticketId: string,
+  before?: unknown,
 ) {
   const ticket = await db.execute({
     sql: `SELECT t.id, t.account_id, t.category, t.subject, t.status, t.created_at, t.updated_at
@@ -72,14 +89,11 @@ export async function getCustomerTicket(
     args: [userId, ticketId, accountId, userId],
   })
   if (!ticket.rows[0]) return null
-  const messages = await db.execute({
-    sql: 'SELECT id, author_user_id, author_type, body, submission_key, created_at FROM support_message WHERE ticket_id = ? ORDER BY created_at DESC, id DESC LIMIT 501',
-    args: [ticketId],
-  })
+  const messages = await conversationPage(db, ticketId, before)
   return {
     ticket: ticketView(ticket.rows[0]),
     messages: messages.rows
-      .slice(0, 500)
+      .slice(0, messageLimit)
       .reverse()
       .map((row) => ({
         ...messageView(row),
@@ -88,7 +102,7 @@ export async function getCustomerTicket(
             ? String(row.submission_key)
             : null,
       })),
-    hasMoreMessages: messages.rows.length > 500,
+    hasMoreMessages: messages.rows.length > messageLimit,
   }
 }
 export async function listStaffTickets(db: Client, search: string, page: number) {
@@ -108,10 +122,10 @@ export async function listStaffTickets(db: Client, search: string, page: number)
       creatorEmail: String(row.creator_email),
     })),
     page,
-    hasMore: rows.rows.length > 25,
+    hasMore: page < 1000 && rows.rows.length > 25,
   }
 }
-export async function getStaffTicket(db: Client, ticketId: string) {
+export async function getStaffTicket(db: Client, ticketId: string, before?: unknown) {
   const ticket = await db.execute({
     sql: `SELECT t.*, a.name AS account_name, u.email AS creator_email FROM support_ticket t
     JOIN customer_account a ON a.id = t.account_id JOIN user u ON u.id = t.created_by_user_id WHERE t.id = ? LIMIT 1`,
@@ -119,18 +133,15 @@ export async function getStaffTicket(db: Client, ticketId: string) {
   })
   if (!ticket.rows[0]) return null
   const row = ticket.rows[0]
-  const messages = await db.execute({
-    sql: 'SELECT id, author_type, body, submission_key, created_at FROM support_message WHERE ticket_id = ? ORDER BY created_at DESC, id DESC LIMIT 501',
-    args: [ticketId],
-  })
+  const messages = await conversationPage(db, ticketId, before)
   return {
     ticket: {
       ...ticketView(row),
       accountName: String(row.account_name),
       creatorEmail: String(row.creator_email),
     },
-    messages: messages.rows.slice(0, 500).reverse().map(messageView),
-    hasMoreMessages: messages.rows.length > 500,
+    messages: messages.rows.slice(0, messageLimit).reverse().map(messageView),
+    hasMoreMessages: messages.rows.length > messageLimit,
   }
 }
 
@@ -230,7 +241,7 @@ export async function addReply(
       args: [id, ticketId, actorId, authorType, body, key, now],
     })
     await tx.execute({
-      sql: 'UPDATE support_ticket SET status = ?, updated_at = ? WHERE id = ?',
+      sql: 'UPDATE support_ticket SET status = ?, updated_at = MAX(updated_at+1,?) WHERE id = ?',
       args: [authorType === 'customer' ? 'awaiting_support' : 'awaiting_customer', now, ticketId],
     })
     if (authorType === 'staff')
@@ -254,17 +265,19 @@ export async function setTicketStatus(
   ticketId: string,
   actorId: string,
   status: string,
+  expectedUpdatedAt: number,
 ) {
   const tx = await db.transaction('write')
   try {
     const ticket = await tx.execute({
-      sql: 'SELECT account_id, status FROM support_ticket WHERE id = ?',
+      sql: 'SELECT account_id, status, updated_at FROM support_ticket WHERE id = ?',
       args: [ticketId],
     })
     if (!ticket.rows[0]) applicationFailure(404)
+    if (ticket.rows[0].updated_at !== expectedUpdatedAt) applicationFailure(409)
     if (ticket.rows[0].status !== status) {
       await tx.execute({
-        sql: 'UPDATE support_ticket SET status = ?, updated_at = ? WHERE id = ?',
+        sql: 'UPDATE support_ticket SET status = ?, updated_at = MAX(updated_at+1,?) WHERE id = ?',
         args: [status, Date.now(), ticketId],
       })
       await writeStaffAudit(
@@ -273,6 +286,7 @@ export async function setTicketStatus(
         String(ticket.rows[0].account_id),
         'staff.ticket_status_changed',
         ticketId,
+        JSON.stringify({ from: ticket.rows[0].status, to: status }),
       )
     }
     await tx.commit()
@@ -289,6 +303,7 @@ export async function writeStaffAudit(
   accountId: string | null,
   eventType: string,
   subjectId: string,
+  detail = eventType,
 ) {
   await db.execute({
     sql: 'INSERT INTO audit_event (id, account_id, actor_user_id, event_type, subject_type, subject_id, event_detail, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
@@ -299,7 +314,7 @@ export async function writeStaffAudit(
       eventType,
       'support_ticket',
       subjectId,
-      eventType,
+      detail,
       Date.now(),
     ],
   })

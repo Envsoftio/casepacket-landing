@@ -12,7 +12,7 @@ definePageMeta({
       return navigateTo({ path: '/sign-in', query: { returnTo: to.fullPath } })
     }
     if (response.status !== 200 || response._data?.staffRole !== 'super_admin') {
-      return navigateTo(response._data?.isStaff ? '/internal/overview' : '/portal', {
+      return navigateTo(response._data?.isStaff ? staffHome(response._data.staffRole) : '/portal', {
         replace: true,
       })
     }
@@ -157,8 +157,12 @@ function refreshList(nextPage = 1) {
           <label
             >OS build<input v-model.trim="filter.osBuild" class="ui-input w-full" maxlength="80"
           /></label>
-          <label>From<input v-model="filter.from" class="ui-input w-full" type="date" /></label>
-          <label>Through<input v-model="filter.to" class="ui-input w-full" type="date" /></label>
+          <label
+            >From (UTC)<input v-model="filter.from" class="ui-input w-full" type="date"
+          /></label>
+          <label
+            >Through (UTC)<input v-model="filter.to" class="ui-input w-full" type="date"
+          /></label>
           <button class="ui-button ui-button--secondary" type="submit" :disabled="pending">
             Apply filters
           </button>
@@ -170,7 +174,7 @@ function refreshList(nextPage = 1) {
             <table class="w-full text-left text-sm [&_td]:p-2 [&_th]:p-2">
               <thead>
                 <tr>
-                  <th scope="col">Time</th>
+                  <th scope="col">Time (UTC)</th>
                   <th scope="col">Account</th>
                   <th scope="col">GPU</th>
                   <th scope="col">Outcome</th>

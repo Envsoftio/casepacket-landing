@@ -8,6 +8,23 @@ const catalogue = {
     retryable: false,
   },
   SIGN_IN_REQUIRED: { status: 401, message: 'Sign in to continue.', retryable: false },
+  TRIAL_REMINDER_UNAVAILABLE: {
+    status: 409,
+    message:
+      'A reminder was already requested or the recipient is no longer eligible. Check the trial before contacting them.',
+    retryable: false,
+  },
+  TRIAL_REMINDER_UNCONFIRMED: {
+    status: 503,
+    message:
+      'Email delivery could not be confirmed. Check the mail provider before contacting the recipient again.',
+    retryable: false,
+  },
+  RECENT_SIGN_IN_REQUIRED: {
+    status: 403,
+    message: 'Sign in again before changing privileged access.',
+    retryable: false,
+  },
   ACCESS_DENIED: {
     status: 403,
     message: 'You do not have access to this action.',

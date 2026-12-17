@@ -5,7 +5,19 @@ export function invitationTokenHash(token: string) {
   return createHash('sha256').update(token).digest('hex')
 }
 
-export async function invitationPreview(db: Client, token: unknown, now = Date.now()) {
+type InvitationPreview = {
+  status: string
+  firmName?: string
+  inviterName?: string
+  email?: string
+  type?: 'member' | 'transfer'
+}
+
+export async function invitationPreview(
+  db: Client,
+  token: unknown,
+  now = Date.now(),
+): Promise<InvitationPreview | null> {
   if (typeof token !== 'string' || !/^[\w-]{43}$/.test(token)) return null
   const {
     rows: [row],
@@ -19,14 +31,16 @@ export async function invitationPreview(db: Client, token: unknown, now = Date.n
     args: [invitationTokenHash(token)],
   })
   if (!row) return null
+  const status =
+    row.invitation_status === 'pending' && Number(row.expires_at) <= now
+      ? 'expired'
+      : String(row.invitation_status)
+  if (status !== 'pending') return { status }
   return {
     firmName: String(row.firm_name),
     inviterName: String(row.inviter_name),
     email: String(row.invitee_email),
-    type: row.invitation_type === 'transfer' ? ('transfer' as const) : ('member' as const),
-    status:
-      row.invitation_status === 'pending' && Number(row.expires_at) <= now
-        ? 'expired'
-        : String(row.invitation_status),
+    type: row.invitation_type === 'transfer' ? 'transfer' : 'member',
+    status,
   }
 }

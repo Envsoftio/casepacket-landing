@@ -247,7 +247,18 @@ test('replies are idempotent, private, and follow active status; staff actions a
       'Staff reply',
     )
     for (const status of ticketStatuses)
-      assert.equal((await setTicketStatus(db, ticketId, 'staff', status)).status, status)
+      assert.equal(
+        (
+          await setTicketStatus(
+            db,
+            ticketId,
+            'staff',
+            status,
+            (await getStaffTicket(db, ticketId)).ticket.updatedAt,
+          )
+        ).status,
+        status,
+      )
     await assert.rejects(
       addReply(db, ticketId, 'creator', 'customer', 'After close', key(7), 'account_a'),
       { code: 'CONFLICT' },

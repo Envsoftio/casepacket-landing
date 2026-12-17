@@ -546,10 +546,12 @@ async function verifyRelease() {
   const day = 86_400_000
   async function staffTerm(account, path, seats) {
     await screen(staff, path, 'staff-term-' + (seats === 1 ? 'personal' : 'organisation'))
-    const heading = seats === 1 ? 'Licence terms for ' + owner.accounts[0].name : 'Licence terms'
-    const page = staff.page.locator('section').filter({
-      has: staff.page.getByRole('heading', { name: heading, exact: true }),
-    })
+    const panel =
+      seats === 1
+        ? staff.page.getByRole('region', { name: owner.accounts[0].name, exact: true })
+        : staff.page
+    const page = panel.getByRole('heading', { name: 'Licence terms', exact: true }).locator('..')
+    if (seats === 1) await page.locator('summary').click()
     async function confirm(revoke = false) {
       await page.getByLabel('Reason', { exact: true }).fill('Synthetic release verification')
       await page.getByRole('button', { name: 'Review change', exact: true }).click()
@@ -649,10 +651,17 @@ async function verifyRelease() {
   const trial = await licence(second, second.accounts[0].id, 'activate', keys[0])
   assert.equal(claims(trial.grant, 4).kind, 'trial')
   assert.equal(
-    (await licence(second, second.accounts[0].id, 'activate', keys[1])).status,
+    (await licence(second, second.accounts[0].id, 'refresh', keys[1])).status,
     'computer_limit',
   )
-  note('Legacy v3 trial, v4 trial and second-computer refusal')
+  const moved = await licence(second, second.accounts[0].id, 'activate', keys[1])
+  assert.equal(moved.status, 'active')
+  assert.equal(moved.expiresAt, trial.expiresAt)
+  assert.equal(
+    (await licence(second, second.accounts[0].id, 'refresh', keys[0])).status,
+    'computer_limit',
+  )
+  note('Legacy v3 trial, v4 trial and explicit computer replacement')
 
   const paid = await staffTerm(personal, '/internal/customers/' + owner.id, 1)
   const activated = await licence(owner, personal, 'activate', keys[0])
@@ -692,15 +701,32 @@ async function verifyRelease() {
   )
   assert.equal((await licence(second, organisation, 'activate', keys[0])).status, 'active')
   await firm.revoke()
-  note('Organisation grant, extension, billing, reduction refusal, reassignment and revocation')
+  const expiredSeats = await api(owner, seats)
+  assert.equal(expiredSeats.seatQuantity, 0)
+  assert.equal(expiredSeats.seats.filter((seat) => seat.assigned && !seat.active).length, 2)
+  await screen(owner, '/a/' + organisation + '/members', 'expired-assignments')
+  await owner.page.getByRole('button', { name: 'Remove seat from ' + owner.name }).click()
+  await owner.page.getByRole('button', { name: 'Confirm removal' }).click()
+  await owner.page.getByText('Seat removed.').waitFor()
+  assert.equal((await api(owner, seats)).seats.filter((seat) => seat.assigned).length, 1)
+  const remaining = owner.page.getByRole('button', { name: 'Remove seat from ' + second.name })
+  await remaining.waitFor()
+  await owner.page.getByRole('button', { name: 'Review ' + second.name }).click()
+  await owner.page.getByRole('button', { name: 'Remove member' }).click()
+  await owner.page.getByText('Member removed.').waitFor()
+  await remaining.waitFor({ state: 'detached' })
+  assert.equal((await api(owner, seats)).seats.filter((seat) => seat.assigned).length, 0)
+  note(
+    'Organisation grant, extension, billing, reduction refusal, reassignment, revocation and seat cleanup',
+  )
 
   const installationId = randomUUID()
   const base = { accountId: personal, installationId }
   const sendReport = (body, status) => post(owner, 'ai-reporting', { ...base, ...body }, status)
-  const consent = await sendReport({ action: 'enroll' })
-  assert.equal(consent.defaultEnrollment, true)
+  const consent = await sendReport({ action: 'enroll_usage' })
+  assert.equal(consent.enabled, true)
   await screen(owner, '/a/' + personal + '/ai-reporting', 'reporting-default')
-  await owner.page.getByText('On by default', { exact: true }).waitFor()
+  await owner.page.getByText('Your desktop installations', { exact: true }).waitFor()
   const { consentVersion } = consent
   const hour = Math.floor(Date.now() / 3_600_000)
   const diagnostic = { id: randomUUID(), kind: 'test_passed', hour, model: 'essential' }
@@ -738,20 +764,14 @@ async function verifyRelease() {
   }
   await screen(staff, '/internal/ai-analytics', 'reporting-metrics', 1280)
   await staff.page.getByRole('heading', { name: 'AI analytics', exact: true }).waitFor()
-  await sendReport({
-    action: 'consent',
-    enabled: true,
-    featureActivity: true,
-    explicitChoice: true,
-  })
   await owner.page.reload()
-  await owner.page.getByText('Turned on by you', { exact: true }).waitFor()
-  await owner.page.getByRole('button', { name: 'Turn off AI reporting' }).click()
-  await owner.page.getByText('Your AI reporting is off.').waitFor()
+  await hydrated(owner.page)
+  await owner.page.getByRole('button', { name: 'Delete my usage reports' }).click()
+  await owner.page.getByRole('button', { name: 'Confirm deletion' }).click()
+  await owner.page.getByText('Your usage reports were deleted.').waitFor()
   await report([{ ...diagnostic, id: randomUUID() }], 403)
-  note(
-    'Synthetic reporting intake, analytics counts and coverage, enrollment labels and portal withdrawal',
-  )
+  assert.ok((await sendReport({ action: 'enroll_usage' })).consentVersion > consentVersion)
+  note('Synthetic reporting intake, analytics counts and coverage, deletion and re-enrollment')
 }
 
 async function verifyGpuChecks() {
@@ -851,11 +871,17 @@ async function verifyGpuChecks() {
   assert.equal(await owner.page.getByRole('link', { name: 'GPU checks', exact: true }).count(), 0)
   await screen(staff, '/internal/ai-gpu-checks', 'graphics-diagnostics', 1280)
   await staff.page.getByRole('heading', { name: 'GPU checks', exact: true }).waitFor()
+  await staff.page.getByLabel('From (UTC)').waitFor()
+  await staff.page.getByLabel('Through (UTC)').waitFor()
+  await staff.page.getByRole('columnheader', { name: 'Time (UTC)' }).waitFor()
   await staff.page.getByRole('combobox', { name: 'Outcome' }).selectOption('loader_missing')
   await staff.page.getByRole('button', { name: 'Apply filters' }).click()
   const gpuList = staff.page.getByRole('region', { name: 'Reports', exact: true })
   await gpuList.getByText('Loader missing', { exact: true }).first().waitFor()
-  await gpuList.getByRole('button', { name: /^Details for/ }).click()
+  await gpuList
+    .getByRole('button', { name: /^Details for/ })
+    .first()
+    .click()
   await staff.page.getByText('0xc0000135', { exact: true }).waitFor()
   note(
     'GPU checks use the reporting intake, render filtered staff details and reject customer access',
@@ -1005,7 +1031,7 @@ try {
   const macLinks = owner.page.getByRole('link', { name: /^Install Mac/ })
   const macInstallers = installers.filter(({ platform }) => platform.startsWith('macos-'))
   const linuxInstallers = installers.filter(({ platform }) => platform === 'linux-x64')
-  assert.equal(await owner.page.locator('#portal-navigation a[href$="/ai-reporting"]').count(), 0)
+  assert.equal(await owner.page.locator('#portal-navigation a[href$="/ai-reporting"]').count(), 1)
   await owner.context.route(microsoftStoreUrl, (route) => route.fulfill({ body: 'Store fixture' }))
   const [storeTab] = await Promise.all([owner.page.waitForEvent('popup'), storeLink.press('Enter')])
   await storeTab.waitForURL(microsoftStoreUrl)
@@ -1256,8 +1282,23 @@ try {
     ).rows[0].n,
     1,
   )
+  await peer.page.goto(`${origin}/invite/${token}`)
+  await hydrated(peer.page)
+  await peer.page.getByRole('button', { name: 'Open workspace', exact: true }).click()
+  await peer.page.waitForURL(`**/a/${accountId}/overview`)
   const adminToken = await invite(owner, admin, accountId, 'admin')
   await api(admin, `/api/membership/invitations/${adminToken}`, 'POST')
+  await screen(admin, `/a/${accountId}/members`, 'admin-permissions')
+  const reviewFor = (email) =>
+    admin.page
+      .getByRole('row')
+      .filter({ hasText: email })
+      .getByRole('button', { name: /Review/ })
+  assert.equal(await reviewFor(owner.email).count(), 0)
+  assert.equal(await reviewFor(admin.email).count(), 0)
+  await reviewFor(peer.email).click()
+  assert.equal(await admin.page.getByLabel('New role').count(), 0)
+  await admin.page.keyboard.press('Escape')
   const duplicate = await Promise.all([
     api(
       owner,
@@ -1478,6 +1519,23 @@ try {
   await api(staff, '/api/internal/tickets', 'GET', undefined, 403)
   await db.execute({ sql: 'UPDATE user SET email_verified = 1 WHERE id = ?', args: [staff.id] })
   await screen(staff, '/internal/tickets', 'staff-tickets')
+  const ticketSearch = staff.page.locator('#ticket-search')
+  for (const query of ['absent' + run, run]) {
+    await ticketSearch.fill(query)
+    await ticketSearch.press('Enter')
+    await staff.page.waitForURL('**/tickets?search=' + query)
+  }
+  await staff.page.goBack()
+  await staff.page.getByText('No tickets match this search.').waitFor()
+  assert.equal(await ticketSearch.inputValue(), 'absent' + run)
+  await staff.page.goForward()
+  await staff.page.getByRole('link', { name: `Support ${run}`, exact: true }).waitFor()
+  assert.equal(await ticketSearch.inputValue(), run)
+  assert.ok(
+    await staff.page
+      .locator('.staff-table-wrap')
+      .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+  )
   await staff.page.getByRole('link', { name: `Support ${run}`, exact: true }).click()
   await staff.page.getByLabel('Reply', { exact: true }).fill(`Staff ${marker}`)
   await staff.page.getByRole('button', { name: 'Send reply' }).click()
@@ -1487,7 +1545,10 @@ try {
   await staff.page.getByRole('button', { name: 'Update status' }).click()
   await staff.page.getByText('This ticket is resolved. Replies are unavailable.').waitFor()
   for (const status of ['open', 'awaiting_support', 'awaiting_customer', 'resolved', 'closed'])
-    await api(staff, `/api/internal/tickets/${ticketId}/status`, 'PATCH', { status })
+    await api(staff, `/api/internal/tickets/${ticketId}/status`, 'PATCH', {
+      status,
+      expectedUpdatedAt: (await api(staff, `/api/internal/tickets/${ticketId}`)).ticket.updatedAt,
+    })
   await api(
     owner,
     `${tickets}/${ticketId}/replies`,
@@ -1579,7 +1640,24 @@ try {
   const pending = (await api(owner, `${memberPath}/members`)).invitations.find(
     (i) => i.invitee_email === peer.email && i.invitation_status === 'pending',
   )
-  await api(owner, `${memberPath}/invitations/${pending.id}/revoke`, 'POST')
+  await screen(owner, `/a/${accountId}/members`, 'revoke-invitation')
+  assert.ok(pending)
+  await owner.page
+    .getByText(peer.email, { exact: true })
+    .locator('../..')
+    .filter({ hasText: 'pending' })
+    .getByRole('button', { name: 'Revoke invitation for ' + peer.email })
+    .click()
+  await owner.page.getByText('Invitation revoked.').waitFor()
+  for (const [oldToken, status] of [
+    [expiredToken, 'expired'],
+    [revokedToken, 'revoked'],
+    [token, 'accepted'],
+  ]) {
+    assert.deepEqual(await api(outsider, '/api/membership/invitation-preview/' + oldToken), {
+      status,
+    })
+  }
   await api(peer, `/api/membership/invitations/${revokedToken}`, 'POST', undefined, 409)
   await db.execute({
     sql: 'UPDATE session SET created_at = ? WHERE user_id = ?',
@@ -1626,6 +1704,7 @@ try {
     { token: resetToken, newPassword: password },
     400,
   )
+  await api(owner, '/api/portal/context', 'GET', undefined, 401)
   await signIn(owner)
   await api(outsider, '/api/auth/request-password-reset', 'POST', {
     email: `absent-${run}@example.test`,
@@ -1872,7 +1951,10 @@ try {
     'Real database-query failure returns redacted 503; matching request IDs; no ticket text, credentials, invitation/auth tokens, SQL or hydration warnings in captured logs',
   )
 
-  await api(staff, `/api/internal/tickets/${ticketId}/status`, 'PATCH', { status: 'open' })
+  await api(staff, `/api/internal/tickets/${ticketId}/status`, 'PATCH', {
+    status: 'open',
+    expectedUpdatedAt: (await api(staff, `/api/internal/tickets/${ticketId}`)).ticket.updatedAt,
+  })
   // The dashboard shows the oldest unresolved tickets. Age only this run's
   // ticket so the queue assertion also works when the fixture already has tickets.
   await db.execute({
@@ -1930,6 +2012,15 @@ try {
   await staff.page.getByRole('heading', { name: 'System health' }).waitFor()
   await screen(staff, '/internal/overview', 'super-admin-dashboard')
   const accountType = staff.page.getByRole('combobox', { name: 'Account type', exact: true })
+  await staff.page.getByRole('heading', { name: 'Activity after sign-up' }).waitFor()
+  assert.ok(
+    await accountType.evaluate((el) =>
+      [el, ...el.querySelectorAll('span')].every(
+        (node) => node.scrollWidth <= node.clientWidth + 1,
+      ),
+    ),
+    'Account type is fully readable on mobile',
+  )
   const allAccountTypes = staff.page.getByRole('option', { name: 'All account types', exact: true })
   const firmAccountType = staff.page.getByRole('option', { name: 'Law firms', exact: true })
   await accountType.click()

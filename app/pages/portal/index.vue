@@ -8,7 +8,7 @@ async function openWorkspace() {
   if (!data.value) return
   const account = data.value.accounts[0]
   const destination = data.value.isStaff
-    ? '/internal/overview'
+    ? staffHome(data.value.staffRole)
     : account
       ? `/a/${account.id}/overview`
       : '/portal/accounts'

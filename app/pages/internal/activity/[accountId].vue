@@ -13,6 +13,7 @@ const { data, error, pending, refresh } = useDashboardFetch(
 )
 const descriptions: Record<string, string> = {
   'account.created': 'Account created',
+  'organisation.renamed': 'Chamber or firm renamed',
   'invitation.created': 'Invitation sent',
   'invitation.revoked': 'Invitation revoked',
   'invitation.reissued': 'Invitation reissued',
@@ -22,6 +23,12 @@ const descriptions: Record<string, string> = {
   'vault_recovery.member_key_released': 'Owner approved a former member’s backup restore',
   'ownership.transfer_requested': 'Ownership transfer requested',
   'ownership.transferred': 'Ownership transferred',
+  'licence_seat.assign': 'Licence seat assigned',
+  'licence_seat.reassign': 'Licence seat transferred',
+  'licence_seat.revoke': 'Licence seat removed',
+  'licence_computer.added': 'Computer registered',
+  'licence_computer.removed': 'Computer removed',
+  'licence_computer.replacement_approved': 'Computer replacement approved',
   'support.customer_message': 'Customer sent a support message',
 }
 function goToPage(next: number) {

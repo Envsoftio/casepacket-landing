@@ -1,3 +1,4 @@
+import { reportPage } from '../../../utils/report-query'
 import { client } from '../../../../lib/db'
 import { applicationFailure, applicationRoute } from '../../../utils/application-error'
 import { auditActivityRead, getAccountActivity } from '../../../utils/customer-activity'
@@ -9,9 +10,7 @@ export default applicationRoute('/api/internal/account-activity/[accountId]', as
   if (!/^[0-9a-f-]{36}$/.test(accountId)) applicationFailure(404)
   const { page: rawPage = '1' } = getQuery(event)
   if (typeof rawPage !== 'string') applicationFailure(422)
-  const page = Number(rawPage)
-  if (!Number.isSafeInteger(page) || page < 1 || !Number.isSafeInteger(page * 25))
-    applicationFailure(422)
+  const page = reportPage(rawPage)
   setHeader(event, 'Cache-Control', 'private, no-store')
   const result = await getAccountActivity(client, accountId, page)
   if (!result) applicationFailure(404)

@@ -21,8 +21,13 @@
   descent-override: 25%;
   line-gap-override: 0%;
 }
+.home-page,
+.casepacket-footer {
+  --font-sans: 'Plus Jakarta Sans', 'CasePacket Arial', ui-sans-serif, system-ui, sans-serif;
+}
 @media (max-width: 767px) {
-  .landing-page :is(.casepacket-landing, .casepacket-footer) {
+  .landing-page .casepacket-landing,
+  .casepacket-footer {
     --font-sans: 'CasePacket Arial', ui-sans-serif, system-ui, sans-serif;
   }
 }

@@ -63,7 +63,14 @@ export const auditEvent = sqliteTable(
     eventDetail: text('event_detail').notNull(),
     createdAt: integer('created_at').notNull(),
   },
-  (table) => [index('audit_event_account_created_idx').on(table.accountId, table.createdAt)],
+  (table) => [
+    index('audit_event_account_created_idx').on(table.accountId, table.createdAt),
+    index('audit_event_actor_type_created_idx').on(
+      table.actorUserId,
+      table.eventType,
+      table.createdAt,
+    ),
+  ],
 )
 
 export const organisationInvitation = sqliteTable(
@@ -94,6 +101,7 @@ export const organisationInvitation = sqliteTable(
   },
   (table) => [
     index('organisation_invitation_account_idx').on(table.accountId, table.invitationStatus),
+    index('organisation_invitation_inviter_created_idx').on(table.invitedByUserId, table.createdAt),
     index('organisation_invitation_invitee_idx').on(table.inviteeEmail, table.invitationStatus),
   ],
 )
@@ -610,14 +618,14 @@ export const aiReportingEvent = sqliteTable(
         'job_terminal',
         'review_counts',
         'reporting_gap',
+        'app_foreground',
+        'app_feature',
       ],
     }).notNull(),
     hour: integer('hour').notNull(),
     receivedAt: integer('received_at').notNull(),
     jobId: text('job_id'),
-    feature: text('feature', {
-      enum: ['AI-01', 'AI-02', 'AI-04', 'AI-05', 'AI-07', 'AI-08', 'AI-14'],
-    }),
+    feature: text('feature'),
     outcome: text('outcome', { enum: ['completed', 'partial', 'cancelled', 'deferred', 'failed'] }),
     durationMs: integer('duration_ms'),
     executed: integer('executed', { mode: 'boolean' }),
@@ -659,6 +667,8 @@ export const aiReportingModelAttempt = sqliteTable(
     loadMs: integer('load_ms'),
     loaded: integer('loaded', { mode: 'boolean' }),
     inferenceMs: integer('inference_ms'),
+    promptTokens: integer('prompt_tokens'),
+    generatedTokens: integer('generated_tokens'),
   },
   (table) => [
     primaryKey({ columns: [table.installationId, table.id] }),

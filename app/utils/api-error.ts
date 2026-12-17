@@ -11,6 +11,11 @@ type FetchProblem = {
 const messages: Record<string, string> = {
   BAD_REQUEST: 'Check the request and try again.',
   SIGN_IN_REQUIRED: 'Sign in to continue.',
+  TRIAL_REMINDER_UNAVAILABLE:
+    'A reminder was already requested or the recipient is no longer eligible. Check the trial before contacting them.',
+  TRIAL_REMINDER_UNCONFIRMED:
+    'Email delivery could not be confirmed. Check the mail provider before contacting the recipient again.',
+  RECENT_SIGN_IN_REQUIRED: 'Sign in again before changing privileged access.',
   ACCESS_DENIED: 'You do not have access to this action.',
   NOT_FOUND: 'This item is unavailable.',
   CONFLICT: 'This has changed. Refresh and review the current state.',

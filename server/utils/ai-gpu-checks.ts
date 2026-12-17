@@ -1,3 +1,4 @@
+import { reportPage } from './report-query.ts'
 import type { Client } from '@libsql/client'
 import { randomUUID } from 'node:crypto'
 import { reportingRetention } from '../../lib/ai-reporting-retention.ts'
@@ -55,7 +56,7 @@ export async function readAiGpuChecks(
   const from = filterDate(query.from)
   const to = filterDate(query.to)
   if (from !== null && to !== null && from > to) applicationFailure(422)
-  const page = Math.min(1_000, Math.max(1, checkNumber(query.page) ?? 1))
+  const page = reportPage(query.page)
   const detailId = filterText(query.report, idPattern)
   const detailInstallation = filterText(query.installation, idPattern)
   if ((detailId === null) !== (detailInstallation === null)) applicationFailure(422)
@@ -158,7 +159,7 @@ export async function readAiGpuChecks(
   }
   return {
     page,
-    hasNext: list.rows.length > pageSize,
+    hasNext: page < 1000 && list.rows.length > pageSize,
     rows: list.rows.slice(0, pageSize).map(summarizeList),
     groups: grouped.rows.map((row) => ({
       model: row.model === null ? null : String(row.model),

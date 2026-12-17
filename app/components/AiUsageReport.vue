@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { aiFeatureLabels as features } from '~/utils/ai-feature-labels'
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui'
 import { computed, nextTick, ref } from 'vue'
 import AiDailyChart from './AiDailyChart.vue'
@@ -34,21 +35,14 @@ async function moveTabIndicator() {
 
 onBeforeUnmount(() => indicatorMotion?.cancel())
 
-const features: Record<string, string> = {
-  'AI-01': 'Organize documents',
-  'AI-02': 'Suggest document type',
-  'AI-03': 'Suggest tags',
-  'AI-04': 'Summarize documents',
-  'AI-05': 'Extract key information',
-  'AI-06': 'Review bundle',
-  'AI-07': 'Smart search',
-  'AI-08': 'Extract chronology events',
-  'AI-11': 'Matter overview',
-  'AI-12': 'Organize bundle',
-  'AI-13': 'Document factsheet',
-  'AI-14': 'Extract court directions',
-  'AI-15': 'Review references',
-  'AI-16': 'Hearing preparation brief',
+const appLabels: Record<string, string> = {
+  matter_created: 'Matters created',
+  document_imported: 'Documents imported',
+  bundle_submitted: 'Bundle builds submitted',
+  preflight_submitted: 'Preflight checks submitted',
+  ocr_submitted: 'OCR jobs submitted',
+  compression_submitted: 'Compression jobs submitted',
+  ocr_review_saved: 'OCR reviews accepted',
 }
 const modelNames: Record<string, string> = {
   'qwen3.5-2b': 'Essential',
@@ -86,7 +80,7 @@ const alertLabels = {
 
 const format = new Intl.NumberFormat('en')
 const count = (value: number) => format.format(value)
-const featureSort = ref<'requested' | 'failed' | 'activeAccounts'>('requested')
+const featureSort = ref<'requested' | 'failed' | 'activeAccounts' | 'users'>('requested')
 const sortedFeatures = computed(() =>
   [...props.usage.features].sort((a, b) => b[featureSort.value] - a[featureSort.value]),
 )
@@ -113,14 +107,42 @@ const completionRate = computed(() =>
 const alertCount = computed(() =>
   props.usage.healthAlerts.length === 50 ? '50+' : count(props.usage.healthAlerts.length),
 )
+const tokens = computed(() =>
+  props.usage.tokenUsage.reduce(
+    (sum, row) => ({
+      prompt: sum.prompt + (row.prompt ?? 0),
+      generated: sum.generated + (row.generated ?? 0),
+      attempts: sum.attempts + row.attempts,
+      measured: sum.measured + row.measured,
+    }),
+    { prompt: 0, generated: 0, attempts: 0, measured: 0 },
+  ),
+)
 const metrics = computed(() => [
+  {
+    label: 'Active desktop users',
+    value: count(props.usage.desktop.users),
+    detail: 'App in the foreground at least once',
+  },
+  {
+    label: 'Local AI users',
+    value: count(props.usage.coverage.activeUsers),
+    detail: 'People who ran a model, across devices',
+  },
+  {
+    label: 'Measured tokens',
+    value: tokens.value.measured ? count(tokens.value.prompt + tokens.value.generated) : '—',
+    detail: tokens.value.measured
+      ? count(tokens.value.prompt) + ' prompt · ' + count(tokens.value.generated) + ' generated'
+      : 'No token counts reported',
+  },
   {
     label: 'Accounts using AI',
     value: count(props.usage.coverage.active),
     detail: 'Reported at least one model run',
   },
   {
-    label: 'Feature requests',
+    label: 'AI feature requests',
     value: count(totals.value.requested),
     detail: 'Requests across all reported features',
   },
@@ -129,13 +151,6 @@ const metrics = computed(() => [
     value: completionRate.value,
     detail:
       count(totals.value.completed) + ' of ' + count(totals.value.terminal) + ' reported outcomes',
-  },
-  {
-    label: 'Health alerts',
-    value: alertCount.value,
-    detail: props.usage.healthAlerts[0]
-      ? 'Latest · ' + alertLabels[props.usage.healthAlerts[0].metric]
-      : 'No hourly spikes flagged',
   },
 ])
 const percent = new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 1 })
@@ -214,12 +229,12 @@ const healthTrend = computed(() => [
     failure: true,
   },
 ])
-const sections = ['Features', 'Models', 'Health', 'Coverage']
+const sections = ['Features', 'App activity', 'Tokens', 'Models', 'Health', 'Coverage']
 </script>
 
 <template>
   <section class="space-y-5" aria-label="AI usage report">
-    <dl class="portal-counts mt-0! grid-cols-2! lg:grid-cols-4!">
+    <dl class="portal-counts mt-0! grid-cols-2! lg:grid-cols-3!">
       <div v-for="metric in metrics" :key="metric.label" class="min-w-0">
         <dt class="text-sm font-medium text-casepacket-muted">{{ metric.label }}</dt>
         <dd class="mt-2 break-words text-3xl font-semibold tabular-nums">{{ metric.value }}</dd>
@@ -231,8 +246,11 @@ const sections = ['Features', 'Models', 'Health', 'Coverage']
       class="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 text-sm text-casepacket-muted"
     >
       <p>
-        Last {{ usage.days }} days of reported activity. Tests and diagnostics are excluded from
-        feature use.
+        Last {{ usage.days }} UTC days. People can use several features. Tests and diagnostics are
+        excluded from feature use.
+      </p>
+      <p v-if="usage.healthAlerts[0]" class="font-medium">
+        {{ alertCount }} health alerts · Latest {{ alertLabels[usage.healthAlerts[0].metric] }}
       </p>
       <p v-if="usage.coverage.droppedEvents" class="font-medium">
         Desktops reported {{ count(usage.coverage.droppedEvents) }} missing events.
@@ -255,7 +273,7 @@ const sections = ['Features', 'Models', 'Health', 'Coverage']
           :value="section"
           class="border-b-2 border-transparent px-2 py-3 text-sm font-medium text-casepacket-muted hover:text-casepacket-accent focus-visible:outline-2 focus-visible:-outline-offset-2 data-[state=active]:border-casepacket-accent data-[state=active]:text-casepacket-accent sm:px-3"
         >
-          {{ section
+          {{ section === 'Features' ? 'AI features' : section
           }}<span v-if="section === 'Health' && usage.healthAlerts.length" class="ml-1 tabular-nums"
             >({{ alertCount }})</span
           >
@@ -303,6 +321,7 @@ const sections = ['Features', 'Models', 'Health', 'Coverage']
             Order by
             <select v-model="featureSort" class="portal-input w-auto! normal-case!">
               <option value="requested">Requests</option>
+              <option value="users">Unique users</option>
               <option value="failed">Failures</option>
               <option value="activeAccounts">Accounts using AI</option>
             </select>
@@ -335,8 +354,8 @@ const sections = ['Features', 'Models', 'Health', 'Coverage']
                     requests</span
                   >
                   <span
-                    ><strong class="font-semibold">{{ count(feature.activeAccounts) }}</strong>
-                    accounts ran a model</span
+                    ><strong class="font-semibold">{{ count(feature.users) }}</strong> unique
+                    users</span
                   >
                   <span
                     ><strong class="font-semibold">{{ count(feature.completed) }}</strong>
@@ -367,6 +386,8 @@ const sections = ['Features', 'Models', 'Health', 'Coverage']
               >
                 <div
                   v-for="metric in [
+                    { label: 'Users who ran a model', value: feature.modelUsers },
+                    { label: 'Accounts that ran a model', value: feature.activeAccounts },
                     { label: 'Reported outcomes', value: feature.terminal },
                     { label: 'Jobs that ran a model', value: feature.executed },
                     { label: 'Partial', value: feature.partial },
@@ -386,6 +407,82 @@ const sections = ['Features', 'Models', 'Health', 'Coverage']
                 </div>
               </dl>
             </details>
+          </li>
+        </ul>
+      </TabsContent>
+
+      <TabsContent value="App activity" class="p-4 sm:p-6">
+        <h3 class="text-lg font-semibold">Desktop actions</h3>
+        <p class="mt-1 text-sm text-casepacket-muted">
+          Selected actions reported by signed-in desktops. A submitted job may still fail or be
+          cancelled. Each person counts once per action across devices.
+        </p>
+        <p v-if="!usage.appActions.length" class="report-empty">
+          No desktop actions reported. Earlier app versions only report foreground activity.
+        </p>
+        <div v-else class="ui-table-scroll mt-4" tabindex="0">
+          <table class="ui-table text-sm" aria-label="Desktop feature usage">
+            <thead>
+              <tr>
+                <th scope="col">Action</th>
+                <th scope="col" class="text-right!">Count</th>
+                <th scope="col" class="text-right!">Users</th>
+              </tr>
+            </thead>
+            <tbody class="tabular-nums">
+              <tr v-for="entry in usage.appActions" :key="entry.feature">
+                <th scope="row" class="font-medium">
+                  {{ appLabels[entry.feature] ?? entry.feature }}
+                </th>
+                <td class="text-right!">{{ count(entry.actions) }}</td>
+                <td class="text-right!">{{ count(entry.users) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-4 text-sm text-casepacket-muted">
+          The app reported foreground activity on {{ count(usage.desktop.activeDays) }} distinct UTC
+          days. Foreground activity does not measure time spent.
+        </p>
+      </TabsContent>
+
+      <TabsContent value="Tokens" class="p-4 sm:p-6">
+        <h3 class="text-lg font-semibold">Local AI token usage</h3>
+        <p class="mt-1 text-sm text-casepacket-muted">
+          Token counts were available for {{ count(tokens.measured) }} of
+          {{ count(tokens.attempts) }}
+          reported generation attempts. Totals include measured retries and fallbacks. Cached
+          results and search embeddings are excluded. Background preparation contributes measured
+          tokens only and does not count as a user request.
+        </p>
+        <p v-if="!tokens.measured" class="report-empty">
+          No measured token counts for this period. Earlier desktop versions do not send them.
+        </p>
+        <ul v-if="usage.tokenUsage.length" class="mt-4 grid gap-3 lg:grid-cols-2">
+          <li
+            v-for="row in usage.tokenUsage"
+            :key="row.feature + ':' + row.model"
+            class="report-card min-w-0"
+          >
+            <h4 class="font-semibold">{{ features[row.feature] ?? row.feature }}</h4>
+            <p class="text-sm text-casepacket-muted">
+              {{ modelNames[row.model] ?? row.model }} · {{ count(row.measured) }} of
+              {{ count(row.attempts) }} attempts measured
+            </p>
+            <dl
+              v-if="row.prompt !== null && row.generated !== null"
+              class="mt-3 grid grid-cols-2 gap-2 text-sm tabular-nums"
+            >
+              <div>
+                <dt class="text-casepacket-muted">Prompt</dt>
+                <dd class="wrap-anywhere text-lg font-semibold">{{ count(row.prompt) }}</dd>
+              </div>
+              <div>
+                <dt class="text-casepacket-muted">Generated</dt>
+                <dd class="wrap-anywhere text-lg font-semibold">{{ count(row.generated) }}</dd>
+              </div>
+            </dl>
+            <p v-else class="mt-3 text-sm text-casepacket-muted">Counts unavailable</p>
           </li>
         </ul>
       </TabsContent>

@@ -1,3 +1,4 @@
+import { reportPage } from '../../../../utils/report-query'
 import { applicationFailure, applicationRoute } from '../../../../utils/application-error'
 import { requireAccount } from '../../../../utils/customer-account'
 import { client } from '../../../../../lib/db'
@@ -21,8 +22,7 @@ export default applicationRoute('/api/accounts/[accountId]/tickets/[...path]', a
   if (method === 'GET' && parts.length === 0) {
     const rawPage = getQuery(event).page
     if (rawPage !== undefined && typeof rawPage !== 'string') applicationFailure(422)
-    const page = rawPage === undefined ? 1 : Number(rawPage)
-    if (!Number.isSafeInteger(page) || page < 1 || page > 1000) applicationFailure(422)
+    const page = reportPage(rawPage)
     return listCustomerTickets(client, accountId, user.id, page)
   }
   if (method === 'POST' && parts.length === 0) {
@@ -48,7 +48,13 @@ export default applicationRoute('/api/accounts/[accountId]/tickets/[...path]', a
   if (!idPattern.test(parts[0] || '')) applicationFailure(404)
   const ticketId = parts[0]!
   if (method === 'GET' && parts.length === 1) {
-    const result = await getCustomerTicket(client, accountId, user.id, ticketId)
+    const result = await getCustomerTicket(
+      client,
+      accountId,
+      user.id,
+      ticketId,
+      getQuery(event).before,
+    )
     if (!result) applicationFailure(404)
     return result
   }

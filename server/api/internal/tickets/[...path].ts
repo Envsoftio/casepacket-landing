@@ -1,3 +1,4 @@
+import { reportPage } from '../../../utils/report-query'
 import { applicationFailure, applicationRoute } from '../../../utils/application-error'
 import { requireStaff } from '../../../utils/customer-account'
 import { client } from '../../../../lib/db'
@@ -26,9 +27,8 @@ export default applicationRoute('/api/internal/tickets/[...path]', async (event)
     )
       applicationFailure(422)
     const search = typeof query.search === 'string' ? query.search.trim() : ''
-    const page = query.page === undefined ? 1 : Number(query.page)
-    if (search.length > 100 || !Number.isSafeInteger(page) || page < 1 || page > 1000)
-      applicationFailure(422)
+    const page = reportPage(query.page)
+    if (search.length > 100) applicationFailure(422)
     const result = await listStaffTickets(client, search, page)
     await writeStaffAudit(client, actor.id, null, 'staff.tickets_viewed', 'all')
     return result
@@ -36,7 +36,7 @@ export default applicationRoute('/api/internal/tickets/[...path]', async (event)
   if (!idPattern.test(parts[0] || '')) applicationFailure(404)
   const ticketId = parts[0]!
   if (method === 'GET' && parts.length === 1) {
-    const result = await getStaffTicket(client, ticketId)
+    const result = await getStaffTicket(client, ticketId, getQuery(event).before)
     if (!result) applicationFailure(404)
     await writeStaffAudit(
       client,
@@ -62,11 +62,13 @@ export default applicationRoute('/api/internal/tickets/[...path]', async (event)
   if (method === 'PATCH' && parts.length === 2 && parts[1] === 'status') {
     const input = await readSupportInput(event)
     if (
+      typeof input.expectedUpdatedAt !== 'number' ||
+      !Number.isSafeInteger(input.expectedUpdatedAt) ||
       typeof input.status !== 'string' ||
       !ticketStatuses.includes(input.status as (typeof ticketStatuses)[number])
     )
       applicationFailure(422)
-    return setTicketStatus(client, ticketId, actor.id, input.status)
+    return setTicketStatus(client, ticketId, actor.id, input.status, input.expectedUpdatedAt)
   }
   applicationFailure(404)
 })

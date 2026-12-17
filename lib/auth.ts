@@ -77,6 +77,16 @@ async function requireDesktopCustomer(
 
 export const auth = betterAuth({
   appName: 'CasePacket',
+  // Propagate unexpected errors to the sanitized route handler. The default
+  // router logs the entire database error, including session parameters.
+  onAPIError: { throw: true },
+  logger: {
+    level: 'warn',
+    log(level) {
+      if (level === 'error') console.error('Authentication service error')
+      else if (level === 'warn') console.warn('Authentication service warning')
+    },
+  },
   baseURL,
   secret: process.env.BETTER_AUTH_SECRET,
   trustedOrigins: portalOrigins(baseURL),
@@ -101,6 +111,7 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     requireEmailVerification: true,
+    revokeSessionsOnPasswordReset: true,
     sendResetPassword: async ({ user, url }) =>
       sendAccountEmail(user.email, url, { kind: 'password-reset' }),
   },
@@ -214,7 +225,7 @@ export const auth = betterAuth({
       if (path === '/sign-up/email' && body) {
         if (body.invitationToken !== undefined) {
           const invitation = await invitationPreview(client, body.invitationToken)
-          const invitedEmail = invitation && normaliseEmail(invitation.email)?.email
+          const invitedEmail = invitation?.email && normaliseEmail(invitation.email)?.email
           if (
             invitation?.status !== 'pending' ||
             invitation.type !== 'member' ||

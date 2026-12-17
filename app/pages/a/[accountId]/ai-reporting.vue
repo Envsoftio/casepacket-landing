@@ -81,7 +81,13 @@ async function deleteReports() {
           </div>
         </template>
         <p class="usage-reporting-note text-sm">
-          Signed in desktop workspaces report app activity, AI feature usage and setup diagnostics.
+          Signed-in desktops report when the app is in use, selected actions such as document
+          imports and bundle submissions, AI feature usage and setup diagnostics. Newer versions
+          also report the number of input and generated tokens for measured local AI runs. These
+          reports are linked to your installation and account. They exclude prompts, answers, files
+          and case details.
+        </p>
+        <p class="usage-reporting-note text-sm">
           Deleting clears the usage reports and daily summaries held by CasePacket. Future activity
           continues to be reported.
         </p>
