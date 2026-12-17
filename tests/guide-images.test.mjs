@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { publicGuide, readGuideImage } from '../server/utils/seoblog.ts'
+import {
+  publicGuide,
+  readGuideImage,
+  guideListing,
+  guideWithSuggestions,
+  guideSummary,
+  publishedGuide,
+} from '../server/utils/seoblog.ts'
 
 const slug = 'legal-document-ocr'
 const connection = { baseUrl: 'https://blog.example', apiKey: 'test' }
@@ -29,7 +36,8 @@ function guide(src) {
 test('named guide images use the same path in article HTML, hero and social metadata', () => {
   const named = guide(url)
   const expected = route + '/legal-document-ocr.webp'
-  assert.equal(named.html, `<figure><img src="${expected}" alt="A scanned page"></figure>`)
+  assert.equal(named.html, '')
+  assert.equal(named.image.altText, 'A scanned page')
   assert.equal(named.image.url, expected)
   assert.equal(named.seo.image, expected)
   assert.equal(guide(path).image.url, route)
@@ -53,7 +61,8 @@ test('only the published filename can resolve and the media request stays unchan
   assert.equal(await readGuideImage(connection, slug, 'other', '', 'legal-document-ocr.webp'), null)
   assert.equal(await (await read('legal-document-ocr.webp')).text(), 'picture data')
   assert.equal(await (await read()).text(), 'picture data')
-  assert.deepEqual(requested, [connection.baseUrl + path, connection.baseUrl + path])
+  assert.equal(await read('other.webp'), null)
+  assert.deepEqual(requested, [connection.baseUrl + path])
 })
 
 test('an inline cover supplies social and schema metadata without a duplicate hero', () => {
@@ -64,13 +73,14 @@ test('an inline cover supplies social and schema metadata without a duplicate he
   const read = () =>
     publicGuide({ projectId: 'project', post: article }, connection.baseUrl, 'https://example.org')
   const result = read()
-  assert.equal(result.image, undefined)
+  assert.equal(result.image.url, route + '/legal-document-ocr.webp')
+  assert.doesNotMatch(result.html, /<img/)
   assert.equal(result.seo.image, route + '/legal-document-ocr.webp')
   assert.equal(result.seo.imageAlt, 'Ink & paper')
   assert.deepEqual(result.tableOfContents, [{ id: 'check', level: 2, text: 'Check ink & paper' }])
   article.seo = { openGraph: { image: path } }
-  assert.equal(read().seo.image, route)
-  assert.equal(read().seo.imageAlt, undefined)
+  assert.equal(read().seo.image, result.image.url)
+  assert.equal(read().seo.imageAlt, 'Ink & paper')
 })
 
 test('related guide suggestions stay within the public catalog and respect editorial links', () => {
@@ -124,4 +134,81 @@ test('guide downloads contain the actual checklist or labelled reference rows an
   )
   assert.equal(table.kind, 'reference')
   assert.ok(table.text.includes('Original – Notice\nTest – Read reverse'))
+})
+
+test('the listing, article, and social metadata share the named cover when the CMS hero lacks a filename', () => {
+  const article = post(path)
+  article.content.html = `<figure><img src="${url}" alt="Seal" loading="lazy"/><figcaption>Photo &amp; credit</figcaption></figure><p>Start here.</p><img src="${path}?variant=small">`
+  article.publishedAt = '2026-12-17 20:39:59'
+  const read = () =>
+    publicGuide({ projectId: 'project', post: article }, connection.baseUrl, 'https://example.org')
+  const result = read()
+  assert.equal(result.publishedAt, '2026-12-17T20:39:59Z')
+  assert.deepEqual(result.image, guideSummary(article, connection.baseUrl, 'project').image)
+  assert.equal(result.image.url, route + '/legal-document-ocr.webp')
+  assert.equal(result.seo.image, result.image.url)
+  assert.equal(result.image.caption, 'Photo & credit')
+  assert.equal(result.html, `<p>Start here.</p><img src="${route}?variant=small">`)
+  article.media.hero.url = path + '?variant=small'
+  assert.match(read().html, /^<figure>/)
+  article.media.hero.url = path
+  article.content.html = `<figure><img src="${url}"><figcaption><a href="/">Source</a></figcaption></figure>`
+  assert.match(read().html, /<a href="\/">Source/)
+})
+
+test('renderer credits stay out of published covers while editorial captions and alt text remain', () => {
+  const article = post(path)
+  const credit = 'AI-generated image · Z-Image Turbo'
+  article.media.hero.credit = credit
+  const read = () =>
+    publicGuide({ projectId: 'project', post: article }, connection.baseUrl, 'https://example.org')
+  article.content.html = `<figure><img src="${url}" alt="Seal"><figcaption>${credit}</figcaption></figure><p>Body</p>`
+  assert.equal(read().image.caption, undefined)
+  assert.equal(read().image.altText, 'Seal')
+  assert.equal(read().html, '<p>Body</p>')
+  assert.equal(guideSummary(article, connection.baseUrl, 'project').image.caption, undefined)
+  article.content.html = article.content.html.replace(credit, 'Court seal · ' + credit)
+  assert.equal(read().image.caption, 'Court seal')
+  article.content.html = '<p>Body</p>'
+  assert.equal(read().image.caption, undefined)
+  article.media.hero.credit = 'Photo by Riya'
+  assert.equal(read().image.caption, 'Photo by Riya')
+})
+
+test('only successful public content is reused, with a short expiry and isolated CMS credentials', async (t) => {
+  let calls = 0
+  let now = 0
+  t.mock.method(Date, 'now', () => now)
+  t.mock.method(globalThis, 'fetch', async (remote) => {
+    calls++
+    if (remote.endsWith('/missing')) return new Response(null, { status: 404 })
+    const data = remote.includes('?limit=') ? [post(url)] : post(url)
+    return Response.json({ data, meta: { projectId: 'project' } })
+  })
+  const source = { ...connection, apiKey: 'list-key' }
+  await guideListing(source)
+  await guideListing({ ...source })
+  assert.equal((await guideWithSuggestions(source, slug)).publication.post.slug, slug)
+  assert.equal(calls, 1)
+  await guideListing(source, undefined, 'scanning')
+  await guideListing(source, 'cursor')
+  assert.equal(calls, 3)
+  now = 31000
+  await publishedGuide(source, slug)
+  await publishedGuide({ ...source, apiKey: 'other' }, slug)
+  assert.equal(calls, 5)
+  assert.equal(await publishedGuide(source, 'missing'), null)
+  assert.equal(await publishedGuide(source, 'missing'), null)
+  assert.equal(calls, 7)
+})
+
+test('a stalled suggestions request does not hold up an article', async (t) => {
+  t.mock.method(globalThis, 'fetch', async (remote) =>
+    remote.includes('?limit=')
+      ? new Promise(() => {})
+      : Response.json({ data: post(path), meta: { projectId: 'project' } }),
+  )
+  const result = await guideWithSuggestions({ ...connection, apiKey: 'slow' }, slug)
+  assert.equal(result.publication.post.slug, slug)
+  assert.equal(result.related, undefined)
 })

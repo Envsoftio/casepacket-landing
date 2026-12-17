@@ -43,6 +43,10 @@ export function guideMarkdown(guide: Guide, origin: string, level = '#') {
       authors.join(' · '),
       guide.publishedAt ? 'Published ' + guide.publishedAt.slice(0, 10) : '',
       guide.shortAnswer?.trim() ? '> ' + inlineText(guide.shortAnswer) : '',
+      guide.image
+        ? `![${inlineText(guide.image.altText || '')}](${new URL(guide.image.url, origin).href})`
+        : '',
+      guide.image?.caption ? inlineText(guide.image.caption) : '',
       markdown.turndown(html),
     ]
       .filter(Boolean)

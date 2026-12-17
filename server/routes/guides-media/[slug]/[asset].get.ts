@@ -24,6 +24,9 @@ export default defineEventHandler(async (event) => {
       const connection = getBlogConnection(event)
       const image = connection && (await readGuideImage(connection, slug, asset, variant, filename))
       if (image?.body) {
+        setHeader(event, 'Cache-Control', 'public, max-age=300')
+        setHeader(event, 'Netlify-Vary', 'query')
+        setHeader(event, 'Netlify-CDN-Cache-Control', 'public, durable, max-age=3600')
         const contentType = image.headers.get('content-type')
         if (contentType) setHeader(event, 'Content-Type', contentType)
         setHeader(event, 'X-Content-Type-Options', 'nosniff')

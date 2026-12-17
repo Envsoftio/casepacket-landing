@@ -34,7 +34,14 @@ interface CmsPost {
   modifiedAt?: string
   content: { html: string; tableOfContents?: Guide['tableOfContents'] }
   media?: {
-    hero?: { url: string; altText?: string; caption?: string; width?: number; height?: number }
+    hero?: {
+      url: string
+      credit?: string
+      altText?: string
+      caption?: string
+      width?: number
+      height?: number
+    }
   }
   taxonomy?: { primaryCategory?: { name: string }; tags?: Array<{ slug: string }> }
   seo?: {
@@ -185,6 +192,66 @@ export async function readBlogPost(
   }
 }
 
+type Catalog = Awaited<ReturnType<typeof listBlogPosts>>
+
+// One small, process-local working set for a public listing → article → image visit.
+// Discovery and Markdown read the CMS directly. Never keep errors or missing posts.
+const posts = new Map<string, { publication: BlogPublication; expires: number }>()
+let source: BlogConnection | undefined
+let catalog: { page: Catalog; expires: number } | undefined
+
+function selectSource(connection: BlogConnection) {
+  if (source?.baseUrl === connection.baseUrl && source.apiKey === connection.apiKey) return source
+  posts.clear()
+  catalog = undefined
+  source = connection
+  return source
+}
+
+function remember(connection: BlogConnection, publication: BlogPublication) {
+  const { post } = publication
+  if (source !== connection || !isGuideSlug(post.slug) || !post.content?.html || !post.title) return
+  posts.delete(post.slug)
+  if (posts.size >= 32) posts.delete(posts.keys().next().value!)
+  posts.set(post.slug, { publication, expires: Date.now() + 30_000 })
+}
+
+export async function guideListing(connection: BlogConnection, cursor?: string, tag?: string) {
+  const current = selectSource(connection)
+  if (!cursor && !tag && catalog && catalog.expires > Date.now()) return catalog.page
+  const page = await listBlogPosts(connection, { limit: 12, cursor, tag })
+  for (const post of page.posts) remember(current, { post, projectId: page.projectId })
+  if (source === current && !cursor && !tag && page.posts.length)
+    catalog = { page, expires: Date.now() + 30_000 }
+  return page
+}
+
+export async function publishedGuide(connection: BlogConnection, slug: string) {
+  const current = selectSource(connection)
+  const hit = posts.get(slug)
+  if (hit && hit.expires > Date.now()) return hit.publication
+  const publication = await readBlogPost(connection, slug)
+  if (publication) remember(current, publication)
+  return publication
+}
+
+export async function guideWithSuggestions(connection: BlogConnection, slug: string) {
+  selectSource(connection)
+  const recent = catalog && catalog.expires > Date.now() ? catalog.page : undefined
+  const suggestions =
+    recent && !recent.nextCursor
+      ? Promise.resolve(recent)
+      : listBlogPosts(connection, { limit: 50, timeout: 1200 }).catch(() => undefined)
+  const publication = await publishedGuide(connection, slug)
+  if (!publication) return
+  // Leave a small grace period for related links, never wait a full CMS timeout.
+  const related = await Promise.race([
+    suggestions,
+    new Promise<typeof recent>((resolve) => setTimeout(() => resolve(recent), 80)),
+  ])
+  return { publication, related }
+}
+
 export function localGuideSlug(path: string) {
   const slug = /^\/guides\/([^/]+)\/?$/.exec(path)?.[1]
   return isGuideSlug(slug) ? slug : undefined
@@ -274,6 +341,35 @@ function publicMediaUrl(
   return reference.variant ? path + '?variant=' + reference.variant : path
 }
 
+// Keep at most one small image per cached publication (32 × 256 KiB max).
+// Stream the first request immediately and only retain complete, validated files.
+const images = new WeakMap<BlogPublication, { path: string; blob: Blob }>()
+function streamGuideImage(
+  publication: BlogPublication,
+  path: string,
+  response: Response,
+  type: string,
+) {
+  if (!response.body || response.status !== 200) return response
+  const parts: Uint8Array<ArrayBuffer>[] = []
+  let bytes = 0
+  const limit = 256 * 1024
+  const body = response.body.pipeThrough(
+    new TransformStream<Uint8Array, Uint8Array>({
+      transform(chunk, controller) {
+        bytes += chunk.byteLength
+        if (bytes <= limit) parts.push(chunk.slice())
+        else parts.length = 0
+        controller.enqueue(chunk)
+      },
+      flush() {
+        if (parts.length) images.set(publication, { path, blob: new Blob(parts, { type }) })
+      },
+    }),
+  )
+  return new Response(body, { headers: { 'content-type': type } })
+}
+
 export async function readGuideImage(
   connection: BlogConnection,
   slug: string,
@@ -281,7 +377,7 @@ export async function readGuideImage(
   variant: string,
   filename?: string,
 ) {
-  const publication = await readBlogPost(connection, slug)
+  const publication = await publishedGuide(connection, slug)
   if (!publication) return null
   const { post, projectId } = publication
   const isPublishedReference = mediaSources(post).some((source) => {
@@ -293,10 +389,14 @@ export async function readGuideImage(
     )
   })
   if (!isPublishedReference) return null
-  const path = `/api/v1/projects/${projectId}/media/${assetId}/file`
+  const path =
+    `/api/v1/projects/${projectId}/media/${assetId}/file` + (variant ? '?variant=' + variant : '')
+  const cached = images.get(publication)
+  if (cached?.path === path) return new Response(cached.blob)
   try {
-    const response = await send(connection, path + (variant ? '?variant=' + variant : ''))
-    if (imageType.test(response.headers.get('content-type') || '')) return response
+    const response = await send(connection, path)
+    const type = response.headers.get('content-type')
+    if (type && imageType.test(type)) return streamGuideImage(publication, path, response, type)
     await response.body?.cancel().catch(() => {})
     return null
   } catch (error) {
@@ -305,12 +405,57 @@ export async function readGuideImage(
   }
 }
 
-export function guideSummary(post: CmsPost): GuideSummary {
+// Older pipeline drafts appended the renderer credit to the figure caption.
+function displayCaption(value?: string) {
+  return value?.trim().replace(/(?:^| · )AI-generated image · Z-Image Turbo$/, '') || undefined
+}
+
+// SEOblog can supply the same image twice, once as an unnamed hero and once as
+// a named pipeline figure. Only move a complete leading figure with a plain caption.
+function coverFor(post: CmsPost, sourceOrigin: string, projectId: string) {
+  const hero = post.media?.hero
+  const leading = post.content?.html?.match(
+    /^\s*<figure>\s*(<img\b[^>]*>)\s*(?:<figcaption>([^<]*)<\/figcaption>\s*)?<\/figure>/i,
+  )
+  const src = leading?.[1]?.match(/\ssrc="([^"]+)"/i)?.[1]
+  const inline = mediaReference(src, sourceOrigin, projectId)
+  const asset = mediaReference(hero?.url, sourceOrigin, projectId)
+  const move =
+    inline && (!asset || (asset.assetId === inline.assetId && asset.variant === inline.variant))
+  const raw = move && (!asset?.filename || inline.filename) ? src : hero?.url
+  const url = publicMediaUrl(raw, sourceOrigin, projectId, post.slug)
+  if (!url) return
+  const alt = move && leading?.[1]?.match(/\salt="([^"]*)"/i)?.[1]
+  const caption = move && leading?.[2]
+  return {
+    skip: move ? leading![0].length : 0,
+    image: {
+      url,
+      altText: (asset && hero?.altText) || (alt ? decodeHTML(alt) : undefined),
+      caption:
+        (caption && displayCaption(decodeHTML(caption))) ||
+        (asset && (displayCaption(hero?.caption) || displayCaption(hero?.credit))),
+      width: asset && hero?.width,
+      height: asset && hero?.height,
+    },
+  }
+}
+
+function timestamp(value?: string) {
+  return value?.replace(/^(\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d)$/, '$1T$2Z')
+}
+
+export function guideSummary(
+  post: CmsPost,
+  sourceOrigin?: string,
+  projectId?: string,
+): GuideSummary {
   return {
     slug: post.slug,
     title: post.title,
     excerpt: post.excerpt || post.deck,
-    publishedAt: post.publishedAt,
+    publishedAt: timestamp(post.publishedAt),
+    image: sourceOrigin && projectId ? coverFor(post, sourceOrigin, projectId)?.image : undefined,
     category: post.taxonomy?.primaryCategory?.name,
   }
 }
@@ -407,22 +552,22 @@ export function publicGuide(
     !canonical || isLocalCanonical(canonical.href, origin, post.slug)
       ? new URL(guidePath(post.slug), origin).href
       : canonical.href
-  const hero = post.media?.hero
-  const heroUrl = publicMediaUrl(hero?.url, sourceOrigin, projectId, post.slug)
-  const html = post.content.html.replace(imageSource, (attribute, prefix, src, suffix) => {
-    const url = publicMediaUrl(src, sourceOrigin, projectId, post.slug)
-    return url ? prefix + url + suffix : attribute
-  })
-  // Pipeline covers are inline figures. Refer to their public URL without adding a second hero.
+  const cover = coverFor(post, sourceOrigin, projectId)
+  const html = post.content.html
+    .slice(cover?.skip ?? 0)
+    .replace(imageSource, (attribute, prefix, src, suffix) => {
+      const url = publicMediaUrl(src, sourceOrigin, projectId, post.slug)
+      return url ? prefix + url + suffix : attribute
+    })
   const first = post.content.html.match(/<img\b[^>]*?\ssrc="([^"]+)"[^>]*>/i)
   const inlineUrl = publicMediaUrl(first?.[1], sourceOrigin, projectId, post.slug)
   const inlineAlt = decodeHTML(first?.[0].match(/\salt="([^"]*)"/i)?.[1] ?? '')
+  const social = publicMediaUrl(post.seo?.openGraph?.image, sourceOrigin, projectId, post.slug)
+  const coverUrl = cover?.image.url
   const image =
-    publicMediaUrl(post.seo?.openGraph?.image, sourceOrigin, projectId, post.slug) ||
-    heroUrl ||
-    inlineUrl
+    social && coverUrl?.startsWith(social + '/') ? coverUrl : social || coverUrl || inlineUrl
   const imageAlt =
-    (image === heroUrl && hero?.altText) || (image === inlineUrl && inlineAlt) || undefined
+    (image === coverUrl && cover?.image.altText) || (image === inlineUrl && inlineAlt) || undefined
   const outline = post.content.tableOfContents?.filter(({ id }) => identifier.test(id))
   const contributors = post.contributors?.length
     ? post.contributors
@@ -438,8 +583,8 @@ export function publicGuide(
       credentials: author.credentials ?? [],
       reviewer: /reviewer/.test(role),
     })),
-    modifiedAt: post.modifiedAt,
-    image: hero && heroUrl ? { ...hero, url: heroUrl } : undefined,
+    modifiedAt: timestamp(post.modifiedAt),
+    image: cover?.image,
     seo: {
       title: post.seo?.title || post.title,
       description: post.seo?.description || post.excerpt || post.deck,

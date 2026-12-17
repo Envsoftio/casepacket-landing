@@ -435,3 +435,7 @@ See the [December release checklist](release-checklist-2026-12.md) and [Razorpay
 3. Redeploy CasePacket to apply the environment settings. Approve and publish a guide in SEOblog. Check `/guides/`, its article URL, and `/sitemap.xml`. To link a guide to a CasePacket feature, tag it with that feature's path slug in SEOblog, such as `court-bundle-software`.
 
 The Nuxt deployment renders guides, discovery files, and Markdown on request. The standalone static export contains the product and policy pages and their generated discovery files.
+
+Successful public guide HTML and JSON responses use a 60-second Netlify cache keyed by query. A server process can reuse the published catalog and articles for 30 seconds, so allow about 90 seconds for an edit or unpublish to appear everywhere. Images use five minutes in the browser and an hour on Netlify. Publish replacements with a new media asset ID. Sitemap, Markdown and LLM endpoints read directly from SEOblog on each request.
+
+After publishing, confirm that the canonical URL appears in `/sitemap.xml`, that `/llms.txt` links to the guide’s Markdown page and that `/llms-full.txt` contains its text. On a production deploy, request the same guide twice and inspect `Cache-Status` for a hit. Check that the guide and its listing use the same cover URL.

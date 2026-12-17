@@ -1,10 +1,10 @@
 import { createError } from 'h3'
-import { isGuideSlug, type GuideList } from '../../../shared/guides'
+import { guideCacheHeaders, isGuideSlug, type GuideList } from '../../../shared/guides'
 import {
   getBlogConnection,
   guidesUnavailable,
   guideSummary,
-  listBlogPosts,
+  guideListing,
 } from '../../utils/seoblog'
 
 export default defineEventHandler(async (event): Promise<GuideList> => {
@@ -20,9 +20,12 @@ export default defineEventHandler(async (event): Promise<GuideList> => {
   try {
     const connection = getBlogConnection(event)
     if (!connection) return { guides: [], connected: false }
-    const { posts, nextCursor } = await listBlogPosts(connection, { limit: 12, cursor, tag })
+    const { posts, nextCursor, projectId } = await guideListing(connection, cursor, tag)
+    if (posts.length) setHeaders(event, guideCacheHeaders)
     return {
-      guides: posts.filter(({ slug }) => isGuideSlug(slug)).map(guideSummary),
+      guides: posts
+        .filter(({ slug }) => isGuideSlug(slug))
+        .map((post) => guideSummary(post, connection.baseUrl, projectId)),
       connected: true,
       nextCursor,
     }

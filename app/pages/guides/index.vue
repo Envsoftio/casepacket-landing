@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ArrowRight } from '@lucide/vue'
 import features from '~~/content/features.json'
 import { guidePath, type GuideList } from '~~/shared/guides'
 import '~/assets/css/guides.css'
@@ -20,7 +21,7 @@ if (error.value) {
     fatal: true,
   })
 }
-useResponseHeader('Cache-Control').value = 'no-store'
+useGuidePage(Boolean(data.value?.guides.length), data.value?.guides[0]?.image)
 useSiteSeo(
   {
     title,
@@ -52,12 +53,29 @@ useSiteSeo(
         <p>{{ description }}</p>
       </header>
       <ul v-if="data?.guides.length" class="guide-list">
-        <li v-for="guide in data.guides" :key="guide.slug" class="guide-card ui-card">
-          <p v-if="guide.category" class="guide-meta">{{ guide.category }}</p>
-          <h2>
-            <NuxtLink :to="guidePath(guide.slug)" no-prefetch>{{ guide.title }}</NuxtLink>
-          </h2>
-          <p v-if="guide.excerpt">{{ guide.excerpt }}</p>
+        <li v-for="(guide, index) in data.guides" :key="guide.slug" class="guide-card">
+          <img
+            v-if="guide.image"
+            :src="guide.image.url"
+            :alt="guide.image.altText || ''"
+            :width="guide.image.width"
+            :height="guide.image.height"
+            :loading="index ? 'lazy' : 'eager'"
+            :fetchpriority="index ? 'auto' : 'high'"
+          />
+          <div class="guide-card-copy">
+            <p v-if="guide.category" class="guide-topic">{{ guide.category }}</p>
+            <h2>
+              <NuxtLink :to="guidePath(guide.slug)">{{ guide.title }}</NuxtLink>
+            </h2>
+            <p v-if="guide.excerpt">{{ guide.excerpt }}</p>
+            <div class="guide-card-footer">
+              <span aria-hidden="true">Read guide <ArrowRight :size="18" /></span>
+              <time v-if="guide.publishedAt" :datetime="guide.publishedAt">{{
+                formatGuideDate(guide.publishedAt)
+              }}</time>
+            </div>
+          </div>
         </li>
       </ul>
       <p v-else class="guide-meta">

@@ -18,6 +18,7 @@ export interface GuideSummary {
   excerpt?: string
   publishedAt?: string
   category?: string
+  image?: GuideImage
 }
 
 export interface GuideImage {
@@ -35,7 +36,6 @@ export interface Guide extends GuideSummary {
   tableOfContents: Array<{ id: string; text: string; level: number }>
   authors: Array<{ name: string; credentials: string[]; reviewer: boolean }>
   modifiedAt?: string
-  image?: GuideImage
   seo: {
     title: string
     description?: string
@@ -58,3 +58,9 @@ export interface GuideList {
 }
 
 export type GuideResult = { guide: Guide } | { redirect: string }
+
+export const guideCacheHeaders = {
+  'Cache-Control': 'public, max-age=0, must-revalidate',
+  'Netlify-Vary': 'query',
+  'Netlify-CDN-Cache-Control': 'public, durable, max-age=60',
+}

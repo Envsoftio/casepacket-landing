@@ -1,12 +1,11 @@
 import { createError } from 'h3'
-import { isGuideSlug, type GuideResult } from '../../../shared/guides'
+import { guideCacheHeaders, isGuideSlug, type GuideResult } from '../../../shared/guides'
 import {
   findBlogRedirect,
   getBlogConnection,
   guidesUnavailable,
   publicGuide,
-  listBlogPosts,
-  readBlogPost,
+  guideWithSuggestions,
 } from '../../utils/seoblog'
 
 export default defineEventHandler(async (event): Promise<GuideResult> => {
@@ -16,14 +15,12 @@ export default defineEventHandler(async (event): Promise<GuideResult> => {
     try {
       const connection = getBlogConnection(event)
       if (connection) {
-        const [post, catalog] = await Promise.all([
-          readBlogPost(connection, slug),
-          // A slow or unavailable list should not prevent delivery of the article.
-          listBlogPosts(connection, { limit: 50, timeout: 1200 }).catch(() => undefined),
-        ])
-        if (post) {
+        const result = await guideWithSuggestions(connection, slug)
+        if (result) {
           const origin = useRuntimeConfig(event).public.casepacket.siteUrl
-          return { guide: publicGuide(post, connection.baseUrl, origin, catalog) }
+          const guide = publicGuide(result.publication, connection.baseUrl, origin, result.related)
+          setHeaders(event, guideCacheHeaders)
+          return { guide }
         }
         const redirect = await findBlogRedirect(connection, slug)
         if (redirect) return { redirect }
