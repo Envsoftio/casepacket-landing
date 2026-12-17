@@ -15,7 +15,7 @@ import { ArrowRight } from '@lucide/vue'
           </template>
         </h2>
         <p>Try CasePacket on your computer. Your trial starts when you open the desktop app.</p>
-        <LandingTrialLink class="action primary" data-magnetic>
+        <LandingTrialLink class="action primary">
           Start free 7-day trial
           <ArrowRight aria-hidden="true" />
         </LandingTrialLink>

@@ -1,5 +1,7 @@
+import { decodeHTML } from 'entities'
+import { guideDownload } from './guide-download.ts'
 import { createError, type H3Event } from 'h3'
-import { guidePath, isGuideSlug, type Guide, type GuideSummary } from '../../shared/guides'
+import { guidePath, isGuideSlug, type Guide, type GuideSummary } from '../../shared/guides.ts'
 
 const contentRoot = '/content/v1'
 const identifier = /^[A-Za-z0-9_-]{1,128}$/
@@ -65,8 +67,11 @@ interface CmsRedirect {
 }
 
 export class SEOblogError extends Error {
-  constructor(readonly status: number) {
+  readonly status: number
+
+  constructor(status: number) {
     super('SEOblog request failed')
+    this.status = status
   }
 }
 
@@ -99,13 +104,13 @@ export function getBlogConnection(event: H3Event): BlogConnection | null {
   return { baseUrl: url.origin, apiKey }
 }
 
-async function send(connection: BlogConnection, path: string) {
+async function send(connection: BlogConnection, path: string, timeout = 6000) {
   let response: Response
   try {
     response = await fetch(connection.baseUrl + path, {
       headers: { Authorization: `Bearer ${connection.apiKey}` },
       redirect: 'error',
-      signal: AbortSignal.timeout(6000),
+      signal: AbortSignal.timeout(timeout),
     })
   } catch {
     throw new SEOblogError(503)
@@ -117,8 +122,8 @@ async function send(connection: BlogConnection, path: string) {
   return response
 }
 
-async function read<T>(connection: BlogConnection, path: string) {
-  const response = await send(connection, contentRoot + path)
+async function read<T>(connection: BlogConnection, path: string, timeout?: number) {
+  const response = await send(connection, contentRoot + path, timeout)
   let envelope: Envelope<T>
   try {
     envelope = await response.json()
@@ -133,12 +138,17 @@ async function read<T>(connection: BlogConnection, path: string) {
 
 export async function listBlogPosts(
   connection: BlogConnection,
-  { limit, cursor, tag }: { limit: number; cursor?: string; tag?: string },
+  {
+    limit,
+    cursor,
+    tag,
+    timeout,
+  }: { limit: number; cursor?: string; tag?: string; timeout?: number },
 ) {
   const query = new URLSearchParams({ limit: String(limit) })
   if (cursor) query.set('cursor', cursor)
   if (tag) query.set('tag', tag)
-  const result = await read<CmsPost[] | null>(connection, '/posts?' + query)
+  const result = await read<CmsPost[] | null>(connection, '/posts?' + query, timeout)
   return {
     posts: result.data ?? [],
     projectId: result.meta.projectId,
@@ -238,7 +248,9 @@ function mediaReference(raw: string | undefined, sourceOrigin: string, projectId
   if (!match || match[1] !== projectId) return
   const variant = url.searchParams.get('variant') || ''
   if (variant && !identifier.test(variant)) return
-  return { assetId: match[2]!, variant }
+  const name = url.searchParams.get('filename') || ''
+  const filename = name.length <= 85 && /^[a-z0-9]+(?:-[a-z0-9]+)*\.webp$/.test(name) ? name : ''
+  return { assetId: match[2]!, variant, filename }
 }
 
 function mediaSources(post: CmsPost) {
@@ -257,7 +269,8 @@ function publicMediaUrl(
 ) {
   const reference = mediaReference(raw, sourceOrigin, projectId)
   if (!reference) return
-  const path = `/guides-media/${slug}/${reference.assetId}`
+  const name = reference.filename ? '/' + reference.filename : ''
+  const path = `/guides-media/${slug}/${reference.assetId}${name}`
   return reference.variant ? path + '?variant=' + reference.variant : path
 }
 
@@ -266,13 +279,18 @@ export async function readGuideImage(
   slug: string,
   assetId: string,
   variant: string,
+  filename?: string,
 ) {
   const publication = await readBlogPost(connection, slug)
   if (!publication) return null
   const { post, projectId } = publication
   const isPublishedReference = mediaSources(post).some((source) => {
     const reference = mediaReference(source, connection.baseUrl, projectId)
-    return reference?.assetId === assetId && reference.variant === variant
+    return (
+      reference?.assetId === assetId &&
+      reference.variant === variant &&
+      (filename === undefined || reference.filename === filename)
+    )
   })
   if (!isPublishedReference) return null
   const path = `/api/v1/projects/${projectId}/media/${assetId}/file`
@@ -297,10 +315,92 @@ export function guideSummary(post: CmsPost): GuideSummary {
   }
 }
 
+function indexable(post: CmsPost) {
+  return post.seo?.index !== false && !/\b(noindex|none)\b/i.test(post.seo?.robots || '')
+}
+
+function topics(post: CmsPost) {
+  const terms =
+    (post.title + ' ' + post.slug)
+      .toLowerCase()
+      .replaceAll('e-filing', 'efiling')
+      .match(/[a-z0-9]+/g) ?? []
+  // The excerpt can connect related tasks with different names, e.g. an index and a paper book.
+  const tasks =
+    (post.title + ' ' + (post.excerpt || ''))
+      .toLowerCase()
+      .match(
+        /\b(?:supreme court|high court|ocr|annexures?|bookmarks?|index|scanning|scans?|scanned|compression|offline|e-filing|petition|chronology|seals?|signatures?)\b/g,
+      ) ?? []
+  return new Set(
+    [...terms, ...tasks]
+      .filter(
+        (word) =>
+          word.length > 2 &&
+          !/^(how|the|and|for|from|with|without|guide|court|legal|case|your|check|after|prepare|add|build)$/.test(
+            word,
+          ),
+      )
+      .map((word) =>
+        word
+          .replace('e-filing', 'efiling')
+          .replace(/s$/, '')
+          .replace(/^scanned$|^scanning$/, 'scan'),
+      ),
+  )
+}
+
+function relatedGuides(post: CmsPost, catalog: CmsPost[], origin: string) {
+  const links = new Map<string, GuideSummary>()
+  for (const { article } of post.relatedArticles ?? []) {
+    if (isGuideSlug(article.slug) && article.slug !== post.slug)
+      links.set(article.slug, {
+        slug: article.slug,
+        title: article.title,
+        excerpt: article.excerpt,
+      })
+  }
+  const terms = topics(post)
+  const candidates = catalog
+    .filter(
+      (other) =>
+        isGuideSlug(other.slug) &&
+        other.slug !== post.slug &&
+        other.title &&
+        indexable(other) &&
+        (!other.seo?.canonicalUrl || isLocalCanonical(other.seo.canonicalUrl, origin, other.slug)),
+    )
+    .map((other) => {
+      const common = [...topics(other)].filter((term) => terms.has(term))
+      // A shared court or filing system is a stronger match than a generic file type.
+      const score = common.reduce(
+        (sum, term) => sum + (term.endsWith(' court') || term === 'efiling' ? 3 : 1),
+        0,
+      )
+      return { other, score }
+    })
+  for (const { other, score } of candidates.sort((a, b) => b.score - a.score)) {
+    if (!score || links.size >= 2) break
+    if (!links.has(other.slug)) links.set(other.slug, guideSummary(other))
+  }
+  return [...links.values()]
+}
+
+// The CMS can omit its outline for imported documents. Only link to existing section IDs.
+function sectionLinks(html: string) {
+  const headings = html.matchAll(/<h2\b[^>]*?\sid="([\w-]{1,128})"[^>]*>([\s\S]*?)<\/h2>/gi)
+  return Array.from(headings, ([, id, body]) => ({
+    id: id!,
+    level: 2,
+    text: decodeHTML(body!.replace(/<[^>]+>/g, '')).trim(),
+  })).filter((heading) => heading.text)
+}
+
 export function publicGuide(
   { post, projectId }: BlogPublication,
   sourceOrigin: string,
   origin: string,
+  catalog?: Awaited<ReturnType<typeof listBlogPosts>>,
 ): Guide {
   const canonical = httpsUrl(post.seo?.canonicalUrl, origin)
   const canonicalUrl =
@@ -313,14 +413,26 @@ export function publicGuide(
     const url = publicMediaUrl(src, sourceOrigin, projectId, post.slug)
     return url ? prefix + url + suffix : attribute
   })
+  // Pipeline covers are inline figures. Refer to their public URL without adding a second hero.
+  const first = post.content.html.match(/<img\b[^>]*?\ssrc="([^"]+)"[^>]*>/i)
+  const inlineUrl = publicMediaUrl(first?.[1], sourceOrigin, projectId, post.slug)
+  const inlineAlt = decodeHTML(first?.[0].match(/\salt="([^"]*)"/i)?.[1] ?? '')
+  const image =
+    publicMediaUrl(post.seo?.openGraph?.image, sourceOrigin, projectId, post.slug) ||
+    heroUrl ||
+    inlineUrl
+  const imageAlt =
+    (image === heroUrl && hero?.altText) || (image === inlineUrl && inlineAlt) || undefined
+  const outline = post.content.tableOfContents?.filter(({ id }) => identifier.test(id))
   const contributors = post.contributors?.length
     ? post.contributors
     : (post.authors || []).map((author) => ({ author, role: 'author' }))
   return {
     ...guideSummary(post),
     shortAnswer: post.shortAnswer,
+    download: guideDownload(html, post.title, canonicalUrl),
     html,
-    tableOfContents: (post.content.tableOfContents ?? []).filter(({ id }) => identifier.test(id)),
+    tableOfContents: outline?.length ? outline : sectionLinks(html),
     authors: contributors.map(({ author, role }) => ({
       name: author.displayName,
       credentials: author.credentials ?? [],
@@ -332,19 +444,15 @@ export function publicGuide(
       title: post.seo?.title || post.title,
       description: post.seo?.description || post.excerpt || post.deck,
       canonical: canonicalUrl,
-      indexable: post.seo?.index !== false && !/\bnoindex\b/i.test(post.seo?.robots || ''),
+      indexable: indexable(post),
       robots: post.seo?.robots,
-      image:
-        publicMediaUrl(post.seo?.openGraph?.image, sourceOrigin, projectId, post.slug) || heroUrl,
+      image,
+      imageAlt,
       openGraphTitle: post.seo?.openGraph?.title,
       openGraphDescription: post.seo?.openGraph?.description,
     },
     tags: post.taxonomy?.tags?.map(({ slug }) => slug) ?? [],
-    related: (post.relatedArticles ?? []).flatMap(({ article }) =>
-      isGuideSlug(article.slug)
-        ? [{ slug: article.slug, title: article.title, excerpt: article.excerpt }]
-        : [],
-    ),
+    related: relatedGuides(post, catalog?.projectId === projectId ? catalog.posts : [], origin),
   }
 }
 

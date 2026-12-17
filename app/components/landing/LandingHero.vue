@@ -107,7 +107,7 @@ function finishGesture(event: PointerEvent) {
         to find key facts and check suggested chronology events against the original pages.
       </p>
       <div class="hero-actions">
-        <LandingTrialLink class="action primary" data-magnetic>
+        <LandingTrialLink class="action primary">
           <Zap aria-hidden="true" />
           Start free 7-day trial
         </LandingTrialLink>

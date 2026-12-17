@@ -443,7 +443,7 @@ html[data-theme='dark'] .home-page #local-processing {
     animation: home-step-flip var(--dur-3) var(--ease-out);
   }
   .motion-ready .home-page .utility-card:hover,
-  .motion-ready .home-page .action:hover {
+  .motion-ready .home-page .action:where(:not(.trial-link)):hover {
     transform: translateY(-2px);
   }
   .motion-ready .home-page .utility-card:hover .icon-tile svg {

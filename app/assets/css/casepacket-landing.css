@@ -156,7 +156,7 @@
   box-shadow: var(--shadow-sm);
 }
 
-.action:hover,
+.action:where(:not(.trial-link)):hover,
 .mini-action:hover {
   transform: translateY(-2px);
 }

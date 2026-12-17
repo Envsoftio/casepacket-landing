@@ -30,6 +30,7 @@ export interface GuideImage {
 
 export interface Guide extends GuideSummary {
   shortAnswer?: string
+  download?: { kind: string; text: string }
   html: string
   tableOfContents: Array<{ id: string; text: string; level: number }>
   authors: Array<{ name: string; credentials: string[]; reviewer: boolean }>
@@ -42,6 +43,7 @@ export interface Guide extends GuideSummary {
     indexable: boolean
     robots?: string
     image?: string
+    imageAlt?: string
     openGraphTitle?: string
     openGraphDescription?: string
   }

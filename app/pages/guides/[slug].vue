@@ -54,7 +54,7 @@ if (guide) {
       parentBreadcrumb: { name: 'Guides', path: '/guides/' },
       article: {
         image: guide.seo.image,
-        imageAlt: guide.image?.altText,
+        imageAlt: guide.seo.imageAlt,
         publishedAt: guide.publishedAt,
         modifiedAt: guide.modifiedAt,
         openGraphTitle: guide.seo.openGraphTitle,
@@ -72,7 +72,13 @@ if (guide) {
         textContent: JSON.stringify({
           '@context': 'https://schema.org',
           '@type': 'Article',
-          mainEntityOfPage: guide.seo.canonical,
+          mainEntityOfPage: reviewers.length
+            ? {
+                '@type': 'WebPage',
+                '@id': guide.seo.canonical,
+                reviewedBy: reviewers.map(({ name }) => ({ '@type': 'Person', name })),
+              }
+            : guide.seo.canonical,
           headline: guide.title,
           description: guide.seo.description,
           datePublished: guide.publishedAt,
@@ -104,7 +110,15 @@ if (guide) {
         <header class="guides-intro">
           <p v-if="guide.category" class="guide-meta">{{ guide.category }}</p>
           <h1>{{ guide.title }}</h1>
-          <p v-if="guide.excerpt">{{ guide.excerpt }}</p>
+          <p
+            v-if="
+              guide.excerpt &&
+              guide.excerpt !== guide.shortAnswer &&
+              (!guide.shortAnswer || guide.excerpt !== guide.seo.description)
+            "
+          >
+            {{ guide.excerpt }}
+          </p>
           <div class="guide-byline">
             <p v-for="author in authors" :key="author.name">
               By {{ author.name
@@ -149,6 +163,16 @@ if (guide) {
             </li>
           </ul>
         </nav>
+        <p v-if="guide.download" class="guide-download">
+          <a
+            :href="'data:text/plain;charset=utf-8,' + encodeURIComponent(guide.download.text)"
+            :download="guide.slug + '-' + guide.download.kind + '.txt'"
+          >
+            Download
+            {{ guide.download.kind === 'checklist' ? 'the checklist' : 'the reference table' }}
+            (TXT)
+          </a>
+        </p>
         <!-- SEOblog sanitizes the published article HTML before returning it. -->
         <div class="guide-prose" v-html="guide.html" />
       </article>
