@@ -274,7 +274,7 @@ test('generation prepares policy HTML and keeps the Markdown source intact', asy
     projectRoot,
     env: { CASEPACKET_SUPPORT_EMAIL: supportEmail },
   })
-  assert.equal(result.written.length, 13)
+  assert.equal(result.written.length, 10)
   assert.match(
     await readFile(join(projectRoot, 'app/data/support-contact.ts'), 'utf8'),
     /export default 'help\+casepacket@example\.test'/,
@@ -298,19 +298,21 @@ test('generation prepares policy HTML and keeps the Markdown source intact', asy
   assert.equal(await readFile(sourcePath, 'utf8'), before)
   await assert.rejects(access(join(projectRoot, 'public/legal/privacy.md')))
   const product = await readFile(join(projectRoot, 'public/index.md'), 'utf8')
-  assert.equal(await readFile(join(projectRoot, 'public/llms-full.txt'), 'utf8'), product)
+  await assert.rejects(access(join(projectRoot, 'public/llms-full.txt')))
   assert.match(product, /\(https:\/\/casepacket\.legal\/privacy\/\)/)
   assert.match(product, /The free 7-day trial does not require payment details\./)
   assert.doesNotMatch(product, /The website does not offer checkout/i)
 })
 
-test('generation removes stale policy Markdown exports', async (t) => {
+test('generation removes stale policy Markdown and discovery exports', async (t) => {
   const projectRoot = await createFixture(t)
   await mkdir(join(projectRoot, 'public/legal'), { recursive: true })
   await writeFile(join(projectRoot, 'public/legal/privacy.md'), 'Old published copy.')
   await writeFile(join(projectRoot, 'public/legal/unrelated.md'), 'Keep this file.')
+  await writeFile(join(projectRoot, 'public/llms-full.txt'), 'Old static text export.')
   await generateContent({ projectRoot, env: {} })
   await assert.rejects(access(join(projectRoot, 'public/legal/privacy.md')))
+  await assert.rejects(access(join(projectRoot, 'public/llms-full.txt')))
   assert.equal(
     await readFile(join(projectRoot, 'public/legal/unrelated.md'), 'utf8'),
     'Keep this file.',

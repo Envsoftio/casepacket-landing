@@ -2,6 +2,7 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { resolve, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { privateAreas } from './discovery.mjs'
+import { escapeXml } from './xml.mjs'
 import {
   canonicalUrl,
   loadSiteConfig,
@@ -14,19 +15,7 @@ const LEGAL_SLUGS = ['privacy', 'terms', 'refund-policy']
 export const copyPlaceholderPattern =
   /\b(?:lorem\s+ipsum|dummy text|placeholder text|tbd|tbc|fixme|todo)\b|\[[A-Z][A-Z0-9]*_[A-Z0-9_]+\b|\[(?:insert|enter|replace|your)\b[^\]\r\n]*\](?!\()/i
 
-export function escapeXml(value) {
-  return String(value).replace(
-    /[&<>"']/g,
-    (character) =>
-      ({
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        '"': '&quot;',
-        "'": '&apos;',
-      })[character],
-  )
-}
+export { escapeXml } from './xml.mjs'
 
 export function prepareLegalMarkdown(markdown) {
   const normalized = markdown
@@ -292,15 +281,12 @@ export async function generateContent({ projectRoot = PROJECT_ROOT, env = proces
 
   const product = renderProductMarkdown(config)
   output.set('public/robots.txt', renderRobots(config))
-  output.set('public/sitemap.xml', renderSitemap(config))
   // Netlify handles slash variants via Pretty URLs; explicit HTML aliases are forced.
   const redirects = Object.entries(publicRedirects(config))
     .filter(([alias]) => alias.endsWith('/index.html'))
     .map(([alias, path]) => `${alias} ${path} 301!`)
   output.set('public/_redirects', redirects.join('\n') + '\n')
-  output.set('public/llms.txt', renderLlmsIndex(config))
   output.set('public' + config.facts.homepage.markdownPath, product)
-  output.set('public/llms-full.txt', product)
 
   // Generate per-policy markdown files for AI agent consumption
   for (const document of documents) {
@@ -314,11 +300,12 @@ export async function generateContent({ projectRoot = PROJECT_ROOT, env = proces
   for (const [path, content] of output) {
     await writeIfChanged(join(projectRoot, path), content)
   }
-  const removed = []
-  for (const slug of LEGAL_SLUGS) {
-    const path = 'public/legal/' + slug + '.md'
+  const removed = [
+    ...LEGAL_SLUGS.map((slug) => 'public/legal/' + slug + '.md'),
+    'public/llms-full.txt',
+  ]
+  for (const path of removed) {
     await rm(join(projectRoot, path), { force: true })
-    removed.push(path)
   }
   return { config, written: [...output.keys()], removed }
 }
@@ -327,7 +314,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   try {
     const result = await generateContent()
     console.log(
-      'Generated ' + result.written.length + ' content files, including policy pages and sitemap.',
+      'Generated ' + result.written.length + ' content files, including policy pages and robots.txt.',
     )
   } catch (error) {
     console.error('Content generation failed: ' + error.message)

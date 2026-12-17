@@ -5,6 +5,11 @@ import tailwindcss from '@tailwindcss/vite'
 import { casePacketEnv } from './lib/casepacket-env.mjs'
 import { documentPolicy, inlineScriptHashes } from './scripts/document-policy.mjs'
 import { discoveryHeaders, NO_INDEX } from './scripts/discovery.mjs'
+import {
+  renderLlmsIndex,
+  renderProductMarkdown,
+  renderSitemap,
+} from './scripts/generate-content.mjs'
 import { loadSiteConfig, publicPages, publicRedirects } from './scripts/site-config.mjs'
 
 const settings = loadSiteConfig(
@@ -59,6 +64,13 @@ export default defineNuxtConfig({
   typescript: { strict: true, typeCheck: false },
   sourcemap: { server: false, client: false },
   runtimeConfig: {
+    seoBlogApiBaseUrl: '',
+    seoBlogApiKey: '',
+    guideDiscovery: {
+      sitemap: renderSitemap(settings),
+      index: renderLlmsIndex(settings),
+      full: renderProductMarkdown(settings),
+    },
     publicPagePaths,
     googleTagManagerId,
     publicPageRedirects: publicRedirects(settings),
@@ -72,6 +84,7 @@ export default defineNuxtConfig({
   },
   appConfig: {
     publicPagePaths,
+    guidesEnabled: process.env.NITRO_PRESET !== 'static',
     publicSeo: { siteUrl: settings.siteUrl, indexable: settings.indexable },
   },
   app: {
@@ -174,7 +187,13 @@ export default defineNuxtConfig({
     routes: publicPagePaths,
   },
   nitro: {
-    externals: { inline: [/\/lib\/casepacket-env\.mjs$/, /\/scripts\/document-policy\.mjs$/] },
+    externals: {
+      inline: [
+        /\/lib\/casepacket-env\.mjs$/,
+        /\/scripts\/(?:discovery|document-policy|xml)\.mjs$/,
+        /\/shared\/public-document-path\.mjs$/,
+      ],
+    },
     prerender: { failOnError: true, concurrency: 4 },
   },
   serverHandlers: [

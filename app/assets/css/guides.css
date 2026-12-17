@@ -1,0 +1,143 @@
+.guides {
+  padding-block: clamp(2rem, 6vw, 4.5rem) clamp(4rem, 8vw, 7rem);
+}
+.guides-breadcrumb,
+.guides-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 0.85rem;
+}
+.guides-breadcrumb,
+.guide-meta,
+.guide-byline {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+.guides a:not(.ui-button) {
+  color: var(--brand);
+}
+.guide-prose a {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.guides-intro {
+  max-width: 48rem;
+  margin-block: 2.5rem 2rem;
+}
+.guides-intro h1 {
+  margin-block: 0.35rem 0.85rem;
+  font-size: clamp(2.25rem, 5.5vw, 4rem);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.guides-intro > p:not(.guide-meta) {
+  color: var(--text-muted);
+  font-size: clamp(1rem, 2vw, 1.2rem);
+  line-height: 1.6;
+}
+.guide-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.guide-card {
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+  padding: 1.3rem;
+  overflow-wrap: anywhere;
+}
+.guide-card h2,
+.guide-related h2 {
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+.guides-pagination,
+.guide-related {
+  margin-block-start: 2rem;
+}
+.guide-article {
+  max-width: 48rem;
+}
+.guide-byline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  margin-block-start: 1rem;
+}
+.guide-hero {
+  margin-block: 2rem;
+}
+.guide-hero img,
+.guide-prose img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.5rem;
+}
+.guide-hero figcaption,
+.guide-prose figcaption {
+  margin-block-start: 0.5rem;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+.guide-answer,
+.guide-contents {
+  margin-block: 1.5rem;
+  padding: 1rem 1.25rem;
+  border-inline-start: 0.2rem solid var(--brand);
+  border-radius: 0.35rem;
+  background: var(--brand-soft);
+}
+.guide-contents ul,
+.guide-prose ul,
+.guide-prose ol,
+.guide-related ul {
+  margin-block: 0.6rem;
+  padding-inline-start: 1.25rem;
+  list-style: revert;
+}
+.guide-contents li[data-level='3'] {
+  margin-inline-start: 0.75rem;
+}
+.guide-contents li[data-level='4'] {
+  margin-inline-start: 1.5rem;
+}
+.guide-prose {
+  font-size: 1rem;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+.guide-prose :is(h2, h3, h4) {
+  margin-block: 1.5em 0.45em;
+  font-weight: 700;
+  line-height: 1.25;
+  scroll-margin-top: 7rem;
+}
+.guide-prose h2 {
+  font-size: 1.55rem;
+}
+.guide-prose h3 {
+  font-size: 1.25rem;
+}
+.guide-prose :is(p, figure, blockquote, pre, table) {
+  margin-block: 0.9em;
+}
+.guide-prose :is(pre, table) {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.guide-prose :is(th, td) {
+  padding: 0.4rem 0.65rem;
+  border: 1px solid var(--brand-soft);
+  text-align: start;
+}
+.guide-prose blockquote {
+  padding-inline-start: 1rem;
+  border-inline-start: 0.2rem solid var(--brand);
+}

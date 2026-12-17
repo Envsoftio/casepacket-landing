@@ -5,6 +5,7 @@ import site from '~~/content/site.json'
 import supportEmail from '~/data/support-contact'
 
 defineProps<{ policy?: boolean; home?: boolean }>()
+const { guidesEnabled } = useAppConfig()
 </script>
 <template>
   <footer class="casepacket-footer">
@@ -59,6 +60,7 @@ defineProps<{ policy?: boolean; home?: boolean }>()
         </nav>
         <nav aria-label="Legal and account links" :data-reveal-item="home ? '' : undefined">
           <strong>Help and policies</strong>
+          <NuxtLink v-if="guidesEnabled" to="/guides/" no-prefetch>Guides</NuxtLink>
           <NuxtLink to="/privacy/">Privacy</NuxtLink>
           <NuxtLink to="/terms/">Terms</NuxtLink>
           <NuxtLink to="/refund-policy/">Refund policy</NuxtLink>

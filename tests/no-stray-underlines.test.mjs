@@ -8,6 +8,7 @@ import { parse } from 'vue/compiler-sfc'
 const root = fileURLToPath(new URL('../', import.meta.url))
 // Only prose links and explicit hover or focus feedback add an underline.
 const underlineRules = new Map([
+  ['app/assets/css/guides.css', new Set(['.guide-prose a'])],
   [
     'app/assets/css/ui.css',
     new Set(['.ui-prose-link, .policy-prose a', '.ui-data-link:is(:hover, :focus-visible)']),

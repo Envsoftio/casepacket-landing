@@ -8,14 +8,26 @@ export interface PageSeo {
   path: string
   markdownPath?: string
   breadcrumbName?: string
+  parentBreadcrumb?: { name: string; path: string }
+  canonical?: string
+  robots?: string
+  indexable?: boolean
+  article?: {
+    image?: string
+    imageAlt?: string
+    publishedAt?: string
+    modifiedAt?: string
+    openGraphTitle?: string
+    openGraphDescription?: string
+  }
 }
 
 /** Public documents derive canonical and social URLs from the configured origin. */
 export function useSiteSeo(page: PageSeo, { marketing = false } = {}): void {
   const config = useAppConfig().publicSeo
-  const canonical = new URL(page.path, config.siteUrl).href
-  const image = new URL(site.socialImage.path, config.siteUrl).href
-  const indexable = config.indexable
+  const canonical = new URL(page.canonical || page.path, config.siteUrl).href
+  const image = new URL(page.article?.image || site.socialImage.path, config.siteUrl).href
+  const indexable = config.indexable && page.indexable !== false
 
   const markdownAlternate =
     indexable && page.markdownPath
@@ -32,22 +44,24 @@ export function useSiteSeo(page: PageSeo, { marketing = false } = {}): void {
   useSeoMeta({
     title: page.title,
     description: page.description,
-    robots: indexable ? 'index, follow, max-image-preview:large' : NO_INDEX,
-    ogType: 'website',
+    robots: indexable ? page.robots || 'index, follow, max-image-preview:large' : NO_INDEX,
+    ogType: page.article ? 'article' : 'website',
     ogSiteName: site.name,
     ogLocale: site.language.replace('-', '_'),
-    ogTitle: page.title,
-    ogDescription: page.description,
+    ogTitle: page.article?.openGraphTitle || page.title,
+    ogDescription: page.article?.openGraphDescription || page.description,
     ogUrl: canonical,
     ogImage: image,
-    ogImageWidth: site.socialImage.width,
-    ogImageHeight: site.socialImage.height,
-    ogImageAlt: site.socialImage.alt,
+    ogImageWidth: page.article?.image ? undefined : site.socialImage.width,
+    ogImageHeight: page.article?.image ? undefined : site.socialImage.height,
+    ogImageAlt: page.article?.image ? page.article.imageAlt : site.socialImage.alt,
+    articlePublishedTime: page.article?.publishedAt,
+    articleModifiedTime: page.article?.modifiedAt,
     twitterCard: 'summary_large_image',
     twitterTitle: page.title,
     twitterDescription: page.description,
     twitterImage: image,
-    twitterImageAlt: site.socialImage.alt,
+    twitterImageAlt: page.article?.image ? page.article.imageAlt : site.socialImage.alt,
   })
 
   if (marketing) {
@@ -82,24 +96,21 @@ ${themeInit}
   })
 
   if (page.breadcrumbName) {
+    const breadcrumbs = [
+      { name: 'Home', path: '/' },
+      ...(page.parentBreadcrumb ? [page.parentBreadcrumb] : []),
+      { name: page.breadcrumbName, path: page.path },
+    ]
     const breadcrumbSchema = {
       '@context': 'https://schema.org',
       '@type': 'BreadcrumbList',
       '@id': `${canonical}#breadcrumb`,
-      itemListElement: [
-        {
-          '@type': 'ListItem',
-          position: 1,
-          name: 'Home',
-          item: new URL('/', config.siteUrl).href,
-        },
-        {
-          '@type': 'ListItem',
-          position: 2,
-          name: page.breadcrumbName,
-          item: canonical,
-        },
-      ],
+      itemListElement: breadcrumbs.map(({ name, path }, index) => ({
+        '@type': 'ListItem',
+        position: index + 1,
+        name,
+        item: new URL(path, config.siteUrl).href,
+      })),
     }
     useHead({
       script: [

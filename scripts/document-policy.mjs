@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { isGuideDocument } from '../shared/public-document-path.mjs'
 
 const tagManagerOrigin = 'https://www.googletagmanager.com'
 const analyticsOrigin = 'https://*.google-analytics.com'
@@ -45,7 +46,8 @@ export function addPolicyMeta(html, policy) {
 
 export function renderPublicDocument(html, pathname, { publicPagePaths, googleTagManagerId }) {
   const path = pathname.replace(/\/?$/, '/')
-  if (!publicPagePaths.includes(path) || !html.includes('</head>')) return
+  if ((!publicPagePaths.includes(path) && !isGuideDocument(path)) || !html.includes('</head>'))
+    return
 
   // Install once per document. Client navigation between public routes keeps the tag alive.
   if (googleTagManagerId) {

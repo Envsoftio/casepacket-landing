@@ -4,6 +4,7 @@ import { dirname, extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { discoveryHeaders } from './discovery.mjs'
 import { addPolicyMeta, documentPolicy, inlineScriptHashes } from './document-policy.mjs'
+import { renderLlmsIndex, renderProductMarkdown, renderSitemap } from './generate-content.mjs'
 import { loadSiteConfig } from './site-config.mjs'
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)))
@@ -12,6 +13,11 @@ const seoHeaders = discoveryHeaders(settings)
 const destination = join(root, 'dist')
 await rm(destination, { recursive: true, force: true })
 await cp(join(root, '.output/public'), destination, { recursive: true })
+await Promise.all([
+  writeFile(join(destination, 'sitemap.xml'), renderSitemap(settings)),
+  writeFile(join(destination, 'llms.txt'), renderLlmsIndex(settings)),
+  writeFile(join(destination, 'llms-full.txt'), renderProductMarkdown(settings)),
+])
 
 async function filesIn(directory) {
   const entries = await readdir(directory, { withFileTypes: true })

@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict'
-import { readFile, readdir } from 'node:fs/promises'
+import { access, readFile, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { documentPolicy, googleTag, inlineScriptHashes } from './document-policy.mjs'
-import { prepareLegalMarkdown } from './generate-content.mjs'
+import {
+  prepareLegalMarkdown,
+  renderLlmsIndex,
+  renderProductMarkdown,
+} from './generate-content.mjs'
 import { loadSiteConfig, PROJECT_ROOT, publicPages } from './site-config.mjs'
 
 const settings = loadSiteConfig()
@@ -51,11 +55,16 @@ assert.equal(
   await readFile(join(output, privacy.markdownPath), 'utf8'),
   `---\ntitle: ${privacy.title}\ndescription: ${privacy.description}\n---\n${markdown}`,
 )
-for (const [file, target] of [
-  ['llms.txt', privacy.markdownPath],
-  ['llms-full.txt', privacy.path],
+const staticExport = process.argv[2] === 'dist'
+if (!staticExport) {
+  for (const file of ['sitemap.xml', 'llms.txt', 'llms-full.txt'])
+    await assert.rejects(access(join(output, file)), { code: 'ENOENT' })
+}
+for (const [file, target, render] of [
+  ['llms.txt', privacy.markdownPath, renderLlmsIndex],
+  ['llms-full.txt', privacy.path, renderProductMarkdown],
 ]) {
-  const text = await readFile(join(output, file), 'utf8')
+  const text = staticExport ? await readFile(join(output, file), 'utf8') : render(settings)
   assert(text.includes(new URL(target, settings.siteUrl).href), `${file} privacy link`)
 }
 console.log('Analytics scope, account links, CSP and privacy artifacts verified.')

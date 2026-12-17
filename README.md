@@ -45,7 +45,7 @@ This serves `dist/` at `http://localhost:3000` with the generated security heade
 | --- | --- |
 | `npm ci` | Install the exact versions in `package-lock.json` and run Nuxt's preparation step. |
 | `npm run dev` | Regenerate content and start development with hot reload. |
-| `npm run content` | Rebuild policy data, robots, sitemap and Markdown/agent content. |
+| `npm run content` | Rebuild policy data, robots and product Markdown. |
 | `npm run typecheck` | Run Nuxt/Vue type checking. Normal development and build commands do not run this check automatically. |
 | `npm run format` | Format project source with the pinned Prettier version. |
 | `npm run format:check` | Check formatting without writing files. |
@@ -156,14 +156,14 @@ includes structured data describing CasePacket as software in development. Accou
 use generic page descriptions and `noindex`. Both the Netlify server build and static export use the same
 response-header rules.
 
-The build generates:
+The server and standalone static export provide:
 
-- `robots.txt` points to `sitemap.xml` and allows public content to be crawled by search engines and OpenAI's search crawler. The production sitemap lists the homepage, six feature pages and three policy pages.
+- `robots.txt` points to `sitemap.xml` and allows public content to be crawled by search engines and OpenAI's search crawler. The sitemap lists the homepage, six feature pages, three policy pages and eligible guides on the server deployment.
 - `llms.txt` as a concise guide following the [llms.txt proposal](https://llmstxt.org/).
 - `index.md` as a readable product overview with links to the corresponding workflow sections and early access form.
-- `llms-full.txt` containing the product overview and links to the published policies.
+- `llms-full.txt` containing the product overview, links to the published policies and eligible guides on the server deployment.
 
-`index.md` and `llms-full.txt` are Git-ignored build outputs generated from the same product overview. The homepage links to its Markdown alternate in HTML and advertises the alternate and LLM directory in its HTTP headers. Both overview URLs identify the homepage as canonical. [Google's AI search guidance](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide)
+`index.md` and `llms-full.txt` share the same generated product overview. The homepage links to its Markdown alternate in HTML and advertises the alternate and LLM directory in its HTTP headers. Both overview URLs identify the homepage as canonical. [Google's AI search guidance](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide)
 
 ## Static deployment and headers
 

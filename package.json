@@ -41,12 +41,14 @@
     "nodemailer": "10.6.0",
     "nuxt": "4.7.0",
     "reka-ui": "2.11.0",
+    "turndown": "^7.2.5",
     "vue": "3.5.46",
     "vue-router": "5.5.1"
   },
   "devDependencies": {
     "@tailwindcss/vite": "4.3.5",
     "@types/nodemailer": "8.0.2",
+    "@types/turndown": "^5.0.6",
     "auth": "1.7.25",
     "drizzle-kit": "0.31.11",
     "marked": "18.2.1",

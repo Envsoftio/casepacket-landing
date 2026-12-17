@@ -427,3 +427,11 @@ See the [December release checklist](release-checklist-2026-12.md) and [Razorpay
 <a name="native-reporting-follow-up-5-december-2026"></a>
 
 - [Native reporting follow-up, 5 December 2026](portal-setup-archive.md#native-reporting-follow-up-5-december-2026)
+
+### Connect SEOblog to CasePacket guides
+
+1. In the SEOblog project settings, set the primary domain to `casepacket.legal` and the blog base path to `/guides`. Verify the canonical URLs of any guides already published.
+2. In the CasePacket Netlify site's environment variables, set `NUXT_SEO_BLOG_API_BASE_URL` to `https://blog.proctorplus.io` and `NUXT_SEO_BLOG_API_KEY` to the existing CasePacket project key. Use the **Functions** scope and **Production** deploy context. The key needs `content:published:read`, `discovery:read`, and `redirects:read`.
+3. Redeploy CasePacket to apply the environment settings. Approve and publish a guide in SEOblog. Check `/guides/`, its article URL, and `/sitemap.xml`. To link a guide to a CasePacket feature, tag it with that feature's path slug in SEOblog, such as `court-bundle-software`.
+
+The Nuxt deployment renders guides, discovery files, and Markdown on request. The standalone static export contains the product and policy pages and their generated discovery files.

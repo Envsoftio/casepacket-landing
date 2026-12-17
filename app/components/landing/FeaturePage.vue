@@ -5,6 +5,7 @@ import featureCopy from '~~/content/feature-copy.json'
 import features from '~~/content/features.json'
 
 const route = useRoute()
+const { guidesEnabled } = useAppConfig()
 const page = features.find(({ path }) => path === route.path.replace(/\/?$/, '/'))
 if (!page) throw createError({ statusCode: 404, statusMessage: 'Page not found' })
 
@@ -151,6 +152,15 @@ useSiteSeo(page, { marketing: true })
                 </NuxtLink>
               </li>
             </ul>
+            <NuxtLink
+              v-if="guidesEnabled"
+              :to="{ path: '/guides/', query: { tag: page.path.slice(1, -1) } }"
+              class="feature-action ui-action-link"
+              no-prefetch
+            >
+              Browse guides about {{ page.breadcrumbName }}
+              <ArrowRight :size="16" aria-hidden="true" />
+            </NuxtLink>
           </div>
         </nav>
         <div class="frame feature-close-frame">
