@@ -54,28 +54,34 @@ useSiteSeo(
       </header>
       <ul v-if="data?.guides.length" class="guide-list">
         <li v-for="(guide, index) in data.guides" :key="guide.slug" class="guide-card">
-          <img
-            v-if="guide.image"
-            :src="guide.image.url"
-            :alt="guide.image.altText || ''"
-            :width="guide.image.width"
-            :height="guide.image.height"
-            :loading="index ? 'lazy' : 'eager'"
-            :fetchpriority="index ? 'auto' : 'high'"
-          />
-          <div class="guide-card-copy">
-            <p v-if="guide.category" class="guide-topic">{{ guide.category }}</p>
-            <h2>
-              <NuxtLink :to="guidePath(guide.slug)">{{ guide.title }}</NuxtLink>
-            </h2>
-            <p v-if="guide.excerpt">{{ guide.excerpt }}</p>
-            <div class="guide-card-footer">
-              <span aria-hidden="true">Read guide <ArrowRight :size="18" /></span>
-              <time v-if="guide.publishedAt" :datetime="guide.publishedAt">{{
-                formatGuideDate(guide.publishedAt)
-              }}</time>
+          <NuxtLink
+            class="guide-card-link"
+            :to="guidePath(guide.slug)"
+            :aria-labelledby="`guide-action-${guide.slug} guide-title-${guide.slug}`"
+          >
+            <img
+              v-if="guide.image"
+              :src="guide.image.url"
+              :alt="guide.image.altText || ''"
+              :width="guide.image.width"
+              :height="guide.image.height"
+              :loading="index ? 'lazy' : 'eager'"
+              :fetchpriority="index ? 'auto' : 'high'"
+            />
+            <div class="guide-card-copy">
+              <p v-if="guide.category" class="guide-topic">{{ guide.category }}</p>
+              <h2 :id="`guide-title-${guide.slug}`">{{ guide.title }}</h2>
+              <p v-if="guide.excerpt">{{ guide.excerpt }}</p>
+              <div class="guide-card-footer">
+                <span :id="`guide-action-${guide.slug}`"
+                  >Read guide <ArrowRight :size="18" aria-hidden="true"
+                /></span>
+                <time v-if="guide.publishedAt" :datetime="guide.publishedAt">{{
+                  formatGuideDate(guide.publishedAt)
+                }}</time>
+              </div>
             </div>
-          </div>
+          </NuxtLink>
         </li>
       </ul>
       <p v-else class="guide-meta">

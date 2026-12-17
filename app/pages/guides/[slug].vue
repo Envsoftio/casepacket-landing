@@ -134,11 +134,15 @@ if (guide) {
               {{ guide.shortAnswer || guide.excerpt }}
             </p>
             <div class="guide-byline">
-              <p v-for="author in authors" :key="author.name">
-                By {{ author.name
-                }}<span v-if="author.credentials.length">
-                  · {{ author.credentials.join(', ') }}</span
-                >
+              <p v-for="author in authors" :key="author.name" class="guide-author">
+                <img
+                  v-if="author.name.trim().toLowerCase() === 'riya'"
+                  src="/brand/riya-avatar.svg"
+                  alt=""
+                  width="36"
+                  height="36"
+                />
+                {{ author.name }}
               </p>
               <p v-for="reviewer in reviewers" :key="reviewer.name">
                 Reviewed by {{ reviewer.name

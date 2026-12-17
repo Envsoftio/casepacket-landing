@@ -34,7 +34,7 @@ export function guideMarkdown(guide: Guide, origin: string, level = '#') {
       prefix + new URL(path, path.startsWith('#') ? canonical : origin).href + '"',
   )
   const authors = guide.authors.map(
-    ({ name, reviewer }) => (reviewer ? 'Reviewed by ' : 'By ') + inlineText(name),
+    ({ name, reviewer }) => (reviewer ? 'Reviewed by ' : '') + inlineText(name),
   )
   return (
     [
