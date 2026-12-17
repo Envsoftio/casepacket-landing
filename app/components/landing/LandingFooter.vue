@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ArrowUpRight } from '@lucide/vue'
+import LandingFooterGroup from './LandingFooterGroup.vue'
 import features from '~~/content/features.json'
 import site from '~~/content/site.json'
 import supportEmail from '~/data/support-contact'
@@ -14,7 +15,7 @@ publisherLink.searchParams.set('utm_campaign', 'brand_attribution')
   <footer class="casepacket-footer">
     <div class="frame">
       <div class="footer-columns" data-reveal>
-        <div>
+        <div class="footer-brand">
           <NuxtLink to="/#top" aria-label="CasePacket home"><BrandLogo /></NuxtLink>
           <p>Prepare case files and indexed court bundles on your own computer.</p>
           <p class="footer-survey">
@@ -31,29 +32,26 @@ publisherLink.searchParams.set('utm_campaign', 'brand_attribution')
           </p>
           <span class="footer-privacy-note">On-device processing</span>
         </div>
-        <nav aria-label="Product links" data-reveal-item>
-          <strong>Product</strong>
+        <LandingFooterGroup title="Product" aria-label="Product links">
           <NuxtLink to="/#pdf-engine">PDF tools</NuxtLink>
           <NuxtLink to="/#ocr">Scanned pages &amp; OCR</NuxtLink>
           <NuxtLink to="/#automation">Bundle indexing</NuxtLink>
           <NuxtLink to="/#workflow">Bundle workflow</NuxtLink>
           <NuxtLink to="/#faq">Frequently asked questions</NuxtLink>
-        </nav>
-        <nav aria-label="Feature links" data-reveal-item>
-          <strong>Features</strong>
+        </LandingFooterGroup>
+        <LandingFooterGroup title="Features" aria-label="Feature links">
           <NuxtLink v-for="feature in features" :key="feature.path" :to="feature.path" no-prefetch>
             {{ feature.breadcrumbName }}
           </NuxtLink>
-        </nav>
-        <nav aria-label="Legal and account links" data-reveal-item>
-          <strong>Help and policies</strong>
+        </LandingFooterGroup>
+        <LandingFooterGroup title="Help and policies" aria-label="Legal and account links">
           <NuxtLink v-if="guidesEnabled" to="/guides/" no-prefetch>Guides</NuxtLink>
           <NuxtLink to="/privacy/">Privacy</NuxtLink>
           <NuxtLink to="/terms/">Terms</NuxtLink>
           <NuxtLink to="/refund-policy/">Refund policy</NuxtLink>
           <a href="/portal" rel="noreferrer">Account portal</a>
           <a :href="`mailto:${supportEmail}`">Contact support</a>
-        </nav>
+        </LandingFooterGroup>
       </div>
       <div class="footer-baseline">
         <span>© {{ site.name }}</span>

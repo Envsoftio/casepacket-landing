@@ -54,7 +54,7 @@ useSiteSeo(
       <nav class="guides-breadcrumb" aria-label="Breadcrumb">
         <NuxtLink to="/">Home</NuxtLink>
         <span aria-hidden="true">/</span>
-        <NuxtLink v-if="filterName" to="/guides/">Guides</NuxtLink>
+        <NuxtLink v-if="filterName" to="/guides/" aria-current-value="false">Guides</NuxtLink>
         <span v-else aria-current="page">Guides</span>
         <template v-if="filterName">
           <span aria-hidden="true">/</span>

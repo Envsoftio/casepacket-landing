@@ -18,13 +18,14 @@
   font-size: 0.875rem;
 }
 .guides-breadcrumb {
-  gap: 0.35rem 0.75rem;
-}
-.guides-breadcrumb [aria-current] {
+  flex-wrap: nowrap;
   white-space: nowrap;
+  gap: 0.5rem;
+}
+.guides-breadcrumb > span[aria-current='page'] {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  flex: 1;
 }
 .guides-breadcrumb a,
 .guide-prose a,
