@@ -212,3 +212,51 @@ test('a stalled suggestions request does not hold up an article', async (t) => {
   assert.equal(result.publication.post.slug, slug)
   assert.equal(result.related, undefined)
 })
+
+test('guide cards and details share readable categories and distinct valid tags', () => {
+  const article = post(url)
+  article.taxonomy = {
+    primaryCategory: { slug: 'court-filing', name: 'Court filing' },
+    tags: [
+      { slug: 'pdf-a', name: 'PDF/A' },
+      { slug: 'pdf-a' },
+      { slug: 'bad/slug' },
+      { slug: 'bookmarks' },
+    ],
+  }
+  const card = guideSummary(article)
+  const detail = publicGuide(
+    { projectId: 'project', post: article },
+    connection.baseUrl,
+    'https://example.org',
+  )
+  assert.equal(card.category, 'Court filing')
+  assert.equal(card.categorySlug, 'court-filing')
+  assert.deepEqual(card.tagTerms, [
+    { slug: 'pdf-a', name: 'PDF/A' },
+    { slug: 'bookmarks', name: 'bookmarks' },
+  ])
+  assert.deepEqual(detail.tagTerms, card.tagTerms)
+  assert.deepEqual(detail.tags, ['pdf-a', 'bookmarks'])
+  article.taxonomy = { primaryCategory: { name: 'Old category' }, tags: null }
+  assert.equal(guideSummary(article).categorySlug, undefined)
+  assert.deepEqual(guideSummary(article).tagTerms, [])
+})
+
+test('category and tag filters reach the CMS without polluting the first page cache', async (t) => {
+  const source = { ...connection, apiKey: 'category-filter' }
+  const requests = []
+  t.mock.method(globalThis, 'fetch', async (remote) => {
+    requests.push(Object.fromEntries(new URL(remote).searchParams))
+    return Response.json({ data: [post(url)], meta: { projectId: 'project' } })
+  })
+  await guideListing(source)
+  await guideListing(source, undefined, undefined, 'court-filing')
+  await guideListing(source, 'page2', 'pdf-a', 'court-filing')
+  await guideListing(source)
+  assert.deepEqual(requests, [
+    { limit: '12' },
+    { limit: '12', category: 'court-filing' },
+    { limit: '12', cursor: 'page2', tag: 'pdf-a', category: 'court-filing' },
+  ])
+})

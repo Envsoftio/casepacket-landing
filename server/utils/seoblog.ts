@@ -1,7 +1,13 @@
 import { decodeHTML } from 'entities'
 import { guideDownload } from './guide-download.ts'
 import { createError, type H3Event } from 'h3'
-import { guidePath, isGuideSlug, type Guide, type GuideSummary } from '../../shared/guides.ts'
+import {
+  guidePath,
+  isGuideSlug,
+  type Guide,
+  type GuideSummary,
+  type GuideTerm,
+} from '../../shared/guides.ts'
 
 const contentRoot = '/content/v1'
 const identifier = /^[A-Za-z0-9_-]{1,128}$/
@@ -43,7 +49,10 @@ interface CmsPost {
       height?: number
     }
   }
-  taxonomy?: { primaryCategory?: { name: string }; tags?: Array<{ slug: string }> }
+  taxonomy?: {
+    primaryCategory?: { name: string; slug?: string }
+    tags?: Array<{ slug: string; name?: string }>
+  }
   seo?: {
     title?: string
     description?: string
@@ -149,12 +158,14 @@ export async function listBlogPosts(
     limit,
     cursor,
     tag,
+    category,
     timeout,
-  }: { limit: number; cursor?: string; tag?: string; timeout?: number },
+  }: { limit: number; cursor?: string; tag?: string; category?: string; timeout?: number },
 ) {
   const query = new URLSearchParams({ limit: String(limit) })
   if (cursor) query.set('cursor', cursor)
   if (tag) query.set('tag', tag)
+  if (category) query.set('category', category)
   const result = await read<CmsPost[] | null>(connection, '/posts?' + query, timeout)
   return {
     posts: result.data ?? [],
@@ -216,12 +227,18 @@ function remember(connection: BlogConnection, publication: BlogPublication) {
   posts.set(post.slug, { publication, expires: Date.now() + 30_000 })
 }
 
-export async function guideListing(connection: BlogConnection, cursor?: string, tag?: string) {
+export async function guideListing(
+  connection: BlogConnection,
+  cursor?: string,
+  tag?: string,
+  category?: string,
+) {
   const current = selectSource(connection)
-  if (!cursor && !tag && catalog && catalog.expires > Date.now()) return catalog.page
-  const page = await listBlogPosts(connection, { limit: 12, cursor, tag })
+  const firstPage = !cursor && !tag && !category
+  if (firstPage && catalog && catalog.expires > Date.now()) return catalog.page
+  const page = await listBlogPosts(connection, { limit: 12, cursor, tag, category })
   for (const post of page.posts) remember(current, { post, projectId: page.projectId })
-  if (source === current && !cursor && !tag && page.posts.length)
+  if (source === current && firstPage && page.posts.length)
     catalog = { page, expires: Date.now() + 30_000 }
   return page
 }
@@ -450,13 +467,24 @@ export function guideSummary(
   sourceOrigin?: string,
   projectId?: string,
 ): GuideSummary {
+  const category = post.taxonomy?.primaryCategory
+  const terms = new Map<string, GuideTerm>()
+  for (const tag of post.taxonomy?.tags ?? []) {
+    if (isGuideSlug(tag?.slug) && !terms.has(tag.slug))
+      terms.set(tag.slug, {
+        slug: tag.slug,
+        name: tag.name?.trim() || tag.slug.replaceAll('-', ' '),
+      })
+  }
   return {
     slug: post.slug,
     title: post.title,
     excerpt: post.excerpt || post.deck,
     publishedAt: timestamp(post.publishedAt),
     image: sourceOrigin && projectId ? coverFor(post, sourceOrigin, projectId)?.image : undefined,
-    category: post.taxonomy?.primaryCategory?.name,
+    category: category?.name?.trim() || undefined,
+    categorySlug: isGuideSlug(category?.slug) ? category.slug : undefined,
+    tagTerms: [...terms.values()],
   }
 }
 
@@ -503,6 +531,7 @@ function relatedGuides(post: CmsPost, catalog: CmsPost[], origin: string) {
         slug: article.slug,
         title: article.title,
         excerpt: article.excerpt,
+        tagTerms: [],
       })
   }
   const terms = topics(post)
@@ -572,8 +601,9 @@ export function publicGuide(
   const contributors = post.contributors?.length
     ? post.contributors
     : (post.authors || []).map((author) => ({ author, role: 'author' }))
+  const summary = guideSummary(post)
   return {
-    ...guideSummary(post),
+    ...summary,
     shortAnswer: post.shortAnswer,
     download: guideDownload(html, post.title, canonicalUrl),
     html,
@@ -596,7 +626,7 @@ export function publicGuide(
       openGraphTitle: post.seo?.openGraph?.title,
       openGraphDescription: post.seo?.openGraph?.description,
     },
-    tags: post.taxonomy?.tags?.map(({ slug }) => slug) ?? [],
+    tags: summary.tagTerms.map(({ slug }) => slug),
     related: relatedGuides(post, catalog?.projectId === projectId ? catalog.posts : [], origin),
   }
 }

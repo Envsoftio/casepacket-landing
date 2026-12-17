@@ -9,18 +9,19 @@ import {
 
 export default defineEventHandler(async (event): Promise<GuideList> => {
   setHeader(event, 'Cache-Control', 'no-store')
-  const { cursor, tag } = getQuery(event)
+  const { cursor, tag, category } = getQuery(event)
   if (
     (cursor !== undefined &&
       (typeof cursor !== 'string' || !/^[A-Za-z0-9_-]{1,512}$/.test(cursor))) ||
-    (tag !== undefined && !isGuideSlug(tag))
+    (tag !== undefined && !isGuideSlug(tag)) ||
+    (category !== undefined && !isGuideSlug(category))
   ) {
     throw createError({ statusCode: 400, statusMessage: 'Invalid guide request' })
   }
   try {
     const connection = getBlogConnection(event)
     if (!connection) return { guides: [], connected: false }
-    const { posts, nextCursor, projectId } = await guideListing(connection, cursor, tag)
+    const { posts, nextCursor, projectId } = await guideListing(connection, cursor, tag, category)
     if (posts.length) setHeaders(event, guideCacheHeaders)
     return {
       guides: posts

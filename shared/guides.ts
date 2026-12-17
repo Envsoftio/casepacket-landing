@@ -12,12 +12,19 @@ export function guideMarkdownPath(slug: string) {
   return '/guides/' + slug + '.md'
 }
 
+export interface GuideTerm {
+  slug: string
+  name: string
+}
+
 export interface GuideSummary {
   slug: string
   title: string
   excerpt?: string
   publishedAt?: string
   category?: string
+  categorySlug?: string
+  tagTerms: GuideTerm[]
   image?: GuideImage
 }
 

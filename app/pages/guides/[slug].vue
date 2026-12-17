@@ -99,6 +99,8 @@ if (guide) {
               }
             : guide.seo.canonical,
           headline: guide.title,
+          articleSection: guide.category,
+          keywords: guide.tagTerms?.length ? guide.tagTerms.map(({ name }) => name) : undefined,
           description: guide.seo.description,
           datePublished: guide.publishedAt,
           dateModified: guide.modifiedAt || guide.publishedAt,
@@ -128,7 +130,7 @@ if (guide) {
       <article class="guide-article">
         <header class="guide-lead">
           <div class="guides-intro">
-            <p v-if="guide.category" class="guide-topic">{{ guide.category }}</p>
+            <GuideCategory :guide="guide" />
             <h1>{{ guide.title }}</h1>
             <p v-if="guide.shortAnswer || guide.excerpt" class="guide-answer">
               {{ guide.shortAnswer || guide.excerpt }}
@@ -166,6 +168,7 @@ if (guide) {
               </p>
               <p>{{ minutes }} min read</p>
             </div>
+            <GuideTags :tags="guide.tagTerms" />
           </div>
           <figure v-if="guide.image" class="guide-hero">
             <img
