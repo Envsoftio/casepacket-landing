@@ -2244,7 +2244,40 @@ html[data-theme='dark'] .casepacket-footer {
   font-size: 12px;
 }
 
+.footer-attribution {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.footer-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.footer-attribution a {
+  color: var(--brand);
+  font-weight: 600;
+}
+
+.footer-attribution a:hover {
+  color: var(--brand-hover);
+}
+
 @media (max-width: 767px) {
+  .footer-baseline,
+  .footer-attribution {
+    flex-direction: column;
+    gap: 6px;
+    text-align: center;
+  }
+
+  .footer-dot {
+    display: none;
+  }
+
   .footer-columns {
     grid-template-columns: 1fr 1fr;
   }
@@ -2881,10 +2914,6 @@ html[data-theme='dark'] .casepacket-footer {
 
   .check-row svg {
     flex-shrink: 0;
-  }
-
-  .footer-baseline {
-    flex-wrap: wrap;
   }
 
   .casepacket-footer {

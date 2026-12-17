@@ -5,6 +5,10 @@ import site from '~~/content/site.json'
 import supportEmail from '~/data/support-contact'
 
 const { guidesEnabled } = useAppConfig()
+const publisherLink = new URL(site.publisher.url)
+publisherLink.searchParams.set('utm_source', 'casepacket')
+publisherLink.searchParams.set('utm_medium', 'footer')
+publisherLink.searchParams.set('utm_campaign', 'brand_attribution')
 </script>
 <template>
   <footer class="casepacket-footer">
@@ -52,17 +56,18 @@ const { guidesEnabled } = useAppConfig()
         </nav>
       </div>
       <div class="footer-baseline">
-        <span>© {{ site.name }} · Built in India for legal teams</span>
-        <span>
-          CasePacket{{ ' ' }}
-          <span aria-hidden="true" class="mx-2 align-middle text-2xl leading-none font-bold"
-            >·</span
-          >
-          {{ ' ' }}An{{ ' ' }}
-          <a :href="site.publisher.url" class="mx-1" rel="noopener noreferrer" target="_blank">
-            {{ site.publisher.name }} </a>{{ ' ' }}
-          venture
-        </span>
+        <span>© {{ site.name }}</span>
+        <div class="footer-attribution">
+          <strong>Built with ❤️ in <span lang="hi">भारत</span>. Made for the world.</strong>
+          <span class="footer-dot" aria-hidden="true"></span>
+          <span>
+            An
+            <a :href="publisherLink.href" rel="noopener noreferrer" target="_blank">{{
+              site.publisher.name
+            }}</a>
+            venture
+          </span>
+        </div>
       </div>
     </div>
   </footer>
