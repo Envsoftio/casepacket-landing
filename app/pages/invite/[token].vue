@@ -15,10 +15,13 @@ const { data: session, refresh: refreshSession } = await useFetch<{
 const invitationPath = computed(() => `/invite/${token.value}`)
 const returnQuery = computed(() => ({ returnTo: invitationPath.value }))
 const mismatch = computed(
-  () => session.value && session.value.user.email.toLowerCase() !== data.value?.email.toLowerCase(),
+  () =>
+    data.value?.email &&
+    session.value &&
+    session.value.user.email.toLowerCase() !== data.value.email.toLowerCase(),
 )
 const maskedEmail = computed(() => {
-  const [local, domain] = data.value?.email.split('@') || []
+  const [local, domain] = data.value?.email?.split('@') || []
   return local && domain ? `${Array.from(local)[0]}•••@${domain}` : ''
 })
 const busy = ref(false)
@@ -66,7 +69,13 @@ async function openWorkspace() {
 <template>
   <PortalAuthShell>
     <h1 class="portal-auth-title">
-      {{ data?.type === 'transfer' ? 'Accept ownership' : 'Join your team' }}
+      {{
+        data && data.status !== 'pending'
+          ? 'Workspace invitation'
+          : data?.type === 'transfer'
+            ? 'Accept ownership'
+            : 'Join your team'
+      }}
     </h1>
     <p v-if="pending" class="mt-6" role="status">Checking invitation…</p>
     <p v-else-if="!data" class="portal-error mt-6" role="alert">
@@ -77,7 +86,11 @@ async function openWorkspace() {
       }}
     </p>
     <template v-else>
-      <p class="portal-auth-intro">
+      <p v-if="data.status === 'accepted'" class="portal-auth-intro">
+        This invitation has already been accepted. Use the account that accepted it to open the
+        workspace.
+      </p>
+      <p v-else-if="data.status === 'pending'" class="portal-auth-intro">
         <template v-if="data.type === 'transfer'">
           {{ data.inviterName }} invited you to become the owner of {{ data.firmName }} on
           CasePacket.
@@ -146,6 +159,14 @@ async function openWorkspace() {
                 ? 'Open workspace'
                 : 'Accept invitation'
           }}
+        </button>
+        <button
+          v-if="data.status === 'accepted'"
+          class="ui-action-link"
+          :disabled="busy"
+          @click="switchAccount"
+        >
+          Sign out and use a different account
         </button>
       </div>
     </template>

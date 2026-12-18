@@ -32,7 +32,14 @@ type Detail = {
     joinedAt: number
   }[]
 }
+const openedLicences = ref<Record<string, boolean>>({})
 const route = useRoute()
+watch(
+  () => route.params.userId,
+  () => {
+    openedLicences.value = {}
+  },
+)
 const userId = computed(() => String(route.params.userId))
 const { data, error, refresh, pending } = useDashboardFetch<Detail>(
   () => `/api/internal/customers/${encodeURIComponent(userId.value)}`,
@@ -274,7 +281,26 @@ const accounts = computed(() => {
                 <ComputersPanel :account-id="membership.accountId" staff embedded />
               </div>
             </template>
-            <StaffLicenceTerms v-else class="record-licence" :account-id="membership.accountId" />
+            <template v-else>
+              <button
+                class="ui-button ui-button--secondary mt-3"
+                type="button"
+                :aria-expanded="!!openedLicences[membership.accountId]"
+                :aria-label="`${openedLicences[membership.accountId] ? 'Hide' : 'View'} licence terms for ${membership.accountName}`"
+                @click="
+                  openedLicences[membership.accountId] = !openedLicences[membership.accountId]
+                "
+              >
+                {{
+                  openedLicences[membership.accountId] ? 'Hide licence terms' : 'View licence terms'
+                }}
+              </button>
+              <StaffLicenceTerms
+                v-if="openedLicences[membership.accountId]"
+                class="record-licence"
+                :account-id="membership.accountId"
+              />
+            </template>
           </section>
         </div>
       </div>

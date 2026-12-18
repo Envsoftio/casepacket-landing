@@ -4,8 +4,11 @@ import { parseApiError } from '~/utils/api-error'
 definePageMeta({ layout: false, pageTransition: false })
 usePrivatePageSeo('Support tickets', 'Review the CasePacket support queue.')
 const route = useRoute()
-const searchInput = ref(typeof route.query.search === 'string' ? route.query.search : '')
 const search = computed(() => (typeof route.query.search === 'string' ? route.query.search : ''))
+const searchInput = ref(search.value)
+watch(search, (value) => {
+  searchInput.value = value
+})
 const page = computed(() => Math.max(1, Number(route.query.page || 1) || 1))
 const { data, error, pending, refresh } = useDashboardFetch<{
   tickets: {
@@ -60,7 +63,7 @@ function goToPage(next: number) {
           {{ search ? 'No tickets match this search.' : 'No tickets yet.' }}
         </p>
         <div v-else class="ui-table-scroll staff-table-wrap" tabindex="0">
-          <table class="ui-table min-w-[520px]" aria-label="Support tickets">
+          <table class="ui-table staff-ticket-list" aria-label="Support tickets">
             <thead>
               <tr>
                 <th scope="col">Ticket</th>
@@ -92,6 +95,7 @@ function goToPage(next: number) {
                   >
                 </td>
                 <td>
+                  <span class="sm:hidden">Updated </span>
                   <NuxtTime
                     time-zone="Asia/Kolkata"
                     locale="en-IN"
@@ -127,3 +131,28 @@ function goToPage(next: number) {
     </div>
   </NuxtLayout>
 </template>
+
+<style scoped>
+@media (max-width: 639px) {
+  .staff-ticket-list thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .staff-ticket-list tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .staff-ticket-list td {
+    block-size: auto;
+    min-width: 0;
+    white-space: normal;
+  }
+  .staff-ticket-list td:not(:last-child) {
+    padding-bottom: 0;
+    border-bottom: none;
+  }
+}
+</style>

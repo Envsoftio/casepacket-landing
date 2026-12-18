@@ -1,7 +1,8 @@
 import { auth } from '../../../lib/auth'
 import { portalOrigins } from '../../../lib/portal-origins'
+import { applicationFailure, applicationRoute } from '../../utils/application-error'
 
-export default defineEventHandler(async (event) => {
+export default applicationRoute('/api/auth/[...all]', async (event) => {
   const request = toWebRequest(event)
   const path = new URL(request.url).pathname
   if (
@@ -11,7 +12,7 @@ export default defineEventHandler(async (event) => {
   ) {
     return Response.json({ code: 'INVALID_ORIGIN' }, { status: 403 })
   }
-  const response = await auth.handler(request)
+  const response = await auth.handler(request).catch(() => applicationFailure(503))
   if (path.endsWith('/email-otp/verify-email') && [400, 403].includes(response.status)) {
     const { code } = await response
       .clone()

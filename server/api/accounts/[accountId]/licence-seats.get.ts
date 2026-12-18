@@ -15,10 +15,13 @@ export default applicationRoute('/api/accounts/[accountId]/licence-seats', async
   return {
     canManage,
     seatQuantity: term?.seatQuantity ?? 0,
-    seats: seats.map((seat) => ({
-      ...seat,
-      assigned:
-        !!term && (seat.assigned || (account.accountType === 'personal' && seat.role === 'owner')),
-    })),
+    seats: seats.map(({ position, ...seat }) => {
+      const personal = account.accountType === 'personal' && seat.role === 'owner'
+      return {
+        ...seat,
+        assigned: personal ? !!term : position !== null,
+        active: !!term && (personal || (position !== null && position <= term.seatQuantity)),
+      }
+    }),
   }
 })

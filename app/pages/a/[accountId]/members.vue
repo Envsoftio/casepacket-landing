@@ -65,6 +65,7 @@ const busy = ref(false)
 const error = ref('')
 const success = ref('')
 const uncertain = ref(false)
+const licenceSeats = useTemplateRef('licenceSeats')
 const selected = ref<Member | null>(null)
 const nextRole = ref('member')
 async function problem(cause: unknown) {
@@ -106,12 +107,14 @@ async function invite() {
   }
 }
 async function revoke(id: string) {
+  success.value = ''
   busy.value = true
   error.value = ''
   try {
     await $fetch(`/api/membership/accounts/${accountId.value}/invitations/${id}/revoke`, {
       method: 'POST',
     })
+    success.value = 'Invitation revoked.'
     await refresh()
   } catch (cause) {
     error.value = await problem(cause)
@@ -153,7 +156,7 @@ async function removeMember() {
     })
     success.value = 'Member removed.'
     selected.value = null
-    await refresh()
+    await Promise.all([refresh(), licenceSeats.value?.refresh()])
   } catch (cause) {
     error.value = await problem(cause)
   } finally {
@@ -299,10 +302,16 @@ const assignable = computed(() =>
                       <td class="p-3">
                         <button
                           class="ui-button ui-button--secondary ui-button--sm"
+                          v-if="
+                            member.role !== 'owner' &&
+                            (data.account.role === 'owner' || member.role === 'member')
+                          "
+                          :aria-label="`Review ${member.name} (${member.email})`"
                           @click="review(member)"
                         >
                           Review
                         </button>
+                        <span v-else class="text-sm text-casepacket-muted">View only</span>
                       </td>
                     </tr>
                   </TransitionGroup>
@@ -342,6 +351,8 @@ const assignable = computed(() =>
                 ><button
                   class="portal-link"
                   :disabled="busy || uncertain"
+                  v-if="invitation.invitation_type !== 'transfer' || data.account.role === 'owner'"
+                  :aria-label="`Revoke invitation for ${invitation.invitee_email}`"
                   @click="revoke(invitation.id)"
                 >
                   Revoke
@@ -397,7 +408,7 @@ const assignable = computed(() =>
               <p v-if="error" role="alert" class="portal-error mt-4">{{ error }}</p>
               <button v-if="uncertain" class="portal-link mt-4" @click="checkCurrentState">
                 Check current state</button
-              ><template v-if="selected.role !== 'owner'"
+              ><template v-if="data.account.role === 'owner' && selected.role !== 'owner'"
                 ><label for="next-role" class="portal-label mt-6">New role</label
                 ><CasePacketSelect
                   id="next-role"
@@ -462,7 +473,7 @@ const assignable = computed(() =>
       </div>
     </div>
     <div v-if="data" class="portal-content customer-page members-licence">
-      <LicenceSeats :account-id="accountId" />
+      <LicenceSeats ref="licenceSeats" :account-id="accountId" />
     </div>
   </NuxtLayout>
 </template>

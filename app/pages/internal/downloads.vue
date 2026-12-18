@@ -25,7 +25,7 @@ function platformLabel(platform: string) {
     :pending="pending"
     name="portal"
     title="Installer downloads"
-    description="Each entry shows when a customer requested an installer link."
+    description="This history contains earlier installer requests. New requests are not recorded."
   >
     <div class="portal-content staff-page">
       <p v-if="pending && !data" role="status" class="mt-6 text-sm text-casepacket-muted">
@@ -81,7 +81,7 @@ function platformLabel(platform: string) {
             </tbody>
           </table>
         </div>
-        <p v-else class="mt-8 text-casepacket-muted">No installer requests to show.</p>
+        <p v-else class="mt-8 text-casepacket-muted">No earlier installer requests to show.</p>
         <nav
           v-if="before || data.nextCursor"
           class="ui-pagination mt-6"

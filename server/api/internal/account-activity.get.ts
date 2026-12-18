@@ -1,3 +1,4 @@
+import { reportPage } from '../../utils/report-query'
 import { client } from '../../../lib/db'
 import { applicationFailure, applicationRoute } from '../../utils/application-error'
 import { auditActivityRead, listAccountActivity } from '../../utils/customer-activity'
@@ -13,9 +14,7 @@ export default applicationRoute('/api/internal/account-activity', async (event) 
     typeof rawPage !== 'string'
   )
     applicationFailure(422)
-  const page = Number(rawPage)
-  if (!Number.isSafeInteger(page) || page < 1 || !Number.isSafeInteger(page * 25))
-    applicationFailure(422)
+  const page = reportPage(rawPage)
   setHeader(event, 'Cache-Control', 'private, no-store')
   const result = await listAccountActivity(client, search.trim().toLowerCase(), type, page)
   await auditActivityRead(client, actor.id)

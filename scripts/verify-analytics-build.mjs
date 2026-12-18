@@ -10,7 +10,8 @@ import {
 import { loadSiteConfig, PROJECT_ROOT, publicPages } from './site-config.mjs'
 
 const settings = loadSiteConfig()
-const netlify = process.env.NITRO_PRESET === 'netlify' && process.argv[2] !== 'dist'
+const staticExport = process.argv[2] === 'dist'
+const netlify = process.env.NITRO_PRESET === 'netlify' && !staticExport
 const output = join(PROJECT_ROOT, process.argv[2] || (netlify ? 'dist' : '.output/public'))
 const publicFiles = new Set(
   publicPages(settings).map(({ path }) => join(output, path, 'index.html')),
@@ -32,6 +33,24 @@ for (const entry of await readdir(output, { recursive: true, withFileTypes: true
   assert.equal(html.includes(expectedTag), hasAnalytics, `Tag format or order in ${file}`)
   assert.equal(html.includes('window.dataLayer = window.dataLayer || [];'), hasAnalytics, file)
   if (!isPublic) continue
+
+  const home = file === join(output, 'index.html')
+  const footer = html.match(
+    home
+      ? /<footer class="navy">[\s\S]*?<\/footer>/
+      : /<footer class="casepacket-footer">[\s\S]*?<\/footer>/,
+  )?.[0]
+  assert(
+    footer?.includes(home ? 'aria-labelledby="footer-features"' : 'aria-label="Feature links"'),
+    `Missing feature links in ${file}`,
+  )
+  assert.equal(footer.includes('href="/guides/"'), !staticExport, `Footer Guides link in ${file}`)
+  const navigation = html.match(
+    /<nav [^>]*aria-label="Main(?: navigation)?"[^>]*>[\s\S]*?<\/nav>/,
+  )?.[0]
+  if (navigation || home) {
+    assert.equal(navigation?.includes('href="/guides/"'), !staticExport, `Guides menu in ${file}`)
+  }
 
   const policy = documentPolicy(inlineScriptHashes(html), hasAnalytics)
   assert(html.includes(policy.replace("; frame-ancestors 'none'", '')), `HTML CSP in ${file}`)
@@ -55,7 +74,6 @@ assert.equal(
   await readFile(join(output, privacy.markdownPath), 'utf8'),
   `---\ntitle: ${privacy.title}\ndescription: ${privacy.description}\n---\n${markdown}`,
 )
-const staticExport = process.argv[2] === 'dist'
 if (!staticExport) {
   for (const file of ['sitemap.xml', 'llms.txt', 'llms-full.txt'])
     await assert.rejects(access(join(output, file)), { code: 'ENOENT' })

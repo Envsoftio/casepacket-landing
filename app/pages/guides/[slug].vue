@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ChevronDown, Download, List } from '@lucide/vue'
 import features from '~~/content/features.json'
 import site from '~~/content/site.json'
 import { guideMarkdownPath, guidePath, isGuideSlug, type GuideResult } from '~~/shared/guides'
@@ -19,7 +20,6 @@ if (error.value || !data.value) {
     fatal: true,
   })
 }
-useResponseHeader('Cache-Control').value = 'no-store'
 const guide = 'guide' in data.value ? data.value.guide : undefined
 const canonicalPath = 'redirect' in data.value ? data.value.redirect : guidePath(slug)
 if (canonicalPath !== route.path) {
@@ -30,9 +30,28 @@ if (canonicalPath !== route.path) {
 }
 const relatedFeatures = features.filter(({ path }) => guide?.tags.includes(path.slice(1, -1)))
 const { siteUrl } = useAppConfig().publicSeo
-const date = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeZone: 'UTC' })
-const formatDate = (value: string) =>
-  Number.isFinite(Date.parse(value)) ? date.format(new Date(value)) : value
+useGuidePage(Boolean(guide && canonicalPath === route.path), guide?.image)
+const sections = guide?.tableOfContents.filter(({ level }) => level === 2) ?? []
+const contents = sections.length ? sections : (guide?.tableOfContents ?? [])
+const minutes = Math.max(
+  1,
+  Math.ceil((guide?.html.replace(/<[^>]+>/g, ' ').match(/\S+/g)?.length ?? 0) / 220),
+)
+const expanded = ref(false)
+const active = ref('')
+let stopTracking: (() => void) | undefined
+onMounted(() => {
+  const headings = contents.map(({ id }) => document.getElementById(id)).filter((el) => !!el)
+  if (!headings.length) return
+  function track() {
+    active.value = headings.findLast((el) => el.getBoundingClientRect().top <= 140)?.id ?? ''
+  }
+  track()
+  window.addEventListener('scroll', track, { passive: true })
+  stopTracking = () => window.removeEventListener('scroll', track)
+})
+onUnmounted(() => stopTracking?.())
+
 const authors = guide?.authors.filter(({ reviewer }) => !reviewer) ?? []
 const reviewers = guide?.authors.filter(({ reviewer }) => reviewer) ?? []
 
@@ -54,7 +73,7 @@ if (guide) {
       parentBreadcrumb: { name: 'Guides', path: '/guides/' },
       article: {
         image: guide.seo.image,
-        imageAlt: guide.image?.altText,
+        imageAlt: guide.seo.imageAlt,
         publishedAt: guide.publishedAt,
         modifiedAt: guide.modifiedAt,
         openGraphTitle: guide.seo.openGraphTitle,
@@ -72,8 +91,16 @@ if (guide) {
         textContent: JSON.stringify({
           '@context': 'https://schema.org',
           '@type': 'Article',
-          mainEntityOfPage: guide.seo.canonical,
+          mainEntityOfPage: reviewers.length
+            ? {
+                '@type': 'WebPage',
+                '@id': guide.seo.canonical,
+                reviewedBy: reviewers.map(({ name }) => ({ '@type': 'Person', name })),
+              }
+            : guide.seo.canonical,
           headline: guide.title,
+          articleSection: guide.category,
+          keywords: guide.tagTerms?.length ? guide.tagTerms.map(({ name }) => name) : undefined,
           description: guide.seo.description,
           datePublished: guide.publishedAt,
           dateModified: guide.modifiedAt || guide.publishedAt,
@@ -101,56 +128,96 @@ if (guide) {
         <span aria-current="page">{{ guide.title }}</span>
       </nav>
       <article class="guide-article">
-        <header class="guides-intro">
-          <p v-if="guide.category" class="guide-meta">{{ guide.category }}</p>
-          <h1>{{ guide.title }}</h1>
-          <p v-if="guide.excerpt">{{ guide.excerpt }}</p>
-          <div class="guide-byline">
-            <p v-for="author in authors" :key="author.name">
-              By {{ author.name
-              }}<span v-if="author.credentials.length"> · {{ author.credentials.join(', ') }}</span>
+        <header class="guide-lead">
+          <div class="guides-intro">
+            <GuideCategory :guide="guide" />
+            <h1>{{ guide.title }}</h1>
+            <p v-if="guide.shortAnswer || guide.excerpt" class="guide-answer">
+              {{ guide.shortAnswer || guide.excerpt }}
             </p>
-            <p v-for="reviewer in reviewers" :key="reviewer.name">
-              Reviewed by {{ reviewer.name
-              }}<span v-if="reviewer.credentials.length">
-                · {{ reviewer.credentials.join(', ') }}</span
+            <div class="guide-byline">
+              <p v-for="author in authors" :key="author.name" class="guide-author">
+                <img
+                  v-if="author.name.trim().toLowerCase() === 'riya'"
+                  src="/brand/riya-avatar.svg"
+                  alt=""
+                  width="36"
+                  height="36"
+                />
+                {{ author.name }}
+              </p>
+              <p v-for="reviewer in reviewers" :key="reviewer.name">
+                Reviewed by {{ reviewer.name
+                }}<span v-if="reviewer.credentials.length">
+                  · {{ reviewer.credentials.join(', ') }}</span
+                >
+              </p>
+              <p v-if="guide.publishedAt" class="guide-meta">
+                Published
+                <time :datetime="guide.publishedAt">{{ formatGuideDate(guide.publishedAt) }}</time>
+              </p>
+              <p
+                v-if="
+                  guide.modifiedAt &&
+                  formatGuideDate(guide.modifiedAt) !== formatGuideDate(guide.publishedAt || '')
+                "
+                class="guide-meta"
               >
-            </p>
-            <p v-if="guide.publishedAt" class="guide-meta">
-              Published
-              <time :datetime="guide.publishedAt">{{ formatDate(guide.publishedAt) }}</time>
-            </p>
-            <p v-if="guide.modifiedAt && guide.modifiedAt !== guide.publishedAt" class="guide-meta">
-              Updated <time :datetime="guide.modifiedAt">{{ formatDate(guide.modifiedAt) }}</time>
-            </p>
+                Updated
+                <time :datetime="guide.modifiedAt">{{ formatGuideDate(guide.modifiedAt) }}</time>
+              </p>
+              <p>{{ minutes }} min read</p>
+            </div>
+            <GuideTags :tags="guide.tagTerms" />
           </div>
+          <figure v-if="guide.image" class="guide-hero">
+            <img
+              :src="guide.image.url"
+              fetchpriority="high"
+              :alt="guide.image.altText || ''"
+              :width="guide.image.width"
+              :height="guide.image.height"
+            />
+            <figcaption v-if="guide.image.caption">{{ guide.image.caption }}</figcaption>
+          </figure>
         </header>
-        <figure v-if="guide.image" class="guide-hero">
-          <img
-            :src="guide.image.url"
-            :alt="guide.image.altText || ''"
-            :width="guide.image.width"
-            :height="guide.image.height"
-          />
-          <figcaption v-if="guide.image.caption">{{ guide.image.caption }}</figcaption>
-        </figure>
-        <aside v-if="guide.shortAnswer" class="guide-answer">
-          <p>{{ guide.shortAnswer }}</p>
-        </aside>
-        <nav v-if="guide.tableOfContents.length" class="guide-contents" aria-label="On this page">
-          <strong>On this page</strong>
-          <ul>
-            <li
-              v-for="heading in guide.tableOfContents"
-              :key="heading.id"
-              :data-level="heading.level"
-            >
-              <a :href="'#' + heading.id">{{ heading.text }}</a>
-            </li>
-          </ul>
-        </nav>
-        <!-- SEOblog sanitizes the published article HTML before returning it. -->
-        <div class="guide-prose" v-html="guide.html" />
+        <div class="guide-reading">
+          <aside v-if="contents.length || guide.download" class="guide-tools">
+            <nav v-if="contents.length" class="guide-contents" aria-label="On this page">
+              <strong>On this page</strong>
+              <button
+                type="button"
+                aria-controls="guide-sections"
+                :aria-expanded="expanded"
+                @click="expanded = !expanded"
+              >
+                <List :size="18" aria-hidden="true" /> On this page
+                <ChevronDown :size="18" aria-hidden="true" />
+              </button>
+              <ul id="guide-sections" :class="{ expanded }">
+                <li v-for="heading in contents" :key="heading.id">
+                  <a
+                    :href="'#' + heading.id"
+                    :aria-current="active === heading.id ? 'location' : undefined"
+                    >{{ heading.text }}</a
+                  >
+                </li>
+              </ul>
+            </nav>
+            <p v-if="guide.download" class="guide-download">
+              <a
+                :href="'data:text/plain;charset=utf-8,' + encodeURIComponent(guide.download.text)"
+                :download="guide.slug + '-' + guide.download.kind + '.txt'"
+              >
+                <Download :size="16" aria-hidden="true" /> Download
+                {{ guide.download.kind === 'checklist' ? 'the checklist' : 'the reference table' }}
+                (TXT)
+              </a>
+            </p>
+          </aside>
+          <!-- SEOblog sanitizes the published article HTML before returning it. -->
+          <div class="guide-prose" v-html="guide.html" />
+        </div>
       </article>
       <section v-if="guide.related.length" class="guide-related" aria-labelledby="related-guides">
         <h2 id="related-guides">Related guides</h2>

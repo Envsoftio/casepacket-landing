@@ -6,15 +6,24 @@ usePrivatePageSeo(
   'Review recent membership and ownership changes for your chamber or firm.',
 )
 const route = useRoute()
-const id = String(route.params.accountId)
+const id = computed(() => String(route.params.accountId))
+const page = ref(1)
+watch(id, () => {
+  page.value = 1
+})
 const { data, error, pending, refresh } = useDashboardFetch<{
+  page: number
+  hasMore: boolean
   events: {
+    id: string
+    actor_name: string | null
+    subject_name: string | null
     event_type: string
     subject_id: string
     created_at: number
     actor_user_id: string
   }[]
-}>(`/api/membership/accounts/${id}/audit`)
+}>(() => `/api/membership/accounts/${id.value}/audit`, { query: { page } })
 const eventLabels: Record<string, string> = {
   'organisation.created': 'Chamber or firm created',
   'organisation.renamed': 'Chamber or firm renamed',
@@ -27,6 +36,12 @@ const eventLabels: Record<string, string> = {
   'vault_recovery.member_key_released': 'Owner approved a former member’s backup restore',
   'ownership.transfer_requested': 'Ownership transfer requested',
   'ownership.transferred': 'Ownership transferred',
+  'licence_seat.assign': 'Licence seat assigned',
+  'licence_seat.reassign': 'Licence seat transferred',
+  'licence_seat.revoke': 'Licence seat removed',
+  'licence_computer.added': 'Computer registered',
+  'licence_computer.removed': 'Computer removed',
+  'licence_computer.replacement_approved': 'Computer replacement approved',
 }
 </script>
 <template>
@@ -52,12 +67,16 @@ const eventLabels: Record<string, string> = {
         <ol v-if="data?.events.length" class="customer-activity-list mt-4">
           <li
             v-for="item in data.events"
-            :key="item.event_type + item.created_at"
+            :key="item.id"
             class="flex flex-wrap justify-between gap-2 py-3 text-sm"
           >
-            <span class="font-semibold">{{
-              eventLabels[item.event_type] || 'Chamber or firm updated'
-            }}</span>
+            <div class="min-w-0 wrap-anywhere">
+              <span class="font-semibold">{{
+                eventLabels[item.event_type] || 'Chamber or firm updated'
+              }}</span>
+              <p v-if="item.actor_name" class="text-casepacket-muted">By {{ item.actor_name }}</p>
+              <p v-if="item.subject_name">For {{ item.subject_name }}</p>
+            </div>
             <NuxtTime
               time-zone="Asia/Kolkata"
               locale="en-IN"
@@ -69,6 +88,29 @@ const eventLabels: Record<string, string> = {
           </li>
         </ol>
         <p v-else class="ui-empty mt-3">No activity yet.</p>
+        <nav
+          v-if="data && (data.page > 1 || data.hasMore)"
+          class="mt-4 flex gap-3 items-center"
+          aria-label="Activity pages"
+        >
+          <button
+            type="button"
+            class="ui-button ui-button--secondary"
+            :disabled="pending || data.page <= 1"
+            @click="page--"
+          >
+            Newer
+          </button>
+          <span role="status">Page {{ data.page }}</span>
+          <button
+            type="button"
+            class="ui-button ui-button--secondary"
+            :disabled="pending || !data.hasMore"
+            @click="page++"
+          >
+            Older
+          </button>
+        </nav>
       </section>
     </div>
   </NuxtLayout>

@@ -8,13 +8,27 @@ const unsuperseded =
   'NOT EXISTS (SELECT 1 FROM licence_term revision WHERE revision.supersedes_id=t.id)'
 const current = `t.revoked_at IS NULL AND t.starts_at<=?2 AND t.ends_at>?2 AND ${unsuperseded}`
 
+// Older staff edits always wrote staff_grant, even for paid terms. Follow only
+// this account's ancestors. The unique purchase_id belongs to the original row.
+const termColumns = `t.*, CASE
+  WHEN t.source='staff_grant' AND t.supersedes_id IS NOT NULL AND EXISTS (
+    WITH RECURSIVE ancestors(id) AS (
+      SELECT t.supersedes_id
+      UNION
+      SELECT parent.supersedes_id FROM licence_term parent JOIN ancestors ON parent.id=ancestors.id
+      WHERE parent.account_id=t.account_id AND parent.supersedes_id IS NOT NULL
+    )
+    SELECT 1 FROM ancestors JOIN licence_term paid ON paid.id=ancestors.id
+      WHERE paid.account_id=t.account_id AND paid.source='purchase'
+  ) THEN 'purchase' ELSE t.source END AS effective_source`
+
 function view(row: Row) {
   return {
     id: String(row.id),
     seatQuantity: Number(row.seat_quantity),
     startsAt: Number(row.starts_at),
     endsAt: Number(row.ends_at),
-    source: String(row.source),
+    source: String(row.effective_source),
     reference: String(row.reference),
     reason: String(row.reason),
     revokedAt: row.revoked_at === null ? null : Number(row.revoked_at),
@@ -25,7 +39,7 @@ export async function currentLicenceTerm(db: Database, accountId: string, now = 
   const {
     rows: [row],
   } = await db.execute({
-    sql: `SELECT t.* FROM licence_term t WHERE t.account_id=?1 AND ${current}
+    sql: `SELECT ${termColumns} FROM licence_term t WHERE t.account_id=?1 AND ${current}
       ORDER BY t.starts_at DESC,t.created_at DESC,t.id DESC LIMIT 1`,
     args: [accountId, now],
   })
@@ -34,7 +48,7 @@ export async function currentLicenceTerm(db: Database, accountId: string, now = 
 
 export async function listLicenceTerms(db: Database, accountId: string) {
   const { rows } = await db.execute({
-    sql: `SELECT t.* FROM licence_term t WHERE t.account_id=? AND ${unsuperseded}
+    sql: `SELECT ${termColumns} FROM licence_term t WHERE t.account_id=? AND ${unsuperseded}
       ORDER BY t.starts_at DESC,t.created_at DESC,t.id DESC LIMIT 50`,
     args: [accountId],
   })
@@ -69,7 +83,7 @@ export async function preparePurchaseTerm(
 ) {
   const { id, accountId, buyerId, quantity, paidAt } = purchase
   const { rows } = await db.execute({
-    sql: `SELECT t.* FROM licence_term t WHERE t.account_id=? AND t.revoked_at IS NULL
+    sql: `SELECT ${termColumns} FROM licence_term t WHERE t.account_id=? AND t.revoked_at IS NULL
       AND t.ends_at>? AND ${unsuperseded} ORDER BY t.starts_at,t.ends_at`,
     args: [accountId, paidAt],
   })
@@ -79,9 +93,9 @@ export async function preparePurchaseTerm(
   for (const term of rows) {
     if (Number(term.starts_at) >= endOfTerm(start)) break
     if (Number(term.ends_at) <= start) continue
-    if (term.source === 'purchase' || assigned > quantity) {
+    if (term.effective_source === 'purchase' || assigned > quantity) {
       start = Number(term.ends_at)
-      if (term.source === 'staff_grant') preservedStaffTerm = true
+      if (term.effective_source === 'staff_grant') preservedStaffTerm = true
     }
   }
   const end = endOfTerm(start)
@@ -100,7 +114,7 @@ export async function preparePurchaseTerm(
   }
   for (const term of rows) {
     if (
-      term.source !== 'staff_grant' ||
+      term.effective_source !== 'staff_grant' ||
       Number(term.starts_at) >= end ||
       Number(term.ends_at) <= start
     )
@@ -225,16 +239,19 @@ export async function changeLicenceTerm(
     let previous: Row | undefined
     if (action !== 'grant') {
       const { rows } = await tx.execute({
-        sql: `SELECT t.* FROM licence_term t WHERE t.account_id=? AND t.id=? AND t.revoked_at IS NULL AND ${unsuperseded}`,
+        sql: `SELECT ${termColumns} FROM licence_term t WHERE t.account_id=? AND t.id=? AND t.revoked_at IS NULL AND ${unsuperseded}`,
         args: [accountId, String(previousId)],
       })
       previous = rows[0]
       if (!previous) applicationFailure(409)
     }
-    const quantity = revoking ? Number(previous!.seat_quantity) : Number(seatQuantity)
+    const personal = account.account_type === 'personal'
+    if (personal && !revoking && seatQuantity !== 1) applicationFailure(422)
+    // Personal edits change dates only. A purchase may already cover multiple devices.
+    const quantity =
+      previous && (revoking || personal) ? Number(previous.seat_quantity) : Number(seatQuantity)
     const start = revoking ? Number(previous!.starts_at) : Number(startsAt)
     const end = revoking ? Number(previous!.ends_at) : Number(endsAt)
-    if (account.account_type === 'personal' && quantity !== 1) applicationFailure(422)
     if (!revoking) {
       const {
         rows: [collision],
@@ -250,13 +267,14 @@ export async function changeLicenceTerm(
     await tx.execute({
       sql: `INSERT INTO licence_term
         (id,account_id,seat_quantity,starts_at,ends_at,source,reference,reason,created_by_user_id,created_at,supersedes_id,revoked_at,revocation_reason)
-        VALUES (?,?,?,?,?,'staff_grant',?,?,?,?,?,?,?)`,
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       args: [
         id,
         accountId,
         quantity,
         start,
         end,
+        previous?.effective_source ?? 'staff_grant',
         revoking ? String(previous!.reference) : String(reference),
         reason.trim(),
         actorId,
@@ -411,18 +429,25 @@ export async function readLicenceSeats(
   userId: string,
   canManage: boolean,
 ) {
+  // Rank before restricting the roster to the viewer. Match seatWithinCapacity,
+  // including its tie-break for assignments created in the same millisecond.
   const { rows } = await db.execute({
-    sql: `SELECT m.user_id,u.name,m.role,s.id AS assignment_id,s.assigned_at
+    sql: `WITH assignments AS (
+        SELECT user_id,assigned_at,ROW_NUMBER() OVER (ORDER BY assigned_at,id) AS position
+        FROM licence_seat_assignment WHERE account_id=?1 AND ended_at IS NULL
+      )
+      SELECT m.user_id,u.name,CASE WHEN ?2 THEN u.email END AS email,m.role,s.position,s.assigned_at
       FROM account_membership m JOIN user u ON u.id=m.user_id
-      LEFT JOIN licence_seat_assignment s ON s.account_id=m.account_id AND s.user_id=m.user_id AND s.ended_at IS NULL
-      WHERE m.account_id=? AND (? OR m.user_id=?) ORDER BY u.name,m.user_id`,
+      LEFT JOIN assignments s ON s.user_id=m.user_id
+      WHERE m.account_id=?1 AND (?2 OR m.user_id=?3) ORDER BY u.name,m.user_id`,
     args: [accountId, Number(canManage), userId],
   })
   return rows.map((row) => ({
     userId: String(row.user_id),
     name: String(row.name),
     role: String(row.role),
-    assigned: row.assignment_id !== null,
+    email: row.email === null ? null : String(row.email),
+    position: row.position === null ? null : Number(row.position),
     assignedAt: row.assigned_at === null ? null : Number(row.assigned_at),
   }))
 }

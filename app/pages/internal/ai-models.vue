@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { aiFeatureLabels as featureLabels } from '~/utils/ai-feature-labels'
 import { parseApiError } from '~/utils/api-error'
 
 definePageMeta({ layout: false, pageTransition: false })
@@ -7,7 +8,11 @@ usePrivatePageSeo('AI models', 'Manage local AI model downloads for CasePacket.'
 const { data, error, refresh, pending } = useDashboardFetch('/api/internal/ai-models')
 const ocrPending = ref(false)
 const ocrError = ref('')
-async function changeOcrRecovery(control: 'download' | 'execution', enabled: boolean) {
+const reviewOcr = ref<{ control: 'download' | 'execution'; enabled: boolean }>()
+async function changeOcrRecovery() {
+  if (!reviewOcr.value || ocrPending.value) return
+  const { control, enabled } = reviewOcr.value
+  reviewOcr.value = undefined
   ocrPending.value = true
   ocrError.value = ''
   try {
@@ -41,6 +46,7 @@ const {
   immediate: false,
   server: false,
   query: computed(() => ({
+    scope: 'installations',
     days: reportDays.value,
     page: reportPage.value,
     installation: reportInstallation.value || undefined,
@@ -53,6 +59,24 @@ const {
   })),
   watch: false,
 })
+const {
+  data: usage,
+  error: usageError,
+  pending: usagePending,
+  execute: viewUsage,
+} = useDashboardFetch('/api/internal/ai-analytics', {
+  immediate: false,
+  server: false,
+  watch: false,
+  query: computed(() => ({ days: reportDays.value })),
+})
+function loadReports(reset = false) {
+  if (reset) {
+    reportPage.value = 1
+    reportInstallation.value = ''
+  }
+  return Promise.all([viewUsage(), viewReports()])
+}
 const reportLabels: Record<string, string> = {
   installed: 'Installed',
   removed: 'Removed',
@@ -67,22 +91,6 @@ const modelFilters = computed(() =>
       .map(({ id, displayName }) => [id, displayName]),
   ),
 )
-const featureLabels: Record<string, string> = {
-  'AI-01': 'Organize documents',
-  'AI-02': 'Suggest document type',
-  'AI-03': 'Suggest tags',
-  'AI-04': 'Summarize documents',
-  'AI-05': 'Extract key information',
-  'AI-06': 'Review bundle',
-  'AI-07': 'Smart search',
-  'AI-08': 'Extract chronology events',
-  'AI-11': 'Matter overview',
-  'AI-12': 'Organize bundle',
-  'AI-13': 'Document factsheet',
-  'AI-14': 'Extract court directions',
-  'AI-15': 'Review references',
-  'AI-16': 'Hearing preparation brief',
-}
 async function reportDetails(id: string) {
   reportInstallation.value = reportInstallation.value === id ? '' : id
   await viewReports()
@@ -142,7 +150,9 @@ function pageReports(offset: number) {
             type="button"
             class="ui-button ui-button--secondary"
             :disabled="ocrPending"
-            @click="changeOcrRecovery('download', !data.ocrRecovery.download_enabled)"
+            @click="
+              reviewOcr = { control: 'download', enabled: !data.ocrRecovery.download_enabled }
+            "
           >
             {{ data.ocrRecovery.download_enabled ? 'Pause downloads' : 'Allow downloads' }}
           </button>
@@ -162,11 +172,28 @@ function pageReports(offset: number) {
             type="button"
             class="ui-button ui-button--secondary"
             :disabled="ocrPending"
-            @click="changeOcrRecovery('execution', !data.ocrRecovery.execution_enabled)"
+            @click="
+              reviewOcr = { control: 'execution', enabled: !data.ocrRecovery.execution_enabled }
+            "
           >
             {{ data.ocrRecovery.execution_enabled ? 'Pause use' : 'Allow use' }}
           </button>
         </div>
+        <ActionReview
+          v-if="reviewOcr"
+          title="Change better scan search for all users?"
+          confirm-label="Confirm change"
+          @cancel="reviewOcr = undefined"
+          @confirm="changeOcrRecovery"
+        >
+          {{ reviewOcr.enabled ? 'Allow' : 'Pause' }}
+          {{ reviewOcr.control === 'download' ? 'downloads' : 'use on installed devices' }}.
+          {{
+            reviewOcr.control === 'download'
+              ? 'This does not change whether existing copies can run.'
+              : 'Devices receive this change at their next online check.'
+          }}
+        </ActionReview>
         <p v-if="ocrError" role="alert" class="portal-error mt-4">{{ ocrError }}</p>
       </section>
       <section class="ui-card mt-6" aria-labelledby="ai-report-heading">
@@ -180,10 +207,16 @@ function pageReports(offset: number) {
           <button
             type="button"
             class="ui-button ui-button--secondary"
-            :disabled="reportsPending"
-            @click="viewReports()"
+            :disabled="reportsPending || usagePending"
+            @click="loadReports()"
           >
-            {{ reportsPending ? 'Loading…' : reports ? 'Refresh reports' : 'View reports' }}
+            {{
+              reportsPending || usagePending
+                ? 'Loading…'
+                : reports
+                  ? 'Refresh reports'
+                  : 'View reports'
+            }}
           </button>
         </div>
         <p v-if="reportError" role="alert" class="portal-error mt-4">
@@ -193,25 +226,31 @@ function pageReports(offset: number) {
           <div class="mt-4 flex flex-wrap items-center gap-4 text-sm">
             <label>
               Reporting period
-              <select class="ui-input" v-model="reportDays" @change="filterReports()">
+              <select class="ui-input" v-model="reportDays" @change="loadReports(true)">
                 <option value="7">Last 7 days</option>
                 <option value="30">Last 30 days</option>
                 <option value="90">Last 90 days</option>
               </select>
             </label>
-            <p>
-              Refreshed
+            <p v-if="usage && usage.days === Number(reportDays) && !usageError">
+              All accounts · Refreshed
               <NuxtTime
                 time-zone="Asia/Kolkata"
                 locale="en-IN"
-                :datetime="reports.usage.refreshedAt"
+                :datetime="usage.refreshedAt"
                 date-style="medium"
                 time-style="short"
               />
             </p>
           </div>
-          <AiUsageReport :usage="reports.usage" />
+          <p v-if="usageError" class="portal-error" role="alert">
+            {{ parseApiError(usageError).text }}
+          </p>
+          <AiUsageReport v-else-if="usage && usage.days === Number(reportDays)" :usage="usage" />
           <h3 class="mt-4 font-semibold">Last reported setup by device</h3>
+          <p class="mt-1 text-sm text-casepacket-muted">
+            Filters below apply only to the device list. The totals above cover all accounts.
+          </p>
           <form class="staff-toolbar mt-3 text-sm" @submit.prevent="filterReports()">
             <label class="grid gap-1">
               Feature
@@ -332,7 +371,9 @@ function pageReports(offset: number) {
             <button
               type="button"
               class="ui-button ui-button--secondary"
-              :disabled="reports.installations.length < 100 || reportsPending"
+              :disabled="
+                reports.page >= 10000 || reports.installations.length < 100 || reportsPending
+              "
               @click="pageReports(1)"
             >
               Next page

@@ -1,3 +1,4 @@
+import { reportPage } from '../../utils/report-query'
 import { randomUUID } from 'node:crypto'
 import { applicationRoute, applicationFailure } from '../../utils/application-error'
 import { client } from '../../../lib/db'
@@ -22,9 +23,8 @@ export default applicationRoute('/api/internal/customers', async (event) => {
   )
     applicationFailure(422)
   const search = typeof query.search === 'string' ? query.search.trim() : ''
-  const page = typeof query.page === 'string' ? Number(query.page) : 1
-  if (search.length > 100 || !Number.isSafeInteger(page) || page < 1 || page > 1000)
-    applicationFailure(422)
+  const page = reportPage(query.page)
+  if (search.length > 100) applicationFailure(422)
 
   const result = await listCustomers(client, search, page, query.trial, Date.now(), query.signup)
   await client.execute({

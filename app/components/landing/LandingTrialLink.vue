@@ -33,5 +33,7 @@ function startTrial(event: MouseEvent) {
 </script>
 
 <template>
-  <a href="/sign-up" rel="noreferrer" @click="startTrial" @auxclick="startTrial"><slot /></a>
+  <a class="trial-link" href="/sign-up" rel="noreferrer" @click="startTrial" @auxclick="startTrial">
+    <slot />
+  </a>
 </template>

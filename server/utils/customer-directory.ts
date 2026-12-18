@@ -93,7 +93,7 @@ export async function listCustomers(
       endingSoon: Number(counts?.ending_soon ?? 0),
     },
     page,
-    hasMore: result.rows.length > customerPageSize,
+    hasMore: page < 1000 && result.rows.length > customerPageSize,
   }
 }
 

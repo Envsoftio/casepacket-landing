@@ -14,6 +14,31 @@ const notice = ref('')
 const assigned = computed(() => data.value?.seats.filter((seat) => seat.assigned) ?? [])
 const available = computed(() => data.value?.seats.filter((seat) => !seat.assigned) ?? [])
 
+const billingContact = computed(
+  () =>
+    data.value?.seats.find((s) => s.role === 'billing_manager') ??
+    data.value?.seats.find((s) => s.role === 'owner'),
+)
+const removal = ref<string>()
+const removing = computed(() => assigned.value.find((s) => s.userId === removal.value))
+watch(url, () => {
+  removal.value = undefined
+})
+function removeSeat() {
+  const id = removing.value?.userId
+  removal.value = undefined
+  if (id) void update('revoke', id)
+}
+
+defineExpose({
+  refresh: async () => {
+    selection.value = {}
+    notice.value = ''
+    problem.value = ''
+    await refresh()
+  },
+})
+
 async function update(
   action: 'assign' | 'revoke' | 'reassign',
   userId: string,
@@ -45,7 +70,7 @@ async function update(
     <p v-if="error" class="portal-error mt-3" role="alert">{{ parseApiError(error).text }}</p>
     <p v-else-if="pending && !data" class="mt-3 text-sm" role="status">Loading licence seats…</p>
     <template v-else-if="data?.canManage">
-      <p class="mt-2 text-sm">{{ assigned.length }} of {{ data.seatQuantity }} seats in use.</p>
+      <p class="mt-2 text-sm">{{ assigned.length }} assigned · {{ data.seatQuantity }} licensed</p>
       <p
         v-if="data.seatQuantity && assigned.length > data.seatQuantity"
         class="portal-error mt-3"
@@ -59,39 +84,80 @@ async function update(
       <p v-if="!data.seatQuantity" class="mt-2 text-sm">
         An active licence is required to assign seats.
       </p>
+      <ActionReview
+        v-if="removing"
+        title="Remove licence seat?"
+        confirm-label="Confirm removal"
+        @cancel="removal = undefined"
+        @confirm="removeSeat"
+      >
+        {{ removing.name }} ({{ removing.email }}) will lose this seat. They will remain a member of
+        the workspace. Offline access can continue until the current grant expires.
+      </ActionReview>
+      <p
+        v-if="
+          billingContact?.email &&
+          data.seatQuantity &&
+          assigned.length >= data.seatQuantity &&
+          available.length
+        "
+        class="mt-3 text-sm"
+      >
+        All seats are assigned. For more seats, contact
+        <a
+          class="ui-action-link wrap-anywhere"
+          :href="`mailto:${encodeURIComponent(billingContact.email).replace('%40', '@')}`"
+          >{{ billingContact.name }} ({{ billingContact.email }})</a
+        >.
+      </p>
       <p v-if="problem" class="portal-error mt-3" role="alert">{{ problem }}</p>
       <p v-if="notice" class="portal-notice mt-3" role="status">{{ notice }}</p>
-      <ul v-if="data.seatQuantity" class="licence-seat-list mt-3 divide-y divide-casepacket-rule">
-        <li v-for="seat in data.seats" :key="seat.userId" class="licence-seat-row">
-          <span class="font-semibold">{{ seat.name }}</span>
+      <ul
+        v-if="data.seatQuantity || assigned.length"
+        class="licence-seat-list mt-3 divide-y divide-casepacket-rule"
+      >
+        <li
+          v-for="seat in data.seatQuantity ? data.seats : assigned"
+          :key="seat.userId"
+          class="licence-seat-row"
+        >
+          <span class="wrap-anywhere font-semibold"
+            >{{ seat.name }}
+            <span class="block text-xs font-normal text-casepacket-muted">{{ seat.email }}</span>
+            <span v-if="seat.assigned && !seat.active" class="block text-xs"
+              >Assigned without current access</span
+            >
+          </span>
           <template v-if="seat.assigned">
             <button
               type="button"
               class="ui-button ui-button--danger ui-button--sm"
               :disabled="busy"
-              @click="update('revoke', seat.userId)"
+              :aria-label="`Remove seat from ${seat.name} (${seat.email})`"
+              @click="removal = seat.userId"
             >
               Remove seat
             </button>
             <form
-              v-if="available.length"
-              class="licence-seat-transfer"
+              v-if="available.length && assigned.length <= data.seatQuantity"
+              class="licence-seat-transfer min-w-0 max-w-full"
               @submit.prevent="update('reassign', selection[seat.userId] || '', seat.userId)"
             >
               <select
                 class="ui-input"
                 v-model="selection[seat.userId]"
-                :aria-label="`Transfer ${seat.name}’s seat to`"
+                :aria-label="`Transfer seat from ${seat.name} (${seat.email}) to`"
                 required
               >
                 <option disabled value="">Select a member</option>
                 <option v-for="member in available" :key="member.userId" :value="member.userId">
-                  {{ member.name }}
+                  {{ member.name }} ({{ member.email }})
                 </option>
               </select>
               <button
                 type="submit"
                 class="ui-button ui-button--secondary ui-button--sm"
+                :aria-label="`Transfer seat from ${seat.name} (${seat.email})`"
                 :disabled="busy || !selection[seat.userId]"
               >
                 Transfer seat
@@ -102,6 +168,7 @@ async function update(
             v-else
             type="button"
             class="ui-button ui-button--secondary ui-button--sm"
+            :aria-label="`Assign seat to ${seat.name} (${seat.email})`"
             :disabled="busy || assigned.length >= data.seatQuantity"
             @click="update('assign', seat.userId)"
           >
@@ -114,7 +181,7 @@ async function update(
       {{
         !data.seatQuantity
           ? 'This workspace has no licence yet.'
-          : data.seats[0]?.assigned
+          : data.seats[0]?.active
             ? 'You have a seat for the current licence.'
             : 'You have no seat for the current licence.'
       }}

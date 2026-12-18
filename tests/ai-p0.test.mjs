@@ -385,7 +385,9 @@ test('Q8 cutover preserves existing tier settings and release-level reporting', 
           downloads_updated_by_user_id AS updated_by_user_id FROM ai_model
           WHERE downloads_enabled IS NOT NULL ORDER BY id`,
       )
-    ).rows.filter(({ model_id }) => model_id !== separate.id && model_id !== 'ocr:paddleocr-vl-1.6'),
+    ).rows.filter(
+      ({ model_id }) => model_id !== separate.id && model_id !== 'ocr:paddleocr-vl-1.6',
+    ),
     controls
       .map(([model_id, enabled]) => ({
         model_id,
@@ -1204,6 +1206,8 @@ test('feature activity requires separate consent and retries count one logical j
       terminal: 1,
       executed: 1,
       activeAccounts: 1,
+      users: 1,
+      modelUsers: 1,
       completed: 1,
       partial: 0,
       cancelled: 0,

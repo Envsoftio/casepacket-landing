@@ -8,7 +8,9 @@ const customerAccount = `NOT EXISTS (
 const accountEvents = `e.event_type IN (
   'invitation.created', 'invitation.revoked', 'invitation.reissued', 'invitation.accepted',
   'membership.role_changed', 'membership.removed', 'ownership.transfer_requested', 'ownership.transferred',
-  'vault_recovery.member_key_released'
+  'vault_recovery.member_key_released','organisation.renamed',
+  'licence_seat.assign','licence_seat.reassign','licence_seat.revoke',
+  'licence_computer.added','licence_computer.removed','licence_computer.replacement_approved'
 )`
 const needsSupport = "t.status IN ('open', 'awaiting_support')"
 const matchingAudit = `e.account_id = a.id AND ${accountEvents}`
@@ -90,7 +92,7 @@ export async function listAccountActivity(db: Client, search: string, type: stri
       lastActivityAt: Number(row.last_activity_at),
       needsSupport: Number(row.needs_support),
     })),
-    hasMore: rows.length > pageSize,
+    hasMore: page < 1000 && rows.length > pageSize,
   }
 }
 
@@ -134,7 +136,7 @@ export async function getAccountActivity(db: Client, accountId: string, page: nu
       ticketId: row.ticket_id ? String(row.ticket_id) : null,
       createdAt: Number(row.created_at),
     })),
-    hasMore: events.length > pageSize,
+    hasMore: page < 1000 && events.length > pageSize,
   }
 }
 

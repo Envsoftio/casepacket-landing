@@ -109,11 +109,14 @@ async function sendReminder() {
         message: reminderMessage.value,
       },
     })
-    reminderNotice.value = `Reminder sent to ${draft.email}.`
+    reminderNotice.value = `Mail provider accepted the reminder for ${draft.email}.`
     await nextTick()
     reminderDone.value?.focus()
   } catch (cause) {
-    reminderError.value = `Could not confirm the reminder was sent. ${parseApiError(cause).text}`
+    const problem = parseApiError(cause)
+    reminderError.value = problem.code.startsWith('TRIAL_REMINDER_')
+      ? problem.text
+      : `Could not confirm the reminder was sent. ${problem.text}`
   } finally {
     reminderSending.value = false
   }
@@ -297,7 +300,11 @@ function goToPage(nextPage: number) {
                     />
                   </p>
                   <button
-                    v-if="customer.trialEndingSoon && customer.trialExpiresAt !== null"
+                    v-if="
+                      customer.emailVerified &&
+                      customer.trialEndingSoon &&
+                      customer.trialExpiresAt !== null
+                    "
                     type="button"
                     @click="draftReminder(customer, customer.trialExpiresAt)"
                     :aria-label="`Draft trial reminder for ${customer.name || customer.email}`"

@@ -1,3 +1,4 @@
+import { reportDays } from '../../utils/report-query'
 import { client } from '../../../lib/db'
 import { getStaffAccess } from '../../../lib/staff-access'
 import { applicationFailure, applicationRoute } from '../../utils/application-error'
@@ -11,5 +12,5 @@ export default applicationRoute('/api/internal/ai-analytics', async (event) => {
   if (!staff?.active || !['product_analyst', 'super_admin'].includes(staff.role))
     applicationFailure(403)
   const days = getQuery(event).days
-  return readAiReportUsage(client, days === '7' ? 7 : days === '90' ? 90 : 30)
+  return readAiReportUsage(client, reportDays(days))
 })

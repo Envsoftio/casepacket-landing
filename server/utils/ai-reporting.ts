@@ -46,10 +46,48 @@ const kinds = new Set([
   'resource_wait',
   'reporting_gap',
   'app_foreground',
+  'app_feature',
   ...transferSignals,
 ])
-const modelFeatures = new Set(['AI-01', 'AI-02', 'AI-04', 'AI-05', 'AI-07', 'AI-08', 'AI-14'])
-const localFeatures = new Set(['AI-06', 'AI-11', 'AI-12', 'AI-13', 'AI-15', 'AI-16'])
+const appActions = new Set([
+  'matter_created',
+  'document_imported',
+  'bundle_submitted',
+  'preflight_submitted',
+  'ocr_submitted',
+  'compression_submitted',
+  'ocr_review_saved',
+])
+const factsFeatures = [
+  'AIQ-40',
+  'AIQ-41',
+  'AIQ-42',
+  'AIQ-43',
+  'synopsis',
+  'later_filings',
+  'AIQ-48-directions',
+  'AIQ-facts-and-chronology',
+]
+const modelFeatures = new Set([
+  'AI-01',
+  'AI-02',
+  'AI-04',
+  'AI-05',
+  'AI-07',
+  'AI-08',
+  'AI-14',
+  'AI-16',
+  ...factsFeatures,
+])
+const localFeatures = new Set([
+  'AI-06',
+  'AI-11',
+  'AI-12',
+  'AI-13',
+  'AI-15',
+  'AI-16',
+  'later_filings',
+])
 const features = new Set([...modelFeatures, ...localFeatures])
 const reviewFeatures = new Set(['AI-01', 'AI-02', 'AI-03', 'AI-04', 'AI-05', 'AI-08', 'AI-14'])
 const outcomes = new Set(['completed', 'partial', 'cancelled', 'deferred', 'failed'])
@@ -114,7 +152,7 @@ function attemptData(record: unknown, currentHour: number, cutoff: number) {
     'attempt',
   ])
   if (
-    schema_version !== 1 ||
+    (schema_version !== 1 && schema_version !== 2) ||
     typeof id !== 'string' ||
     !uuid.test(id) ||
     !modelTier(model) ||
@@ -134,6 +172,7 @@ function attemptData(record: unknown, currentHour: number, cutoff: number) {
     loadMs,
     loaded,
     inferenceMs,
+    tokens,
   } = exact(attempt, [
     'jobId',
     'feature',
@@ -144,12 +183,24 @@ function attemptData(record: unknown, currentHour: number, cutoff: number) {
     'loadMs',
     'loaded',
     'inferenceMs',
+    ...(schema_version === 2 ? ['tokens'] : []),
   ])
+  let promptTokens: number | null = null
+  let generatedTokens: number | null = null
+  if (schema_version === 2) {
+    const { prompt, generated } = exact(tokens, ['prompt', 'generated'])
+    const valid = (n: unknown): n is number =>
+      typeof n === 'number' && Number.isSafeInteger(n) && n >= 0 && n <= 100_000_000
+    if (!valid(prompt) || !valid(generated) || inferenceMs === null || model === 'search')
+      applicationFailure(422)
+    promptTokens = prompt
+    generatedTokens = generated
+  }
   if (
     typeof jobId !== 'string' ||
     !uuid.test(jobId) ||
     typeof feature !== 'string' ||
-    !modelFeatures.has(feature) ||
+    (!modelFeatures.has(feature) && feature !== 'background_facts') ||
     typeof releaseSha256 !== 'string' ||
     !digest.test(releaseSha256) ||
     (backend !== 'cpu' && backend !== 'metal' && backend !== 'vulkan') ||
@@ -178,6 +229,8 @@ function attemptData(record: unknown, currentHour: number, cutoff: number) {
     loadMs,
     loaded: loaded === null ? null : Number(loaded),
     inferenceMs,
+    promptTokens,
+    generatedTokens,
   }
 }
 
@@ -300,6 +353,7 @@ function eventData(record: unknown, currentHour: number, cutoff: number) {
   const hasModel = !!record && typeof record === 'object' && Object.hasOwn(record, 'model')
   const keys = ['id', 'kind', 'hour']
   if (jobEvent) keys.push('job')
+  if (kind === 'app_feature') keys.push('action')
   if (kind === 'reporting_gap') keys.push('count')
   if (hasModel) keys.push('model')
   const item = exact(record, keys)
@@ -321,6 +375,7 @@ function eventData(record: unknown, currentHour: number, cutoff: number) {
     (kind === 'job_requested' ||
       kind === 'reporting_gap' ||
       kind === 'app_foreground' ||
+      kind === 'app_feature' ||
       !modelTier(model))
   )
     applicationFailure(422)
@@ -343,6 +398,18 @@ function eventData(record: unknown, currentHour: number, cutoff: number) {
     fallback: null,
     executionKind: null,
     droppedEvents: typeof droppedEvents === 'number' ? droppedEvents : null,
+  }
+  if (kind === 'app_feature') {
+    if (typeof item.action !== 'string' || !appActions.has(item.action)) applicationFailure(422)
+    return {
+      ...base,
+      modelId: 'app',
+      jobId: null,
+      feature: item.action,
+      outcome: null,
+      durationMs: null,
+      executed: null,
+    }
   }
   if (!jobEvent)
     return { ...base, jobId: null, feature: null, outcome: null, durationMs: null, executed: null }
@@ -379,7 +446,10 @@ function eventData(record: unknown, currentHour: number, cutoff: number) {
     (executionKind !== undefined && !local) ||
     (!local && !modelFeatures.has(feature)) ||
     (local &&
-      (!localFeatures.has(feature) ||
+      (!(
+        localFeatures.has(feature) ||
+        (executionKind === 'cached' && factsFeatures.includes(feature))
+      ) ||
         executed ||
         hasModel ||
         usedModels !== undefined ||
@@ -670,6 +740,7 @@ export async function updateAiReporting(
       data.events.some((event) => {
         if (event?.kind === 'reporting_gap') return false
         const isFeature = [
+          'app_feature',
           'job_requested',
           'job_terminal',
           'model_attempt',
@@ -740,8 +811,8 @@ export async function updateAiReporting(
         await tx.execute({
           sql: `INSERT OR IGNORE INTO ai_reporting_model_attempt
             (installation_id,id,job_id,feature,model_id,release_sha256,backend,outcome,
-             hour,received_at,duration_ms,load_ms,loaded,inference_ms)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+             hour,received_at,duration_ms,load_ms,loaded,inference_ms,prompt_tokens,generated_tokens)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           args: [
             installation,
             item.id,
@@ -757,6 +828,8 @@ export async function updateAiReporting(
             item.loadMs,
             item.loaded,
             item.inferenceMs,
+            item.promptTokens,
+            item.generatedTokens,
           ],
         })
         accepted.push(item.id)
@@ -792,6 +865,7 @@ export async function updateAiReporting(
       const day = Math.floor(item.hour / 24)
       if (
         saved.rowsAffected === 1 &&
+        item.kind !== 'app_feature' &&
         item.feature &&
         day >= firstReportingDay(now, aggregateDays)
       ) {
@@ -990,6 +1064,8 @@ export async function readAiReportUsage(db: Client, days: number) {
     sql: `SELECT d.feature,
            SUM(d.requested) AS requested, SUM(d.terminal) AS terminal,
            SUM(d.executed) AS executed,
+           COUNT(DISTINCT CASE WHEN d.requested>0 OR d.terminal>0 THEN i.user_id END) AS users,
+           COUNT(DISTINCT CASE WHEN d.executed>0 THEN i.user_id END) AS model_users,
            COUNT(DISTINCT CASE WHEN d.executed>0 THEN i.account_id END) AS active_accounts,
            SUM(d.completed) AS completed, SUM(d.partial) AS partial,
            SUM(d.cancelled) AS cancelled, SUM(d.deferred) AS deferred,
@@ -1001,6 +1077,25 @@ export async function readAiReportUsage(db: Client, days: number) {
      WHERE i.enabled=1 AND i.feature_activity=1 AND d.day>=?
      GROUP BY feature ORDER BY feature`,
     args: [featureStart],
+  })
+  // Count people once across devices. Keep app actions out of AI job totals.
+  const actions = await db.execute({
+    sql: `SELECT e.feature, COUNT(*) AS actions, COUNT(DISTINCT i.user_id) AS users
+      FROM ai_reporting_event e JOIN ai_reporting_installation i ON i.id=e.installation_id
+      WHERE e.kind='app_feature' AND i.enabled=1 AND i.feature_activity=1
+        AND e.hour BETWEEN ? AND ? AND e.received_at>=?
+      GROUP BY e.feature ORDER BY actions DESC,e.feature`,
+    args: [boundary, Math.floor(now / HOUR), now - reportingRetention],
+  })
+  // Never join attempts to daily totals. One job can have several model attempts.
+  const tokenUsage = await db.execute({
+    sql: `SELECT a.feature, a.model_id, COUNT(*) AS attempts, COUNT(a.prompt_tokens) AS measured,
+        SUM(a.prompt_tokens) AS prompt, SUM(a.generated_tokens) AS generated
+      FROM ai_reporting_model_attempt a JOIN ai_reporting_installation i ON i.id=a.installation_id
+      WHERE i.enabled=1 AND i.feature_activity=1 AND a.inference_ms IS NOT NULL
+        AND a.model_id<>? AND a.hour BETWEEN ? AND ? AND a.received_at>=?
+      GROUP BY a.feature,a.model_id ORDER BY SUM(a.prompt_tokens+a.generated_tokens) DESC,a.feature,a.model_id`,
+    args: [modelsByTier.search, boundary, Math.floor(now / HOUR), now - reportingRetention],
   })
   const models = await db.execute({
     sql: `WITH recent AS (
@@ -1042,7 +1137,7 @@ export async function readAiReportUsage(db: Client, days: number) {
           MAX(CASE WHEN samples>=5 AND position=(95*samples+99)/100 THEN duration_ms END) AS p95
         FROM timing GROUP BY model_id
       ), known AS (
-        SELECT DISTINCT model_id FROM recent WHERE kind NOT IN ('job_requested','review_counts','reporting_gap','app_foreground') AND execution_kind IS NULL
+        SELECT DISTINCT model_id FROM recent WHERE kind NOT IN ('job_requested','review_counts','reporting_gap','app_foreground','app_feature') AND execution_kind IS NULL
         UNION SELECT used_model AS model_id FROM participation
         UNION SELECT model_id FROM inventory
       )
@@ -1078,10 +1173,10 @@ export async function readAiReportUsage(db: Client, days: number) {
           MAX(CASE WHEN enabled=1 THEN last_reported_at END) AS last_report
         FROM ai_reporting_installation GROUP BY account_id
       ), activity AS (
-        SELECT i.account_id,MAX(e.hour) AS last_hour FROM ai_reporting_event e
+        SELECT i.account_id,i.user_id,MAX(e.hour) AS last_hour FROM ai_reporting_event e
         JOIN ai_reporting_installation i ON i.id=e.installation_id
         WHERE i.enabled=1 AND i.feature_activity=1 AND e.executed=1 AND e.received_at>=?1
-          AND e.hour>=MIN(?2,?3,?4) GROUP BY i.account_id
+          AND e.hour>=MIN(?2,?3,?4) GROUP BY i.account_id,i.user_id
       ) SELECT
       (SELECT COUNT(*) FROM customer_account) AS accounts,
       (SELECT COUNT(*) FROM states WHERE enabled=1) AS enabled,
@@ -1093,9 +1188,10 @@ export async function readAiReportUsage(db: Client, days: number) {
         WHERE s.account_id IS NULL OR (s.enabled=1 AND s.last_report IS NULL)) AS never_reported,
       (SELECT COUNT(DISTINCT account_id) FROM ai_reporting_installation
         WHERE enabled=1 AND diagnostics=1 AND inventory_ai_enabled=1 AND inventory_received_at>=?1) AS ai_enabled,
-      (SELECT COUNT(*) FROM activity WHERE last_hour>=?2) AS active,
-      (SELECT COUNT(*) FROM activity WHERE last_hour>=?3) AS active_seven_days,
-      (SELECT COUNT(*) FROM activity WHERE last_hour>=?4) AS active_thirty_days`,
+      (SELECT COUNT(DISTINCT account_id) FROM activity WHERE last_hour>=?2) AS active,
+      (SELECT COUNT(DISTINCT user_id) FROM activity WHERE last_hour>=?2) AS active_users,
+      (SELECT COUNT(DISTINCT account_id) FROM activity WHERE last_hour>=?3) AS active_seven_days,
+      (SELECT COUNT(DISTINCT account_id) FROM activity WHERE last_hour>=?4) AS active_thirty_days`,
       args: [
         now - reportingRetention,
         boundary,
@@ -1204,6 +1300,19 @@ export async function readAiReportUsage(db: Client, days: number) {
       }),
     },
     desktop: await readDesktopUsage(db, boundary, now),
+    appActions: actions.rows.map((row) => ({
+      feature: String(row.feature),
+      actions: Number(row.actions),
+      users: Number(row.users),
+    })),
+    tokenUsage: tokenUsage.rows.map((row) => ({
+      feature: String(row.feature),
+      model: String(row.model_id),
+      attempts: Number(row.attempts),
+      measured: Number(row.measured),
+      prompt: row.prompt === null ? null : Number(row.prompt),
+      generated: row.generated === null ? null : Number(row.generated),
+    })),
     health: health.rows.map((row) => ({ signal: String(row.signal), count: Number(row.count) })),
     healthAlerts: await readAiHealthAlerts(db, boundary),
     releases: releases.rows.map((row) => ({
@@ -1219,6 +1328,7 @@ export async function readAiReportUsage(db: Client, days: number) {
       enabled: Number(coverage?.enabled ?? 0),
       reported: Number(coverage?.reported ?? 0),
       active: Number(coverage?.active ?? 0),
+      activeUsers: Number(coverage?.active_users ?? 0),
       aiEnabled: Number(coverage?.ai_enabled ?? 0),
       reporting: Number(coverage?.reporting ?? 0),
       disabled: Number(coverage?.disabled ?? 0),
@@ -1254,6 +1364,8 @@ export async function readAiReportUsage(db: Client, days: number) {
       reviewEdited: Number(row.review_edited),
       reviewRejected: Number(row.review_rejected),
       activeAccounts: Number(row.active_accounts),
+      users: Number(row.users),
+      modelUsers: Number(row.model_users),
       completed: Number(row.completed),
       partial: Number(row.partial),
       cancelled: Number(row.cancelled),
@@ -1273,7 +1385,10 @@ export function aiReportingFilters(query: Record<string, unknown>) {
     typeof query.model === 'string' ? canonicalModelRegistryId(query.model) : query.model
   return {
     accountId: select(query.account, (value) => /^[A-Za-z0-9_-]{1,72}$/.test(value)),
-    feature: select(query.feature, (value) => features.has(value) || reviewFeatures.has(value)),
+    feature: select(
+      query.feature,
+      (value) => features.has(value) || reviewFeatures.has(value) || value === 'background_facts',
+    ),
     model: select(model, (value) => Object.values(modelsByTier).some((id) => id === value)),
     release: select(query.release, (value) => digest.test(value)),
     platform: select(query.platform, (value) => platforms.has(value)),
@@ -1308,7 +1423,9 @@ export async function readAiReports(
     WHERE (?3 IS NULL OR i.account_id=?3)
       AND (?4 IS NULL OR (i.inventory_received_at>=?1 AND i.inventory_platform=?4))
       AND (?5 IS NULL OR EXISTS (SELECT 1 FROM ai_reporting_event f
-        WHERE f.installation_id=i.id AND f.feature=?5 AND f.received_at>=?1 AND f.hour>=?8))
+        WHERE f.installation_id=i.id AND f.feature=?5 AND f.received_at>=?1 AND f.hour>=?8)
+        OR EXISTS (SELECT 1 FROM ai_reporting_model_attempt m
+          WHERE m.installation_id=i.id AND m.feature=?5 AND m.received_at>=?1 AND m.hour>=?8))
       AND (?6 IS NULL OR EXISTS (SELECT 1 FROM json_each(i.inventory_releases) r
         WHERE i.inventory_received_at>=?1 AND json_extract(r.value,'$.modelId')=?6)
         OR EXISTS (SELECT 1 FROM ai_reporting_model_attempt m WHERE m.installation_id=i.id AND m.model_id=?6 AND m.hour>=?8 AND m.received_at>=?1)
@@ -1371,7 +1488,7 @@ export async function readAiInstallation(db: Client, actor: string, id: string, 
   const rows = await db.execute({
     sql: `SELECT (hour/24)*24 AS day,model_id,feature,kind,outcome,execution_kind,COUNT(*) AS count,
            SUM(review_accepted) AS review_accepted, SUM(review_edited) AS review_edited, SUM(review_rejected) AS review_rejected
-          FROM ai_reporting_event WHERE installation_id=? AND hour>=? AND received_at>=? AND kind<>'app_foreground'
+          FROM ai_reporting_event WHERE installation_id=? AND hour>=? AND received_at>=? AND kind NOT IN ('app_foreground','app_feature')
           GROUP BY day,model_id,feature,kind,outcome,execution_kind ORDER BY day DESC LIMIT 500`,
     args: [id, Math.floor((now - days * 24 * HOUR) / HOUR), cutoff],
   })

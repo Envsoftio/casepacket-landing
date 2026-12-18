@@ -8,7 +8,10 @@ const reason = ref('')
 const busy = ref(false)
 const feedback = ref('')
 const failure = ref('')
+const review = ref(false)
 async function submit() {
+  if (busy.value || !review.value) return
+  review.value = false
   busy.value = true
   feedback.value = ''
   failure.value = ''
@@ -33,7 +36,7 @@ async function submit() {
     <div class="portal-content space-y-8">
       <p v-if="error" class="portal-error" role="alert">{{ parseApiError(error).text }}</p>
       <div v-if="data" class="staff-detail-grid">
-        <form class="ui-card staff-summary space-y-3" @submit.prevent="submit">
+        <form class="ui-card staff-summary space-y-3" @submit.prevent="!busy && (review = true)">
           <h2 class="staff-title">Change a domain rule</h2>
           <PortalAuthField id="domain-rule-domain" v-model="domain" label="Domain" required />
           <div>
@@ -55,6 +58,23 @@ async function submit() {
           <p v-if="feedback" class="portal-notice" role="status">{{ feedback }}</p>
           <button class="ui-button ui-button--primary" :disabled="busy">Save change</button>
         </form>
+        <ActionReview
+          v-if="review"
+          title="Change email domain rule?"
+          confirm-label="Confirm change"
+          @cancel="review = false"
+          @confirm="submit"
+        >
+          {{
+            action === 'remove' ? 'Remove the override for' : action === 'block' ? 'Block' : 'Allow'
+          }}
+          {{ domain.trim() }}.
+          {{
+            action === 'remove'
+              ? 'The default domain policy will apply again.'
+              : 'This affects new signups and invitations using this domain.'
+          }}
+        </ActionReview>
         <div class="staff-detail-main staff-stack">
           <section class="ui-card space-y-3" aria-labelledby="domain-rules-heading">
             <h2 id="domain-rules-heading" class="staff-title">Domain rules</h2>

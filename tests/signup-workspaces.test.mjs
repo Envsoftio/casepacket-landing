@@ -161,12 +161,17 @@ test('invitation previews distinguish pending, expired, revoked and unknown link
         VALUES (?, 'firm', 'invitee@example.test', 'member', 'member', ?, ?, 'owner', 0, ?)`,
       args: [index, invitationTokenHash(token), status, expiry],
     })
-    assert.deepEqual(await invitationPreview(db, token, now), {
+    const preview = await invitationPreview(db, token, now)
+    if (index !== 'p') {
+      assert.deepEqual(preview, { status: index === 'e' ? 'expired' : status })
+      continue
+    }
+    assert.deepEqual(preview, {
       firmName: 'Test Chambers',
       inviterName: 'Inviter',
       email: 'invitee@example.test',
       type: 'member',
-      status: index === 'e' ? 'expired' : status,
+      status,
     })
   }
   assert.equal(await invitationPreview(db, 'unknown'.padEnd(43, '_'), now), null)

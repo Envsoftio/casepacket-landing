@@ -12,12 +12,20 @@ export function guideMarkdownPath(slug: string) {
   return '/guides/' + slug + '.md'
 }
 
+export interface GuideTerm {
+  slug: string
+  name: string
+}
+
 export interface GuideSummary {
   slug: string
   title: string
   excerpt?: string
   publishedAt?: string
   category?: string
+  categorySlug?: string
+  tagTerms: GuideTerm[]
+  image?: GuideImage
 }
 
 export interface GuideImage {
@@ -30,11 +38,11 @@ export interface GuideImage {
 
 export interface Guide extends GuideSummary {
   shortAnswer?: string
+  download?: { kind: string; text: string }
   html: string
   tableOfContents: Array<{ id: string; text: string; level: number }>
   authors: Array<{ name: string; credentials: string[]; reviewer: boolean }>
   modifiedAt?: string
-  image?: GuideImage
   seo: {
     title: string
     description?: string
@@ -42,6 +50,7 @@ export interface Guide extends GuideSummary {
     indexable: boolean
     robots?: string
     image?: string
+    imageAlt?: string
     openGraphTitle?: string
     openGraphDescription?: string
   }
@@ -56,3 +65,9 @@ export interface GuideList {
 }
 
 export type GuideResult = { guide: Guide } | { redirect: string }
+
+export const guideCacheHeaders = {
+  'Cache-Control': 'public, max-age=0, must-revalidate',
+  'Netlify-Vary': 'query',
+  'Netlify-CDN-Cache-Control': 'public, durable, max-age=60',
+}

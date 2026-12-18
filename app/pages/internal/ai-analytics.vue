@@ -14,7 +14,7 @@ const { data, error, refresh, pending } = useDashboardFetch('/api/internal/ai-an
   <NuxtLayout
     name="portal"
     title="AI analytics"
-    description="Feature usage, outcomes and model health reported by CasePacket desktops."
+    description="Desktop activity, local AI usage, token counts and model health."
     :pending="pending"
   >
     <div class="portal-content staff-page space-y-5">
@@ -22,7 +22,11 @@ const { data, error, refresh, pending } = useDashboardFetch('/api/internal/ai-an
         <div class="flex flex-wrap items-end gap-3">
           <label for="ai-report-period" class="grid gap-1 text-sm font-medium">
             Report period
-            <select id="ai-report-period" v-model="days" class="portal-input w-auto! normal-case!">
+            <select
+              id="ai-report-period"
+              v-model="days"
+              class="portal-input min-w-36! normal-case!"
+            >
               <option value="7">Last 7 days</option>
               <option value="30">Last 30 days</option>
               <option value="90">Last 90 days</option>
@@ -53,8 +57,8 @@ const { data, error, refresh, pending } = useDashboardFetch('/api/internal/ai-an
         <AiUsageReport v-if="data" :usage="data" />
         <template v-else-if="pending">
           <p class="sr-only" role="status">Loading AI activity</p>
-          <div aria-hidden="true" class="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <div v-for="card in 4" :key="card" class="ui-skeleton h-28" />
+          <div aria-hidden="true" class="grid grid-cols-2 gap-4 lg:grid-cols-3">
+            <div v-for="card in 6" :key="card" class="ui-skeleton h-28" />
           </div>
         </template>
       </div>

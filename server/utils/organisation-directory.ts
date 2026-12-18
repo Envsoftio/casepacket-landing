@@ -19,7 +19,7 @@ export async function listOrganisations(db: Client, search: string, page: number
       memberCount: Number(row.member_count),
     })),
     page,
-    hasMore: result.rows.length > pageSize,
+    hasMore: page < 1000 && result.rows.length > pageSize,
   }
 }
 

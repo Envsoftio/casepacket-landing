@@ -2,6 +2,7 @@
 import LandingTrialLink from '~/components/landing/LandingTrialLink.vue'
 import supportEmail from '~/data/support-contact'
 
+const { guidesEnabled } = useAppConfig()
 const mast = useTemplateRef('mast')
 const toggle = useTemplateRef('toggle')
 const expanded = ref(false)
@@ -121,6 +122,7 @@ onBeforeUnmount(() => listeners?.abort())
             </summary>
             <div class="dropdown">
               <a href="#resources">Guides and examples</a>
+              <NuxtLink v-if="guidesEnabled" to="/guides/" no-prefetch>Guides</NuxtLink>
               <a href="/home/CasePacket-sample-bundle.pdf" download="CasePacket-sample-bundle.pdf">
                 Sample bundle PDF <svg aria-hidden="true"><use href="#download" /></svg>
               </a>

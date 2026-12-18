@@ -11,6 +11,7 @@ type Conversation = {
     accountName?: string
     creatorEmail?: string
     createdAt: number
+    updatedAt: number
   }
   messages: {
     id: string
@@ -30,6 +31,37 @@ const body = ref(''),
   replyError = ref(''),
   uncertain = ref(false)
 const status = ref('')
+const earlier = ref<Conversation['messages']>([])
+const hasEarlier = ref(false)
+const loadingEarlier = ref(false)
+const historyError = ref('')
+watch(
+  [() => props.apiPath, data],
+  () => {
+    earlier.value = []
+    hasEarlier.value = !!data.value?.hasMoreMessages
+    historyError.value = ''
+  },
+  { immediate: true },
+)
+async function loadEarlier() {
+  const current = data.value
+  const path = props.apiPath
+  const before = (earlier.value[0] ?? current?.messages[0])?.id
+  if (!current || !before || loadingEarlier.value) return
+  loadingEarlier.value = true
+  historyError.value = ''
+  try {
+    const page = await $fetch<Conversation>(path, { query: { before } })
+    if (current !== data.value || path !== props.apiPath) return
+    earlier.value = [...page.messages, ...earlier.value]
+    hasEarlier.value = page.hasMoreMessages
+  } catch (error) {
+    if (current === data.value) historyError.value = parseApiError(error).text
+  } finally {
+    loadingEarlier.value = false
+  }
+}
 watch(
   () => data.value?.ticket.status,
   (value) => {
@@ -82,14 +114,23 @@ async function checkConversation() {
   }
 }
 async function changeStatus() {
-  if (busy.value || !status.value || status.value === data.value?.ticket.status) return
+  if (busy.value || !data.value || !status.value || status.value === data.value.ticket.status)
+    return
   busy.value = true
   replyError.value = ''
   try {
-    await $fetch(`${props.apiPath}/status`, { method: 'PATCH', body: { status: status.value } })
+    await $fetch(`${props.apiPath}/status`, {
+      method: 'PATCH',
+      body: { status: status.value, expectedUpdatedAt: data.value.ticket.updatedAt },
+    })
     await refresh()
   } catch (cause) {
-    replyError.value = `${parseApiError(cause).text} Refresh to check the current status.`
+    if (parseApiError(cause).status === 409) {
+      await refresh()
+      status.value = data.value?.ticket.status ?? ''
+      replyError.value =
+        'This conversation changed. Review the latest messages before changing its status.'
+    } else replyError.value = `${parseApiError(cause).text} Refresh to check the current status.`
   } finally {
     busy.value = false
   }
@@ -178,9 +219,16 @@ async function changeStatus() {
             :class="staff ? 'staff-thread-messages' : 'support-thread'"
           >
             <h2 :class="staff ? 'staff-title' : 'title-3'">Conversation</h2>
-            <p v-if="data.hasMoreMessages" class="text-sm text-casepacket-muted">
-              Showing the 500 most recent messages.
-            </p>
+            <button
+              v-if="hasEarlier"
+              type="button"
+              class="ui-button ui-button--secondary mt-3"
+              :disabled="loadingEarlier"
+              @click="loadEarlier"
+            >
+              {{ loadingEarlier ? 'Loading…' : 'Load earlier messages' }}
+            </button>
+            <p v-if="historyError" role="alert" class="portal-error">{{ historyError }}</p>
             <TransitionGroup
               tag="ol"
               name="motion-message"
@@ -188,7 +236,7 @@ async function changeStatus() {
               :class="{ 'mt-4 support-messages': !staff }"
             >
               <li
-                v-for="message in data.messages"
+                v-for="message in [...earlier, ...data.messages]"
                 :key="message.id"
                 :class="staff ? 'staff-message' : 'support-message'"
                 :data-author="message.authorType"

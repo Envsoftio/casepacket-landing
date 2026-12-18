@@ -156,7 +156,7 @@
   box-shadow: var(--shadow-sm);
 }
 
-.action:hover,
+.action:where(:not(.trial-link)):hover,
 .mini-action:hover {
   transform: translateY(-2px);
 }
@@ -766,13 +766,13 @@
   margin-top: 24px;
 }
 
-html[data-theme='dark'] .landing-page .casepacket-footer {
+html[data-theme='dark'] .casepacket-footer {
   background: var(--hero-surface);
 }
 
 .footer-columns {
   display: grid;
-  grid-template-columns: 2fr 1fr 1fr;
+  grid-template-columns: 1.3fr 1fr 1fr 1fr;
   gap: 24px;
 }
 
@@ -783,15 +783,31 @@ html[data-theme='dark'] .landing-page .casepacket-footer {
   margin: 12px 0;
 }
 
-.footer-columns nav {
+.footer-toggle {
+  display: none;
+}
+
+.footer-columns nav,
+.footer-links {
   display: grid;
   align-content: start;
   gap: 6px;
+}
+
+.footer-columns nav {
   font-size: 13px;
 }
 
+.footer-columns nav a {
+  color: var(--text-muted);
+}
+
+.footer-columns nav a:hover {
+  color: var(--text);
+}
+
 .footer-columns nav strong {
-  font-size: 11px;
+  font-size: 13px;
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
@@ -807,12 +823,143 @@ html[data-theme='dark'] .landing-page .casepacket-footer {
   font-size: 12px;
 }
 
-.footer-baseline span:last-child {
-  font: 500 12px/20px var(--code);
+.footer-attribution {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
-.landing-page .footer-baseline span:last-child {
-  font: inherit;
+.footer-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.footer-attribution a {
+  color: var(--brand);
+  font-weight: 600;
+}
+
+.footer-attribution a:hover {
+  color: var(--brand-hover);
+}
+
+@media (max-width: 767px) {
+  .footer-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .footer-brand {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) fit-content(50%);
+    align-items: center;
+    gap: 8px 12px;
+    margin-bottom: 20px;
+  }
+
+  .footer-brand > a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    max-width: 156px;
+  }
+
+  .footer-brand .brand-logo-wrap {
+    min-width: 0;
+  }
+
+  .footer-privacy-note {
+    grid-area: 1 / 2;
+    text-align: center;
+  }
+
+  .footer-brand p {
+    grid-column: 1 / -1;
+    margin: 0;
+    font-size: 14px;
+    text-wrap: pretty;
+  }
+
+  .footer-survey .survey-link {
+    min-height: 44px;
+    text-align: start;
+  }
+
+  .footer-columns nav {
+    border-top: 1px solid var(--rule-soft);
+    gap: 0;
+    font-size: 14px;
+  }
+
+  .footer-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 52px;
+    color: var(--heading);
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .footer-toggle[aria-expanded='true'] svg {
+    rotate: 180deg;
+  }
+
+  .footer-toggle + strong,
+  .footer-toggle[aria-expanded='false'] ~ .footer-links {
+    display: none;
+  }
+
+  .footer-columns nav strong {
+    padding-block: 16px 4px;
+  }
+
+  .footer-links {
+    gap: 0;
+    padding-bottom: 12px;
+  }
+
+  .footer-links a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .footer-baseline,
+  .footer-attribution {
+    flex-direction: column;
+    gap: 6px;
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  .footer-baseline {
+    margin-top: 0;
+    padding-top: 20px;
+  }
+
+  .footer-dot {
+    display: none;
+  }
+}
+
+@keyframes landing-icon-tilt {
+  45% {
+    rotate: var(--icon-twist, -9deg);
+    scale: 1.08;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .motion-ready .footer-columns [data-reveal-item] {
+    --reveal-y: 6px;
+  }
+
+  .motion-ready .footer-columns a:hover .brand-logo {
+    animation: landing-icon-tilt var(--dur-3) var(--ease-out);
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -892,7 +1039,7 @@ html[data-theme='dark'] .landing-page .casepacket-footer {
   }
 }
 
-@media (width < 1024px) {
+@media (width < 1100px) {
   .casepacket-nav {
     display: none;
   }
@@ -959,19 +1106,6 @@ html[data-theme='dark'] .landing-page .casepacket-footer {
   .casepacket-landing h2 {
     font-size: 30px;
     line-height: 36px;
-  }
-
-  .footer-columns {
-    grid-template-columns: 1fr 1fr;
-    gap: 24px;
-  }
-
-  .footer-columns > div {
-    grid-column: span 2;
-  }
-
-  .footer-baseline {
-    flex-wrap: wrap;
   }
 
   .casepacket-footer {

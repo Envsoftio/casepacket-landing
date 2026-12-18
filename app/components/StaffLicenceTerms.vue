@@ -26,8 +26,11 @@ const problem = ref('')
 const notice = ref('')
 
 const terms = computed(() => data.value?.terms.filter((term) => term.revokedAt === null) ?? [])
-const reviewedSeats = computed(() => (props.personal ? 1 : quantity.value))
 const previous = computed(() => terms.value.find((term) => term.id === previousId.value))
+
+const reviewedSeats = computed(() =>
+  props.personal ? (action.value === 'grant' ? 1 : previous.value?.seatQuantity) : quantity.value,
+)
 
 function localDate(value: number) {
   const date = new Date(value)

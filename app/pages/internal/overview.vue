@@ -136,10 +136,13 @@ async function refreshDashboard() {
 
         <div class="staff-overview-columns mt-5">
           <section class="ui-card" aria-labelledby="signup-funnel">
-            <h2 id="signup-funnel" class="font-heading text-xl font-semibold">Sign-up funnel</h2>
+            <h2 id="signup-funnel" class="font-heading text-xl font-semibold">
+              Activity after sign-up
+            </h2>
             <p class="mt-2 text-sm text-casepacket-muted">
-              Customers who signed up during the selected activity period. Desktop sign-in counts
-              customers with a retained CasePacket Desktop OAuth grant.
+              Each count covers customers who signed up during the selected period. Activities can
+              happen in any order. Desktop sign-in counts customers with a retained desktop grant.
+              Trials and payments include activity on the customer’s original workspace.
             </p>
             <dl class="mt-4 grid gap-2 text-sm sm:grid-cols-3">
               <div
@@ -293,7 +296,7 @@ async function refreshDashboard() {
             <CasePacketSelect
               id="activity-type"
               v-model="typeInput"
-              class="portal-input normal-case! sm:w-auto!"
+              class="portal-input col-span-full w-full! normal-case! sm:w-auto! sm:min-w-48"
               :options="[
                 { value: '', label: 'All account types' },
                 { value: 'organisation', label: 'Law firms' },
