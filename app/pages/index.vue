@@ -1,10 +1,19 @@
 <script setup lang="ts">
 import '~/assets/css/home.css'
-import LandingHeader from '~/components/landing/LandingHeader.vue'
-import LandingHero from '~/components/landing/LandingHero.vue'
 import LandingFeatures from '~/components/landing/LandingFeatures.vue'
-import LandingFooter from '~/components/landing/LandingFooter.vue'
+import LandingPractice from '~/components/landing/LandingPractice.vue'
+import LandingDemo from '~/components/landing/LandingDemo.vue'
 import site from '~~/content/site.json'
+
+// Hash destinations need the mounted tour's scroll intervals.
+definePageMeta({ scrollToTop: (to) => !to.hash })
+
+const page = useTemplateRef('page')
+const features = useTemplateRef('features')
+const practice = useTemplateRef('practice')
+const demo = useTemplateRef('demo')
+const followLink = useHomeNavigation(features, practice)
+const paused = useHomeMotion(page)
 
 const { homepage, name, language } = site
 useSiteSeo(homepage, { marketing: true })
@@ -15,6 +24,7 @@ const websiteId = `${canonical}#website`
 const softwareId = `${canonical}#software`
 const publisherId = `${canonical}#publisher`
 const imageId = `${canonical}#social-image`
+const imageUrl = new URL(site.socialImage.path, origin).href
 const schema = {
   '@context': 'https://schema.org',
   '@graph': [
@@ -33,12 +43,16 @@ const schema = {
       name: homepage.title,
       description: homepage.description,
       isPartOf: { '@id': websiteId },
+      publisher: { '@id': publisherId },
       mainEntity: { '@id': softwareId },
       inLanguage: language,
       primaryImageOfPage: {
         '@type': 'ImageObject',
         '@id': imageId,
-        contentUrl: new URL(site.socialImage.path, origin).href,
+        url: imageUrl,
+        contentUrl: imageUrl,
+        encodingFormat: site.socialImage.type,
+        name: site.socialImage.alt,
         width: site.socialImage.width,
         height: site.socialImage.height,
       },
@@ -67,6 +81,15 @@ const schema = {
   ],
 }
 useHead({
+  link: [
+    {
+      rel: 'preload',
+      as: 'font',
+      href: '/fonts/source-serif-italic.woff2',
+      type: 'font/woff2',
+      crossorigin: '',
+    },
+  ],
   script: [
     {
       key: 'casepacket-structured-data',
@@ -78,12 +101,28 @@ useHead({
 </script>
 
 <template>
-  <div id="top" class="casepacket-landing home-page">
-    <LandingHeader />
-    <main id="main">
-      <LandingHero />
-      <LandingFeatures />
+  <div
+    id="top"
+    ref="page"
+    class="home-page"
+    :data-motion-paused="paused || undefined"
+    @click="followLink"
+  >
+    <a href="#main" class="skip">Skip to content</a>
+    <LandingSymbols />
+    <LandingHomeHeader />
+    <main id="main" tabindex="-1">
+      <LandingHero @watch="demo?.open($event)" />
+      <LandingFeatures ref="features" />
+      <LandingWorkflow @watch="demo?.open($event)" />
+      <LandingPractice ref="practice" />
+      <LandingResources />
+      <div class="wrap">
+        <LandingFaq />
+        <LandingClosing />
+      </div>
     </main>
-    <LandingFooter home />
+    <LandingHomeFooter />
+    <LandingDemo ref="demo" />
   </div>
 </template>

@@ -52,18 +52,18 @@ This serves `dist/` at `http://localhost:3000` with the generated security heade
 | `npm test` | Run focused configuration, discovery, legal-publication, compression-negotiation and cache tests. |
 | `npm run generate` | Regenerate content, prerender the site and recreate the complete static `dist/` export. |
 | `npm run verify` | Check the current `dist/` and print the size report. Run after generation. |
-| `npm run preview` | Serve the generated static export. It accepts GET/HEAD requests, not form submissions. |
-| `npm run build` | Create the optional Nuxt server build in `.output/`. This does not run the static export step. |
-| `npm run preview:ssr` | Run `.output/server/index.mjs` after a server build. This is separate from the delivered static deployment. |
+| `npm run preview` | Serve the generated static export over GET and HEAD. The separate early-access handler also accepts POST. |
+| `npm run build` | Build the Nuxt server in `.output/` by default. Netlify uses its own preset for the site and server functions. |
+| `npm run preview:ssr` | Run `.output/server/index.mjs` after a local Node server build. Use a disposable database to test account links. |
 
 ## Source layout
 
 | Location | What to edit or inspect |
 | --- | --- |
 | `app/pages/` | Homepage and the `/privacy`, `/terms` and `/refund-policy` routes. |
-| `app/components/landing/` | Header, premium hero, feature sections, footer and dialogs. Its own README explains the stable interaction hooks. |
-| `app/utils/landing/` | Scoped browser interactions for the hero, navigation, workflow examples, dialogs and form. |
-| `app/composables/` | Landing lifecycle and shared page SEO. |
+| `app/components/landing/` | Homepage sections, shared public components and the demo player. See the [homepage notes](app/components/landing/README.md). |
+| `app/utils/landing/` | Helpers for the feature tour and document examples. |
+| `app/composables/` | Homepage motion, pinned tour, fragment navigation and shared page SEO. |
 | `app/assets/css/` | Tailwind setup, shared tokens, typography and the approved responsive illustration styles. |
 | `content/site.json` | Product facts and descriptions used in the generated Markdown and discovery content. Keep these aligned with the visible landing-page copy. |
 | `content/legal/` | Editable Markdown source for the website policies. |
@@ -110,13 +110,15 @@ with current workspace membership and a correct account password. Releases are a
 Matter files stay local. Account recovery requires a previously saved key and access to
 the encrypted vault files.
 
-### Early access with Google Sheets
+### Desktop trial and separate early-access integration
 
-The on-page form submits to the existing Google Apps Script receiver through `/.netlify/functions/early-access`. A GET checks whether the running server has the webhook URL and shared secret. A POST validates the fields and waits for the receiver to confirm the Sheet write. Only the availability flag and submission result reach the browser.
+The homepage trial links open `/sign-up`. The free 7-day trial starts on first opening the desktop app and signing in to a workspace. Registration and installer downloads leave the trial unused. No payment details are required. See [desktop trial activation](docs/portal-setup.md#desktop-trial-activation).
+
+The separate Google Sheets integration remains available through `/.netlify/functions/early-access`. A GET checks whether the running server has the webhook URL and shared secret. A POST validates the fields and waits for the receiver to confirm the Sheet write. Only the availability flag and submission result reach the browser.
 
 Follow [the Sheet and Apps Script setup guide](docs/early-access-google-sheets.md) to create the Sheet, deploy the receiver, configure Netlify, and test a real submission. Keep the registration and retention practices aligned with the Privacy Policy.
 
-`npm run dev`, `npm run preview` (after generation), and Netlify serve the same handler. For local use, put both private settings in `.env`. For deployment, build from the repository so Netlify includes the function.
+`npm run dev`, `npm run preview` (after generation), and Netlify serve the same handler. Pass both settings in the process environment for development. The static preview also reads `.env`. Build from the repository so Netlify includes the function.
 
 For a static site, settings are resolved at build time. After changing the domain, indexing setting, content or assets:
 
@@ -145,33 +147,33 @@ Edit policies only in `content/legal/` and maintain their effective and last-upd
 
 ## Rendering, interaction and discovery
 
-Nuxt renders the page content on the server during generation, then Vue hydrates it for interaction. Text and illustrations start visible without JavaScript. The interactive examples require JavaScript, as the page's noscript notice explains.
+Nuxt renders the homepage headings, tab content, FAQ answers and links in the initial HTML. Vue hydrates the page for the scroll-driven tour, interactive examples and on-demand video.
 
-The client controller owns event listeners, timers, animation frames, observers and dialog cleanup for each landing-page mount. It supports keyboard controls, native dialogs, Escape/backdrop closing and focus restoration. Hero and scroll effects respect reduced-motion preferences. These are implementation features, not a claim of complete accessibility certification.
+The homepage components and composables manage event listeners, animation frames, observers and dialog cleanup. Both video buttons open the same native dialog. Escape and backdrop clicks close the player and return focus to the button. Motion effects respect reduced-motion preferences.
 
-All workflow examples use sample data. OCR text, template fields, document ordering, pagination, bookmarks, volume planning, validation and PDF tool appearances are demonstrations. They do not open, upload, process, redact or export actual legal files. In particular, a visual redaction example does not remove underlying file content.
+The examples use fictional documents. Adding two pages to the sample affidavit at `/#pagination` moves the agreement from page 43 to 45 and increases the total from 196 to 198 pages. The six-page guide at `/court-bundle-software/#worked-example` and the five-page PDF linked at `/#export` are separate examples.
 
 The homepage, feature pages and policy pages have individual titles, descriptions, canonical URLs and social previews. The homepage
-includes structured data describing CasePacket as software in development. Account, invitation, staff and sign-in pages
+connects the website, page, desktop application and publisher in JSON-LD. Account, invitation, staff and sign-in pages
 use generic page descriptions and `noindex`. Both the Netlify server build and static export use the same
 response-header rules.
 
-The server and standalone static export provide:
+The following discovery resources are available on an indexable build.
 
 - `robots.txt` points to `sitemap.xml` and allows public content to be crawled by search engines and OpenAI's search crawler. The sitemap lists the homepage, six feature pages, three policy pages and eligible guides on the server deployment.
-- `llms.txt` as a concise guide following the [llms.txt proposal](https://llmstxt.org/).
-- `index.md` as a readable product overview with links to the corresponding workflow sections and early access form.
-- `llms-full.txt` containing the product overview, links to the published policies and eligible guides on the server deployment.
+- `llms.txt` links to the public homepage, workflow, worked example, FAQ, feature guides, policies and text exports. Its production response carries `X-Robots-Tag: noindex, follow`.
+- `index.md` covers the desktop workflows, limitations, trial terms and the same FAQ answers as the homepage. Links in this overview stay within the public page inventory.
+- `llms-full.txt` contains the same product overview. At runtime, the Nuxt server adds eligible published guides to the sitemap and both LLM text responses.
 
-`index.md` and `llms-full.txt` share the same generated product overview. The homepage links to its Markdown alternate in HTML and advertises the alternate and LLM directory in its HTTP headers. Both overview URLs identify the homepage as canonical. [Google's AI search guidance](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide)
+Edit shared facts in `content/site.json` and run `npm run content` to refresh `public/index.md`. Keep `llms.txt` and `llms-full.txt` out of `public/`. Nuxt serves those routes, and the static export writes both files into `dist/` from the same generators. In an indexable build the homepage links to its Markdown alternate in HTML and advertises the alternate and LLM directory in its HTTP headers. Both overview URLs identify the homepage as canonical. See [Google's AI search guidance](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide).
 
 ## Static deployment and headers
 
 `npm run generate` generates content, prerenders Nuxt pages and runs `scripts/export-static.mjs`. The export copies `.output/public/` into a fresh `dist/` directory, adds a Content Security Policy meta tag to standalone HTML that Nuxt did not render, generates security and cache headers and adds Brotli/gzip sidecar files for eligible assets.
 
-Deploy **the contents of `dist/`** to the origin root. Configure the host to serve `/privacy` from `privacy/index.html` and similarly for the other policy pages, and to use the generated `404.html` with an actual 404 response for missing pages.
+For a public static export, serve the contents of `dist/` at the origin root. Serve each canonical URL with a trailing slash, for example `/privacy/` from `privacy/index.html`. Redirect supported aliases such as `/privacy` and `/privacy/index.html` to `/privacy/` with HTTP 301. Serve `404.html` with HTTP 404 for missing pages.
 
-For a build-on-host workflow, use `npm ci` as the installation command, `npm run generate` as the build command and `dist` as the output directory. Select static hosting rather than a server-rendered Nuxt deployment when configuring the host.
+The complete site needs the Nuxt server for trial sign-up, account access and published guides. Keep the `npm run build` command and Netlify preset in [netlify.toml](netlify.toml) for that deployment. A file-only host using `npm run generate` must route those requests to a working server to support the same flows.
 
 The export writes two header files.
 
@@ -213,22 +215,23 @@ After editing:
 npm run content
 npm run typecheck
 npm test
+npm run build
 npm run generate
 npm run verify
 npm run preview
 ```
 
-The verifier checks generated page metadata, one H1 per route, duplicate IDs, policy publication and indexing, required assets, structured-data consistency and inline-script hashes against the HTML CSP. It prints asset-size checks to the terminal. See `VALIDATION.md` for the completed browser checks and their scope. These checks are not a Lighthouse score or a real-user loading-time measurement.
+The verifier checks generated metadata, headings, duplicate IDs, policy publication and indexing, assets, structured data, internal links, discovery headers, redirects and inline-script hashes against the HTML CSP. It prints asset sizes to the terminal. See the [homepage audit](docs/homepage-seo-audit.md) for browser checks, lab measurements and release follow-up.
 
 Review responsive layouts and interactive flows in a browser after meaningful markup or behavior changes, including keyboard navigation, reduced motion, product-view dialogs and navigation back from a policy route. Test the deployed host's routes and headers as well as the local preview.
 
-Dependencies are pinned with a lockfile: Nuxt `4.7.0`, Vue `3.5.46`, Vue Router `5.5.1`, Tailwind and its Vite plugin `4.3.5`, `vue-tsc` `3.3.14`, TypeScript `6.0.3` and build-time Markdown parser `marked` `18.2.1`.
+Check the resolved Nuxt version with `npm ls nuxt` after `npm ci`. The homepage audit used Nuxt `4.7.0`. The local lockfile resolves `4.5.2`, which fails type checking in the dashboard and prerender configuration. Resolve this difference before release. Other build dependencies include Vue `3.5.46`, Vue Router `5.5.1`, Tailwind and its Vite plugin `4.3.5`, `vue-tsc` `3.3.14`, TypeScript `6.0.3` and build-time Markdown parser `marked` `18.2.1`.
 
 **TypeScript 6.0.3 is intentional.** Although TypeScript 7.0.2 is the current latest major, the selected `vue-tsc` CLI still resolves `typescript/lib/tsc`, which native TypeScript 7 does not export. Upgrade only after `nuxt typecheck` passes with the selected Vue tooling. One low-severity upstream advisory remains in build tooling: `deepmerge` 4.3.1 ([GHSA-gcqx-w48m-w2h4](https://github.com/advisories/GHSA-gcqx-w48m-w2h4)), pulled in by `@rollup/plugin-node-resolve`, which uses it only to copy its own fixed defaults. The 30 October 2026 audit found no patched release.
 
 ## Fonts and licenses
 
-Manrope, Plus Jakarta Sans and JetBrains Mono are self-hosted in `public/fonts/`. The static export includes the fonts and their SIL Open Font License notices. Preserve the notices when distributing the fonts.
+Manrope, Plus Jakarta Sans, Source Serif 4 Italic and JetBrains Mono are self-hosted in `public/fonts/`. The static export includes the fonts and their SIL Open Font License notices. Preserve the notices when distributing the fonts.
 
 The site uses local brand/social assets and inline SVG artwork. Third-party dependencies retain their respective
 licenses; the font license applies to the font software, not to CasePacket branding or product copy.

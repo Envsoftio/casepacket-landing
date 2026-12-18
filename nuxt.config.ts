@@ -190,7 +190,7 @@ export default defineNuxtConfig({
     externals: {
       inline: [
         /\/lib\/casepacket-env\.mjs$/,
-        /\/scripts\/(?:discovery|document-policy|xml)\.mjs$/,
+        /\/scripts\/(?:discovery|document-policy|static-response|xml)\.mjs$/,
         /\/shared\/public-document-path\.mjs$/,
       ],
     },

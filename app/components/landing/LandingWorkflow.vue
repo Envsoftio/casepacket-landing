@@ -1,114 +1,71 @@
 <script setup lang="ts">
-const shortcuts = [
-  ['Import', '#matter-workspace', 'Bring case papers into the matter.'],
-  ['OCR', '#ocr', 'Make scanned pages searchable.'],
-  ['Organise', '#matter-workspace', 'Choose which papers go in the bundle.'],
-  ['Collate', '#collation', 'Set the order of documents and parts.'],
-  ['Paginate', '#automation', 'Number the collected pages.'],
-  ['Index', '#automation', 'Link the index entries to their pages.'],
-  ['Validate', '#validation', 'Review flagged dates, categories and numbering.'],
-  ['Export', '#export', 'Save the combined PDF or separate volumes.'],
-] as const
-const active = ref(-1)
-let observer: IntersectionObserver | undefined
-onMounted(() => {
-  if (!('IntersectionObserver' in window)) return
-  observer = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue
-        const index = shortcuts.findLastIndex(([, href]) => href.slice(1) === entry.target.id)
-        if (index >= 0) active.value = index
-      }
-    },
-    { rootMargin: '-10% 0px -50% 0px' },
-  )
-  for (const [, href] of shortcuts) {
-    const target = document.getElementById(href.slice(1))
-    if (target) observer.observe(target)
-  }
-})
-onBeforeUnmount(() => observer?.disconnect())
+const emit = defineEmits<{ watch: [trigger: HTMLElement] }>()
+
 const steps = [
   {
-    title: 'Prepare the case papers',
-    description: 'Bring PDFs and scans into a matter and prepare copies for the bundle.',
-    link: 'See the matter workspace',
-    href: '#matter-workspace',
-    stages: [
-      'Create or open a matter',
-      'Import documents',
-      'Edit working copies and run OCR',
-      'Select and order the papers for the bundle',
-    ],
+    title: 'Organise the matter',
+    description:
+      'Import PDFs and scans. Choose the documents for your bundle and group them into parts.',
+    icon: 'folder',
+    href: '/legal-document-management/',
+  },
+  {
+    title: 'Prepare the pages',
+    description: 'Run OCR on scans, reorder pages and mark any details you need to redact.',
+    icon: 'scan',
+    href: '#ocr',
   },
   {
     title: 'Build the bundle',
     description:
-      'CasePacket calculates the page numbers, index links and bookmarks from the papers you put in order.',
-    link: 'Try changing the sample bundle',
-    href: '#automation',
-    stages: [
-      'Review any draft documents',
-      'Arrange the parts and choose volume limits',
-      'Paginate the bundle',
-      'Generate the index and bookmarks',
-    ],
+      'Set the page numbering, then generate a linked index and bookmarks for the documents.',
+    icon: 'index',
+    href: '#bundles',
   },
   {
-    title: 'Check and export the bundle',
+    id: 'validation',
+    title: 'Check the references',
+    description: 'Review flagged issues and open the index links to check where they lead.',
+    icon: 'verify',
+    href: '#bookmarks',
+  },
+  {
+    title: 'Export the PDF',
     description:
-      'Check the generated PDF and its page references before sharing or filing the bundle.',
-    link: 'See what the export includes',
-    href: '#export',
-    stages: [
-      'Review the flagged issues',
-      'Check the volume boundaries',
-      'Review the generated PDF',
-      'Export the bundle',
-    ],
+      'Save one document or split it into volumes. Review the finished files before filing separately.',
+    icon: 'download',
+    href: '#resources',
   },
 ]
 </script>
+
 <template>
-  <section id="workflow" class="casepacket-section alt" aria-labelledby="workflow-title">
-    <div class="frame">
-      <header class="section-heading stack">
-        <h2 id="workflow-title">How you build a court bundle</h2>
-        <p class="section-description">
-          Follow the same steps with the fictional matter shown on this page.
-        </p>
-      </header>
-      <nav class="bundle-shortcuts" aria-labelledby="bundle-shortcuts-title">
-        <strong id="bundle-shortcuts-title">Explore the bundle workflow</strong>
-        <ol
-          role="list"
-          :style="{ '--workflow-progress': Math.max(0, active) / (shortcuts.length - 1) }"
+  <section id="workflow" class="workflow" aria-labelledby="workflow-title">
+    <div class="wrap">
+      <div class="walkthrough">
+        <h2 id="workflow-title">How a court bundle comes together</h2>
+        <button
+          type="button"
+          class="demo-preview"
+          aria-haspopup="dialog"
+          aria-controls="demo"
+          @click="emit('watch', $event.currentTarget as HTMLElement)"
         >
-          <li v-for="([label, href, hint], index) in shortcuts" :key="label">
-            <a
-              :href="href"
-              :aria-current="index === active ? 'step' : undefined"
-              @click="active = index"
-            >
-              <span class="shortcut-number" aria-hidden="true">
-                <span v-if="index < active">✓</span><span v-else>{{ index + 1 }}</span>
-              </span>
-              {{ label }}
-              <span class="shortcut-hint" aria-hidden="true">{{ hint }}</span>
-            </a>
-          </li>
-        </ol>
-      </nav>
-      <ol class="workflow-grid" role="list">
-        <li v-for="({ title, description, link, href, stages }, index) in steps" :key="href">
-          <span class="workflow-step" aria-hidden="true">{{ index + 1 }}.</span>
-          <h3>{{ title }}</h3>
-          <p>{{ description }}</p>
-          <ol class="workflow-stages" :start="index * 4 + 1">
-            <li v-for="stage in stages" :key="stage">{{ stage }}</li>
-          </ol>
-          <a :href="href" class="text-action">{{ link }}</a>
+          <img src="/home/CasePacket-poster.webp" alt="" width="1440" height="810" loading="lazy" />
+          <svg aria-hidden="true"><use href="#play" /></svg>
+          <span>Watch demo <span class="runtime">1:42</span></span>
+        </button>
+      </div>
+      <ol class="timeline" role="list">
+        <li v-for="step in steps" :id="step.id" :key="step.href">
+          <a :href="step.href">
+            <svg class="node" aria-hidden="true"><use :href="'#' + step.icon" /></svg>
+            <h3>
+              {{ step.title }}
+              <svg aria-hidden="true"><use href="#diagonal" /></svg>
+            </h3>
+            <p>{{ step.description }}</p>
+          </a>
         </li>
       </ol>
     </div>

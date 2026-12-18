@@ -4,8 +4,15 @@ import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
 import { createHash } from 'node:crypto'
-import { NO_INDEX } from './discovery.mjs'
-import { copyPlaceholderPattern, escapeXml } from './generate-content.mjs'
+import { discoveryHeaders, NO_INDEX } from './discovery.mjs'
+import {
+  copyPlaceholderPattern,
+  escapeXml,
+  renderLlmsIndex,
+  renderProductMarkdown,
+  renderRobots,
+  renderSitemap,
+} from './generate-content.mjs'
 import { loadSiteConfig, publicPages } from './site-config.mjs'
 
 const root = dirname(dirname(fileURLToPath(import.meta.url))),
@@ -33,15 +40,19 @@ for (const entry of await readdir(dist, { recursive: true, withFileTypes: true }
 }
 
 function readStructuredData(html, route) {
-  const script = html.match(/<script\b[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/)
-  assert(script, `JSON-LD missing on ${route}`)
-  return JSON.parse(script[1])
+  const scripts = [
+    ...html.matchAll(/<script\b[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g),
+  ]
+  assert.equal(scripts.length, 1, `Expected one JSON-LD block on ${route}`)
+  return JSON.parse(scripts[0][1])
 }
 
 const homepageHtml = await readFile(join(dist, 'index.html'), 'utf8')
 const pageReports = []
 const titles = new Set()
 const descriptions = new Set()
+const pageIds = new Map()
+const internalLinks = new Set()
 for (const { path: route, slug, title, description, markdownPath } of pages) {
   const html = await readFile(join(dist, route, 'index.html'), 'utf8')
   const head = html.slice(0, html.indexOf('</head>'))
@@ -61,14 +72,39 @@ for (const { path: route, slug, title, description, markdownPath } of pages) {
     .map(([tag]) => tag.match(/\bhref="([^"]+)"/)?.[1])
   assert.deepEqual(canonicalLinks, [pageUrl], `Incorrect canonical on ${route}`)
   assert.equal([...html.matchAll(/<h1(?:\s|>)/g)].length, 1, `Expected one H1 on ${route}`)
-  assert(head.includes(`<title>${escapeXml(pageTitle)}</title>`), `Incorrect title on ${route}`)
+  assert(head.includes(`lang="${settings.facts.language}"`), `Incorrect language on ${route}`)
+  assert.deepEqual(
+    head.match(/<title\b[^>]*>.*?<\/title>/gs),
+    [`<title>${escapeXml(pageTitle)}</title>`],
+    `Incorrect title on ${route}`,
+  )
+  const alternates = [...head.matchAll(/<link\b[^>]*type="text\/markdown"[^>]*>/g)]
+  assert.equal(
+    alternates.length,
+    Number(!!markdownPath && settings.indexable),
+    `Markdown alternate count on ${route}`,
+  )
+  if (alternates.length) {
+    const [tag] = alternates[0]
+    assert(
+      tag.includes('rel="alternate"') &&
+        tag.includes(`href="${new URL(markdownPath, canonical).href}"`),
+      `Incorrect Markdown alternate on ${route}`,
+    )
+  }
+  const meta = head.match(/<meta\b[^>]*>/g)
   for (const [attribute, value] of [
     ['name="description"', description],
+    ['property="og:type"', 'website'],
+    ['property="og:locale"', settings.facts.language.replace('-', '_')],
     ['property="og:site_name"', name],
     ['property="og:title"', pageTitle],
     ['property="og:description"', description],
     ['property="og:url"', pageUrl],
     ['property="og:image"', socialUrl],
+    ['property="og:image:type"', socialImage.type],
+    ['property="og:image:width"', String(socialImage.width)],
+    ['property="og:image:height"', String(socialImage.height)],
     ['property="og:image:alt"', socialImage.alt],
     ['name="twitter:card"', 'summary_large_image'],
     ['name="twitter:title"', pageTitle],
@@ -76,6 +112,11 @@ for (const { path: route, slug, title, description, markdownPath } of pages) {
     ['name="twitter:image"', socialUrl],
     ['name="twitter:image:alt"', socialImage.alt],
   ]) {
+    assert.equal(
+      meta.filter((tag) => tag.includes(attribute)).length,
+      1,
+      `Expected one ${attribute} on ${route}`,
+    )
     assert(
       head.includes(`<meta ${attribute} content="${escapeXml(value)}">`) ||
         head.includes(`<meta ${attribute} content="${value.replaceAll('"', '&quot;')}">`),
@@ -138,6 +179,11 @@ for (const { path: route, slug, title, description, markdownPath } of pages) {
   assert(!html.includes('fonts.googleapis.com'), 'Font must be self-hosted')
   const ids = [...html.matchAll(/\sid="([^\"]+)"/g)].map((m) => m[1])
   assert.equal(ids.length, new Set(ids).size, `Duplicate IDs on ${route}`)
+  pageIds.set(route, new Set(ids))
+  for (const [, href] of html.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)) {
+    const url = new URL(href, pageUrl)
+    if (url.origin === settings.siteUrl) internalLinks.add(url.href)
+  }
   const cspMeta = html.match(/<meta http-equiv="Content-Security-Policy" content="([^\"]+)">/i)
   assert(cspMeta, `Build-specific CSP is missing from ${route}`)
   assert(html.indexOf(cspMeta[0]) < html.indexOf('<script'), `CSP must precede scripts on ${route}`)
@@ -203,66 +249,148 @@ for (const { path: route, slug, title, description, markdownPath } of pages) {
     gzipBytes: gzipSync(html).length,
   })
 }
+// Account destinations are served by Nuxt, outside the static public inventory.
+for (const href of internalLinks) {
+  const { pathname, hash } = new URL(href)
+  if (pageIds.has(pathname)) {
+    if (hash)
+      assert(pageIds.get(pathname).has(decodeURIComponent(hash.slice(1))), `Broken link: ${href}`)
+  } else if (!['/sign-in', '/sign-up', '/portal'].includes(pathname)) {
+    assert((await stat(join(dist, pathname))).isFile(), `Broken asset link: ${href}`)
+  }
+}
 const home = homepageHtml
-for (const id of [
+const sections = [...home.matchAll(/<section\b[^>]*\bid="([^"]+)"/g)].map((match) => match[1])
+assert.deepEqual(sections, [
+  'landing-hero',
   'product',
-  'matter-workspace',
-  'pdf-engine',
-  'ocr',
-  'production-tools',
-  'document-generation',
-  'automation',
-  'volumes',
-  'validation',
-  'local-processing',
-  'export',
   'workflow',
+  'teams',
+  'resources',
+  'faq',
   'product-overview',
 ])
-  assert(home.includes(`<section id="${id}"`), `Missing landing page section: ${id}`)
-
-const header = home.match(/<header class="casepacket-header"[\s\S]*?<\/header>/)?.[0]
+for (const [, hash] of home.matchAll(/<a\b[^>]*\bhref="\/?#([^"]+)"/g)) {
+  assert(home.includes(`id="${hash}"`), `Broken homepage fragment: #${hash}`)
+}
+const header = home.match(/<header\b[\s\S]*?<\/header>/)?.[0]
 assert(header?.includes('href="/sign-up"') && header.includes('href="/sign-in"'))
-for (const href of [
-  '#product',
-  '#pdf-engine',
-  '#workflow',
-  '#automation',
-  '#local-processing',
-  '#faq',
-])
-  assert(header.includes(`href="${href}"`), `Missing toolbar link to ${href}`)
-assert.match(
-  home,
-  /<h1 id="hero-title">Court Bundle Preparation Software for Advocates &amp; Law Firms<\/h1>/,
+assert(home.includes('href="/portal"') && home.includes('href="#main"'))
+const features = ['bundles', 'pdf-tools', 'ocr', 'local-ai', 'security']
+const practices = ['advocates', 'chambers', 'firms']
+for (const id of [
+  ...features,
+  ...practices,
+  'pagination',
+  'bookmarks',
+  'workflow',
+  'resources',
+  'faq',
+]) {
+  assert(header.includes(`href="#${id}"`), `Missing navigation link to #${id}`)
+}
+for (const id of [...features, ...practices]) {
+  const button = home.match(new RegExp(`<button\\b[^>]*id="${id}"[^>]*>`))?.[0]
+  const panel = home.match(new RegExp(`<div\\b[^>]*id="${id}-panel"[^>]*>`))?.[0]
+  const selected = id === features[0] || id === practices[0]
+  assert(button?.includes('role="tab"') && button.includes(`aria-controls="${id}-panel"`))
+  assert(
+    button.includes(`aria-selected="${selected}"`) &&
+      button.includes(`tabindex="${selected ? 0 : -1}"`),
+  )
+  assert(panel?.includes('role="tabpanel"') && panel.includes(`aria-labelledby="${id}"`))
+  assert.equal(panel.includes(' hidden'), !selected)
+}
+// The tour resolves legacy links through the surrounding panel or preview.
+for (const [tab, aliases] of Object.entries({
+  bundles: ['matter-workspace', 'collation', 'volumes'],
+  'pdf-tools': ['pdf-engine', 'production-tools'],
+  'local-ai': ['ai-review'],
+  security: ['local-processing'],
+})) {
+  const start = home.indexOf(`id="${tab}-panel"`)
+  const panel = home.slice(start, home.indexOf('</div>', start))
+  for (const alias of aliases) {
+    assert(panel.includes(`id="${alias}"`), `#${alias} should open the ${tab} tab`)
+  }
+}
+const bundlePreview = home.match(/<div id="pagination"[^>]*>[\s\S]*?<\/table>/)?.[0]
+assert(
+  bundlePreview?.includes('data-preview="bundles"'),
+  '#pagination should open the sample index',
 )
-const hero = home.match(/<section class="casepacket-hero"[\s\S]*?<\/section>/)?.[0]
-assert(hero?.includes('Desktop document preparation for advocates and chambers'))
-assert.match(hero ?? '', /CasePacket turns your PDFs and scans into a court bundle/)
-assert.match(hero ?? '', /linked index\s+and bookmarks/)
-assert(hero.includes('href="/sign-up"') && hero.includes('href="#workflow"'))
-assert(hero.includes('No payment details needed.'))
-const shortcuts = home.match(/<nav class="bundle-shortcuts"[\s\S]*?<\/nav>/)?.[0]
+for (const id of ['bookmarks', 'workspace-preview', 'automation']) {
+  assert(bundlePreview.includes(`id="${id}"`), `#${id} should open the sample index`)
+}
+const agreementPreview = home.match(
+  /<div [^>]*data-preview="pdf-tools [^"]*"[^>]*>[\s\S]*?<\/article>/,
+)?.[0]
+assert(
+  agreementPreview?.includes('data-tool="pdf-tools"') &&
+    agreementPreview.includes('id="document-generation"') &&
+    agreementPreview.includes('class="edit-mark"'),
+  'The static agreement should show the highlighted PDF editing example',
+)
+assert.match(home, /href="#workflow"[^>]*>Skip feature tour<\/a>/)
+const hero = home.match(/<section id="landing-hero"[\s\S]*?<\/section>/)?.[0]
+assert(hero)
+const heroPreloads = [...home.matchAll(/<link\b[^>]*href="\/home\/court-team\.webp"[^>]*>/g)]
+assert.equal(heroPreloads.length, 1, 'Expected one hero preload')
+const [heroPreload] = heroPreloads
+assert(heroPreload[0].includes('rel="preload"') && heroPreload[0].includes('as="image"'))
+assert(heroPreload[0].includes('fetchpriority="high"'))
+assert(heroPreload.index < home.indexOf('<style data-homepage-styles'), 'Late hero preload')
+for (const [image] of home.matchAll(/<img\b[^>]*>/g)) {
+  assert.match(image, /\salt="[^"]*"/, image)
+  assert.match(image, /\swidth="[1-9]\d*"/, image)
+  assert.match(image, /\sheight="[1-9]\d*"/, image)
+  if (image.includes('src="/home/') && !hero.includes(image)) {
+    assert.match(image, /loading="lazy"/, image)
+  }
+}
+assert.match(hero, /<h1[^>]*><span[^>]*>From case files to<\/span> <em>court bundles\.<\/em><\/h1>/)
+assert(
+  hero.includes(
+    'CasePacket helps advocates and law firms turn PDFs and scans into a searchable court bundle with numbered pages, a linked index and bookmarks.',
+  ),
+)
+assert.match(
+  hero,
+  /<img [^>]*src="\/home\/court-team.webp"[^>]*alt="[^"]+"[^>]*fetchpriority="high"/,
+)
+assert(hero.includes('href="/sign-up"') && hero.includes('aria-controls="demo"'))
+assert(hero.includes('Windows &amp; macOS') && hero.includes('No card required'))
+const closing = home.match(/<section id="product-overview"[\s\S]*?<\/section>/)?.[0]
+assert(
+  closing?.includes('href="/sign-up"') &&
+    closing.includes(`href="mailto:${settings.supportEmail}"`),
+)
+assert(!home.includes('id="early-access"') && !home.includes('one month free after launch'))
+const sample = home.match(/<table id="automation"[\s\S]*?<\/table>/)?.[0]
+assert(sample && home.includes('196 pages') && home.includes('Add 2 pages to the affidavit'))
 assert.deepEqual(
-  [...(shortcuts?.matchAll(/<a href="(#[^"]+)"/g) ?? [])].map((match) => match[1]),
+  [...sample.matchAll(/<\/svg>\s*([^<]+)<\/button><\/td><td>([^<]+)<\/td>/g)].map((match) =>
+    match.slice(1),
+  ),
   [
-    '#matter-workspace',
-    '#ocr',
-    '#matter-workspace',
-    '#collation',
-    '#automation',
-    '#automation',
-    '#validation',
-    '#export',
+    ['Petition', '1–18'],
+    ['Affidavit', '19–42'],
+    ['Agreement', '43–81'],
+    ['Correspondence', '82–108'],
+    ['Evidence', '109–160'],
+    ['Additional records', '161–196'],
   ],
 )
-const closing = home.match(/<section id="product-overview"[\s\S]*?<\/section>/)?.[0]
-assert(closing?.includes('href="/sign-up"'))
-assert(home.indexOf('id="workspace-preview"') < home.indexOf('id="workflow"'))
-assert(!home.includes('id="early-access"') && !home.includes('one month free after launch'))
-assert(home.indexOf('id="workflow"') < home.indexOf('id="matter-workspace"'))
-const collation = home.match(/<section id="automation"[\s\S]*?<\/section>/)?.[0]
-assert(collation?.includes('Agreement.pdf starts on page <strong>43</strong>'))
+assert.equal([...home.matchAll(/aria-controls="demo"/g)].length, 2)
+assert.match(home, /<dialog [^>]*id="demo"[^>]*aria-labelledby="demo-title"/)
+assert.match(
+  home,
+  /<video controls playsinline preload="none"[^>]*><track kind="captions"[^>]*srclang="en"/,
+)
+assert.doesNotMatch(home, /<(?:video|source|link)\b[^>]*(?:src|href)="[^"]*\.mp4"/)
+assert.match(home, /href="\/home\/CasePacket-sample-bundle.pdf" download=/)
+const captions = await readFile(join(dist, 'home/CasePacket-en.vtt'), 'utf8')
+assert.equal(captions.match(/-->/g)?.length, 41)
 assert.equal(
   home.includes('type="text/markdown"'),
   settings.indexable,
@@ -271,9 +399,10 @@ assert.equal(
 for (const required of ['196', 'Fictional', 'casepacket-structured-data'])
   assert(home.includes(required), `Missing server-rendered content: ${required}`)
 assert(
-  home.includes(
-    'without uploading your documents, recognised text or finished bundles to our servers.',
-  ),
+  home.includes('Your case papers and extracted text stay off our servers.') &&
+    home.includes('Case files, recognised text and finished bundles stay on your computer.') &&
+    home.includes('Account services and support use a network connection.'),
+  'Missing local document processing and account connectivity qualifications',
 )
 assert(home.includes('Start free 7-day trial'), 'Missing public trial copy')
 assert(home.includes(settings.facts.advocateSurveyUrl), 'Missing the configured advocate survey')
@@ -282,21 +411,48 @@ assert(
   'Demo request UI must be absent',
 )
 const schema = readStructuredData(home, homepage.path)
+assert.equal(schema['@context'], 'https://schema.org')
+assert.deepEqual(Object.fromEntries(schema['@graph'].map((node) => [node['@type'], node['@id']])), {
+  WebSite: canonical + '#website',
+  WebPage: canonical + '#webpage',
+  SoftwareApplication: canonical + '#software',
+  Organization: canonical + '#publisher',
+})
+assert.equal(schema['@graph'].length, 4)
 const software = schema['@graph'].find((node) => node['@type'] === 'SoftwareApplication')
 const webPage = schema['@graph'].find((node) => node['@type'] === 'WebPage')
 const website = schema['@graph'].find((node) => node['@type'] === 'WebSite')
 const publisherNode = schema['@graph'].find((node) => node['@type'] === 'Organization')
 assert.equal(software?.name, name)
+assert.equal(software.url, canonical)
+assert.equal(software.operatingSystem, settings.facts.platforms.join(', '))
+assert.equal(software.description, settings.facts.summary)
+assert.deepEqual(
+  software.featureList,
+  settings.facts.capabilities.filter((item) => !item.exampleOnly).map((item) => item.title),
+)
 assert.equal(website?.name, name)
 assert.equal(website?.url, canonical)
 assert.equal(webPage?.url, canonical)
 assert.equal(webPage?.name, homepage.title)
 assert.equal(webPage?.description, homepage.description)
+assert.equal(website.inLanguage, settings.facts.language)
+assert.equal(webPage.inLanguage, settings.facts.language)
+assert.equal(webPage.isPartOf['@id'], website['@id'])
+assert.equal(webPage.publisher['@id'], publisherNode['@id'])
+assert.equal(webPage.primaryImageOfPage['@id'], canonical + '#social-image')
+assert.equal(webPage.primaryImageOfPage['@type'], 'ImageObject')
+assert.equal(webPage.primaryImageOfPage.url, socialUrl)
+assert.equal(webPage.primaryImageOfPage.width, socialImage.width)
+assert.equal(webPage.primaryImageOfPage.height, socialImage.height)
+assert.equal(webPage.primaryImageOfPage.encodingFormat, socialImage.type)
+assert.equal(webPage.primaryImageOfPage.name, socialImage.alt)
 assert.equal(webPage?.primaryImageOfPage?.contentUrl, socialUrl)
 assert.equal(software?.image?.['@id'], webPage.primaryImageOfPage['@id'])
 assert(publisherNode?.['@id'], 'Publisher structured data is missing')
 assert.equal(publisherNode.name, publisher.name)
 assert.equal(publisherNode.url, publisher.url)
+assert(home.includes(`href="${publisher.url}"`) && home.includes(`>${publisher.name}</a>`))
 assert.equal(software?.publisher?.['@id'], publisherNode['@id'])
 assert.equal(website?.publisher?.['@id'], publisherNode['@id'])
 assert.equal(
@@ -310,7 +466,7 @@ assert.equal(
   'Homepage structured data must link to the software',
 )
 assert(
-  !schema['@graph'].some((n) => n.offers || n.aggregateRating),
+  !schema['@graph'].some((n) => n.offers || n.aggregateRating || n.review),
   'No invented pricing or ratings',
 )
 for (const file of [
@@ -324,6 +480,17 @@ for (const file of [
   'apple-touch-icon.png',
   'site.webmanifest',
   'og/casepacket-social.jpg',
+  'home/court-team.webp',
+  'home/advocate.webp',
+  'home/chambers.webp',
+  'home/firm.webp',
+  'home/sample-index.png',
+  'home/CasePacket-sample-bundle.pdf',
+  'home/CasePacket-poster.webp',
+  'home/CasePacket-Explainer.mp4',
+  'fonts/PLUS-JAKARTA-SANS-OFL.txt',
+  'fonts/SOURCE-SERIF-4-OFL.txt',
+  'fonts/source-serif-italic.woff2',
   'fonts/plus-jakarta-sans-latin-variable.woff2',
   'fonts/manrope-latin-variable.woff2',
   'fonts/jetbrains-mono-medium.woff2',
@@ -341,6 +508,7 @@ const manifest = JSON.parse(await readFile(join(dist, 'site.webmanifest'), 'utf8
 assert.equal(manifest.name, name)
 assert.equal(manifest.short_name, shortName)
 const sitemap = await readFile(join(dist, 'sitemap.xml'), 'utf8')
+assert.equal(sitemap, renderSitemap(settings))
 assert(sitemap.includes('<urlset'), 'Invalid sitemap')
 const sitemapEntries = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1])
 const publicUrls = pages.map(({ path }) => new URL(path, settings.siteUrl).href)
@@ -350,11 +518,35 @@ assert.deepEqual(
   'Sitemap includes unexpected URLs',
 )
 const robots = await readFile(join(dist, 'robots.txt'), 'utf8')
+assert.equal(robots, renderRobots(settings))
 assert.equal(
   robots.includes(`Sitemap: ${new URL('/sitemap.xml', settings.siteUrl).href}`),
   settings.indexable,
 )
+// Static previews and hosts read different files. Both must match Nuxt's route rules.
+const deployment = JSON.parse(await readFile(join(root, 'deploy/headers.json'), 'utf8'))
+const rules = discoveryHeaders(settings)
+assert.deepEqual(deployment.discoveryHeaders, rules)
+assert.equal(deployment.commonHeaders['X-Robots-Tag'], settings.indexable ? undefined : NO_INDEX)
+const headerBlocks = (await readFile(join(dist, '_headers'), 'utf8')).split(/\n(?=\/)/)
+for (const [route, headers] of Object.entries(rules)) {
+  const path = route.replace('/**', '/*')
+  const blocks = headerBlocks.filter((block) => block.startsWith(path + '\n'))
+  assert.equal(blocks.length, 1, `Missing or duplicated header rule for ${path}`)
+  for (const [name, value] of Object.entries(headers)) {
+    const lines = blocks[0].split('\n').filter((line) => line.startsWith(`  ${name}:`))
+    assert.deepEqual(lines, [`  ${name}: ${value}`], `Incorrect ${name} on ${path}`)
+  }
+}
+const redirects = await readFile(join(dist, '_redirects'), 'utf8')
+for (const { path } of pages) {
+  assert(
+    redirects.split('\n').includes(`${path}index.html ${path} 301!`),
+    `Missing alias for ${path}`,
+  )
+}
 const llms = await readFile(join(dist, 'llms.txt'), 'utf8')
+assert.equal(llms, renderLlmsIndex(settings))
 assert(llms.startsWith('# CasePacket'), 'llms.txt H1 missing')
 assert(llms.includes('/index.md'), 'Markdown product description not discoverable')
 const bundleRoute = '/court-bundle-software/'
@@ -380,12 +572,28 @@ if (settings.indexable) {
   assert.match(robots, /(?:^|\n)User-agent: OAI-SearchBot\nAllow: \/\n/)
 }
 const product = await readFile(join(dist, homepage.markdownPath.slice(1)), 'utf8')
+assert.equal(product, renderProductMarkdown(settings))
+assert.equal(await readFile(join(dist, 'llms-full.txt'), 'utf8'), product)
+const textPaths = new Set([
+  ...pages.map((page) => page.markdownPath).filter(Boolean),
+  '/llms-full.txt',
+])
+for (const document of [llms, product]) {
+  for (const [, href] of document.matchAll(/\]\(([^)]+)\)/g)) {
+    const { origin, pathname, hash, search } = new URL(href)
+    assert.equal(origin, settings.siteUrl, href)
+    assert.equal(search, '', href)
+    assert(pageIds.has(pathname) || textPaths.has(pathname), `Non-public discovery link: ${href}`)
+    if (hash) assert(pageIds.get(pathname)?.has(hash.slice(1)), `Broken discovery link: ${href}`)
+  }
+}
 for (const { path } of settings.features) {
   const link = new URL(path, canonical).href
   assert(llms.includes(link) && product.includes(link), `Missing feature guide link: ${link}`)
 }
 const faqHtml = home.match(/<section id="faq"[\s\S]*?<\/section>/)?.[0]
 assert(faqHtml, 'FAQ must be rendered in the initial HTML')
+assert.equal(faqHtml.match(/<details\b/g)?.length, faq.length)
 for (const { question, answer, link } of faq) {
   assert(faqHtml.includes(question) && faqHtml.includes(answer), `Missing visible FAQ: ${question}`)
   assert(
@@ -394,21 +602,15 @@ for (const { question, answer, link } of faq) {
   )
   if (link) {
     assert(faqHtml.includes(`href="${link.path}"`), `Missing visible FAQ link: ${link.path}`)
-    assert(
-      product.includes(new URL(link.path, canonical).href),
-      `Missing Markdown FAQ link: ${link.path}`,
+    const url = new URL(link.path, canonical)
+    assert.equal(
+      product.includes(url.href),
+      pageIds.has(url.pathname),
+      `Unexpected Markdown FAQ link status: ${link.path}`,
     )
-    const { hash, pathname } = new URL(link.path, canonical)
-    if (hash) {
-      const target =
-        pathname === homepage.path
-          ? home
-          : await readFile(join(dist, pathname, 'index.html'), 'utf8')
-      assert(target.includes(`id="${hash.slice(1)}"`), `Missing FAQ link target: ${link.path}`)
-    }
   }
 }
-assert(product.includes(new URL('/sign-up', canonical).href))
+assert(faqHtml.includes('href="/sign-up"'), 'The visible FAQ must link to the trial')
 for (const { anchor } of settings.facts.capabilities) {
   assert(home.includes(`id="${anchor}"`), `Markdown points to a missing homepage anchor: ${anchor}`)
   assert(
@@ -431,7 +633,12 @@ for (const name of assetNames) {
     cssGzip += gzipSync(data).length
   }
 }
-const landingFonts = ['manrope-latin-variable.woff2', 'jetbrains-mono-medium.woff2']
+const landingFonts = [
+  'plus-jakarta-sans-latin-variable.woff2',
+  'source-serif-italic.woff2',
+  'manrope-latin-variable.woff2',
+  'jetbrains-mono-medium.woff2',
+]
 const fontBytes = (
   await Promise.all(landingFonts.map((file) => stat(join(dist, 'fonts', file))))
 ).reduce((sum, file) => sum + file.size, 0)

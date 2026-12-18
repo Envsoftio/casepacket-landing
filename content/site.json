@@ -11,66 +11,88 @@
   },
   "homepage": {
     "path": "/",
-    "title": "CasePacket | Court Bundle Software for Advocates & Law Firms",
-    "description": "Build court bundle PDFs with page numbers, linked indexes and bookmarks. CasePacket makes scans searchable and keeps case files on your computer.",
+    "title": "Court Bundle Software for Advocates & Law Firms | CasePacket",
+    "description": "Turn PDFs and scans into searchable court bundles with page numbers, linked indexes and bookmarks. Try CasePacket free for 7 days on Windows or macOS.",
     "markdownPath": "/index.md"
   },
   "socialImage": {
     "path": "/og/casepacket-social.jpg",
     "width": 1200,
     "height": 630,
-    "alt": "CasePacket court bundle software for advocates on Windows and macOS"
+    "alt": "CasePacket court bundle software for advocates. Organise, index and export case papers on Windows and macOS.",
+    "type": "image/jpeg"
   },
-  "summary": "CasePacket is court bundle and legal PDF software for advocates, chambers and legal teams. Its optional local AI helps you search case papers, summarise PDFs and build a chronology from events you review.",
+  "summary": "CasePacket is desktop court bundle software for advocates, chambers and law firms. It processes PDFs and scans on your computer to produce searchable bundles with numbered pages, linked indexes and bookmarks.",
   "status": "Available with a free trial",
   "platforms": ["Windows", "macOS"],
   "faq": [
     {
       "question": "What is CasePacket?",
-      "answer": "CasePacket is desktop court bundle and legal PDF software for advocates, chambers and legal teams. Use it to organise case papers, run OCR on scans and export a numbered PDF with a linked index and bookmarks."
+      "answer": "CasePacket is a desktop app that helps advocates, chambers and law firms prepare court bundles. Use it to organise case papers, make scans searchable and export numbered PDFs with a linked index and bookmarks."
     },
     {
       "question": "How do I make a court bundle from PDFs and scanned annexures?",
-      "answer": "Import the PDFs and scans into a matter, run OCR where you need searchable text, and arrange the papers in bundle order. Build the page numbers, linked index and bookmarks, then review the combined PDF before sharing it.",
+      "answer": "Import your PDFs and scanned annexures into a matter, run OCR to make the scans searchable and arrange the documents in bundle order. Generate page numbers, a linked index and bookmarks. Open the exported PDF to check the page ranges and links.",
       "link": {
-        "label": "See the worked court bundle example",
+        "label": "See the six-page worked example",
         "path": "/court-bundle-software/#worked-example"
       }
     },
     {
       "question": "What does an exported court bundle include?",
-      "answer": "An exported bundle includes numbered pages, a linked index and bookmarks. Save one combined PDF or separate volumes with their own indexes.",
-      "link": { "label": "See the bundle export preview", "path": "/#export" }
+      "answer": "An exported court bundle includes numbered pages, a linked index and PDF bookmarks. An index entry takes you to the first page of a document. Bookmarks let you jump between documents from the PDF viewer’s navigation panel. You can export one PDF or separate volumes, each with its own index.",
+      "link": {
+        "label": "Explore linked indexes and bookmarks",
+        "path": "/pdf-indexing-bookmarks/"
+      }
     },
     {
       "question": "Does CasePacket file my documents with the court?",
-      "answer": "You export and review the bundle in CasePacket, then submit it separately using the court’s filing process. Check the applicable requirements for the document order, page ranges and files before submitting.",
-      "link": { "label": "Review the court bundle workflow", "path": "/court-bundle-software/" }
+      "answer": "CasePacket prepares the PDF but does not file it with the court. You review the exported bundle and submit it yourself through the court’s filing process. Check the required document order, page numbering and file sizes before you file.",
+      "link": {
+        "label": "Review the court bundle workflow",
+        "path": "/court-bundle-software/"
+      }
     },
     {
       "question": "Can CasePacket make scanned PDFs searchable?",
-      "answer": "Yes. OCR adds searchable text to a PDF working copy. Review the recognised text against the original scan.",
-      "link": { "label": "Explore the OCR workflow", "path": "/legal-document-ocr/" }
+      "answer": "Yes, CasePacket uses optical character recognition (OCR) to add searchable text to a working copy of a scanned PDF. Check names, dates and references against the original scan because OCR can misread them.",
+      "link": {
+        "label": "Explore the OCR workflow",
+        "path": "/legal-document-ocr/"
+      }
     },
     {
       "question": "Where does AI document review run?",
-      "answer": "On your computer. On a supported device, download a compatible model during setup. CasePacket processes your documents locally. Open the cited PDF pages to check each finding before using it.",
-      "link": { "label": "Explore AI document review", "path": "/local-ai-legal-document-review/" }
+      "answer": "Optional AI review runs locally on a supported computer after you download a compatible model. You can search case papers, summarise PDFs and build a chronology. AI can miss details or misread dates. Compare each suggestion with the cited PDF page before using it.",
+      "link": {
+        "label": "Explore AI document review",
+        "path": "/local-ai-legal-document-review/"
+      }
     },
     {
-      "question": "What happens when I add a late annexure to a bundle?",
-      "answer": "Add the annexure to the matter, include it in the bundle and place it in the right order. Rebuild to update the page numbers, linked index and bookmarks, then review the new PDF before exporting it.",
-      "link": { "label": "Explore PDF pagination", "path": "/pdf-pagination-software/" }
+      "question": "What happens when I add pages to a bundle?",
+      "answer": "When you rebuild the bundle, CasePacket updates the page numbers, linked index and bookmarks. In the fictional sample index, adding two pages to the affidavit moves the agreement from page 43 to page 45 and increases the bundle from 196 to 198 pages.",
+      "link": {
+        "label": "Try the sample index",
+        "path": "/#pagination"
+      }
     },
     {
       "question": "Are case files uploaded to CasePacket’s servers?",
-      "answer": "No. Case files, recognised text and finished bundles stay on your computer. Account services and support run through the website.",
-      "link": { "label": "Read the Privacy Policy", "path": "/privacy/" }
+      "answer": "CasePacket processes documents locally without uploading them to its servers. Case files, recognised text and finished bundles stay on your computer. Account services and support need an internet connection.",
+      "link": {
+        "label": "Read the Privacy Policy",
+        "path": "/privacy/"
+      }
     },
     {
       "question": "Which files does CasePacket encrypt?",
-      "answer": "CasePacket encrypts files in your local workspace and the .casepacket backups you save. Backups from earlier versions still open in CasePacket. For a PDF you export separately, choose password protection when you need an encrypted copy. Standard PDF and ZIP exports can be opened without a password.",
-      "link": { "label": "See how CasePacket protects your files", "path": "/#local-processing" }
+      "answer": "CasePacket encrypts files in your local workspace and the .casepacket backups you save. Standard PDF and ZIP exports can be opened without a password. Choose password protection when you need an encrypted PDF.",
+      "link": {
+        "label": "See how CasePacket protects your files",
+        "path": "/#local-processing"
+      }
     },
     {
       "question": "What platforms does CasePacket run on?",
@@ -78,28 +100,37 @@
     },
     {
       "question": "How do I start a free CasePacket trial?",
-      "answer": "Create an account, confirm your email and install CasePacket on your computer. Your free 7-day trial starts when you open the desktop app. No payment details are needed.",
-      "link": { "label": "Start free 7-day trial", "path": "/sign-up" }
+      "answer": "Create an account, confirm your email, install CasePacket and sign in on your computer. Your free 7-day trial starts when you first open the desktop app. No payment details are required. If you own several workspaces, choose the one you want to try.",
+      "link": {
+        "label": "Start free 7-day trial",
+        "path": "/sign-up"
+      }
     }
   ],
   "qualifications": [
-    "Website demonstrations use fictional documents and sample data. They do not process or upload a real legal matter.",
-    "The free 7-day trial does not require payment details.",
-    "The account portal and support use a network connection. The desktop document workflow keeps case files and bundles on your device.",
-    "OCR output is editable recognised text; it is not a promise of generative legal drafting or error-free recognition.",
-    "Review signature indicators and preserve signed originals. Verify signatures and check the applicable filing requirements separately.",
-    "Users must review document content, ordering, page ranges, indexes, bookmarks and other outputs before use or filing."
+    "Website examples use fictional documents. They do not process or upload a real legal matter.",
+    "The free 7-day trial does not require payment details. It starts when you first open the desktop app and sign in to your workspace. Registering on the website or downloading the installer does not start the trial.",
+    "CasePacket processes case documents on your computer. Account services and support need an internet connection.",
+    "OCR can misread a scan. Check names, dates and references against the original.",
+    "Optional local AI requires a compatible model and a supported computer. Check summaries and suggested events against the cited PDF pages for omissions and incorrect dates.",
+    "Preserve signed originals and verify signatures separately. Review the exported files and submit them yourself through the court’s filing process."
   ],
   "capabilities": [
-    {
-      "title": "Keep case files on your computer",
-      "anchor": "local-processing",
-      "description": "Process documents on your computer and save encrypted matter backups. CasePacket encrypts case files and working copies in the local vault."
-    },
     {
       "title": "Import and organise",
       "anchor": "matter-workspace",
       "description": "Import PDFs and images into a matter. Group documents into parts, select which papers go into the bundle, and choose their order. Keep other documents in the matter for reference."
+    },
+    {
+      "title": "Edit PDF working copies",
+      "anchor": "pdf-engine",
+      "description": "Merge, split or reorder pages on a working copy. Highlight a clause or leave a note while keeping the imported file intact."
+    },
+    {
+      "title": "Example of a working copy",
+      "anchor": "document-generation",
+      "exampleOnly": true,
+      "description": "The website example shows a highlighted clause and a review note on a working copy of a fictional supply agreement."
     },
     {
       "title": "Recognise text with OCR",
@@ -107,50 +138,44 @@
       "description": "OCR adds searchable text to a PDF working copy. Review the recognised text against the original scan."
     },
     {
-      "title": "Review case papers with local AI",
+      "title": "Review case papers with optional local AI",
       "anchor": "ai-review",
       "description": "On a supported device, download a model to search your matter, summarise PDFs and extract key information locally. Open the source page to check a finding or a suggested event before adding it to your chronology."
     },
     {
-      "title": "Explore a document template example",
-      "anchor": "document-generation",
-      "exampleOnly": true,
-      "description": "The website example shows how fictional matter details fill in the names, dates and references in a draft."
-    },
-    {
-      "title": "Edit and manage pages",
-      "anchor": "pdf-engine",
-      "description": "Merge and split working copies, reorder or extract pages, and review page edits while keeping the imported files intact."
-    },
-    {
-      "title": "Collate, paginate and index",
-      "anchor": "collation",
-      "description": "Arrange documents within parts and rebuild a coordinated bundle, page numbering and index. Review updated page ranges after a change to the source order."
-    },
-    {
-      "title": "Create and edit bookmarks",
-      "anchor": "automation",
-      "description": "Generate bookmarks from the document structure and review them alongside manual bookmark labels, page references and hierarchy."
-    },
-    {
-      "title": "Plan document-aware volumes",
-      "anchor": "volumes",
-      "description": "Set a page target for each volume and review where the bundle splits. Check the proposed boundaries for oversized documents."
-    },
-    {
-      "title": "Validate the bundle",
-      "anchor": "validation",
-      "description": "Review missing dates, unassigned categories and numbering issues before export."
-    },
-    {
-      "title": "Export the bundle",
-      "anchor": "export",
-      "description": "Prepare a PDF bundle with numbered pages, an index and bookmarks. Use separate volumes when the document sequence calls for them."
-    },
-    {
-      "title": "Apply document controls",
+      "title": "Mark details for redaction and protect PDF exports",
       "anchor": "production-tools",
-      "description": "Mark redactions, protect exported PDFs with a password, add output marks and review signatures on imported files."
+      "description": "Mark sensitive details for redaction on a working copy. Check the exported pages and choose password protection when you need an encrypted PDF."
+    },
+    {
+      "title": "Number pages and build a linked index",
+      "anchor": "collation",
+      "description": "Generate page numbers and a linked index from the documents in bundle order. Rebuild after a change to update the ranges and link destinations."
+    },
+    {
+      "title": "Create PDF bookmarks",
+      "anchor": "bookmarks",
+      "description": "Generate bookmarks from the document structure so readers can navigate between parts and documents. Check that each bookmark opens the intended page."
+    },
+    {
+      "title": "Split a bundle into volumes",
+      "anchor": "volumes",
+      "description": "Divide a long record into separate volumes with an index for each one. Review the page ranges and where each volume starts and ends."
+    },
+    {
+      "title": "Check bundle references",
+      "anchor": "validation",
+      "description": "Review flagged issues and follow the index links to check that they lead to the right documents."
+    },
+    {
+      "title": "Export a PDF bundle",
+      "anchor": "export",
+      "description": "Export one PDF or separate volumes. Review the final document order, numbering, index entries and bookmarks before filing."
+    },
+    {
+      "title": "Keep case files on your computer",
+      "anchor": "local-processing",
+      "description": "Case files, working copies, recognised text and finished bundles stay on your device. CasePacket encrypts the local workspace and the .casepacket backups you save."
     }
   ],
   "legalDocuments": [

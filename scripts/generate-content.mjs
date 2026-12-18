@@ -82,60 +82,66 @@ export function renderSitemap(config, paths = publicPages(config).map(({ path })
 
 function featureGuideLinks(features, siteUrl) {
   return features.map(
-    ({ path, breadcrumbName, description }) =>
-      '- [' + breadcrumbName + '](' + canonicalUrl(path, siteUrl) + '): ' + description,
+    ({ path, breadcrumbName }) => `- [${breadcrumbName}](${canonicalUrl(path, siteUrl)})`,
   )
+}
+
+function productIntroduction(facts) {
+  return [
+    '# ' + facts.name,
+    '',
+    '> ' + facts.summary,
+    '',
+    `Published by ${facts.publisher.name}.`,
+    '',
+  ]
+}
+
+function bundleExamples(homepage) {
+  const workedExample = new URL('/court-bundle-software/#worked-example', homepage).href
+  return [
+    `- [Add two pages to the affidavit in a 196-page sample bundle](${homepage}#pagination)`,
+    `- [Six-page worked example with a petition, order and annexure](${workedExample})`,
+    `- [Five-page sample PDF with a linked index and bookmarks](${homepage}#export)`,
+  ]
 }
 
 export function renderProductMarkdown(config) {
   const { facts, features, siteUrl } = config
   const homepage = canonicalUrl(facts.homepage.path, siteUrl)
+  const publicPaths = new Set(publicPages(config).map(({ path }) => path))
   const lines = [
-    '# ' + facts.name,
+    ...productIntroduction(facts),
+    `[${facts.name} for ${facts.platforms.join(' and ')}](${homepage})`,
     '',
-    '> ' + facts.summary,
+    '## Preparing a court bundle',
     '',
-    '[CasePacket website](' + homepage + ')',
-    '',
-    'Desktop platforms: ' + facts.platforms.join(' and ') + '.',
-    '',
-    '## Document privacy',
-    '',
-    'Case files, working copies, recognised text and finished bundles stay on your device. ' +
-      'CasePacket does not upload these files or their contents to its servers. ' +
-      '[Read the Privacy Policy](' +
-      canonicalUrl('/privacy/', siteUrl) +
-      ') for how the website handles account and support information.',
-    '',
-    '## Product scope',
-    '',
-    ...facts.qualifications.map((qualification) => '- ' + qualification),
-    '',
-    '## Product workflows and examples',
+    `[See the five steps from importing documents to exporting a PDF](${homepage}#workflow)`,
     '',
     ...facts.capabilities.flatMap(({ title, description, anchor }) => [
-      '### ' + title,
+      `### [${title}](${homepage}#${anchor})`,
       '',
       description,
       '',
-      '[See this workflow on the website](' + homepage + '#' + anchor + ')',
-      '',
     ]),
-    '## Availability',
+    '## Fictional court bundle examples',
     '',
-    '[Start a free 7-day trial](' +
-      new URL('/sign-up', homepage).href +
-      '). Your trial begins when you open the desktop app. No payment details are needed.',
+    ...bundleExamples(homepage),
+    '',
+    '## Trial, privacy and limitations',
+    '',
+    ...facts.qualifications.map((qualification) => '- ' + qualification),
     '',
     '## Frequently asked questions',
     '',
-    ...facts.faq.flatMap(({ question, answer, link }) => [
-      '### ' + question,
-      '',
-      answer,
-      '',
-      ...(link ? ['[' + link.label + '](' + new URL(link.path, homepage).href + ')', ''] : []),
-    ]),
+    ...facts.faq.flatMap(({ question, answer, link }) => {
+      const entry = ['### ' + question, '', answer, '']
+      // Keep every answer, but only publish links to the public page inventory.
+      if (link && publicPaths.has(link.path.split('#')[0])) {
+        entry.push(`[${link.label}](${new URL(link.path, homepage).href})`, '')
+      }
+      return entry
+    }),
     '## Feature guides',
     '',
     ...featureGuideLinks(features, siteUrl),
@@ -143,37 +149,28 @@ export function renderProductMarkdown(config) {
     '## Policies',
     '',
     ...facts.legalDocuments.map(
-      ({ path, title }) => '- [' + title + '](' + canonicalUrl(path, siteUrl) + ')',
+      ({ path, title }) => `- [${title}](${canonicalUrl(path, siteUrl)})`,
     ),
   ]
-  return lines.join('\n').trimEnd() + '\n'
+  return lines.join('\n') + '\n'
 }
 
 export function renderLlmsIndex(config) {
   const { facts, features, siteUrl } = config
   const homepage = canonicalUrl(facts.homepage.path, siteUrl)
   const lines = [
-    '# ' + facts.name,
-    '',
-    '> ' + facts.summary,
-    '',
-    'Desktop platforms: ' +
-      facts.platforms.join(' and ') +
-      '. Website examples use fictional data. ' +
-      'The desktop app processes case files on the user’s device and keeps generated bundles there.',
-    '',
+    ...productIntroduction(facts),
     '## Product',
     '',
-    '- [Product overview in Markdown](' +
-      canonicalUrl(facts.homepage.markdownPath, siteUrl) +
-      '): Product workflows, examples and limitations.',
-    '- [Product website](' + homepage + '): Public feature descriptions and interactive examples.',
-    '- [Frequently asked questions](' +
-      homepage +
-      '#faq): Bundle exports, OCR, document privacy and the free trial.',
-    '- [Start free 7-day trial](' +
-      new URL('/sign-up', homepage).href +
-      '): Create an account and download CasePacket.',
+    `- [${facts.name} for ${facts.platforms.join(' and ')}](${homepage})`,
+    `- [Court bundle workflow and video demonstration](${homepage}#workflow)`,
+    `- [Frequently asked questions about bundles, document privacy and the free trial](${homepage}#faq)`,
+    `- [Workflows, limitations and answers in Markdown](${canonicalUrl(facts.homepage.markdownPath, siteUrl)})`,
+    `- [Full product overview in plain text](${canonicalUrl('/llms-full.txt', siteUrl)})`,
+    '',
+    '## Fictional court bundle examples',
+    '',
+    ...bundleExamples(homepage),
     '',
     '## Feature guides',
     '',
@@ -182,22 +179,9 @@ export function renderLlmsIndex(config) {
     '## Policies',
     '',
     ...facts.legalDocuments.map(
-      ({ path, title, description }) =>
-        '- [' + title + '](' + canonicalUrl(path, siteUrl) + '): ' + description,
+      ({ path, title, markdownPath }) =>
+        `- [${title}](${canonicalUrl(path, siteUrl)}) · [${title} in Markdown](${canonicalUrl(markdownPath, siteUrl)})`,
     ),
-    '',
-    '## Policy Markdown (for AI agents)',
-    '',
-    ...facts.legalDocuments.map(
-      ({ markdownPath, title }) =>
-        '- [' + title + ' Markdown](' + canonicalUrl(markdownPath, siteUrl) + ')',
-    ),
-    '',
-    '## Optional',
-    '',
-    '- [Complete text export](' +
-      canonicalUrl('/llms-full.txt', siteUrl) +
-      '): A plain-text copy of the product overview.',
   ]
   return lines.join('\n') + '\n'
 }
@@ -314,7 +298,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   try {
     const result = await generateContent()
     console.log(
-      'Generated ' + result.written.length + ' content files, including policy pages and robots.txt.',
+      'Generated ' +
+        result.written.length +
+        ' content files, including policy pages and robots.txt.',
     )
   } catch (error) {
     console.error('Content generation failed: ' + error.message)

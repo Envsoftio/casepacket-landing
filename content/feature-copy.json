@@ -17,7 +17,7 @@
       ]
     ],
     "workedExample": {
-      "heading": "Worked example: a six page court bundle",
+      "heading": "Worked example: a six-page court bundle",
       "intro": "This fictional bundle contains a petition, an order and Annexure P-1. The linked index is page 1, and numbering continues through all three documents to page 6.",
       "steps": [
         "Import the petition, order and annexure into one matter and arrange them in that order.",
@@ -163,7 +163,7 @@
       ]
     ],
     "exampleAnchor": "workspace-preview",
-    "exampleLabel": "Explore the sample index and bookmarks",
+    "exampleLabel": "Explore the sample linked index",
     "related": ["/pdf-pagination-software/", "/court-bundle-software/"]
   },
   "/legal-document-management/": {

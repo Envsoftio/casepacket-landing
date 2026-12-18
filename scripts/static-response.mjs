@@ -49,6 +49,47 @@ export function negotiateEncoding(header, available = {}) {
   return qualities.get('*') === 0 ? null : 'identity'
 }
 
+/**
+ * Parse the single byte ranges sent by native video controls. Ignore unsupported
+ * forms (including multipart requests), and return null for an unsatisfiable range.
+ * @param {string | undefined} header
+ * @param {number} size
+ */
+export function videoByteRange(header, size) {
+  const match = header?.match(/^bytes=(\d*)-(\d*)$/i)
+  if (!match || (!match[1] && !match[2])) return
+
+  const start = match[1] ? Number(match[1]) : Math.max(0, size - Number(match[2]))
+  const end = match[1] && match[2] ? Math.min(Number(match[2]), size - 1) : size - 1
+  return start <= end ? { start, end } : null
+}
+
+/** Share the same seek responses between Nitro and the streaming static preview.
+ * @param {number} size
+ * @param {string | undefined} rangeHeader
+ */
+export function videoResponse(size, rangeHeader) {
+  const range = videoByteRange(rangeHeader, size)
+  const headers = { 'Accept-Ranges': 'bytes', 'Content-Length': size }
+  if (range === null) {
+    return {
+      status: 416,
+      headers: { ...headers, 'Content-Length': 0, 'Content-Range': `bytes */${size}` },
+      range,
+    }
+  }
+  if (!range) return { status: 200, headers, range }
+  return {
+    status: 206,
+    headers: {
+      ...headers,
+      'Content-Length': range.end - range.start + 1,
+      'Content-Range': `bytes ${range.start}-${range.end}/${size}`,
+    },
+    range,
+  }
+}
+
 /** @param {string} pathname @param {number} status */
 export function cacheControlForStaticResponse(pathname, status) {
   if (status !== 200 || pathname === '/_nuxt/builds/latest.json') return 'no-cache'

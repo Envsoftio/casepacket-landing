@@ -1,10 +1,15 @@
 import { createServer } from 'node:http'
-import { existsSync } from 'node:fs'
+import { createReadStream, existsSync } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
 import { dirname, extname, join, relative, resolve, sep } from 'node:path'
+import { pipeline } from 'node:stream/promises'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
-import { cacheControlForStaticResponse, negotiateEncoding } from './static-response.mjs'
+import {
+  cacheControlForStaticResponse,
+  negotiateEncoding,
+  videoResponse,
+} from './static-response.mjs'
 import { NO_INDEX } from './discovery.mjs'
 import { loadSiteConfig, publicRedirects } from './site-config.mjs'
 import earlyAccess from '../lib/early-access-sheets.mjs'
@@ -31,6 +36,10 @@ const mime = {
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.mp4': 'video/mp4',
+  '.vtt': 'text/vtt; charset=utf-8',
+  '.pdf': 'application/pdf',
   '.woff2': 'font/woff2',
   '.txt': 'text/plain; charset=utf-8',
   '.xml': 'application/xml; charset=utf-8',
@@ -116,11 +125,26 @@ createServer(async (request, response) => {
       transfer = `${file}.${encoding === 'br' ? 'br' : 'gz'}`
       headers['Content-Encoding'] = encoding
     }
+    if (extname(transfer) === '.mp4') {
+      const { size } = await stat(transfer)
+      const video = videoResponse(
+        size,
+        request.method === 'GET' && !request.headers['if-range']
+          ? request.headers.range
+          : undefined,
+      )
+      response.writeHead(video.status, { ...headers, ...video.headers })
+      const { range } = video
+      if (request.method === 'HEAD' || range === null) response.end()
+      else await pipeline(createReadStream(transfer, range), response)
+      return
+    }
     const content = await readFile(transfer)
     headers['Content-Length'] = String(content.length)
     response.writeHead(status, headers)
     response.end(request.method === 'HEAD' ? undefined : content)
   } catch {
+    if (response.headersSent) return response.destroy()
     response.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' })
     response.end('Unable to serve this request.')
   }

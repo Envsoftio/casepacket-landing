@@ -52,6 +52,10 @@ export function useSiteSeo(page: PageSeo, { marketing = false } = {}): void {
     ogDescription: page.article?.openGraphDescription || page.description,
     ogUrl: canonical,
     ogImage: image,
+    ogImageType:
+      !page.article?.image && site.socialImage.type === 'image/jpeg'
+        ? site.socialImage.type
+        : undefined,
     ogImageWidth: page.article?.image ? undefined : site.socialImage.width,
     ogImageHeight: page.article?.image ? undefined : site.socialImage.height,
     ogImageAlt: page.article?.image ? page.article.imageAlt : site.socialImage.alt,
