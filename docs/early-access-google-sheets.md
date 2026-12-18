@@ -3,6 +3,12 @@
 CasePacket uses the same path as ProctorPlus: the on-page form posts to a Netlify Function, which validates the request
 and sends it to a Google Apps Script web app. Keep the Sheet and webhook credentials private.
 
+## Local preview
+
+On localhost, `npm run dev` and `npm run preview` use the deployed CasePacket registration service when neither Sheets variable is set. The form identifies the live list. Submitting it creates a real registration. Use a dedicated test Sheet and set both variables in `.env` to isolate test registrations. An incomplete configuration keeps registration closed.
+
+Deploy the updated Apps Script receiver before publishing the Linux platform option. Older receivers accept only Windows, macOS, both or no preference.
+
 ## Create the Sheet
 
 1. Create a Google Sheet with a tab named **Early Access**.

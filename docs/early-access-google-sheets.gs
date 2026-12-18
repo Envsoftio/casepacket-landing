@@ -12,7 +12,7 @@ function doPost(e) {
       'Paralegal or legal operations',
       'Other',
     ]
-    const platforms = ['', 'Windows', 'macOS', 'Both']
+    const platforms = ['', 'Windows', 'macOS', 'Linux', 'Both']
 
     if (
       !expectedSecret ||

@@ -12,7 +12,7 @@ import {
 } from './static-response.mjs'
 import { NO_INDEX } from './discovery.mjs'
 import { loadSiteConfig, publicRedirects } from './site-config.mjs'
-import earlyAccess from '../lib/early-access-sheets.mjs'
+import previewEarlyAccess from '../lib/preview-early-access.mjs'
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)))
 const envFile = join(root, '.env')
@@ -57,12 +57,12 @@ createServer(async (request, response) => {
   try {
     const url = new URL(request.url || '/', 'http://localhost')
     if (url.pathname === '/.netlify/functions/early-access') {
-      const signupRequest = new Request(url, {
+      const signupRequest = new Request(new URL(url.pathname, `http://${request.headers.host}`), {
         method: request.method,
         headers: request.headers,
         ...(request.method === 'POST' && { body: request, duplex: 'half' }),
       })
-      const result = await earlyAccess(signupRequest)
+      const result = await previewEarlyAccess(signupRequest)
       response.writeHead(result.status, Object.fromEntries(result.headers))
       response.end(await result.text())
       return

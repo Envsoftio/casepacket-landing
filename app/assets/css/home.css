@@ -347,50 +347,28 @@ html:has(.home-page) {
 .home-page .hero-text .solid:hover {
   background: #1047c5;
 }
-.home-page .watch {
-  padding: 0;
-  gap: 0.7em;
-  font-weight: 620;
-}
-.home-page .watch svg {
-  width: 2.14em;
-  height: 2.14em;
-  border-radius: 50%;
-  border: 1px solid #fffc;
-  padding: 0.48em;
-}
-.home-page .watch:hover {
-  color: var(--aqua);
+.home-page .watch:hover,
+.home-page .footer-intro .survey-link:hover {
+  color: var(--navy);
+  background: var(--aqua);
+  border-color: var(--aqua);
 }
 .home-page .watch:hover svg {
   transform: scale(1.08);
-  border-color: currentColor;
 }
-.home-page .runtime {
-  font-size: 0.89em;
-  font-weight: 500;
-  padding-left: 0.78em;
-  border-left: 1px solid #ffffff73;
-  font-variant-numeric: tabular-nums;
+.home-page .watch:active {
+  color: var(--navy);
+  background: white;
+  border-color: white;
 }
 .home-page .availability {
   display: flex;
   align-items: center;
   color: #c3ccda;
-  gap: 16px;
+  gap: 10px;
   margin-top: 23px;
   font-size: 14px;
   font-weight: 500;
-}
-.home-page .availability span {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  line-height: 1.2;
-}
-.home-page .availability span + span {
-  padding-left: 16px;
-  border-left: 1px solid #677182;
 }
 .home-page .availability svg {
   width: 17px;
@@ -907,9 +885,6 @@ html:has(.home-page) {
   transform: scale(1.07);
 }
 .home-page .demo-preview > span {
-  display: flex;
-  align-items: center;
-  gap: 0.8em;
   position: absolute;
   left: 4.6%;
   bottom: 6%;
@@ -1276,6 +1251,13 @@ html:has(.home-page #demo[open]) {
   line-height: 1.65;
   margin-top: 6px;
 }
+.home-page .footer-intro .survey-link {
+  min-height: 44px;
+  padding: 8px 14px;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--aqua);
+}
 .home-page .legal {
   border-top: 1px solid var(--night-rule);
   padding-block: 28px;
@@ -1285,8 +1267,20 @@ html:has(.home-page #demo[open]) {
   font-size: 14px;
   color: #c3ccda;
 }
-.home-page .legal span {
+.home-page .credits {
   margin-right: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.home-page .credits > span:first-child {
+  margin-right: 12px;
+}
+.home-page .credit-dot {
+  width: 4px;
+  height: 4px;
+  background: currentColor;
+  border-radius: 50%;
 }
 .home-page .legal span a {
   text-decoration-color: #8792a4;
@@ -1333,19 +1327,76 @@ html:has(.home-page #demo[open]) {
   color: var(--body);
 }
 .home-page .closing {
-  display: flex;
-  gap: 30px;
-  align-items: center;
-  justify-content: space-between;
   border-top: 1px solid var(--rule);
-  padding-block: clamp(56px, 5.25vw, 84px);
+  padding-block: var(--gap);
 }
-.home-page .closing h2 {
-  max-width: 14.5em;
+.home-page .signup-inner {
+  width: 100%;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  align-items: center;
+  --heading: var(--ink);
+  --body-text: var(--body);
+  --surface: var(--paper);
+  --action: var(--blue);
+  --brand-contrast: white;
 }
-.home-page .closing .actions {
-  flex-shrink: 0;
-  flex-wrap: nowrap;
+.home-page .signup-copy {
+  padding: 0;
+}
+.home-page .signup-copy h2 {
+  font-size: clamp(34px, 3vw, 46px);
+  line-height: 1.14;
+  text-wrap: balance;
+}
+.home-page .closing p {
+  color: var(--body);
+  line-height: 1.6;
+  margin-top: 8px;
+}
+.home-page .signup-copy > p {
+  margin-top: 18px;
+  font-size: clamp(17px, 1.4vw, 21px);
+}
+.home-page .signup-benefit svg,
+.home-page .signup-status svg,
+.home-page .signup-privacy a {
+  color: var(--link);
+}
+.home-page .signup-benefit h3 {
+  font-size: 18px;
+}
+.home-page .signup-card {
+  background: var(--cool);
+  box-shadow: none;
+}
+.home-page .signup-card .actions {
+  margin-top: 24px;
+}
+.home-page .signup-fields :is(input, select) {
+  border-color: #8998ad;
+}
+.home-page .signup-consent button {
+  border: 1px solid #70819a;
+  background: var(--paper);
+}
+.home-page .signup-consent button[data-state='checked'] {
+  background: var(--blue);
+  border-color: var(--blue);
+}
+.home-page .signup-card .signup-error {
+  color: var(--danger);
+}
+.home-page .signup-card .button[type='submit'] {
+  width: 100%;
+}
+.home-page .signup-card :disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+@media (min-width: 761px) and (max-width: 1050px) {
+  .home-page .signup-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* Keep the full team in frame when the opening is taller than the photograph. */
@@ -1483,9 +1534,6 @@ html:has(.home-page #demo[open]) {
     font-size: 13px;
     gap: 12px;
   }
-  .home-page .availability span + span {
-    padding-left: 12px;
-  }
   .home-page .hero::before {
     background: linear-gradient(90deg, #061d38f0 0%, #051b36d6 36%, #071d3873 48%, transparent 59%);
   }
@@ -1555,6 +1603,15 @@ html:has(.home-page #demo[open]) {
     grid-template-columns: 1.25fr 1fr 1fr 0.81fr;
   }
 }
+@media (max-width: 1100px) {
+  .home-page .legal {
+    flex-wrap: wrap;
+    gap: 16px 24px;
+  }
+  .home-page .credits {
+    flex-basis: 100%;
+  }
+}
 @media (max-width: 900px) {
   .home-page {
     --gap: 62px;
@@ -1573,11 +1630,8 @@ html:has(.home-page #demo[open]) {
   .home-page .hero-text .actions {
     gap: 18px;
   }
-  .home-page .hero-text .solid {
+  .home-page .hero-text .button {
     padding-inline: 1.2em;
-  }
-  .home-page .hero-text .watch {
-    gap: 8px;
   }
   .home-page .workflow .wrap {
     grid-template-columns: 1fr;
@@ -1727,9 +1781,6 @@ html:has(.home-page #demo[open]) {
   .home-page .availability {
     margin-top: 18px;
     font-size: 12px;
-  }
-  .home-page .availability span {
-    gap: 8px;
   }
   .home-page .availability svg {
     width: 15px;
@@ -1900,9 +1951,8 @@ html:has(.home-page #demo[open]) {
     font-size: 15px;
     margin-right: 1em;
   }
-  .home-page .closing {
-    align-items: flex-start;
-    flex-direction: column;
+  .home-page .signup-inner {
+    grid-template-columns: minmax(0, 1fr);
     gap: 24px;
   }
   .home-page .closing h2 {
@@ -1922,12 +1972,13 @@ html:has(.home-page #demo[open]) {
     grid-template-columns: repeat(2, 1fr);
     column-gap: 24px;
   }
-  .home-page .legal {
-    flex-wrap: wrap;
-    gap: 16px 24px;
+  .home-page .credits {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
   }
-  .home-page .legal span {
-    flex-basis: 100%;
+  .home-page .credit-dot {
+    display: none;
   }
 }
 @media (max-width: 600px) {
@@ -1937,9 +1988,6 @@ html:has(.home-page #demo[open]) {
   }
 }
 @media (max-width: 525px) {
-  .home-page .watch .runtime {
-    display: none;
-  }
   .home-page .sample-link img {
     width: 54%;
     left: 78%;
@@ -1973,13 +2021,8 @@ html:has(.home-page #demo[open]) {
   .home-page .closing .button {
     font-size: 13px;
   }
-  .home-page .hero-text .solid {
+  .home-page .hero-text .button {
     padding-inline: 0.9em;
-  }
-  .home-page .hero-text .watch svg {
-    width: 1.9em;
-    height: 1.9em;
-    padding: 0.4em;
   }
   .home-page .file-body {
     padding: 1.2em 1.05em;
@@ -1999,8 +2042,8 @@ html:has(.home-page #demo[open]) {
   .home-page h1 {
     font-size: 10vw;
   }
-  .home-page .hero-text .actions {
-    gap: 16px;
+  .home-page .hero-text .button {
+    flex: 1 0 100%;
   }
   .home-page .hero-text .solid svg,
   .home-page .paper-header span {
@@ -2009,9 +2052,6 @@ html:has(.home-page #demo[open]) {
   .home-page .availability {
     font-size: 11.5px;
     gap: 9px;
-  }
-  .home-page .availability span + span {
-    padding-left: 9px;
   }
   .home-page .feature-tabs button {
     font-size: 11px;

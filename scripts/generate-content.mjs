@@ -112,7 +112,7 @@ export function renderProductMarkdown(config) {
   const publicPaths = new Set(publicPages(config).map(({ path }) => path))
   const lines = [
     ...productIntroduction(facts),
-    `[${facts.name} for ${facts.platforms.join(' and ')}](${homepage})`,
+    `[${facts.name} for ${new Intl.ListFormat('en-IN').format(facts.platforms)}](${homepage})`,
     '',
     '## Preparing a court bundle',
     '',
@@ -162,7 +162,7 @@ export function renderLlmsIndex(config) {
     ...productIntroduction(facts),
     '## Product',
     '',
-    `- [${facts.name} for ${facts.platforms.join(' and ')}](${homepage})`,
+    `- [${facts.name} for ${new Intl.ListFormat('en-IN').format(facts.platforms)}](${homepage})`,
     `- [Court bundle workflow and video demonstration](${homepage}#workflow)`,
     `- [Frequently asked questions about bundles, document privacy and the free trial](${homepage}#faq)`,
     `- [Workflows, limitations and answers in Markdown](${canonicalUrl(facts.homepage.markdownPath, siteUrl)})`,

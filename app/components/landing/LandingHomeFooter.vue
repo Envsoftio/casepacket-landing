@@ -4,6 +4,10 @@ import supportEmail from '~/data/support-contact'
 
 const { guidesEnabled } = useAppConfig()
 const pageMotionPaused = useState('home-motion-paused', () => false)
+const publisherLink = new URL(site.publisher.url)
+publisherLink.searchParams.set('utm_source', 'casepacket')
+publisherLink.searchParams.set('utm_medium', 'footer')
+publisherLink.searchParams.set('utm_campaign', 'brand_attribution')
 </script>
 
 <template>
@@ -24,7 +28,7 @@ const pageMotionPaused = useState('home-motion-paused', () => false)
           <a class="ui-data-link" :href="`mailto:${supportEmail}`">{{ supportEmail }}</a>
           <a
             id="advocate-survey-footer"
-            class="survey-link ui-data-link"
+            class="button outline survey-link"
             :href="site.advocateSurveyUrl"
             target="_blank"
             rel="noopener noreferrer"
@@ -86,18 +90,22 @@ const pageMotionPaused = useState('home-motion-paused', () => false)
         </div>
       </div>
       <div class="legal">
-        <span>
-          © {{ site.name }} · An
-          <a
-            class="ui-prose-link"
-            :href="site.publisher.url"
-            rel="noopener noreferrer"
-            target="_blank"
-          >
-            {{ site.publisher.name }}
-          </a>
-          venture
-        </span>
+        <div class="credits">
+          <span>© {{ site.name }}</span>
+          <strong>Built with ❤️ in <span lang="hi">भारत</span>. Made for the world.</strong>
+          <span class="credit-dot" aria-hidden="true"></span>
+          <span>
+            An
+            <a
+              class="ui-prose-link"
+              :href="publisherLink.href"
+              rel="noopener noreferrer"
+              target="_blank"
+              >{{ site.publisher.name }}</a
+            >
+            venture
+          </span>
+        </div>
         <NuxtLink class="ui-data-link" to="/privacy/" no-prefetch>Privacy</NuxtLink>
         <NuxtLink class="ui-data-link" to="/terms/" no-prefetch>Terms</NuxtLink>
         <NuxtLink class="ui-data-link" to="/refund-policy/" no-prefetch>Refund policy</NuxtLink>

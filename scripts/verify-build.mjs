@@ -268,7 +268,7 @@ assert.deepEqual(sections, [
   'teams',
   'resources',
   'faq',
-  'product-overview',
+  'early-access',
 ])
 for (const [, hash] of home.matchAll(/<a\b[^>]*\bhref="\/?#([^"]+)"/g)) {
   assert(home.includes(`id="${hash}"`), `Broken homepage fragment: #${hash}`)
@@ -359,13 +359,24 @@ assert.match(
   /<img [^>]*src="\/home\/court-team.webp"[^>]*alt="[^"]+"[^>]*fetchpriority="high"/,
 )
 assert(hero.includes('href="/sign-up"') && hero.includes('aria-controls="demo"'))
-assert(hero.includes('Windows &amp; macOS') && hero.includes('No card required'))
-const closing = home.match(/<section id="product-overview"[\s\S]*?<\/section>/)?.[0]
-assert(
-  closing?.includes('href="/sign-up"') &&
-    closing.includes(`href="mailto:${settings.supportEmail}"`),
-)
-assert(!home.includes('id="early-access"') && !home.includes('one month free after launch'))
+assert(hero.includes('Windows, macOS &amp; Linux') && hero.includes('href="#linux"'))
+assert.doesNotMatch(home, /No card required|class="runtime"/i)
+assert.equal(home.match(/Watch Demo/g)?.length, 2)
+const closing = home.match(/<section id="early-access"[\s\S]*?<\/section>/)?.[0]
+assert(closing?.includes('Get early access to CasePacket'))
+assert.equal(closing.includes('<form'), settings.earlyAccessEnabled)
+if (settings.earlyAccessEnabled) {
+  for (const field of ['name', 'email', 'role', 'platform', 'consent']) {
+    assert(closing.includes(`id="early-access-${field}"`))
+  }
+  assert(closing.includes('Join early access') && closing.includes('href="/privacy/"'))
+} else {
+  assert(closing.includes('Registration isn’t open yet.'))
+  assert(
+    closing.includes('href="/sign-up"') &&
+      closing.includes(`href="mailto:${settings.supportEmail}"`),
+  )
+}
 const sample = home.match(/<table id="automation"[\s\S]*?<\/table>/)?.[0]
 assert(sample && home.includes('196 pages') && home.includes('Add 2 pages to the affidavit'))
 assert.deepEqual(
@@ -452,7 +463,18 @@ assert.equal(software?.image?.['@id'], webPage.primaryImageOfPage['@id'])
 assert(publisherNode?.['@id'], 'Publisher structured data is missing')
 assert.equal(publisherNode.name, publisher.name)
 assert.equal(publisherNode.url, publisher.url)
-assert(home.includes(`href="${publisher.url}"`) && home.includes(`>${publisher.name}</a>`))
+const attribution = new URL(
+  '?utm_source=casepacket&utm_medium=footer&utm_campaign=brand_attribution',
+  publisher.url,
+)
+assert(
+  home.includes(`href="${attribution.href.replaceAll('&', '&amp;')}"`) &&
+    home.includes(`>${publisher.name}</a>`),
+)
+assert(
+  home.includes(`© ${name}</span>`) &&
+    home.includes('Built with ❤️ in <span lang="hi">भारत</span>. Made for the world.'),
+)
 assert.equal(software?.publisher?.['@id'], publisherNode['@id'])
 assert.equal(website?.publisher?.['@id'], publisherNode['@id'])
 assert.equal(

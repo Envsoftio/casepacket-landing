@@ -53,7 +53,7 @@ const steps = [
         >
           <img src="/home/CasePacket-poster.webp" alt="" width="1440" height="810" loading="lazy" />
           <svg aria-hidden="true"><use href="#play" /></svg>
-          <span>Watch demo <span class="runtime">1:42</span></span>
+          <span>Watch Demo</span>
         </button>
       </div>
       <ol class="timeline" role="list">

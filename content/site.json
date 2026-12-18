@@ -12,19 +12,19 @@
   "homepage": {
     "path": "/",
     "title": "Court Bundle Software for Advocates & Law Firms | CasePacket",
-    "description": "Turn PDFs and scans into searchable court bundles with page numbers, linked indexes and bookmarks. Try CasePacket free for 7 days on Windows or macOS.",
+    "description": "Turn PDFs and scans into searchable court bundles with page numbers, linked indexes and bookmarks. Try CasePacket free for 7 days on Windows, macOS or Linux.",
     "markdownPath": "/index.md"
   },
   "socialImage": {
     "path": "/og/casepacket-social.jpg",
     "width": 1200,
     "height": 630,
-    "alt": "CasePacket court bundle software for advocates. Organise, index and export case papers on Windows and macOS.",
+    "alt": "CasePacket court bundle software for advocates. Organise, index and export case papers on Windows, macOS and Linux.",
     "type": "image/jpeg"
   },
   "summary": "CasePacket is desktop court bundle software for advocates, chambers and law firms. It processes PDFs and scans on your computer to produce searchable bundles with numbered pages, linked indexes and bookmarks.",
   "status": "Available with a free trial",
-  "platforms": ["Windows", "macOS"],
+  "platforms": ["Windows", "macOS", "Linux"],
   "faq": [
     {
       "question": "What is CasePacket?",
@@ -96,7 +96,7 @@
     },
     {
       "question": "What platforms does CasePacket run on?",
-      "answer": "CasePacket is built for Windows and macOS."
+      "answer": "CasePacket is built for Windows, macOS and Linux."
     },
     {
       "question": "How do I start a free CasePacket trial?",

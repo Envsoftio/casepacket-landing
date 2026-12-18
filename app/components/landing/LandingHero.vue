@@ -39,21 +39,19 @@ useHead({
           ></LandingTrialLink>
           <button
             type="button"
-            class="button watch"
+            class="button outline watch"
             aria-haspopup="dialog"
             aria-controls="demo"
             @click="emit('watch', $event.currentTarget as HTMLElement)"
           >
-            <svg aria-hidden="true"><use href="#play" /></svg>Watch demo
-            <span class="runtime">1:42</span>
+            <svg aria-hidden="true"><use href="#play" /></svg>Watch Demo
           </button>
         </div>
         <div class="availability">
-          <span
-            ><svg aria-hidden="true"><use href="#windows" /></svg
-            ><svg aria-hidden="true"><use href="#apple" /></svg> Windows &amp; macOS</span
-          >
-          <span>No card required</span>
+          <svg aria-hidden="true"><use href="#windows" /></svg>
+          <svg aria-hidden="true"><use href="#apple" /></svg>
+          <svg aria-hidden="true"><use href="#linux" /></svg>
+          Windows, macOS &amp; Linux
         </div>
       </div>
     </div>

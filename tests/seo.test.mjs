@@ -30,7 +30,7 @@ test('production homepage metadata targets advocates and law firms with one bran
   assert.equal(homepage.title, 'Court Bundle Software for Advocates & Law Firms | CasePacket')
   assert.equal(
     homepage.description,
-    'Turn PDFs and scans into searchable court bundles with page numbers, linked indexes and bookmarks. Try CasePacket free for 7 days on Windows or macOS.',
+    'Turn PDFs and scans into searchable court bundles with page numbers, linked indexes and bookmarks. Try CasePacket free for 7 days on Windows, macOS or Linux.',
   )
   assert.equal(
     canonicalUrl(socialImage.path, config.siteUrl),
@@ -40,7 +40,7 @@ test('production homepage metadata targets advocates and law firms with one bran
     [socialImage.width, socialImage.height, socialImage.type],
     [1200, 630, 'image/jpeg'],
   )
-  assert.match(socialImage.alt, /CasePacket.*advocates.*Windows and macOS/)
+  assert.match(socialImage.alt, /CasePacket.*advocates.*Windows, macOS and Linux/)
   const pages = publicPages(config)
   for (const key of ['title', 'description', 'path']) {
     assert.equal(new Set(pages.map((page) => page[key])).size, pages.length, key)
