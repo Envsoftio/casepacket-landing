@@ -5,7 +5,7 @@ import SectionHeading from './SectionHeading.vue'
 const outputs = [
   [FileText, 'Combined PDF', 'Indexed & paginated'],
   [Files, 'Separate PDF volumes', 'Index for each volume'],
-  [FileType, 'Word draft', 'Editable text for review'],
+  [FileType, 'Word or PowerPoint draft', 'Text for review, without page layout or images'],
   [Table2, 'Excel or CSV index', 'Page references in a table'],
 ] as const
 </script>

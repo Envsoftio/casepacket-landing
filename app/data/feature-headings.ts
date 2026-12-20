@@ -22,7 +22,7 @@ export const featureHeadings = {
   templates: {
     title: 'See a document template example',
     description:
-      'Use the fictional matter details to see how a template fills in names, dates and case references.',
+      'Try this website example with fictional names, dates and case references. It illustrates how a draft might look.',
   },
   collation: {
     title: 'Update page references when case papers change',
@@ -32,12 +32,12 @@ export const featureHeadings = {
   volumes: {
     title: 'Split a large bundle into volumes',
     description:
-      'Set a page target for each volume and review where the bundle splits. Try a different target to see how whole documents move between volumes.',
+      'Try a page target to see how whole documents move between volumes. This example counts source pages only. The desktop plan also accounts for each volume’s front matter.',
   },
   validation: {
     title: 'Check the bundle before export',
     description:
-      'Review flagged dates, categories and numbering, then open the generated PDF to check the pages and links yourself.',
+      'Screen pages for possible blanks and low OCR confidence. Use this sample checklist to practise checking the document details and numbering.',
   },
   local: {
     title: 'Your case files stay on your computer',

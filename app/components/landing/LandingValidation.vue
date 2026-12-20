@@ -17,7 +17,7 @@ import SectionHeading from './SectionHeading.vue'
 const findings = [
   { title: 'Index date missing: Affidavit.pdf', action: 'Add date', label: 'Index date' },
   {
-    title: 'Review category: Additional records.pdf',
+    title: 'Check how Additional records.pdf is grouped',
     action: 'Assign category',
     label: 'Document category',
   },
@@ -64,7 +64,7 @@ function save() {
       </div>
       <div class="panel inspector" data-reveal="fade-right" data-tilt>
         <header>
-          <strong>Pre-export bundle validation</strong>
+          <strong>Sample review checklist</strong>
           <span v-animate-change="remaining" aria-live="polite"
             >{{ remaining }} {{ remaining === 1 ? 'item' : 'items' }} to inspect</span
           >
@@ -77,7 +77,7 @@ function save() {
         <div class="check-row">
           <CircleCheck />
           Bookmarks hierarchy generated
-          <small>4-tier nested order</small>
+          <small>Check each destination</small>
         </div>
         <div
           v-for="(finding, i) in findings"

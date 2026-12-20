@@ -133,8 +133,21 @@
 .feature-example-paper th {
   text-align: start;
 }
-.feature-example-paper :is(th, td):last-child {
-  white-space: nowrap;
+.feature-example-paper :is(th, td) {
+  white-space: normal;
+  overflow-wrap: normal;
+}
+.feature-example-paper tbody tr:last-child th {
+  border-block-end: 0;
+}
+@media (max-width: 480px) {
+  .feature-example-paper :is(th, td) {
+    padding-inline: 6px;
+    font-size: var(--type-14);
+  }
+  .feature-example-paper caption {
+    padding-inline: 6px;
+  }
 }
 .feature-answer {
   padding-block: 16px;

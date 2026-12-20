@@ -3,7 +3,7 @@
     "path": "/court-bundle-software/",
     "breadcrumbName": "Court bundle software",
     "title": "Court Bundle Software for Legal Teams | CasePacket",
-    "description": "Build a court bundle from PDFs and scans. Arrange documents, generate page numbers and a linked index, and review the bundle before export."
+    "description": "Prepare a court bundle or paper book from PDFs, scans, DOCX and PPTX files. Arrange annexures, number pages and check links before exporting one PDF or volumes."
   },
   {
     "path": "/pdf-pagination-software/",
@@ -26,7 +26,7 @@
   {
     "path": "/legal-document-management/",
     "breadcrumbName": "Legal document management",
-    "title": "Local Legal Document Management | CasePacket",
+    "title": "Legal Document Management for Case Files | CasePacket",
     "description": "Organise PDFs, scans and working copies by matter. Keep reference papers alongside bundle documents and save encrypted matter backups on your computer."
   },
   {
@@ -34,5 +34,17 @@
     "breadcrumbName": "Local AI document review",
     "title": "Local AI for Legal Document Review | CasePacket",
     "description": "On supported computers, review PDF summaries, key facts and suggested chronology events locally. Check each finding against the cited source page."
+  },
+  {
+    "path": "/legal-chronology-software/",
+    "breadcrumbName": "Legal chronology",
+    "title": "Legal Chronology Software and List of Dates | CasePacket",
+    "description": "Prepare a chronology of events from case papers. Link each entry to a PDF page, resolve changed sources and export a reviewed List of Dates."
+  },
+  {
+    "path": "/pdf-compression/",
+    "breadcrumbName": "PDF compression",
+    "title": "Compress Court PDFs and Scanned Annexures | CasePacket",
+    "description": "Reduce the size of scanned court PDFs locally. Compare compression options, inspect seals and small print, and check the final bundle size."
   }
 ]

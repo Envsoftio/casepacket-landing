@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ArrowRight, ChevronRight, FileText, FolderOpen, ListChecks } from '@lucide/vue'
 import '~/assets/css/feature-page.css'
+import { guidePath } from '~~/shared/guides'
+import site from '~~/content/site.json'
 import featureCopy from '~~/content/feature-copy.json'
 import features from '~~/content/features.json'
 
@@ -11,6 +13,7 @@ if (!page) throw createError({ statusCode: 404, statusMessage: 'Page not found' 
 
 const copy = featureCopy[page.path as keyof typeof featureCopy]
 const workedExample = 'workedExample' in copy ? copy.workedExample : undefined
+const guide = 'guide' in copy ? copy.guide : undefined
 const related = features.filter(({ path }) => copy.related.includes(path))
 const sectionIcons = [FolderOpen, FileText, ListChecks]
 const transitionName = (path: string) => 'feature-' + path.split('/')[1]
@@ -101,22 +104,21 @@ useSiteSeo(page, { marketing: true })
             <div class="feature-example-paper ui-card" data-reveal>
               <table class="ui-table">
                 <caption>
-                  Sample bundle page ranges
+                  {{
+                    workedExample.caption
+                  }}
                 </caption>
                 <thead>
                   <tr>
-                    <th scope="col">Entry</th>
-                    <th scope="col">Pages</th>
+                    <th v-for="column in workedExample.columns" :key="column" scope="col">
+                      {{ column }}
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr
-                    v-for="[document, pages] in workedExample.index"
-                    :key="document"
-                    data-reveal-item
-                  >
-                    <th scope="row">{{ document }}</th>
-                    <td>{{ pages }}</td>
+                  <tr v-for="[label, value] in workedExample.index" :key="label" data-reveal-item>
+                    <th scope="row">{{ label }}</th>
+                    <td>{{ value }}</td>
                   </tr>
                 </tbody>
               </table>
@@ -154,19 +156,25 @@ useSiteSeo(page, { marketing: true })
             </ul>
             <NuxtLink
               v-if="guidesEnabled"
-              :to="{ path: '/guides/', query: { tag: page.path.slice(1, -1) } }"
+              :to="guide ? guidePath(guide.slug) : '/guides/'"
               class="feature-action ui-action-link"
               no-prefetch
             >
-              Browse guides about {{ page.breadcrumbName }}
+              {{ guide ? guide.label : 'Browse practical guides for advocates' }}
               <ArrowRight :size="16" aria-hidden="true" />
             </NuxtLink>
           </div>
         </nav>
         <div class="frame feature-close-frame">
           <section class="feature-close" aria-labelledby="feature-close-title">
-            <h2 id="feature-close-title">Prepare your next court bundle with CasePacket</h2>
-            <p>Try CasePacket on your computer. Your trial starts when you open the desktop app.</p>
+            <h2 id="feature-close-title">
+              {{
+                'trialHeading' in copy
+                  ? copy.trialHeading
+                  : 'Prepare your next court bundle with CasePacket'
+              }}
+            </h2>
+            <p>{{ site.trialStart }}</p>
             <LandingTrialLink class="action primary">
               Start free 7-day trial <ArrowRight :size="16" aria-hidden="true" />
             </LandingTrialLink>

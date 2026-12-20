@@ -123,8 +123,29 @@ for (const { path: route, slug, title, description, markdownPath } of pages) {
         [feature.breadcrumbName, pageUrl, 2],
       ],
     )
+    const visible = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
+    const faqBlock = visible.match(/<section aria-labelledby="feature-faq"[\s\S]*?<\/section>/)?.[0]
+    assert(faqBlock && !faqBlock.includes('<details'), 'Direct answers must be visible on ' + route)
     for (const [question, answer] of copy.faq) {
-      assert(html.includes(escapeXml(question)) && html.includes(escapeXml(answer)))
+      assert(faqBlock.includes(escapeXml(question)) && faqBlock.includes(escapeXml(answer)), route)
+    }
+    const example = copy.workedExample
+    if (example) {
+      const section = visible.match(/<section id="worked-example"[\s\S]*?<\/section>/)?.[0]
+      assert(
+        section && visible.includes('href="#worked-example"'),
+        'Missing worked example on ' + route,
+      )
+      for (const text of [
+        example.heading,
+        example.intro,
+        ...example.steps,
+        example.caption,
+        ...example.columns,
+        ...example.index.flat(),
+      ]) {
+        assert(section.includes(escapeXml(text)), 'Missing worked example on ' + route + ' ' + text)
+      }
     }
     assert(html.includes('href="/sign-up"'))
     assert(html.includes(`href="/#${copy.exampleAnchor}"`))
@@ -357,25 +378,6 @@ assert.equal(
 const llms = await readFile(join(dist, 'llms.txt'), 'utf8')
 assert(llms.startsWith('# CasePacket'), 'llms.txt H1 missing')
 assert(llms.includes('/index.md'), 'Markdown product description not discoverable')
-const bundleRoute = '/court-bundle-software/'
-const bundleCopy = featureCopy[bundleRoute]
-const example = bundleCopy.workedExample
-const bundleHtml = (await readFile(join(dist, bundleRoute, 'index.html'), 'utf8')).replace(
-  /<script\b[^>]*>[\s\S]*?<\/script>/gi,
-  '',
-)
-const workedExampleHtml = bundleHtml.match(/<section id="worked-example"[\s\S]*?<\/section>/)?.[0]
-assert(workedExampleHtml, 'Worked example missing from initial HTML')
-for (const text of [example.heading, example.intro, ...example.steps, ...example.index.flat()]) {
-  assert(workedExampleHtml.includes(escapeXml(text)), `Missing worked example text: ${text}`)
-}
-const bundleFaqHtml = bundleHtml.match(
-  /<section aria-labelledby="feature-faq"[\s\S]*?<\/section>/,
-)?.[0]
-assert(bundleFaqHtml && !bundleFaqHtml.includes('<details'), 'Direct answers must be visible')
-for (const [question, answer] of bundleCopy.faq) {
-  assert(bundleFaqHtml.includes(escapeXml(question)) && bundleFaqHtml.includes(escapeXml(answer)))
-}
 if (settings.indexable) {
   assert.match(robots, /(?:^|\n)User-agent: OAI-SearchBot\nAllow: \/\n/)
 }

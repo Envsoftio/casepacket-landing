@@ -158,7 +158,7 @@ response-header rules.
 
 The server and standalone static export provide:
 
-- `robots.txt` points to `sitemap.xml` and allows public content to be crawled by search engines and OpenAI's search crawler. The sitemap lists the homepage, six feature pages, three policy pages and eligible guides on the server deployment.
+- `robots.txt` points to `sitemap.xml` and allows public content to be crawled by search engines and OpenAI's search crawler. The sitemap lists the homepage, the registered feature pages, three policy pages and eligible guides on the server deployment.
 - `llms.txt` as a concise guide following the [llms.txt proposal](https://llmstxt.org/).
 - `index.md` as a readable product overview with links to the corresponding workflow sections and early access form.
 - `llms-full.txt` containing the product overview, links to the published policies and eligible guides on the server deployment.

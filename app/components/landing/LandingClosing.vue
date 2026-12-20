@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import site from '~~/content/site.json'
 import { ArrowRight } from '@lucide/vue'
 </script>
 
@@ -14,7 +15,7 @@ import { ArrowRight } from '@lucide/vue'
             <span aria-hidden="true" data-reveal-item>{{ word }}</span>{{ ' ' }}
           </template>
         </h2>
-        <p>Try CasePacket on your computer. Your trial starts when you open the desktop app.</p>
+        <p>{{ site.trialStart }}</p>
         <LandingTrialLink class="action primary">
           Start free 7-day trial
           <ArrowRight aria-hidden="true" />
