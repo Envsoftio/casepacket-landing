@@ -405,8 +405,9 @@ const sections = ['App activity', 'AI features', 'Technical details']
                       "
                       :to="customers('model-' + feature.feature)"
                       class="ui-data-link"
-                      >{{ count(metric.value) }}</NuxtLink
-                    ><template v-else>{{ count(metric.value) }}</template>
+                      >{{ count(metric.value) }}</NuxtLink><template v-else>{{
+                      count(metric.value)
+                    }}</template>
                   </dd>
                 </div>
               </dl>
