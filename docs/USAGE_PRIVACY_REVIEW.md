@@ -76,16 +76,16 @@ features. Reporting runs whenever you are signed in.
           imports and bundle submissions, AI feature usage and setup diagnostics. Newer versions
           also report the number of input and generated tokens for measured local AI runs. These
           reports are linked to your installation and account. They exclude prompts, answers, files
-          and case details. Reports never include names or file contents. They include the app version,
-          the first time the app opened if known, counts of matters, documents, pages and bundles, and whether
-          bundle builds, text recognition (OCR) and imports worked. Failures use fixed reasons.
-          Only super administrators can see usage by person. We log each view.
-          We keep daily activity for up to 365 days and all-time counts and first and last dates
-          until you delete your reports or the account is deleted.
+          and case details. Reports never include names or file contents. They include the app
+          version, the first time the app opened if known, counts of matters, documents, pages and
+          bundles, and whether bundle builds, text recognition (OCR) and imports worked. Failures
+          use fixed reasons. Only super administrators can see usage by person. We log each view. We
+          keep daily activity for up to 365 days and all-time counts and first and last dates until
+          you delete your reports or the account is deleted.
         </p>
         <p class="usage-reporting-note text-sm">
-          Deleting clears the usage reports, counts and daily summaries held by CasePacket. Future activity
-          continues to be reported.
+          Deleting clears the usage reports, counts and daily summaries held by CasePacket. Future
+          activity continues to be reported.
         </p>
 ```
 
