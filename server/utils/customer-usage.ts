@@ -46,13 +46,21 @@ export function usageSql(now: number, scope = '1') {
  usage AS (SELECT user_id,max(last_used) last_used,min(first_use) first_use,min(first_reported_at) first_report,min(first_opened_at) opened,
  sum(coalesce(matters,matter_created)) matters,sum(matters_archived) archived,sum(coalesce(matters_ever_created,matter_created)) ever,
  sum(coalesce(documents,document_imported)) documents,sum(pages) pages,sum(max(coalesce(bundle_completed,0),coalesce(bundles,0))) filter(where bundle_completed is not null or bundles is not null) bundles,
- max(matters IS NULL) partial,max(state_sequence) capable,min(state_received_at) snapshot,
+ max(matters IS NULL) partial,max(state_sequence) capable,min(first_matter_seen_at) snapshot,
  ${actions.map((a) => `min(first_${a}) first_${a},max(last_${a}) last_${a}`).join(',')}
  FROM devices GROUP BY user_id),
  failures AS (SELECT i.user_id,e.feature,max(e.hour)*3600000 failed_at FROM ai_reporting_event e JOIN computers i ON i.id=e.installation_id
  WHERE e.reason IS NOT NULL AND e.hour>=${Math.ceil(ago(7) / 3600000)} GROUP BY i.user_id,e.feature HAVING count(*)>=3),
- stuck AS (SELECT f.user_id,min(case feature when 'bundle_failed' then 'Bundle building' when 'ocr_failed' then 'Text recognition' else 'Document import' end) problem
+ ai_problems AS (
+ SELECT i.user_id,e.feature FROM ai_reporting_event e JOIN computers i ON i.id=e.installation_id
+ WHERE e.kind='job_terminal' AND e.outcome IN ('failed','completed') AND e.hour>=${Math.ceil(ago(7) / 3600000)}
+ GROUP BY i.user_id,e.feature HAVING count(*) filter(where e.outcome='failed')>=3
+ AND max(e.hour) filter(where e.outcome='failed')>=coalesce(max(e.hour) filter(where e.outcome='completed'),-1)),
+ app_problems AS (SELECT f.user_id,min(case feature when 'bundle_failed' then 'Bundle building' when 'ocr_failed' then 'Text recognition' else 'Document import' end) problem
  FROM failures f JOIN usage g USING(user_id) WHERE failed_at>=coalesce(case feature when 'bundle_failed' then last_bundle_completed when 'ocr_failed' then last_ocr_completed else last_document_imported end,-1) GROUP BY f.user_id),
+ stuck AS (SELECT user_id,coalesce(min(problem),'An AI feature') problem FROM (
+ SELECT user_id,problem FROM app_problems UNION ALL SELECT user_id,NULL FROM ai_problems
+ ) GROUP BY user_id),
  facts AS (SELECT u.id,u.name,u.email,u.email_verified,u.confirmed_at,u.created_at,u.signup_team_size,u.signup_account_type,u.contact_mobile,g.*,problem,
  (SELECT count(*) FROM account_membership m WHERE m.user_id=u.id) account_count,
  t.*,p.paid_at,coalesce(opened,first_use,first_report,c.registered,u.desktop_sign_in_at) seen,

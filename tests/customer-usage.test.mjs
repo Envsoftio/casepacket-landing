@@ -260,3 +260,30 @@ test('named endpoints are private and audit every super admin view', async (t) =
     )
   }
 })
+
+test('later snapshots do not restart the one-week reminder, and AI recovery is feature-specific', async (t) => {
+  const { computer, read, sql, now } = await fixture(t)
+  const a = await computer('a')
+  await a.state(2)
+  await sql('UPDATE ai_reporting_installation SET first_matter_seen_at=?', now - 8 * day)
+  await check(/week without/)
+  async function check(pattern) {
+    assert.match((await read()).attention, pattern)
+  }
+  async function terminal(feature, outcome, days) {
+    await sql(
+      "INSERT INTO ai_reporting_event(installation_id,id,kind,hour,received_at,feature,outcome,model_id) VALUES(?,?,'job_terminal',?,?,?,?,'local')",
+      a.installationId,
+      randomUUID(),
+      (now - days * day) / 3600000,
+      now,
+      feature,
+      outcome,
+    )
+  }
+  for (let n = 0; n < 3; n++) await terminal('AI-01', 'failed', 1)
+  await terminal('AI-02', 'completed', 0)
+  await check(/AI feature/)
+  await terminal('AI-01', 'completed', 0)
+  await check(/week without/)
+})

@@ -532,6 +532,7 @@ export const aiReportingInstallation = sqliteTable(
     appPlatform: text('app_platform'),
     stateSequence: integer('state_sequence'),
     stateReceivedAt: integer('state_received_at'),
+    firstMatterSeenAt: integer('first_matter_seen_at'),
     matters: integer('matters'),
     mattersArchived: integer('matters_archived'),
     mattersEverCreated: integer('matters_ever_created'),

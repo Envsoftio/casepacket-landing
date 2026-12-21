@@ -613,7 +613,7 @@ export async function updateAiReporting(
                 args: [accountId, userId],
               })),
               {
-                sql: 'UPDATE ai_reporting_installation SET first_reported_at=NULL,first_opened_at=NULL,app_version=NULL,app_platform=NULL,state_sequence=NULL,state_received_at=NULL,matters=NULL,matters_archived=NULL,matters_ever_created=NULL,documents=NULL,pages=NULL,bundles=NULL WHERE account_id=? AND user_id=?',
+                sql: 'UPDATE ai_reporting_installation SET first_reported_at=NULL,first_opened_at=NULL,app_version=NULL,app_platform=NULL,state_sequence=NULL,state_received_at=NULL,first_matter_seen_at=NULL,matters=NULL,matters_archived=NULL,matters_ever_created=NULL,documents=NULL,pages=NULL,bundles=NULL WHERE account_id=? AND user_id=?',
                 args: [accountId, userId],
               },
               ...['daily_usage', 'model_attempt', 'event', 'gpu_check'].map((table) => ({
@@ -859,6 +859,7 @@ export async function updateAiReporting(
           sql: `UPDATE ai_reporting_installation SET state_received_at=?1,state_sequence=?2,app_version=?3,app_platform=?4,first_opened_at=coalesce(first_opened_at,case when not exists(
             select 1 from ai_reporting_opt_out o where o.user_id=ai_reporting_installation.user_id
             and o.account_id=ai_reporting_installation.account_id and o.updated_at>=?5) then ?5 end),
+ first_matter_seen_at=coalesce(first_matter_seen_at,case when ?6>0 or ?7>0 or ?8>0 then ?1 end),
  matters=coalesce(?6,matters),matters_archived=coalesce(?7,matters_archived),matters_ever_created=coalesce(?8,matters_ever_created),documents=coalesce(?9,documents),pages=coalesce(?10,pages),bundles=coalesce(?11,bundles) WHERE id=?12 AND (state_sequence IS NULL OR state_sequence<?2)`,
           args: [now, ...item.stateValues, installation],
         })

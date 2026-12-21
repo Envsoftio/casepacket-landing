@@ -77,3 +77,7 @@ CREATE INDEX usage_person ON ai_reporting_installation(user_id,account_id);
 --> statement-breakpoint
 CREATE TRIGGER record_desktop_refresh AFTER INSERT ON oauth_refresh_token WHEN NEW.client_id='casepacket-desktop'
 BEGIN UPDATE user SET desktop_sign_in_at=NEW.created_at WHERE id=NEW.user_id AND desktop_sign_in_at IS NULL; END;
+--> statement-breakpoint
+ALTER TABLE ai_reporting_installation ADD COLUMN first_matter_seen_at integer;
+--> statement-breakpoint
+CREATE INDEX desktop_ai_outcome_hour ON ai_reporting_event(hour,installation_id,feature,outcome) WHERE kind='job_terminal' AND outcome IN ('failed','completed');
