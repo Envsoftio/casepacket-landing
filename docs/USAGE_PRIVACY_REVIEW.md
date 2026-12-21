@@ -1,5 +1,7 @@
 # Usage reporting copy
 
+[Return to the verification report](ADMIN_USAGE_REPORT.md). The policy excerpts come first in each block, followed by the account notice.
+
 ## Before
 
 ```
@@ -88,4 +90,3 @@ features. Reporting runs whenever you are signed in.
           activity continues to be reported.
         </p>
 ```
-
