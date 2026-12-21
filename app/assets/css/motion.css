@@ -142,18 +142,6 @@
   .motion-ready .portal-shell {
     overflow-x: clip;
   }
-  .motion-ready .portal-nav-link {
-    position: relative;
-  }
-  .motion-ready .portal-nav-link[aria-current='page']::after {
-    position: absolute;
-    inset: 11px auto 11px 0;
-    width: 2px;
-    border-radius: 2px;
-    background: var(--brand);
-    content: '';
-    pointer-events: none;
-  }
   .motion-ready .motion-report-tabs [role='tab'][aria-selected='true'] {
     position: relative;
     border-bottom-color: transparent;

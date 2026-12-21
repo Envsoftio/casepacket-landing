@@ -74,7 +74,7 @@ async function checkTickets() {
     description="Tickets are visible only to you and support staff."
   >
     <div class="portal-content customer-content customer-page">
-      <div class="portal-page-actions">
+      <div class="portal-page-actions support-jump">
         <a href="#contact-support-heading" class="ui-button ui-button--secondary"
           >Contact support</a
         >
@@ -104,7 +104,7 @@ async function checkTickets() {
               </p>
             </div>
             <div v-else class="ui-table-scroll customer-ticket-table" tabindex="0">
-              <table class="ui-table text-sm min-w-[420px]" aria-labelledby="tickets-heading">
+              <table class="ui-table text-sm" aria-labelledby="tickets-heading">
                 <thead>
                   <tr>
                     <th scope="col">Ticket</th>
@@ -133,6 +133,7 @@ async function checkTickets() {
                       </span>
                     </td>
                     <td>
+                      <span class="ticket-date-label">Updated </span>
                       <NuxtTime
                         time-zone="Asia/Kolkata"
                         locale="en-IN"

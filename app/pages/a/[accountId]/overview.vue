@@ -106,7 +106,6 @@ const workspaceLinks = computed(() => {
     :loading="!data && !error"
     :pending="pending"
     name="portal"
-    inline-actions
     :title="
       data
         ? data.account.accountType === 'personal'
@@ -118,19 +117,8 @@ const workspaceLinks = computed(() => {
     "
     :description="data ? 'Manage your access to CasePacket.' : undefined"
   >
-    <template v-if="data && !data.showFirmSetup" #actions>
-      <NuxtLink :to="`${accountPath}/download`" class="dashboard-download button-sm">
-        <Download :size="18" aria-hidden="true" />Download and install
-      </NuxtLink>
-    </template>
-    <div class="portal-content customer-content dashboard-content">
+    <div class="portal-content customer-content">
       <template v-if="data">
-        <PortalEmailDesktopDownload
-          v-if="!data.showFirmSetup"
-          :account-id="accountId"
-          class="mb-6"
-        />
-
         <div class="dashboard-overview">
           <div class="dashboard-main">
             <section
@@ -199,6 +187,20 @@ const workspaceLinks = computed(() => {
                     </template>
                   </p>
                 </div>
+                <div v-if="!data.showFirmSetup" class="dashboard-install">
+                  <NuxtLink
+                    :to="`${accountPath}/download`"
+                    class="dashboard-download button-sm"
+                    :class="
+                      trial?.status === 'ended' && data.canBill
+                        ? 'ui-button--secondary'
+                        : 'ui-button--primary'
+                    "
+                  >
+                    <Download :size="18" aria-hidden="true" />Download and install
+                  </NuxtLink>
+                  <PortalEmailDesktopDownload :account-id="accountId" />
+                </div>
                 <NuxtLink
                   v-if="trial?.status === 'ended' && data.canBill"
                   :to="`${accountPath}/billing`"
@@ -250,7 +252,7 @@ const workspaceLinks = computed(() => {
               <h2 id="workspace-management" class="title-3">Account management</h2>
               <ul class="dashboard-links">
                 <li v-for="link in workspaceLinks" :key="link.path">
-                  <NuxtLink :to="`${accountPath}/${link.path}`" class="ui-card dashboard-link">
+                  <NuxtLink :to="`${accountPath}/${link.path}`" class="dashboard-link">
                     <component
                       :is="link.icon"
                       :size="20"

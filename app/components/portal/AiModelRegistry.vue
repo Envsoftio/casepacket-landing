@@ -364,7 +364,8 @@ function toggleDownloads(model: AdminAiModel) {
       </form>
     </section>
 
-    <p class="staff-model-header mt-6" aria-hidden="true">
+    <p v-if="!rows.length" class="mt-4 text-sm text-casepacket-muted">No models listed.</p>
+    <p v-else class="staff-model-header mt-6" aria-hidden="true">
       <span>Model</span><span>Download size</span><span>New downloads</span><span>Actions</span>
     </p>
     <ul class="divide-y divide-casepacket-rule">
@@ -511,7 +512,7 @@ function toggleDownloads(model: AdminAiModel) {
         :refresh="refresh"
       />
     </details>
-    <p class="mt-3 text-sm text-casepacket-muted">
+    <p v-if="rows.length" class="mt-3 text-sm text-casepacket-muted">
       Pausing downloads still allows people to use an approved model they already installed.
     </p>
   </section>

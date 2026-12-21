@@ -21,6 +21,7 @@ import {
   TooltipContent,
 } from 'reka-ui'
 import {
+  ShieldCheck,
   ChevronsLeft,
   ChevronsRight,
   Globe,
@@ -154,7 +155,7 @@ const customerLinks = computed(() => {
     { path: 'overview', label: 'Home', icon: House },
     { path: 'download', label: 'Download app', icon: Download },
     { path: 'computers', label: 'Computers', icon: Cpu },
-    { path: 'ai-reporting', label: 'Usage reporting', icon: LockKeyhole },
+    { path: 'ai-reporting', label: 'Usage reporting', icon: ChartNoAxesCombined },
     ...(['owner', 'billing_manager'].includes(currentAccount.value.role)
       ? [{ path: 'billing', label: 'Plans & billing', icon: CreditCard }]
       : []),
@@ -173,11 +174,11 @@ const staffGroups = computed(() => {
   const superAdmin = role === 'super_admin'
   return [
     {
-      label: 'Customers',
+      label: 'Operations',
       links: [
         { path: 'overview', label: 'Home', icon: LayoutDashboard, allowed: superAdmin },
         { path: 'customers', label: 'Customers', icon: ContactRound, allowed: superAdmin },
-        { path: 'organisations', label: 'Firms', icon: Users, allowed: superAdmin },
+        { path: 'organisations', label: 'Organisations', icon: Users, allowed: superAdmin },
         {
           path: 'ai-analytics',
           label: 'App usage',
@@ -219,7 +220,7 @@ const initials = computed(
       .map((part) => part[0])
       .slice(0, 2)
       .join('')
-      .toUpperCase() || 'MD',
+      .toUpperCase() || '…',
 )
 watch(
   () => router.currentRoute.value.fullPath,
@@ -269,7 +270,7 @@ async function signOut() {
   >
     <a class="portal-skip" href="#main-content">Skip to content</a>
     <div v-if="error && !context" class="mx-auto max-w-xl px-5 py-20">
-      <h1 class="portal-page-title">Workspace unavailable</h1>
+      <h1 id="main-content" tabindex="-1" class="portal-page-title">Workspace unavailable</h1>
       <p class="mt-3 text-casepacket-muted">{{ parseApiError(error).text }}</p>
       <button class="portal-button mt-5 mr-4" :disabled="loadingContext" @click="refreshContext()">
         Try again
@@ -321,7 +322,6 @@ async function signOut() {
                 height="28"
               />
             </NuxtLink>
-            <span v-if="isInternal" class="portal-staff-badge ui-badge ui-status--info">Staff</span>
             <button
               type="button"
               class="portal-icon-button portal-close-navigation"
@@ -344,7 +344,8 @@ async function signOut() {
           <div class="portal-sidebar-scroll">
             <template v-if="isInternal">
               <div class="portal-staff-context">
-                <strong>CasePacket administration</strong>
+                <ShieldCheck :size="20" aria-hidden="true" />
+                <strong>Administration</strong>
                 <span v-if="context?.staffRole">
                   {{
                     context.staffRole === 'super_admin'
@@ -451,7 +452,6 @@ async function signOut() {
           class="portal-topbar portal-page-header sticky top-0 z-20 border-b border-casepacket-rule"
           :class="{
             'portal-page-header--inline-actions': inlineActions,
-            'staff-header': isInternal,
           }"
         >
           <button
@@ -495,7 +495,7 @@ async function signOut() {
                   :side-offset="8"
                   align="end"
                   ><div class="px-3 py-2">
-                    <p class="font-semibold">{{ context?.user.name }}</p>
+                    <p class="font-semibold wrap-anywhere">{{ context?.user.name }}</p>
                     <p class="break-words text-xs text-casepacket-muted">
                       {{ context?.user.email }}
                     </p>

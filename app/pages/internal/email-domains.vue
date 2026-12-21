@@ -32,9 +32,14 @@ async function submit() {
 </script>
 
 <template>
-  <NuxtLayout name="portal" title="Email domains" :pending="pending">
-    <div class="portal-content space-y-8">
-      <p v-if="error" class="portal-error" role="alert">{{ parseApiError(error).text }}</p>
+  <NuxtLayout name="portal" title="Email domains" :loading="pending && !data" :pending="pending">
+    <div class="portal-content staff-page space-y-8">
+      <p v-if="error" class="portal-error" role="alert">
+        {{ parseApiError(error).text }}
+        <button type="button" class="ui-action-link ml-2" :disabled="pending" @click="refresh()">
+          Try again
+        </button>
+      </p>
       <div v-if="data" class="staff-detail-grid">
         <form class="ui-card staff-summary space-y-3" @submit.prevent="!busy && (review = true)">
           <h2 class="staff-title">Change a domain rule</h2>

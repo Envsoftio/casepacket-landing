@@ -52,12 +52,15 @@ function goToPage(next: number) {
           /></CasePacketField>
         </div>
         <button class="ui-button ui-button--primary">Search</button>
+        <NuxtLink v-if="search" class="ui-action-link text-sm min-h-11" to="/internal/tickets"
+          >Clear search</NuxtLink
+        >
       </form>
-      <div v-if="error" role="alert" class="mt-8">
+      <div v-if="error" role="alert" class="mt-5">
         <p class="portal-error">{{ parseApiError(error).text }}</p>
         <button class="ui-button ui-button--secondary mt-3" @click="refresh()">Try again</button>
       </div>
-      <div v-else class="mt-8" aria-live="polite">
+      <div v-else class="mt-5" aria-live="polite">
         <p v-if="pending && !data" role="status">Loading tickets…</p>
         <p v-else-if="!data?.tickets.length" class="text-sm text-casepacket-muted">
           {{ search ? 'No tickets match this search.' : 'No tickets yet.' }}

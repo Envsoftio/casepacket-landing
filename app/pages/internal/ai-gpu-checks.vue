@@ -114,12 +114,12 @@ function refreshList(nextPage = 1) {
         <button type="button" class="ui-action-link" @click="execute()">Try again</button>
       </p>
       <template v-else-if="data">
-        <section class="ui-card mt-5" aria-labelledby="gpu-report-list">
+        <section class="ui-card" aria-labelledby="gpu-report-list">
           <h2 id="gpu-report-list" class="text-xl font-semibold">Reports</h2>
           <details class="mt-1" ref="filterPanel">
             <summary class="ui-action-link min-h-10 cursor-pointer">Filter reports</summary>
             <form
-              class="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+              class="mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
               @submit.prevent="refreshList()"
             >
               <label
@@ -187,7 +187,7 @@ function refreshList(nextPage = 1) {
             are excluded.
           </p>
           <div v-else tabindex="0" class="mt-3 ui-table-scroll border-0! rounded-none!">
-            <table class="w-full text-left text-sm [&_td]:p-2 [&_th]:p-2">
+            <table class="ui-table text-sm">
               <thead>
                 <tr>
                   <th scope="col">Time (UTC)</th>
@@ -317,7 +317,7 @@ function refreshList(nextPage = 1) {
         <section v-if="data.groups.length" class="ui-card mt-5">
           <h2 class="text-xl font-semibold">Counts by GPU, driver and outcome</h2>
           <div tabindex="0" class="mt-3 ui-table-scroll border-0! rounded-none!">
-            <table class="w-full text-left text-sm [&_td]:p-2 [&_th]:p-2">
+            <table class="ui-table text-sm">
               <thead>
                 <tr>
                   <th scope="col">GPU model</th>

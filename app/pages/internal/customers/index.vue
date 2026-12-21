@@ -293,6 +293,19 @@ function goToPage(nextPage: number) {
       </form>
 
       <div v-if="data" class="my-3 flex flex-wrap gap-3 text-sm text-casepacket-muted">
+        <NuxtLink
+          v-if="
+            search ||
+            trial ||
+            signup ||
+            stageFilter !== 'all' ||
+            selectedFilter !== 'All' ||
+            route.query.action
+          "
+          class="ui-action-link"
+          to="/internal/customers"
+          >Clear filters</NuxtLink
+        >
         <span>All trials</span>
         <NuxtLink
           v-for="metric in [
@@ -328,15 +341,15 @@ function goToPage(nextPage: number) {
             />
           </button>
         </div>
-        <div v-if="error" role="alert" class="mt-8">
+        <div v-if="error" role="alert" class="mt-4">
           <p class="portal-error">{{ parseApiError(error).text }}</p>
           <button class="ui-button ui-button--secondary mt-3" @click="refresh()">Try again</button>
         </div>
-        <div v-else class="mt-8">
+        <div v-else class="mt-4">
           <p v-if="pending && !data" role="status" class="text-sm text-casepacket-muted">
             Loading customers…
           </p>
-          <div v-else-if="data" class="staff-table-wrap">
+          <div v-else-if="data" class="staff-table-wrap directory-results">
             <table class="ui-table directory-list" aria-label="Customers">
               <thead class="bg-casepacket-tint">
                 <tr>
@@ -378,7 +391,7 @@ function goToPage(nextPage: number) {
                       <a
                         :href="emailHref(customer.email)"
                         class="ui-data-link wrap-anywhere text-sm"
-                        >{{ customer.email }}</a
+                        >{{ customer.name ? customer.email : 'Send email' }}</a
                       >
                     </div>
                     <p v-if="customer.attention" class="text-sm font-normal">
@@ -589,12 +602,14 @@ function goToPage(nextPage: number) {
   grid-template-columns: minmax(0, 1fr);
 }
 .staff-toolbar > .casepacket-select {
-  flex-basis: 210px;
+  flex-basis: 168px;
 }
 .quick-filters {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 16px;
+  gap: 4px 12px;
+  font-size: var(--type-14);
+  color: var(--text-muted);
   margin-bottom: 16px;
 }
 .quick-filters a,
@@ -605,12 +620,14 @@ function goToPage(nextPage: number) {
   min-height: 40px;
 }
 .quick-filters a {
-  border-bottom: 2px solid transparent;
+  padding: 4px 8px;
+  font-weight: 600;
+  border-radius: var(--radius-sm);
 }
 .quick-filters a[aria-current],
 .quick-filters a:hover {
-  border-color: currentColor;
-  font-weight: 600;
+  color: var(--brand);
+  background: var(--brand-soft);
 }
 .quick-filters span,
 .directory-list td {
@@ -620,6 +637,18 @@ function goToPage(nextPage: number) {
 .quick-filters span {
   font-size: var(--type-12);
   color: var(--text-muted);
+}
+.quick-filters a[aria-current] span {
+  color: inherit;
+}
+.directory-results {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: clip;
+}
+.directory-list td:first-child div a:not(:hover, :focus-visible) {
+  color: var(--text-muted);
+  font-weight: 400;
 }
 .directory {
   container-type: inline-size;
@@ -635,10 +664,16 @@ function goToPage(nextPage: number) {
   display: none;
 }
 .directory-list td:first-child {
-  width: 24%;
+  width: 28%;
 }
 @container (max-width: 940px) {
+  .mobile-order .casepacket-select {
+    flex: 1 1 128px;
+    width: auto;
+  }
+
   .mobile-order {
+    font-size: var(--type-14);
     display: flex;
     align-items: center;
     gap: 8px;
@@ -649,16 +684,15 @@ function goToPage(nextPage: number) {
   .directory-list tr {
     display: block;
   }
-  .staff-table-wrap .directory-list tbody td[data-label='Joined'],
-  .staff-table-wrap .directory-list tbody td[data-label='Bundles'],
-  .staff-table-wrap .directory-list td[data-label='Trial or plan']:not(:has(button)),
-  .directory-list td:first-child > div,
   .directory-list thead {
     display: none;
   }
   .directory-list tr {
     padding: 12px 0;
     border-bottom: 1px solid var(--border);
+  }
+  .directory-list tr:last-child {
+    border-bottom: none;
   }
   .staff-table-wrap .directory-list td {
     display: block;

@@ -73,26 +73,25 @@
   background: var(--primary-fill);
   filter: brightness(1.08);
 }
-.customer-portal .dashboard-content {
-  max-width: 1184px;
+.dashboard-install {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
 }
-
 .dashboard-download {
   display: inline-flex;
-  flex: 0 0 auto;
   align-items: center;
-  justify-content: center;
   gap: 8px;
   min-height: 44px;
-  border: 1px solid var(--rule);
-  border-radius: 8px;
-  padding: 8px 12px;
-  background: var(--surface);
-  color: var(--heading);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  padding: 8px 16px;
 }
-.dashboard-download:hover {
-  background: var(--tint);
-  border-color: var(--accent);
+.dashboard-download.ui-button--secondary {
+  border-color: var(--border-strong);
+}
+.dashboard-download.ui-button--secondary:hover {
+  background: var(--bg-subtle);
 }
 .dashboard-overview {
   display: grid;
@@ -107,7 +106,8 @@
   gap: 20px;
 }
 
-.dashboard-main .dashboard-management {
+.dashboard-main .dashboard-management,
+.ui-card > .dashboard-management:first-child {
   margin-top: 0;
 }
 .dashboard-access {
@@ -128,7 +128,6 @@
   flex-wrap: wrap;
   gap: 8px 16px;
   border-bottom: 1px solid var(--border);
-  background: var(--brand-soft);
   padding: 16px 24px;
 }
 
@@ -162,7 +161,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 24px;
+  gap: 20px;
   padding: 24px;
 }
 .dashboard-access-body .body-3 {
@@ -177,18 +176,19 @@
   margin-bottom: 16px;
 }
 .dashboard-links {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
-  gap: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow: hidden;
 }
-
+.dashboard-links li + li {
+  border-top: 1px solid var(--border);
+}
 .dashboard-link {
   display: flex;
   align-items: center;
-  gap: 12px;
-  height: 100%;
-  min-height: 88px;
-  padding: 16px;
+  gap: 16px;
+  padding: 16px 24px;
 }
 .dashboard-link-icon,
 .dashboard-link-chevron {
@@ -230,7 +230,7 @@
   color: var(--body-text);
 }
 .dashboard-facts dd {
-  font-weight: 500;
+  font-weight: 600;
   text-align: right;
 }
 .dashboard-desktop-note {
@@ -274,7 +274,7 @@
 }
 @media (min-width: 1024px) and (max-width: 1279px) {
   .dashboard-overview {
-    grid-template-columns: minmax(0, 1fr) 192px;
+    grid-template-columns: minmax(0, 1fr) 238px;
     gap: 24px;
   }
 }
@@ -285,7 +285,7 @@
 
   .dashboard-overview {
     grid-template-columns: minmax(0, 1fr);
-    gap: 32px;
+    gap: 20px;
   }
   .dashboard-access-header,
   .dashboard-access-body,

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ArrowLeft } from '@lucide/vue'
 import { parseApiError } from '~/utils/api-error'
 
 definePageMeta({ layout: false, pageTransition: false })
@@ -56,7 +57,9 @@ const { data, error, refresh, pending } = useDashboardFetch<Detail>(
       />
     </template>
     <div class="portal-content staff-page">
-      <NuxtLink to="/internal/organisations" class="ui-action-link">← Organisations</NuxtLink>
+      <NuxtLink to="/internal/organisations" class="ui-action-link min-h-10"
+        ><ArrowLeft :size="16" aria-hidden="true" />Organisations</NuxtLink
+      >
       <div v-if="data" class="staff-detail-grid mt-4">
         <aside class="staff-summary staff-stack" aria-label="Organisation summary">
           <PortalFirmTrialParticipants :summary="data.firmTrial" />

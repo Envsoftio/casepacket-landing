@@ -31,10 +31,23 @@ defineProps<{ loading?: boolean; pending?: boolean; customer?: boolean }>()
   position: relative;
 }
 .portal-loaded-content {
-  transition: opacity var(--dur-2) var(--ease-out);
+  position: relative;
 }
-.portal-loaded-content.is-refreshing {
-  opacity: 0.65;
+.portal-loaded-content.is-refreshing::before {
+  content: '';
+  position: absolute;
+  inset: 0 var(--portal-inset) auto;
+  height: 3px;
+  background: var(--brand);
+  animation: portal-pending 1s ease-in-out infinite alternate;
+}
+@keyframes portal-pending {
+  from {
+    opacity: 0.3;
+  }
+  to {
+    opacity: 1;
+  }
 }
 .portal-result-enter-active {
   transition:
@@ -75,7 +88,9 @@ defineProps<{ loading?: boolean; pending?: boolean; customer?: boolean }>()
   height: 160px;
 }
 @media (prefers-reduced-motion: reduce) {
-  .portal-loaded-content,
+  .portal-loaded-content.is-refreshing::before {
+    animation: none;
+  }
   .portal-result-enter-active,
   .portal-result-leave-active {
     transition: none;
