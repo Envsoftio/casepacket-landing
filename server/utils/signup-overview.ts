@@ -15,7 +15,7 @@ export async function signupOverview(db: Client, since: number, now: number) {
           COUNT(CASE WHEN signup_account_type IS NULL THEN 1 END) AS unrecorded,
           COUNT(CASE WHEN email_verified = 1 THEN 1 END) AS verified,
           COUNT(CASE WHEN EXISTS (
-            SELECT 1 FROM oauth_refresh_token r
+            SELECT 1 FROM user WHERE id=cohort.id AND desktop_sign_in_at<=?2 UNION ALL SELECT 1 FROM ai_reporting_installation WHERE user_id=cohort.id AND first_reported_at<=?2 UNION ALL SELECT 1 FROM licence_computer WHERE user_id=cohort.id AND registered_at<=?2 UNION ALL SELECT 1 FROM oauth_refresh_token r
             WHERE r.user_id = cohort.id AND r.client_id = ?3 AND r.created_at <= ?2
             UNION ALL
             SELECT 1 FROM oauth_access_token a

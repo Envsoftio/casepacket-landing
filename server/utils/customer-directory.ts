@@ -1,3 +1,11 @@
+import {
+  usageSql,
+  summary as usageSummary,
+  stages,
+  activities,
+  sorts,
+  type Options,
+} from './customer-usage.ts'
 import type { Client } from '@libsql/client'
 
 export const customerPageSize = 25
@@ -24,44 +32,60 @@ export async function listCustomers(
   filter?: CustomerTrialFilter,
   now = Date.now(),
   signup?: CustomerSignupFilter,
+  options: Options = {},
 ) {
   const term = search.toLowerCase()
   const cutoff = now + trialOutreachWindow
   const prioritizeExpiry = filter === 'active' || filter === 'ending-soon'
-  const [result, summary] = await Promise.all([
+  const order = sorts[options.sort ?? 'lastUsed']
+  const direction = options.direction === 'asc' ? 'ASC' : 'DESC'
+  const base =
+    usageSql(now) +
+    `, selected AS MATERIALIZED (SELECT * FROM people WHERE
+ (?1='' OR instr(lower(name),?1)>0 OR instr(lower(email),?1)>0)
+ AND (?2!='used' OR last_expiry IS NOT NULL) AND (?2!='active' OR next_expiry IS NOT NULL)
+ AND (?2!='ending-soon' OR next_expiry<=?3)
+ AND (?4='' OR coalesce(signup_account_type,'unrecorded')=?4)
+ AND (?5<0 OR (?5=6 AND paid_at IS NOT NULL) OR (step=?5 AND (?6=0 OR paid_at IS NULL)))
+ AND (?6=0 OR created_at>=?6)
+ AND (?7='' OR id IN (
+  SELECT i.user_id FROM ai_reporting_event e JOIN ai_reporting_installation i ON i.id=e.installation_id
+  WHERE e.hour BETWEEN ?8 AND ${Math.floor(now / 3600000)} AND i.enabled=1 AND
+    ((e.kind='app_foreground' AND ?7='active_hour') OR (i.feature_activity=1 AND
+     ((e.kind='app_feature' AND e.feature=?7) OR (e.kind='job_terminal' AND e.executed=1 AND ?7='ai_executed'))))
+  UNION ALL
+  SELECT i.user_id FROM ai_reporting_daily_usage d JOIN ai_reporting_installation i ON i.id=d.installation_id
+  WHERE i.enabled=1 AND i.feature_activity=1 AND d.day>=?8/24 AND
+   ((d.feature=?7 AND (d.requested>0 OR d.terminal>0)) OR (d.feature=substr(?7,7) AND ?7 LIKE 'model-%' AND d.executed>0))
+  )))`
+  const args = [
+    term,
+    filter ?? '',
+    cutoff,
+    signup ?? '',
+    stages.indexOf(options.stage ?? ''),
+    options.stage && options.days ? now - Number(options.days) * 86400000 : 0,
+    options.action ?? '',
+    (Math.floor(now / 86400000) - Number(options.days ?? 30) + 1) * 24,
+  ]
+  const [result, countsByActivity, summary] = await Promise.all([
     db.execute({
-      sql: `SELECT u.id, u.name, u.email, u.email_verified, u.created_at,
-        u.signup_account_type, u.signup_team_size, u.contact_mobile,
-        COUNT(m.account_id) AS account_count,
-        trial.last_expiry,
-        trial.next_expiry,
-        COALESCE(trial.active_count, 0) AS active_count
-        FROM user u LEFT JOIN account_membership m ON m.user_id = u.id
-        LEFT JOIN (
-          SELECT started_by_user_id, MAX(expires_at) AS last_expiry,
-            MIN(CASE WHEN expires_at > ?1 THEN expires_at END) AS next_expiry,
-            COUNT(CASE WHEN expires_at > ?1 THEN 1 END) AS active_count
-          FROM licence_trial GROUP BY started_by_user_id
-        ) trial ON trial.started_by_user_id = u.id
-        WHERE NOT EXISTS (SELECT 1 FROM staff_access WHERE user_id = u.id)
-          AND (?2 = '' OR instr(lower(u.name), ?2) > 0 OR instr(lower(u.email), ?2) > 0)
-          AND (?3 != 'used' OR trial.last_expiry IS NOT NULL)
-          AND (?3 != 'active' OR trial.next_expiry IS NOT NULL)
-          AND (?3 != 'ending-soon' OR trial.next_expiry <= ?4)
-          AND (?8 = '' OR COALESCE(u.signup_account_type, 'unrecorded') = ?8)
-        GROUP BY u.id
-        ORDER BY CASE WHEN ?5 = 1 THEN trial.next_expiry END, u.created_at DESC, u.id DESC
-        LIMIT ?6 OFFSET ?7`,
+      sql:
+        base +
+        ` SELECT * FROM selected WHERE (?9='' OR activity=?9) AND (?10=0 OR attention IS NOT NULL)
+ ORDER BY ${prioritizeExpiry && !options.sort ? 'next_expiry,' : ''}${order} ${direction} NULLS LAST,created_at DESC,id DESC LIMIT ?11 OFFSET ?12`,
       args: [
-        now,
-        term,
-        filter ?? '',
-        cutoff,
-        Number(prioritizeExpiry),
+        ...args,
+        options.activity ?? '',
+        Number(options.attention === '1'),
         customerPageSize + 1,
         (page - 1) * customerPageSize,
-        signup ?? '',
       ],
+    }),
+    db.execute({
+      sql:
+        base + ' SELECT activity,count(*) n,count(attention) needs FROM selected GROUP BY activity',
+      args,
     }),
     db.execute({
       sql: `SELECT COUNT(*) AS total,
@@ -74,9 +98,18 @@ export async function listCustomers(
   ])
   const counts = summary.rows[0]
   return {
+    counts: Object.fromEntries([
+      ['All', countsByActivity.rows.reduce((n, r) => n + Number(r.n), 0)],
+      ['Needs attention', countsByActivity.rows.reduce((n, r) => n + Number(r.needs), 0)],
+      ...activities.map((a) => [
+        a,
+        Number(countsByActivity.rows.find((r) => r.activity === a)?.n ?? 0),
+      ]),
+    ]),
     customers: result.rows.slice(0, customerPageSize).map((row) => ({
       id: String(row.id),
       ...customerSignupDetails(row),
+      ...usageSummary(row),
       name: String(row.name),
       email: String(row.email),
       emailVerified: Boolean(row.email_verified),

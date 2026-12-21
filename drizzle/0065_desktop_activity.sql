@@ -55,3 +55,25 @@ WITH activity AS (SELECT installation_id,hour,CASE
 CREATE INDEX desktop_day_idx ON desktop_activity_day(day,action,installation_id);
 --> statement-breakpoint
 CREATE INDEX download_user_idx ON desktop_download(user_id,requested_at);
+--> statement-breakpoint
+ALTER TABLE user ADD COLUMN confirmed_at integer;
+--> statement-breakpoint
+ALTER TABLE user ADD COLUMN desktop_sign_in_at integer;
+--> statement-breakpoint
+UPDATE user SET desktop_sign_in_at=(SELECT min(created_at) FROM (
+ SELECT user_id,created_at FROM oauth_refresh_token WHERE client_id='casepacket-desktop'
+ UNION ALL SELECT user_id,created_at FROM oauth_access_token WHERE client_id='casepacket-desktop'
+) WHERE user_id=user.id);
+--> statement-breakpoint
+CREATE TRIGGER record_desktop_sign_in AFTER INSERT ON oauth_access_token WHEN NEW.client_id='casepacket-desktop'
+BEGIN UPDATE user SET desktop_sign_in_at=NEW.created_at WHERE id=NEW.user_id AND desktop_sign_in_at IS NULL; END;
+--> statement-breakpoint
+CREATE TRIGGER record_confirmation AFTER UPDATE OF email_verified ON user WHEN NEW.email_verified=1 AND OLD.email_verified=0
+BEGIN UPDATE user SET confirmed_at=unixepoch()*1000 WHERE id=NEW.id; END;
+--> statement-breakpoint
+CREATE INDEX desktop_failure_hour ON ai_reporting_event(hour,installation_id,feature) WHERE reason IS NOT NULL;
+--> statement-breakpoint
+CREATE INDEX usage_person ON ai_reporting_installation(user_id,account_id);
+--> statement-breakpoint
+CREATE TRIGGER record_desktop_refresh AFTER INSERT ON oauth_refresh_token WHEN NEW.client_id='casepacket-desktop'
+BEGIN UPDATE user SET desktop_sign_in_at=NEW.created_at WHERE id=NEW.user_id AND desktop_sign_in_at IS NULL; END;
