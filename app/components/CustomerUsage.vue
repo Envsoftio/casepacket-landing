@@ -1,0 +1,309 @@
+<script setup lang="ts">
+import type { readUsage, timeline } from '~~/server/utils/customer-usage'
+import { aiFeatureLabels } from '~/utils/ai-feature-labels'
+import { appLabels } from '~/utils/app-labels'
+import { formatUtcDay } from '~/utils/format-date'
+type Usage = NonNullable<Awaited<ReturnType<typeof readUsage>>>
+type Timeline = Awaited<ReturnType<typeof timeline>>
+const props = defineProps<{ userId: string }>()
+const base = '/api/internal/customers/' + encodeURIComponent(props.userId)
+const days = ref('30')
+const { data, error, pending, refresh } = useDashboardFetch<Usage>(base + '/usage', {
+  query: { days },
+  watch: [days],
+})
+const history = ref<Timeline>({ items: [], cursor: null })
+const busy = ref(true),
+  problem = ref(false)
+async function more() {
+  busy.value = true
+  problem.value = false
+  try {
+    const batch = await $fetch<Timeline>(base + '/timeline', {
+      query: { cursor: history.value.cursor ?? undefined },
+    })
+    history.value = { items: [...history.value.items, ...batch.items], cursor: batch.cursor }
+  } catch {
+    problem.value = true
+  } finally {
+    busy.value = false
+  }
+}
+onMounted(more)
+const unknown = 'Not reported yet'
+const date = (v: number | null) => (v === null ? unknown : formatUtcDay(v + 19800000))
+const metric = (n: number | null, label: string) =>
+  n == null ? label + 's — ' + unknown : n + ' ' + label + (n === 1 ? '' : 's')
+const summary = computed(() => {
+  const u = data.value
+  if (!u) return ''
+  const last =
+    u.lastUsed == null
+      ? 'Last use unknown'
+      : 'Last used ' + (date(u.lastUsed) === date(Date.now()) ? 'today' : date(u.lastUsed))
+  return (
+    u.activity +
+    '. ' +
+    last +
+    ' across ' +
+    metric(u.computers.length, 'computer') +
+    '. ' +
+    [
+      metric(u.matters, 'matter'),
+      metric(u.documents, 'document'),
+      metric(u.bundles, 'bundle'),
+    ].join(', ') +
+    '.'
+  )
+})
+const totals = computed(() =>
+  data.value?.daily.reduce(
+    (a, d) => ({
+      used: a.used + Number(Object.keys(d.counts).length > 0),
+      hours: a.hours + (d.counts.active_hour ?? 0),
+    }),
+    { used: 0, hours: 0 },
+  ),
+)
+const series = computed(() =>
+  Object.entries({
+    used: 'Days used',
+    matter_created: 'Matters created',
+    document_imported: 'Documents imported',
+    bundle_completed: 'Bundles built',
+  })
+    .filter(([key]) => key !== 'bundle_completed' || data.value?.bundles != null)
+    .map(([key, label]) => ({
+      label,
+      values: (data.value?.daily ?? []).map((d) =>
+        key === 'used' ? Number(Object.keys(d.counts).length > 0) : (d.counts[key] ?? 0),
+      ),
+    })),
+)
+const labels: Record<string, string> = {
+  ...appLabels,
+  active_hour: 'Hours open in front',
+  ai_requested: 'AI requests',
+  ai_failed: 'AI failures',
+}
+function sentence(entry: Timeline['items'][number]) {
+  if (!entry.actions) return entry.label
+  const verbs: Record<string, [string, string]> = {
+    matter_created: ['Created', 'matter'],
+    document_imported: ['Imported', 'document'],
+    bundle_completed: ['Built', 'bundle'],
+    bundle_saved: ['Saved', 'bundle'],
+  }
+  return (
+    Object.entries(entry.actions)
+      .map(([action, n]) => {
+        const v = verbs[action]
+        const reasons = entry.reasons
+          .filter((r) => r.action === action)
+          .map((r) => r.count + ' ' + r.reason.replaceAll('_', ' '))
+          .join(', ')
+        return (
+          (v ? v[0] + ' ' + metric(n, v[1]) : labels[action] + ' × ' + n) +
+          (reasons ? ' (' + reasons + ')' : '')
+        )
+      })
+      .join('. ') + '.'
+  )
+}
+</script>
+<template>
+  <div class="usage mt-4" :aria-busy="pending">
+    <p v-if="error" role="alert">
+      Could not load app usage. <button class="portal-link" @click="refresh()">Try again</button>
+    </p>
+    <p v-else-if="!data" role="status">Loading usage…</p>
+    <template v-else>
+      <section class="ui-card">
+        <h2 class="text-xl font-semibold">{{ data.reported ? summary : data.stage }}</h2>
+        <p v-if="data.deleted">Reports deleted</p>
+        <p v-else-if="!data.reported">No usage received yet</p>
+        <p v-if="data.attention" class="mt-2 font-semibold">{{ data.attention }}</p>
+        <p v-if="data.partial">
+          Counts without a workspace report cover actions since reporting began.
+        </p>
+        <p v-if="data.reported" class="mt-2 text-casepacket-muted">
+          Matters ever created · {{ data.ever ?? unknown }} &nbsp; Archived ·
+          {{ data.archived ?? unknown }} &nbsp; Pages · {{ data.pages ?? unknown }}
+        </p>
+        <h2 class="mt-6 text-lg font-semibold">Journey</h2>
+        <dl class="journey">
+          <div v-for="step in data.journey" :key="step.label">
+            <dt>{{ step.label }}</dt>
+            <dd>
+              {{ step.date != null ? date(step.date) : step.known ? 'Date not known' : 'Not yet' }}
+            </dd>
+          </div>
+        </dl>
+      </section>
+      <section class="ui-card">
+        <header class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-lg font-semibold">Activity over time</h2>
+          <CasePacketSelect
+            id="usage-days"
+            v-model="days"
+            aria-label="Usage period"
+            :options="
+              ['7', '30', '90', '365'].map((value) => ({ value, label: 'Last ' + value + ' days' }))
+            "
+            class="portal-input w-auto!"
+          />
+        </header>
+        <div v-if="data.lastUsed != null" class="trend">
+          <AiDailyChart
+            india
+            title="Daily activity"
+            description="Days are in India time."
+            :days="data.daily"
+            :series="series"
+          />
+          <div>
+            <strong>Days used</strong>
+            <p class="text-2xl">{{ totals?.used }}</p>
+            <strong>Hours the app was open in front</strong>
+            <p class="text-2xl">{{ totals?.hours || unknown }}</p>
+            <p>Each clock hour counts once per computer. This is not exact time.</p>
+          </div>
+        </div>
+        <p v-else>{{ data.deleted ? 'Reports deleted' : unknown }}</p>
+        <h2 class="mt-6 text-lg font-semibold">What they used</h2>
+        <p>
+          AI features use UTC dates{{ days === '365' ? ' and cover only the last 90 days' : '' }}.
+        </p>
+        <table v-if="data.features.length" class="ui-table text-sm">
+          <thead>
+            <tr>
+              <th>Feature</th>
+              <th>Times used</th>
+              <th>Last used</th>
+              <th>Problems</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="f in data.features" :key="f.feature">
+              <th scope="row">
+                {{ f.ai ? (aiFeatureLabels[f.feature] ?? 'AI assistance') : labels[f.feature] }}
+              </th>
+              <td>{{ f.n }}</td>
+              <td>{{ formatUtcDay(f.latest) }}</td>
+              <td :class="{ 'text-casepacket-danger': f.failures > 0 }">{{ f.failures }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <p v-else>No features reported in this period.</p>
+      </section>
+      <section class="ui-card">
+        <h2 class="text-lg font-semibold">Timeline</h2>
+        <ol>
+          <li v-for="(event, index) in history.items" :key="index">
+            <strong v-if="date(event.at) !== date(history.items[index - 1]?.at ?? null)">{{
+              date(event.at)
+            }}</strong><span>{{ sentence(event) }}</span>
+          </li>
+        </ol>
+        <p v-if="busy" role="status">Loading timeline…</p>
+        <p v-else-if="problem" role="alert">
+          Could not load the timeline. <button class="portal-link" @click="more">Try again</button>
+        </p>
+        <button v-else-if="history.cursor" class="ui-button" @click="more">Load more</button>
+        <p v-else-if="!history.items.length">No history yet.</p>
+      </section>
+      <section class="ui-card">
+        <h2 class="text-lg font-semibold">Computers</h2>
+        <p v-if="!data.computers.length">{{ data.deleted ? 'Reports deleted' : unknown }}</p>
+        <div v-for="(c, i) in data.computers" :key="i" class="computer">
+          <strong>{{ c.account }} · {{ c.platform ?? unknown }}</strong
+          ><span
+            >Version {{ c.version ?? unknown }}
+            <b v-if="'update' in c && c.update">Update available</b></span
+          ><span>First seen {{ date(c.first) }}</span
+          ><span>Last seen {{ date(c.last) }}</span>
+        </div>
+      </section>
+    </template>
+  </div>
+</template>
+<style scoped>
+.usage {
+  display: grid;
+  gap: 1.25rem;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.usage section {
+  min-width: 0;
+  padding: clamp(1rem, 2vw, 1.6rem);
+}
+.journey,
+.computer {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 0.8rem 1.5rem;
+  margin-top: 1rem;
+}
+.journey div,
+.computer,
+.trend {
+  border-top: 1px solid var(--rule-soft);
+  padding-top: 0.8rem;
+}
+.journey dt,
+.trend p:last-child,
+.usage section > p {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.trend {
+  margin-top: 1rem;
+  display: grid;
+  gap: 1.25rem;
+}
+.trend p {
+  margin-bottom: 0.9rem;
+}
+.usage li {
+  display: grid;
+  gap: 0.25rem;
+  margin-block: 0.5rem;
+}
+.usage li strong {
+  margin-top: 0.6rem;
+}
+@media (min-width: 920px) {
+  .trend {
+    grid-template-columns: minmax(0, 1fr) 14rem;
+  }
+  .usage li {
+    grid-template-columns: 8rem 1fr;
+  }
+  .usage li span {
+    grid-column: 2;
+  }
+  .usage li strong {
+    margin: 0;
+  }
+}
+@media (max-width: 760px) {
+  .usage table {
+    table-layout: fixed;
+    width: 100%;
+    min-width: 0;
+  }
+  .usage table :is(th, td) {
+    padding: 0.55rem 0.2rem;
+    white-space: normal;
+    min-width: 0;
+    font-size: 0.8rem;
+  }
+  .usage th:first-child {
+    width: 32%;
+  }
+  .journey {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+</style>

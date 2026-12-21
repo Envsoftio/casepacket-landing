@@ -88,6 +88,7 @@ async function refreshDashboard() {
               How far new customers get
             </h2>
             <CasePacketSelect
+              id="signup-period"
               v-model="days"
               aria-label="Sign-up period"
               class="portal-input w-auto! normal-case!"

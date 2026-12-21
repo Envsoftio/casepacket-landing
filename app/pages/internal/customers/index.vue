@@ -585,6 +585,12 @@ function goToPage(nextPage: number) {
 </template>
 
 <style scoped>
+.staff-toolbar {
+  grid-template-columns: minmax(0, 1fr);
+}
+.staff-toolbar > .casepacket-select {
+  flex-basis: 210px;
+}
 .quick-filters {
   display: flex;
   flex-wrap: wrap;
@@ -623,7 +629,7 @@ function goToPage(nextPage: number) {
   text-align: start;
 }
 .directory-list th button:hover {
-  text-decoration: underline;
+  color: var(--accent);
 }
 .mobile-order {
   display: none;

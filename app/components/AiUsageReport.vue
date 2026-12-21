@@ -40,29 +40,7 @@ async function moveTabIndicator() {
 
 onBeforeUnmount(() => indicatorMotion?.cancel())
 
-const appLabels: Record<string, string> = {
-  matter_created: 'Matters created',
-  document_imported: 'Documents imported',
-  bundle_submitted: 'Bundles started',
-  bundle_completed: 'Bundles finished',
-  bundle_failed: 'Bundle builds failed',
-  bundle_saved: 'Bundles saved',
-  app_started: 'App openings',
-  workspace_created: 'Workspaces created',
-  matter_restored: 'Matters restored',
-  matter_deleted: 'Matters moved to trash',
-  ocr_completed: 'OCR jobs finished',
-  ocr_failed: 'OCR jobs failed',
-  import_failed: 'Imports failed',
-  backup_saved: 'Backups saved',
-  document_printed: 'Documents printed',
-  pages_edited: 'Hours with page edits',
-  chronology_edited: 'Hours with chronology edits',
-  preflight_submitted: 'Preflight checks submitted',
-  ocr_submitted: 'OCR jobs submitted',
-  compression_submitted: 'Compression jobs submitted',
-  ocr_review_saved: 'OCR reviews accepted',
-}
+import { appLabels } from '~/utils/app-labels'
 const modelNames = computed(() => props.usage.modelNames)
 function customers(action: string) {
   return { path: '/internal/customers', query: { action, days: String(props.usage.days) } }
@@ -274,7 +252,13 @@ const sections = ['App activity', 'AI features', 'Technical details']
         <dl class="grid grid-cols-2 gap-4 lg:grid-cols-4 mb-6">
           <div v-for="metric in metrics" :key="metric.label" class="min-w-0">
             <dt class="text-sm font-medium text-casepacket-muted">{{ metric.label }}</dt>
-            <dd class="mt-2 break-words text-2xl font-semibold tabular-nums">{{ metric.value }}</dd>
+            <dd class="mt-2 break-words text-2xl font-semibold tabular-nums">
+              <NuxtLink
+                v-if="usage.canViewCustomers && metric.label === 'Local AI users'"
+                :to="customers('ai_executed')"
+                class="ui-data-link"
+                >{{ metric.value }}</NuxtLink><template v-else>{{ metric.value }}</template>
+            </dd>
             <dd class="mt-1 text-xs text-casepacket-muted">{{ metric.detail }}</dd>
           </div>
         </dl>
@@ -412,7 +396,18 @@ const sections = ['App activity', 'AI features', 'Technical details']
                   :key="metric.label"
                 >
                   <dt class="text-casepacket-muted">{{ metric.label }}</dt>
-                  <dd class="font-semibold tabular-nums">{{ count(metric.value) }}</dd>
+                  <dd class="font-semibold tabular-nums">
+                    <NuxtLink
+                      v-if="
+                        usage.canViewCustomers &&
+                        metric.label === 'Users who ran a model' &&
+                        metric.value
+                      "
+                      :to="customers('model-' + feature.feature)"
+                      class="ui-data-link"
+                      >{{ count(metric.value) }}</NuxtLink
+                    ><template v-else>{{ count(metric.value) }}</template>
+                  </dd>
                 </div>
               </dl>
             </details>
