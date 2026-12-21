@@ -57,6 +57,20 @@ const appActions = new Set([
   'ocr_submitted',
   'compression_submitted',
   'ocr_review_saved',
+  'app_started',
+  'workspace_created',
+  'matter_restored',
+  'matter_deleted',
+  'bundle_completed',
+  'bundle_failed',
+  'ocr_completed',
+  'ocr_failed',
+  'import_failed',
+  'bundle_saved',
+  'backup_saved',
+  'document_printed',
+  'pages_edited',
+  'chronology_edited',
 ])
 const factsFeatures = [
   'AIQ-40',
@@ -295,6 +309,68 @@ function inventoryData(record: unknown, currentHour: number, cutoff: number) {
 
 function eventData(record: unknown, currentHour: number, cutoff: number) {
   const kind = (record as { kind?: unknown } | null)?.kind
+  if (kind === 'app_state') {
+    const { id, hour, schema_version, state } = exact(record, [
+      'id',
+      'hour',
+      'schema_version',
+      'kind',
+      'state',
+    ])
+    const { sequence, appVersion, platform, firstOpenedHour, totals } = exact(state, [
+      'sequence',
+      'appVersion',
+      'platform',
+      'firstOpenedHour',
+      'totals',
+    ])
+    const uint = (v: unknown): v is number =>
+      typeof v === 'number' && Number.isSafeInteger(v) && v >= 0
+    if (
+      typeof id !== 'string' ||
+      !uuid.test(id) ||
+      schema_version !== 1 ||
+      !uint(hour) ||
+      hour > currentHour + 1 ||
+      hour < Math.floor(cutoff / HOUR) ||
+      !uint(sequence) ||
+      !sequence ||
+      typeof appVersion !== 'string' ||
+      !/^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(appVersion) ||
+      typeof platform !== 'string' ||
+      !platforms.has(platform) ||
+      (firstOpenedHour !== null && (!uint(firstOpenedHour) || firstOpenedHour > hour))
+    )
+      applicationFailure(422)
+    const names = [
+      'matters',
+      'mattersArchived',
+      'mattersEverCreated',
+      'documents',
+      'pages',
+      'bundles',
+    ]
+    const values =
+      totals === null
+        ? names.map(() => null)
+        : names.map((k) => {
+            const v = exact(totals, names)[k]
+            if (!uint(v) || v > 2147483647) applicationFailure(422)
+            return v
+          })
+    return {
+      kind,
+      id,
+      hour,
+      stateValues: [
+        sequence,
+        appVersion,
+        platform,
+        firstOpenedHour === null ? null : firstOpenedHour * HOUR,
+        ...values,
+      ],
+    }
+  }
   if (kind === 'gpu_check') return gpuCheckEvent(record, currentHour, Math.floor(cutoff / HOUR))
   if (kind === 'model_attempt') return attemptData(record, currentHour, cutoff)
   if (kind === 'model_inventory') return inventoryData(record, currentHour, cutoff)
@@ -356,7 +432,19 @@ function eventData(record: unknown, currentHour: number, cutoff: number) {
   if (kind === 'app_feature') keys.push('action')
   if (kind === 'reporting_gap') keys.push('count')
   if (hasModel) keys.push('model')
+  const failed =
+    kind === 'app_feature' &&
+    ['bundle_failed', 'ocr_failed', 'import_failed'].includes((record as { action: string }).action)
+  if (failed) keys.push('reason')
   const item = exact(record, keys)
+  if (
+    failed &&
+    (typeof item.reason !== 'string' ||
+      !['too_large', 'password_protected', 'damaged', 'unsupported', 'no_space', 'other'].includes(
+        item.reason,
+      ))
+  )
+    applicationFailure(422)
   const { id, hour } = item
   if (
     typeof id !== 'string' ||
@@ -406,6 +494,7 @@ function eventData(record: unknown, currentHour: number, cutoff: number) {
       modelId: 'app',
       jobId: null,
       feature: item.action,
+      reason: typeof item.reason === 'string' ? item.reason : null,
       outcome: null,
       durationMs: null,
       executed: null,
@@ -518,6 +607,14 @@ export async function updateAiReporting(
         },
         ...(deleting
           ? [
+              ...['day', 'total'].map((t) => ({
+                sql: `DELETE FROM desktop_activity_${t} WHERE installation_id IN (${scopedInstallations})`,
+                args: [accountId, userId],
+              })),
+              {
+                sql: 'UPDATE ai_reporting_installation SET first_reported_at=NULL,first_opened_at=NULL,app_version=NULL,app_platform=NULL,state_sequence=NULL,state_received_at=NULL,matters=NULL,matters_archived=NULL,matters_ever_created=NULL,documents=NULL,pages=NULL,bundles=NULL WHERE account_id=? AND user_id=?',
+                args: [accountId, userId],
+              },
               ...['daily_usage', 'model_attempt', 'event', 'gpu_check'].map((table) => ({
                 sql: `DELETE FROM ai_reporting_${table} WHERE installation_id IN (${scopedInstallations})`,
                 args: [accountId, userId],
@@ -741,6 +838,7 @@ export async function updateAiReporting(
         if (event?.kind === 'reporting_gap') return false
         const isFeature = [
           'app_feature',
+          'app_state',
           'job_requested',
           'job_terminal',
           'model_attempt',
@@ -753,6 +851,15 @@ export async function updateAiReporting(
     const aggregateDays = configuredAggregateRetention()
     await tx.batch(reportingRetentionWrites(now, aggregateDays))
     for (const item of events) {
+      if ('stateValues' in item) {
+        await tx.execute({
+          sql: `UPDATE ai_reporting_installation SET state_received_at=?1,state_sequence=?2,app_version=?3,app_platform=?4,first_opened_at=coalesce(first_opened_at,?5),
+ matters=coalesce(?6,matters),matters_archived=coalesce(?7,matters_archived),matters_ever_created=coalesce(?8,matters_ever_created),documents=coalesce(?9,documents),pages=coalesce(?10,pages),bundles=coalesce(?11,bundles) WHERE id=?12 AND (state_sequence IS NULL OR state_sequence<?2)`,
+          args: [now, ...item.stateValues, installation],
+        })
+        accepted.push(item.id)
+        continue
+      }
       if ('gpuCheck' in item) {
         await tx.execute({
           sql: `INSERT INTO ai_reporting_gpu_check (installation_id,id,hour,received_at,report)
@@ -838,8 +945,8 @@ export async function updateAiReporting(
       const saved = await tx.execute({
         sql: `INSERT OR IGNORE INTO ai_reporting_event
           (installation_id, id, model_id, kind, hour, received_at, job_id, feature, outcome, duration_ms, executed, used_models, fallback, execution_kind,
-           review_accepted, review_edited, review_rejected, dropped_events)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           review_accepted, review_edited, review_rejected, dropped_events,reason)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         args: [
           installation,
           item.id,
@@ -859,9 +966,30 @@ export async function updateAiReporting(
           'review' in item ? (item.review?.edited ?? null) : null,
           'review' in item ? (item.review?.rejected ?? null) : null,
           'droppedEvents' in item ? item.droppedEvents : null,
+          'reason' in item ? item.reason : null,
         ],
       })
       accepted.push(item.id)
+      const action =
+        item.kind === 'app_feature'
+          ? item.feature
+          : item.kind === 'app_foreground'
+            ? 'active_hour'
+            : item.kind === 'job_requested'
+              ? 'ai_requested'
+              : item.kind === 'job_terminal' && item.outcome === 'failed'
+                ? 'ai_failed'
+                : null
+      if (saved.rowsAffected === 1 && action) {
+        await tx.execute({
+          sql: 'INSERT INTO desktop_activity_day(installation_id,action,count,day) VALUES (?,?,1,?) ON CONFLICT DO UPDATE SET count=count+1',
+          args: [installation, action, Math.floor((item.hour + 5.5) / 24)],
+        })
+        await tx.execute({
+          sql: 'INSERT INTO desktop_activity_total(installation_id,action,count,first_at,last_at) VALUES (?,?,1,?3,?3) ON CONFLICT DO UPDATE SET count=count+1,first_at=min(first_at,excluded.first_at),last_at=max(last_at,excluded.last_at)',
+          args: [installation, action, item.hour * HOUR],
+        })
+      }
       const day = Math.floor(item.hour / 24)
       if (
         saved.rowsAffected === 1 &&
@@ -907,7 +1035,7 @@ export async function updateAiReporting(
     for (const id of accepted) rejected.delete(id)
     if (accepted.length) {
       await tx.execute({
-        sql: 'UPDATE ai_reporting_installation SET last_reported_at=? WHERE id=?',
+        sql: 'UPDATE ai_reporting_installation SET last_reported_at=?1,first_reported_at=coalesce(first_reported_at,?1) WHERE id=?2',
         args: [now, installation],
       })
     }

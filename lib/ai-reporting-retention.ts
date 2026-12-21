@@ -2,6 +2,8 @@ import type { Client } from '@libsql/client'
 import { casePacketEnv } from './casepacket-env.mjs'
 
 const HOUR = 3_600_000
+export const activityDays = 365
+export const indiaDay = (time: number) => Math.floor((time + 5.5 * HOUR) / DAY)
 const DAY = 24 * HOUR
 export const reportingRetention = 90 * DAY
 
@@ -17,6 +19,10 @@ export function reportingRetentionWrites(now: number, aggregateDays: number) {
   const cutoff = now - reportingRetention
   const earliestHour = Math.floor(cutoff / HOUR)
   return [
+    {
+      sql: 'DELETE FROM desktop_activity_day WHERE day < ?',
+      args: [indiaDay(now) - activityDays + 1],
+    },
     {
       sql: 'DELETE FROM ai_reporting_event WHERE received_at < ? OR hour < ?',
       args: [cutoff, earliestHour],

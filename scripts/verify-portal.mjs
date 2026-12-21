@@ -989,7 +989,7 @@ try {
   await api(unverified, installerApi, 'POST', {}, 403)
   await api(outsider, installerApi, 'GET', undefined, 404)
   await api(outsider, installerApi, 'POST', {}, 404)
-  await api(owner, '/api/internal/downloads', 'GET', undefined, 403)
+  await api(owner, `/api/internal/customers/${owner.id}/usage`, 'GET', undefined, 403)
   await api(owner, installerApi, 'POST', { platform: 'unsupported', version: '1.2.3' }, 422)
   await owner.page.getByRole('button', { name: 'Open navigation' }).click()
   await owner.page.getByRole('link', { name: 'Download app', exact: true }).click()
@@ -1160,10 +1160,10 @@ try {
     await installGuide.waitFor({ state: 'hidden' })
   }
   const downloads = await db.execute({
-    sql: 'SELECT id FROM desktop_download WHERE user_id = ?',
+    sql: 'SELECT version FROM desktop_download WHERE user_id = ?',
     args: [owner.id],
   })
-  assert.deepEqual(downloads.rows, [])
+  assert.ok(downloads.rows.some((row) => row.version === 'store'))
   note('Verified desktop download options and account authorization')
   await owner.page.getByRole('link', { name: 'Back to Home' }).click()
   await owner.page.getByRole('heading', { name: 'Activate your trial in CasePacket' }).waitFor()
@@ -1482,8 +1482,8 @@ try {
   await signIn(staff, '/internal/overview')
   await api(staff, installerApi, 'GET', undefined, 403)
   await api(staff, installerApi, 'POST', {}, 403)
-  const downloadHistory = await api(staff, '/api/internal/downloads')
-  assert.ok(downloadHistory.downloads.every((entry) => entry.userId !== owner.id))
+  const history = await api(staff, `/api/internal/customers/${owner.id}/timeline`)
+  assert.ok(history.items.some((row) => row.label === 'Asked for the installer'))
   const staffContext = await api(staff, '/api/portal/context')
   assert.equal(staffContext.staffRole, 'super_admin')
   assert.deepEqual(staffContext.accounts, [])
