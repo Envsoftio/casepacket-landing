@@ -382,3 +382,28 @@
     justify-content: flex-end;
   }
 }
+
+.portal-content.staff-page table th {
+  font-size: var(--type-12, 12px);
+}
+
+.portal-content.staff-page table th[scope='row'] {
+  font-size: inherit;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.portal-content.staff-page table a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}
+
+@media (max-width: 767px) {
+  .portal-page-header.staff-header {
+    position: static;
+  }
+  .portal-content.staff-page table a {
+    min-height: 40px;
+  }
+}

@@ -173,28 +173,32 @@ const staffGroups = computed(() => {
   const superAdmin = role === 'super_admin'
   return [
     {
-      label: 'Workspace',
+      label: 'Customers',
       links: [
-        { path: 'overview', label: 'Dashboard', icon: LayoutDashboard, allowed: superAdmin },
-        { path: 'organisations', label: 'Organisations', icon: Users, allowed: superAdmin },
+        { path: 'overview', label: 'Home', icon: LayoutDashboard, allowed: superAdmin },
         { path: 'customers', label: 'Customers', icon: ContactRound, allowed: superAdmin },
-      ],
-    },
-    {
-      label: 'Operations',
-      links: [
-        { path: 'plans', label: 'Licence plans', icon: CreditCard, allowed: superAdmin },
-        { path: 'email-domains', label: 'Email domains', icon: Globe, allowed: superAdmin },
-        { path: 'downloads', label: 'Installer downloads', icon: Download, allowed: superAdmin },
-        { path: 'ai-models', label: 'AI models', icon: Cpu, allowed: superAdmin },
-        { path: 'ai-gpu-checks', label: 'GPU checks', icon: MonitorCheck, allowed: superAdmin },
+        { path: 'organisations', label: 'Firms', icon: Users, allowed: superAdmin },
         {
           path: 'ai-analytics',
-          label: 'AI analytics',
+          label: 'App usage',
           icon: ChartNoAxesCombined,
           allowed: superAdmin || role === 'product_analyst',
         },
         { path: 'tickets', label: 'Support tickets', icon: LifeBuoy, allowed: superAdmin },
+      ],
+    },
+    {
+      label: 'Business',
+      links: [
+        { path: 'plans', label: 'Licence plans', icon: CreditCard, allowed: superAdmin },
+        { path: 'email-domains', label: 'Email domains', icon: Globe, allowed: superAdmin },
+      ],
+    },
+    {
+      label: 'Technical',
+      links: [
+        { path: 'ai-models', label: 'AI models', icon: Cpu, allowed: superAdmin },
+        { path: 'ai-gpu-checks', label: 'GPU checks', icon: MonitorCheck, allowed: superAdmin },
       ],
     },
   ].map((group) => ({ ...group, links: group.links.filter((link) => link.allowed) }))
@@ -445,7 +449,10 @@ async function signOut() {
       <div ref="shellMain" class="portal-shell-main" :inert="mobileOpen">
         <header
           class="portal-topbar portal-page-header sticky top-0 z-20 border-b border-casepacket-rule"
-          :class="{ 'portal-page-header--inline-actions': inlineActions }"
+          :class="{
+            'portal-page-header--inline-actions': inlineActions,
+            'staff-header': isInternal,
+          }"
         >
           <button
             ref="navigationTrigger"
