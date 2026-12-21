@@ -52,6 +52,7 @@ const filter = reactive({
 const page = ref(1)
 const reportId = ref('')
 const installation = ref('')
+const filterPanel = useTemplateRef<HTMLDetailsElement>('filterPanel')
 const detailHeading = useTemplateRef<HTMLHeadingElement>('detailHeading')
 const { data, error, pending, execute } = useDashboardFetch('/api/internal/ai-gpu-checks', {
   server: false,
@@ -91,6 +92,7 @@ async function select(id: string, source: string) {
   detailHeading.value?.focus()
 }
 function refreshList(nextPage = 1) {
+  if (filterPanel.value) filterPanel.value.open = false
   page.value = nextPage
   reportId.value = ''
   installation.value = ''
@@ -101,76 +103,90 @@ function refreshList(nextPage = 1) {
 <template>
   <NuxtLayout
     name="portal"
+    :loading="!data && !error"
+    :pending="pending"
     title="GPU checks"
     description="Review graphics checks and runtime fallbacks reported by the desktop app."
   >
     <div class="portal-content staff-page">
-      <p v-if="error" role="alert" class="portal-error">{{ parseApiError(error).text }}</p>
+      <p v-if="error" role="alert" class="portal-error">
+        {{ parseApiError(error).text }}
+        <button type="button" class="ui-action-link" @click="execute()">Try again</button>
+      </p>
       <template v-else-if="data">
-        <form
-          class="ui-card grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
-          @submit.prevent="refreshList()"
-        >
-          <label
-            >Outcome
-            <select v-model="filter.outcome" class="ui-input w-full">
-              <option value="">All outcomes</option>
-              <option
-                v-for="key in [
-                  'ok',
-                  'loader_missing',
-                  'zero_adapters',
-                  'software_only',
-                  'timeout',
-                  'crashed',
-                  'invalid_reply',
-                ]"
-                :key="key"
-                :value="key"
-              >
-                {{ label(key) }}
-              </option>
-            </select>
-          </label>
-          <label
-            >Vendor ID<input
-              v-model.trim="filter.vendor"
-              class="ui-input w-full"
-              placeholder="0x10de"
-              maxlength="10"
-          /></label>
-          <label
-            >GPU model<input v-model.trim="filter.model" class="ui-input w-full" maxlength="80"
-          /></label>
-          <label
-            >Driver version<input
-              v-model.trim="filter.driver"
-              class="ui-input w-full"
-              maxlength="10"
-          /></label>
-          <label
-            >App version<input
-              v-model.trim="filter.appVersion"
-              class="ui-input w-full"
-              maxlength="80"
-          /></label>
-          <label
-            >OS build<input v-model.trim="filter.osBuild" class="ui-input w-full" maxlength="80"
-          /></label>
-          <label
-            >From (UTC)<input v-model="filter.from" class="ui-input w-full" type="date"
-          /></label>
-          <label
-            >Through (UTC)<input v-model="filter.to" class="ui-input w-full" type="date"
-          /></label>
-          <button class="ui-button ui-button--secondary" type="submit" :disabled="pending">
-            Apply filters
-          </button>
-        </form>
         <section class="ui-card mt-5" aria-labelledby="gpu-report-list">
           <h2 id="gpu-report-list" class="text-xl font-semibold">Reports</h2>
-          <p v-if="!data.rows.length" class="mt-3">No reports match these filters.</p>
-          <div v-else class="mt-3 overflow-x-auto">
+          <details class="mt-1" ref="filterPanel">
+            <summary class="ui-action-link min-h-10 cursor-pointer">Filter reports</summary>
+            <form
+              class="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+              @submit.prevent="refreshList()"
+            >
+              <label
+                >Outcome
+                <select v-model="filter.outcome" class="ui-input w-full">
+                  <option value="">All outcomes</option>
+                  <option
+                    v-for="key in [
+                      'ok',
+                      'loader_missing',
+                      'zero_adapters',
+                      'software_only',
+                      'timeout',
+                      'crashed',
+                      'invalid_reply',
+                    ]"
+                    :key="key"
+                    :value="key"
+                  >
+                    {{ label(key) }}
+                  </option>
+                </select>
+              </label>
+              <label
+                >Vendor ID<input
+                  v-model.trim="filter.vendor"
+                  class="ui-input w-full"
+                  placeholder="0x10de"
+                  maxlength="10"
+              /></label>
+              <label
+                >GPU model<input v-model.trim="filter.model" class="ui-input w-full" maxlength="80"
+              /></label>
+              <label
+                >Driver version<input
+                  v-model.trim="filter.driver"
+                  class="ui-input w-full"
+                  maxlength="10"
+              /></label>
+              <label
+                >App version<input
+                  v-model.trim="filter.appVersion"
+                  class="ui-input w-full"
+                  maxlength="80"
+              /></label>
+              <label
+                >OS build<input
+                  v-model.trim="filter.osBuild"
+                  class="ui-input w-full"
+                  maxlength="80"
+              /></label>
+              <label
+                >From (UTC)<input v-model="filter.from" class="ui-input w-full" type="date"
+              /></label>
+              <label
+                >Through (UTC)<input v-model="filter.to" class="ui-input w-full" type="date"
+              /></label>
+              <button class="ui-button ui-button--secondary" type="submit" :disabled="pending">
+                Apply filters
+              </button>
+            </form>
+          </details>
+          <p v-if="!data.rows.length" class="mt-3">
+            No reports match these filters. Computers that have not reported yet and deleted reports
+            are excluded.
+          </p>
+          <div v-else tabindex="0" class="mt-3 ui-table-scroll border-0! rounded-none!">
             <table class="w-full text-left text-sm [&_td]:p-2 [&_th]:p-2">
               <thead>
                 <tr>
@@ -223,7 +239,7 @@ function refreshList(nextPage = 1) {
               </tbody>
             </table>
           </div>
-          <div class="mt-3 flex gap-4">
+          <div v-if="page > 1 || data.hasNext" class="mt-3 flex gap-4">
             <button
               class="ui-action-link"
               type="button"
@@ -242,6 +258,7 @@ function refreshList(nextPage = 1) {
             </button>
           </div>
         </section>
+
         <section v-if="data.detail" class="ui-card mt-5">
           <h2 ref="detailHeading" class="text-xl font-semibold" tabindex="-1">GPU check details</h2>
           <NuxtLink :to="data.detail.accountHref" class="ui-action-link">{{
@@ -259,7 +276,7 @@ function refreshList(nextPage = 1) {
                 ['Logical cores', show(data.detail.report.logicalCores)],
                 ['Installed RAM', bytes(data.detail.report.installedRamBytes)],
                 ['CPU worker', show(data.detail.report.cpuWorker)],
-                ['Vulkan worker SHA-256', show(data.detail.report.vulkanWorkerSha256)],
+                ['Vulkan worker file checksum', show(data.detail.report.vulkanWorkerSha256)],
                 ['Loader present', show(data.detail.report.loaderPresent)],
                 ['Probe outcome', label(data.detail.report.outcome)],
                 ['Probe time (ms)', show(data.detail.report.probeMs)],
@@ -299,7 +316,7 @@ function refreshList(nextPage = 1) {
         </section>
         <section v-if="data.groups.length" class="ui-card mt-5">
           <h2 class="text-xl font-semibold">Counts by GPU, driver and outcome</h2>
-          <div class="mt-3 overflow-x-auto">
+          <div tabindex="0" class="mt-3 ui-table-scroll border-0! rounded-none!">
             <table class="w-full text-left text-sm [&_td]:p-2 [&_th]:p-2">
               <thead>
                 <tr>

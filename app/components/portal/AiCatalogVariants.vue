@@ -169,7 +169,7 @@ function applyTransition() {
     <p v-if="problem" class="portal-error mt-3" role="alert">{{ problem }}</p>
     <form
       v-if="editing"
-      class="ui-card staff-inline-editor mt-4 grid gap-4 sm:grid-cols-2"
+      class="border-t border-casepacket-rule pt-4 mt-4 grid gap-4 sm:grid-cols-2"
       @submit.prevent="createDraft"
     >
       <p v-if="model" class="break-words text-sm text-casepacket-muted sm:col-span-2">
@@ -266,6 +266,13 @@ function applyTransition() {
             required
         /></CasePacketField>
       </label>
+      <div class="sm:col-span-2">
+        <h4 class="font-semibold">Technical details</h4>
+        <p class="text-sm text-casepacket-muted">
+          Tokens are pieces of text the model processes. The context limit controls how many it can
+          handle at once.
+        </p>
+      </div>
       <label v-if="needsEvidence" class="portal-label"
         >Context tokens
         <CasePacketField

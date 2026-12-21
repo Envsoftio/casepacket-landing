@@ -2,7 +2,7 @@
 import { parseApiError } from '~/utils/api-error'
 
 definePageMeta({ layout: false, pageTransition: false })
-usePrivatePageSeo('AI analytics', 'View reported CasePacket AI activity.')
+usePrivatePageSeo('App usage', 'View reported CasePacket AI activity.')
 
 const days = ref('30')
 const { data, error, refresh, pending } = useDashboardFetch('/api/internal/ai-analytics', {
@@ -13,8 +13,8 @@ const { data, error, refresh, pending } = useDashboardFetch('/api/internal/ai-an
 <template>
   <NuxtLayout
     name="portal"
-    title="AI analytics"
-    description="Desktop activity, local AI usage, token counts and model health."
+    title="App usage"
+    description="See how customers use the desktop app and AI features."
     :pending="pending"
   >
     <div class="portal-content staff-page space-y-5">
@@ -56,7 +56,7 @@ const { data, error, refresh, pending } = useDashboardFetch('/api/internal/ai-an
       <div :aria-busy="pending">
         <AiUsageReport v-if="data" :usage="data" />
         <template v-else-if="pending">
-          <p class="sr-only" role="status">Loading AI activity</p>
+          <p class="sr-only" role="status">Loading app activity</p>
           <div aria-hidden="true" class="grid grid-cols-2 gap-4 lg:grid-cols-3">
             <div v-for="card in 6" :key="card" class="ui-skeleton h-28" />
           </div>

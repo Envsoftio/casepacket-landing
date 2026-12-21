@@ -1,3 +1,4 @@
+import { listAiModels } from '../../utils/ai-model-registry'
 import { reportDays } from '../../utils/report-query'
 import { client } from '../../../lib/db'
 import { getStaffAccess } from '../../../lib/staff-access'
@@ -12,5 +13,17 @@ export default applicationRoute('/api/internal/ai-analytics', async (event) => {
   if (!staff?.active || !['product_analyst', 'super_admin'].includes(staff.role))
     applicationFailure(403)
   const days = getQuery(event).days
-  return readAiReportUsage(client, reportDays(days))
+  const [usage, registry] = await Promise.all([
+    readAiReportUsage(client, reportDays(days)),
+    listAiModels(client),
+  ])
+  const names = new Map(registry.map((m) => [m.id, m.displayName]))
+  const reported = new Set(
+    [...usage.models, ...usage.attempts, ...usage.releases, ...usage.tokenUsage].map(
+      (row) => row.model,
+    ),
+  )
+  const modelNames: Record<string, string> = {}
+  for (const id of reported) modelNames[id] = names.get(id) ?? 'Unknown model'
+  return { ...usage, modelNames, canViewCustomers: staff.role === 'super_admin' }
 })
