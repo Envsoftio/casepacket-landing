@@ -1,4 +1,5 @@
 import test from 'node:test'
+import { guideMatchesFeature, isGuideSlug } from '../shared/guides.ts'
 import assert from 'node:assert/strict'
 import { mkdtemp, mkdir, readFile, writeFile, rm, access } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -18,6 +19,25 @@ import {
   renderRobots,
   renderSitemap,
 } from '../scripts/generate-content.mjs'
+
+test('published guide tags lead to the relevant features with either tag spelling', async () => {
+  const { features } = resolveSiteConfig({})
+  const copy = JSON.parse(await readFile(join(PROJECT_ROOT, 'content/feature-copy.json'), 'utf8'))
+  const paths = features.map(({ path }) => path)
+  assert.deepEqual(Object.keys(copy).sort(), [...paths].sort())
+  const matches = (tags) => paths.filter((path) => guideMatchesFeature(tags, path)).sort()
+  assert.deepEqual(
+    matches(['high-court-paper-books', 'pdf-indexing-and-bookmarks', 'pdf-pagination']),
+    ['/court-bundle-software/', '/pdf-indexing-bookmarks/', '/pdf-pagination-software/'],
+  )
+  assert.deepEqual(matches(['legal-chronology']), ['/legal-chronology-software/'])
+  assert.deepEqual(matches(['pdf-compression']), ['/pdf-compression/'])
+  assert.deepEqual(matches(['offline-workflows']), [])
+  for (const path of paths) {
+    assert.ok(guideMatchesFeature([path.slice(1, -1)], path))
+    if (copy[path].guide) assert.ok(isGuideSlug(copy[path].guide.slug))
+  }
+})
 
 test('site origins normalize once and reject deployment mistakes', () => {
   assert.equal(validateSiteOrigin('HTTPS://EXAMPLE.COM:443/'), 'https://example.com')
@@ -158,8 +178,14 @@ test('published policies appear in discovery without listing private routes', ()
   }
   assert.doesNotMatch(robots, /Disallow: \/(?:privacy|terms|refund-policy)/)
   assert.match(robots, /Sitemap: https:\/\/example\.com\/sitemap\.xml/)
-  assert.equal((renderSitemap(config).match(/<url>/g) || []).length, 10)
-  for (const path of ['/privacy/', '/terms/', '/refund-policy/']) {
+  const expectedPaths = [
+    '/privacy/',
+    '/terms/',
+    '/refund-policy/',
+    ...config.features.map(({ path }) => path),
+  ]
+  assert.equal((renderSitemap(config).match(/<url>/g) || []).length, 1 + expectedPaths.length)
+  for (const path of expectedPaths) {
     assert.ok(renderSitemap(config).includes(`<loc>https://example.com${path}</loc>`))
     assert.ok(renderLlmsIndex(config).includes(`(https://example.com${path})`))
   }

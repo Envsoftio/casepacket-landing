@@ -13,7 +13,7 @@ import {
 import { featureHeadings } from '~/data/feature-headings'
 import SectionHeading from './SectionHeading.vue'
 const tools = [
-  [RectangleEllipsis, 'Password', 'Access protection', 'Set a password for the prepared output.'],
+  [RectangleEllipsis, 'Password', 'Access protection', 'Set a password for a PDF export.'],
   [Eraser, 'Redaction', 'Review marked text', 'Check the redacted copy before sharing it.'],
   [
     Signature,
@@ -21,8 +21,13 @@ const tools = [
     'Review signed originals',
     'Check signature indicators or mark a visible signature for review before changing the working copy.',
   ],
-  [PanelsTopLeft, 'Watermark', 'Custom opacity', 'Apply a visible mark across selected pages.'],
-  [Clock, 'Timestamp', 'Date and time', 'Add a time reference to the prepared document.'],
+  [
+    PanelsTopLeft,
+    'Watermark',
+    'Custom opacity',
+    'Preview the mark on a working page before building the bundle.',
+  ],
+  [Clock, 'Timestamp', 'Date and time', 'Add the build time to document pages in the bundle.'],
   [
     ListOrdered,
     'Pagination',
@@ -33,7 +38,7 @@ const tools = [
     MessageSquareText,
     'Annotations',
     'Bench notes',
-    'Attach comments to a working copy while preserving the original.',
+    'Add private comments to a working copy. They stay out of the bundle by default.',
   ],
 ] as const
 </script>

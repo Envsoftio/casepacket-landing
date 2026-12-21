@@ -125,7 +125,9 @@ export function renderProductMarkdown(config) {
     '',
     '[Start a free 7-day trial](' +
       new URL('/sign-up', homepage).href +
-      '). Your trial begins when you open the desktop app. No payment details are needed.',
+      '). ' +
+      facts.trialStart +
+      ' No payment details are needed.',
     '',
     '## Frequently asked questions',
     '',
@@ -314,7 +316,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   try {
     const result = await generateContent()
     console.log(
-      'Generated ' + result.written.length + ' content files, including policy pages and robots.txt.',
+      'Generated ' +
+        result.written.length +
+        ' content files, including policy pages and robots.txt.',
     )
   } catch (error) {
     console.error('Content generation failed: ' + error.message)

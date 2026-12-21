@@ -8,6 +8,19 @@ export function guidePath(slug: string) {
   return '/guides/' + slug + '/'
 }
 
+// The publishing service makes tag slugs from display names. Some differ from product URLs.
+const featureTopics: Record<string, string[]> = {
+  '/court-bundle-software/': ['high-court-paper-books'],
+  '/pdf-indexing-bookmarks/': ['pdf-indexing-and-bookmarks'],
+  '/pdf-pagination-software/': ['pdf-pagination'],
+  '/legal-chronology-software/': ['legal-chronology', 'list-of-dates'],
+  '/legal-document-ocr/': ['searchable-pdfs', 'document-scanning'],
+}
+
+export function guideMatchesFeature(tags: string[], path: string) {
+  return tags.some((tag) => tag === path.slice(1, -1) || featureTopics[path]?.includes(tag))
+}
+
 export function guideMarkdownPath(slug: string) {
   return '/guides/' + slug + '.md'
 }

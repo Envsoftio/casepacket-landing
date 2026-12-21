@@ -2,7 +2,13 @@
 import { ChevronDown, Download, List } from '@lucide/vue'
 import features from '~~/content/features.json'
 import site from '~~/content/site.json'
-import { guideMarkdownPath, guidePath, isGuideSlug, type GuideResult } from '~~/shared/guides'
+import {
+  guideMatchesFeature,
+  guideMarkdownPath,
+  guidePath,
+  isGuideSlug,
+  type GuideResult,
+} from '~~/shared/guides'
 import '~/assets/css/guides.css'
 
 definePageMeta({ key: (route) => route.path })
@@ -28,7 +34,9 @@ if (canonicalPath !== route.path) {
     { redirectCode: 301, replace: true },
   )
 }
-const relatedFeatures = features.filter(({ path }) => guide?.tags.includes(path.slice(1, -1)))
+const relatedFeatures = features.filter(
+  ({ path }) => guide && guideMatchesFeature(guide.tags, path),
+)
 const { siteUrl } = useAppConfig().publicSeo
 useGuidePage(Boolean(guide && canonicalPath === route.path), guide?.image)
 const sections = guide?.tableOfContents.filter(({ level }) => level === 2) ?? []

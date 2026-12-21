@@ -32,6 +32,9 @@ import SectionHeading from './SectionHeading.vue'
           <dd>
             Choose which PDFs to check for events. Open the source page to verify what happened and
             when, then decide which events to add.
+            <NuxtLink class="ui-action-link" to="/legal-chronology-software/" no-prefetch
+              >Prepare a List of Dates</NuxtLink
+            >
           </dd>
         </div>
       </dl>

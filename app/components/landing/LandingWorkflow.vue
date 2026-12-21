@@ -6,7 +6,7 @@ const shortcuts = [
   ['Collate', '#collation', 'Set the order of documents and parts.'],
   ['Paginate', '#automation', 'Number the collected pages.'],
   ['Index', '#automation', 'Link the index entries to their pages.'],
-  ['Validate', '#validation', 'Review flagged dates, categories and numbering.'],
+  ['Validate', '#validation', 'Check the papers, page numbers and links.'],
   ['Export', '#export', 'Save the combined PDF or separate volumes.'],
 ] as const
 const active = ref(-1)

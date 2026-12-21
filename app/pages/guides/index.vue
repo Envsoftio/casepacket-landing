@@ -11,7 +11,7 @@ const category = typeof route.query.category === 'string' ? route.query.category
 const cursor = typeof route.query.cursor === 'string' ? route.query.cursor : undefined
 const feature = features.find(({ path }) => path === '/' + tag + '/')
 const description =
-  'Practical guides for organising case files, preparing court bundles, and working with legal PDFs.'
+  'Prepare a paper book, check scanned annexures or compare court bundle software. Follow worked examples and checklists for Indian legal practice.'
 const { data, error } = await useFetch<GuideList>('/api/guides', {
   query: { tag, category, cursor },
 })
@@ -33,11 +33,11 @@ const tagName =
     feature?.breadcrumbName ||
     tag.replaceAll('-', ' '))
 const filterName = [categoryName, tagName].filter(Boolean).join(' · ')
-const title = filterName ? 'Guides · ' + filterName : 'CasePacket guides'
+const title = filterName ? 'Guides · ' + filterName : 'Practical guides for advocates'
 useGuidePage(Boolean(data.value?.guides.length), data.value?.guides[0]?.image)
 useSiteSeo(
   {
-    title,
+    title: filterName ? title : 'Court Bundle and Legal PDF Guides for Advocates | CasePacket',
     description,
     path: '/guides/',
     breadcrumbName: 'Guides',
