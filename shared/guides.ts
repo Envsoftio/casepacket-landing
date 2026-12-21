@@ -74,6 +74,7 @@ export interface Guide extends GuideSummary {
 export interface GuideList {
   guides: GuideSummary[]
   connected: boolean
+  indexable: boolean
   nextCursor?: string
 }
 

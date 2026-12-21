@@ -1,5 +1,11 @@
 <script setup lang="ts">
-const demoInteractions: (keyof HTMLElementEventMap)[] = ['pointerenter', 'pointerdown', 'click', 'focus', 'keydown']
+const demoInteractions: (keyof HTMLElementEventMap)[] = [
+  'pointerenter',
+  'pointerdown',
+  'click',
+  'focus',
+  'keydown',
+]
 </script>
 
 <template>

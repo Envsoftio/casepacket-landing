@@ -15,7 +15,7 @@ const imageType = /^image\/(?:avif|gif|jpeg|png|webp)$/
 const mediaPath = /^\/api\/v1\/projects\/([A-Za-z0-9_-]+)\/media\/([A-Za-z0-9_-]+)\/file$/
 const imageSource = /(<img\b[^>]*?\ssrc=")([^"]*)(")/gi
 
-interface BlogConnection {
+export interface BlogConnection {
   baseUrl: string
   apiKey: string
 }
@@ -174,12 +174,14 @@ export async function listBlogPosts(
   }
 }
 
-export async function listAllBlogPosts(connection: BlogConnection) {
+export async function listAllBlogPosts(connection: BlogConnection, deadline?: number) {
   const publications: BlogPublication[] = []
   const cursors = new Set<string>()
   let cursor: string | undefined
   do {
-    const page = await listBlogPosts(connection, { limit: 50, cursor })
+    const timeout = deadline === undefined ? undefined : deadline - Date.now()
+    if (timeout !== undefined && timeout <= 0) throw new SEOblogError(503)
+    const page = await listBlogPosts(connection, { limit: 50, cursor, timeout })
     publications.push(...page.posts.map((post) => ({ post, projectId: page.projectId })))
     cursor = page.nextCursor
     if (cursor) {
@@ -301,7 +303,10 @@ export async function findBlogRedirect(connection: BlogConnection, slug: string)
 
 export async function readBlogDiscovery(connection: BlogConnection) {
   const { data } = await read<{ urls: DiscoveryEntry[] | null }>(connection, '/discovery-manifest')
-  return data.urls ?? []
+  return (data.urls ?? []).map(({ canonicalUrl, lastModified }) => ({
+    canonicalUrl,
+    lastModified: timestamp(lastModified) || '',
+  }))
 }
 
 function httpsUrl(value: string | undefined, origin: string) {
@@ -492,6 +497,14 @@ function indexable(post: CmsPost) {
   return post.seo?.index !== false && !/\b(noindex|none)\b/i.test(post.seo?.robots || '')
 }
 
+export function isDiscoverableGuide(post: CmsPost, origin: string) {
+  return (
+    isGuideSlug(post.slug) &&
+    indexable(post) &&
+    (!post.seo?.canonicalUrl || isLocalCanonical(post.seo.canonicalUrl, origin, post.slug))
+  )
+}
+
 function topics(post: CmsPost) {
   const terms =
     (post.title + ' ' + post.slug)
@@ -537,12 +550,7 @@ function relatedGuides(post: CmsPost, catalog: CmsPost[], origin: string) {
   const terms = topics(post)
   const candidates = catalog
     .filter(
-      (other) =>
-        isGuideSlug(other.slug) &&
-        other.slug !== post.slug &&
-        other.title &&
-        indexable(other) &&
-        (!other.seo?.canonicalUrl || isLocalCanonical(other.seo.canonicalUrl, origin, other.slug)),
+      (other) => other.slug !== post.slug && other.title && isDiscoverableGuide(other, origin),
     )
     .map((other) => {
       const common = [...topics(other)].filter((term) => terms.has(term))
