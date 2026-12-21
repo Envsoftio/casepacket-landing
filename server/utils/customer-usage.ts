@@ -37,6 +37,8 @@ const actions = [
   'ocr_completed',
   'matter_restored',
 ]
+// Reports carry only the clock hour. A success in the same hour as a failure counts as recovery, so
+// someone who retried and succeeded is not flagged.
 export function usageSql(now: number, scope = '1') {
   const ago = (days: number) => now - day * days
   return `WITH computers AS MATERIALIZED (SELECT i.* FROM ai_reporting_installation i WHERE ${scope} AND NOT EXISTS(SELECT 1 FROM staff_access WHERE user_id=i.user_id)),
@@ -55,9 +57,9 @@ export function usageSql(now: number, scope = '1') {
  SELECT i.user_id,e.feature FROM ai_reporting_event e JOIN computers i ON i.id=e.installation_id
  WHERE e.kind='job_terminal' AND e.outcome IN ('failed','completed') AND e.hour>=${Math.ceil(ago(7) / 3600000)}
  GROUP BY i.user_id,e.feature HAVING count(*) filter(where e.outcome='failed')>=3
- AND max(e.hour) filter(where e.outcome='failed')>=coalesce(max(e.hour) filter(where e.outcome='completed'),-1)),
+ AND max(e.hour) filter(where e.outcome='failed')>coalesce(max(e.hour) filter(where e.outcome='completed'),-1)),
  app_problems AS (SELECT f.user_id,min(case feature when 'bundle_failed' then 'Bundle building' when 'ocr_failed' then 'Text recognition' else 'Document import' end) problem
- FROM failures f JOIN usage g USING(user_id) WHERE failed_at>=coalesce(case feature when 'bundle_failed' then last_bundle_completed when 'ocr_failed' then last_ocr_completed else last_document_imported end,-1) GROUP BY f.user_id),
+ FROM failures f JOIN usage g USING(user_id) WHERE failed_at>coalesce(case feature when 'bundle_failed' then last_bundle_completed when 'ocr_failed' then last_ocr_completed else last_document_imported end,-1) GROUP BY f.user_id),
  stuck AS (SELECT user_id,coalesce(min(problem),'An AI feature') problem FROM (
  SELECT user_id,problem FROM app_problems UNION ALL SELECT user_id,NULL FROM ai_problems
  ) GROUP BY user_id),
@@ -192,7 +194,7 @@ export async function readUsage(db: Client, id: string, days: number, now = Date
   const journey = [
     ['Signed up', r.created_at, true],
     ['Email confirmed', r.confirmed_at, r.email_verified],
-    ['Asked for the installer', downloads.rows[0]?.at_time, false],
+    ['Asked for the installer', downloads.rows[0]?.at_time, r.seen != null, 'Not recorded'],
     [
       r.opened == null ? 'First seen' : 'First opened the app',
       r.opened ?? r.first_report,
@@ -203,10 +205,10 @@ export async function readUsage(db: Client, id: string, days: number, now = Date
     ['First bundle', r.first_bundle_completed, Number(r.step) >= 4],
     ['First saved bundle', r.first_bundle_saved, false],
     ['Paid', r.paid_at, false],
-  ].map(([label, date, known]) => ({
+  ].map(([label, date, known, undated = 'Date not known']) => ({
     label: String(label),
     date: number(date),
-    known: Boolean(known),
+    missing: known ? String(undated) : 'Not yet',
   }))
   return {
     ...info,

@@ -50,6 +50,15 @@ const kinds = new Set([
   'app_feature',
   ...transferSignals,
 ])
+const failureReasons = new Set([
+  'too_large',
+  'password_protected',
+  'damaged',
+  'unsupported',
+  'no_space',
+  'crashed',
+  'other',
+])
 export const appActions = new Set([
   'matter_created',
   'document_imported',
@@ -438,13 +447,7 @@ function eventData(record: unknown, currentHour: number, cutoff: number) {
     ['bundle_failed', 'ocr_failed', 'import_failed'].includes((record as { action: string }).action)
   if (failed) keys.push('reason')
   const item = exact(record, keys)
-  if (
-    failed &&
-    (typeof item.reason !== 'string' ||
-      !['too_large', 'password_protected', 'damaged', 'unsupported', 'no_space', 'other'].includes(
-        item.reason,
-      ))
-  )
+  if (failed && (typeof item.reason !== 'string' || !failureReasons.has(item.reason)))
     applicationFailure(422)
   const { id, hour } = item
   if (
