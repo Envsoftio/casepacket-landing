@@ -122,17 +122,17 @@ const metrics = computed(() => [
   {
     label: 'Local AI users',
     value: count(props.usage.coverage.activeUsers),
-    detail: 'People who ran a model, across devices',
+    detail: 'Across all devices',
   },
   {
     label: 'Accounts using AI',
     value: count(props.usage.coverage.active),
-    detail: 'Reported at least one model run',
+    detail: 'At least one model run',
   },
   {
     label: 'AI feature requests',
     value: count(totals.value.requested),
-    detail: 'Requests across all reported features',
+    detail: 'All reported features',
   },
   {
     label: 'Completion rate',
@@ -217,23 +217,27 @@ const healthTrend = computed(() => [
     failure: true,
   },
 ])
-const sections = ['App activity', 'AI features', 'Technical details']
+const sections = ['AI features', 'App activity', 'Technical details']
 </script>
 
 <template>
-  <section class="space-y-5" aria-labelledby="usage-report">
+  <section class="analytics space-y-4" aria-labelledby="usage-report">
     <h2 class="sr-only" id="usage-report">Usage report</h2>
 
-    <div
-      class="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 text-sm text-casepacket-muted"
-    >
-      <p>
-        Last {{ usage.days }} days (UTC). People can use several features. Tests and diagnostics are
-        excluded from feature use.
-      </p>
-    </div>
-
-    <TabsRoot default-value="App activity" class="min-w-0" @update:model-value="moveTabIndicator">
+    <dl class="summary-grid">
+      <div v-for="metric in metrics" :key="metric.label" class="min-w-0">
+        <dt class="text-sm font-medium text-casepacket-muted">{{ metric.label }}</dt>
+        <dd class="mt-1 wrap-anywhere text-3xl font-semibold tabular-nums">
+          <NuxtLink
+            v-if="usage.canViewCustomers && metric.label === 'Local AI users'"
+            :to="customers('ai_executed')"
+            class="ui-data-link"
+            >{{ metric.value }}</NuxtLink><template v-else>{{ metric.value }}</template>
+        </dd>
+        <dd class="mt-1 text-xs text-casepacket-muted">{{ metric.detail }}</dd>
+      </div>
+    </dl>
+    <TabsRoot default-value="AI features" class="min-w-0" @update:model-value="moveTabIndicator">
       <TabsList
         ref="sectionTabs"
         aria-label="AI report sections"
@@ -248,33 +252,21 @@ const sections = ['App activity', 'AI features', 'Technical details']
           {{ section
           }}<span
             v-if="section === 'Technical details' && usage.healthAlerts.length"
-            class="ml-1 tabular-nums"
+            class="ml-1 tabular-nums text-casepacket-danger"
             >({{ alertCount }})</span
           >
         </TabsTrigger>
       </TabsList>
 
       <TabsContent value="AI features" class="pt-5">
-        <dl class="grid grid-cols-2 gap-4 lg:grid-cols-4 mb-6">
-          <div v-for="metric in metrics" :key="metric.label" class="min-w-0">
-            <dt class="text-sm font-medium text-casepacket-muted">{{ metric.label }}</dt>
-            <dd class="mt-2 break-words text-2xl font-semibold tabular-nums">
-              <NuxtLink
-                v-if="usage.canViewCustomers && metric.label === 'Local AI users'"
-                :to="customers('ai_executed')"
-                class="ui-data-link"
-                >{{ metric.value }}</NuxtLink><template v-else>{{ metric.value }}</template>
-            </dd>
-            <dd class="mt-1 text-xs text-casepacket-muted">{{ metric.detail }}</dd>
-          </div>
-        </dl>
         <AiDailyChart
+          compact
           title="Feature activity over time"
           compare
           :description="
             usage.trends.featureDays.length < usage.days
-              ? `Failure rate is failed jobs divided by finished jobs for each UTC day. Gaps indicate days with no finished jobs. Reporting history covers ${usage.trends.featureDays.length} days.`
-              : 'Failure rate is failed jobs divided by finished jobs for each UTC day. Gaps indicate days with no finished jobs.'
+              ? `Failure rate = failed ÷ finished jobs per UTC day. Gaps mean no finished jobs. Reporting history covers ${usage.trends.featureDays.length} days.`
+              : 'Failure rate = failed ÷ finished jobs per UTC day. Gaps mean no finished jobs.'
           "
           :days="featureChartDays"
           :series="featureTrend"
@@ -301,7 +293,8 @@ const sections = ['App activity', 'AI features', 'Technical details']
           <div>
             <h3 class="text-lg font-semibold">Feature activity</h3>
             <p class="mt-1 text-sm text-casepacket-muted">
-              Request bars are relative to the most requested feature.
+              Bars compare requests with the busiest feature. Users may overlap. Tests and
+              diagnostics are excluded.
             </p>
           </div>
           <label v-if="sortedFeatures.length" class="flex items-center gap-2 text-sm">
@@ -320,22 +313,20 @@ const sections = ['App activity', 'AI features', 'Technical details']
         >
           No AI feature activity was reported in this period.
         </p>
-        <ul v-else class="mt-4 space-y-3">
+        <ul v-else class="feature-list mt-3">
           <li
             class="border-t border-casepacket-rule"
             v-for="feature in sortedFeatures"
             :key="feature.feature"
           >
-            <details class="group">
+            <details class="feature group">
               <summary
-                class="cursor-pointer rounded-lg p-4 text-sm hover:bg-casepacket-tint group-open:rounded-b-none focus-visible:outline-2 focus-visible:-outline-offset-2"
+                class="feature-row cursor-pointer text-sm hover:bg-casepacket-tint focus-visible:outline-2 focus-visible:-outline-offset-2"
               >
                 <span class="font-semibold">{{
                   features[feature.feature] || 'Other AI feature'
                 }}</span>
-                <span
-                  class="mt-3 grid grid-cols-2 gap-3 text-xs text-casepacket-muted tabular-nums sm:grid-cols-4 [&_strong]:mb-1 [&_strong]:block [&_strong]:text-lg [&_strong]:text-casepacket-heading"
-                >
+                <span class="feature-counts text-xs text-casepacket-muted">
                   <span
                     ><strong class="font-semibold">{{ count(feature.requested) }}</strong>
                     requests</span
@@ -372,7 +363,7 @@ const sections = ['App activity', 'AI features', 'Technical details']
                 <span
                   v-if="maxRequests"
                   aria-hidden="true"
-                  class="mt-3 block h-1.5 overflow-hidden rounded-full bg-casepacket-tint"
+                  class="volume block h-1 overflow-hidden rounded-full bg-casepacket-tint"
                 >
                   <span
                     class="block h-full rounded-full bg-casepacket-accent"
@@ -380,9 +371,7 @@ const sections = ['App activity', 'AI features', 'Technical details']
                   />
                 </span>
               </summary>
-              <dl
-                class="grid grid-cols-2 gap-4 rounded-b-lg border-t border-casepacket-rule bg-casepacket-canvas p-4 text-sm sm:grid-cols-3"
-              >
+              <dl class="breakdown grid gap-x-6 bg-casepacket-canvas px-4 py-2 text-sm">
                 <div
                   v-for="metric in [
                     { label: 'Users who ran a model', value: feature.modelUsers },
@@ -482,12 +471,12 @@ const sections = ['App activity', 'AI features', 'Technical details']
         </p>
       </TabsContent>
 
-      <TabsContent value="Technical details" class="space-y-5 pt-5">
+      <TabsContent value="Technical details" class="space-y-4 pt-4">
         <p class="text-sm text-casepacket-muted">
           Tokens are pieces of text processed by the model. The p95 time covers 95% of recorded
           runs. Release checksums (SHA-256) identify the model file.
         </p>
-        <p v-if="usage.healthAlerts[0]" class="font-medium">
+        <p v-if="usage.healthAlerts[0]" class="font-semibold text-casepacket-danger">
           {{ alertCount }} health alerts · Latest {{ alertLabels[usage.healthAlerts[0].metric] }}
         </p>
         <p v-if="usage.coverage.droppedEvents" class="font-medium">
@@ -509,33 +498,31 @@ const sections = ['App activity', 'AI features', 'Technical details']
         <p v-if="!tokens.measured" class="report-empty">
           No measured token counts for this period. Earlier desktop versions do not send them.
         </p>
-        <ul v-if="usage.tokenUsage.length" class="mt-4 grid gap-3 lg:grid-cols-2">
-          <li
-            v-for="row in usage.tokenUsage"
-            :key="row.feature + ':' + row.model"
-            class="report-card min-w-0"
-          >
-            <h4 class="font-semibold">{{ features[row.feature] ?? 'Other AI feature' }}</h4>
-            <p class="text-sm text-casepacket-muted">
-              {{ modelNames[row.model] ?? row.model }} · {{ count(row.measured) }} of
-              {{ count(row.attempts) }} attempts measured
-            </p>
-            <dl
-              v-if="row.prompt !== null && row.generated !== null"
-              class="mt-3 grid grid-cols-2 gap-2 text-sm tabular-nums"
-            >
-              <div>
-                <dt class="text-casepacket-muted">Prompt</dt>
-                <dd class="wrap-anywhere text-lg font-semibold">{{ count(row.prompt) }}</dd>
-              </div>
-              <div>
-                <dt class="text-casepacket-muted">Generated</dt>
-                <dd class="wrap-anywhere text-lg font-semibold">{{ count(row.generated) }}</dd>
-              </div>
-            </dl>
-            <p v-else class="mt-3 text-sm text-casepacket-muted">Counts unavailable</p>
-          </li>
-        </ul>
+        <div v-if="usage.tokenUsage.length" class="ui-table-scroll" tabindex="0">
+          <table class="ui-table numeric text-sm" aria-label="Token usage by feature and model">
+            <thead>
+              <tr>
+                <th scope="col">Feature / model</th>
+                <th scope="col">Measured attempts</th>
+                <th scope="col">Prompt</th>
+                <th scope="col">Generated</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="row in usage.tokenUsage" :key="row.feature + ':' + row.model">
+                <th scope="row">
+                  {{ features[row.feature] ?? 'Other AI feature'
+                  }}<span class="block font-normal text-casepacket-muted">{{
+                    modelNames[row.model] ?? row.model
+                  }}</span>
+                </th>
+                <td>{{ count(row.measured) }} of {{ count(row.attempts) }}</td>
+                <td>{{ row.prompt === null ? 'Unavailable' : count(row.prompt) }}</td>
+                <td>{{ row.generated === null ? 'Unavailable' : count(row.generated) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
 
         <section>
           <h3 class="text-lg font-semibold">Model usage</h3>
@@ -546,54 +533,51 @@ const sections = ['App activity', 'AI features', 'Technical details']
             <p v-if="usage.models.length > 1" class="mt-1 text-sm text-casepacket-muted">
               A job contributes to the count of every model it used.
             </p>
-            <ul class="mt-4 grid gap-3 xl:grid-cols-2">
-              <li v-for="model in usage.models" :key="model.model" class="report-card">
-                <h4 class="break-words font-semibold">
-                  {{ modelNames[model.model] || model.model }}
-                </h4>
-                <dl class="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
-                  <div
-                    v-for="metric in [
-                      { label: 'Jobs', value: model.jobs },
-                      { label: 'Completed', value: model.completed },
-                      { label: 'Accounts using model', value: model.accounts },
-                    ]"
-                    :key="metric.label"
-                  >
-                    <dt class="text-xs text-casepacket-muted">{{ metric.label }}</dt>
-                    <dd class="mt-1 text-xl font-semibold tabular-nums">
-                      {{ count(metric.value) }}
-                    </dd>
-                  </div>
-                </dl>
-                <dl class="mt-4 space-y-2 border-t border-casepacket-rule pt-3 text-sm">
-                  <div class="report-line">
-                    <dt>Reporting computers</dt>
-                    <dd>
-                      {{ count(model.installations) }} across
-                      {{ count(model.installedAccounts) }} accounts
-                    </dd>
-                  </div>
-                  <div class="report-line">
-                    <dt>Runtime tests</dt>
-                    <dd>{{ count(model.passed) }} passed · {{ count(model.failed) }} failed</dd>
-                  </div>
-                  <div class="report-line">
-                    <dt>Resource waits</dt>
-                    <dd>{{ count(model.deferred) }}</dd>
-                  </div>
-                  <div v-if="model.p50 !== null && model.p95 !== null" class="report-line">
-                    <dt>Single model job duration</dt>
-                    <dd>
-                      {{ count(model.p50) }} ms median · {{ count(model.p95) }} ms p95
-                      <span class="block text-xs text-casepacket-muted"
-                        >{{ count(model.samples) }} observations</span
+            <div class="ui-table-scroll mt-3" tabindex="0">
+              <table class="ui-table numeric text-sm" aria-label="Model usage">
+                <thead>
+                  <tr>
+                    <th scope="col">Model</th>
+                    <th scope="col">Jobs</th>
+                    <th scope="col">Completed</th>
+                    <th scope="col">Accounts using model</th>
+                    <th scope="col">Runtime tests</th>
+                    <th scope="col">Resource waits</th>
+                    <th scope="col">Single model job duration</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="model in usage.models" :key="model.model">
+                    <th scope="row">
+                      {{ modelNames[model.model] || model.model
+                      }}<span class="block font-normal text-casepacket-muted"
+                        >{{ count(model.installations) }} reporting computers across
+                        {{ count(model.installedAccounts) }} accounts</span
                       >
-                    </dd>
-                  </div>
-                </dl>
-              </li>
-            </ul>
+                    </th>
+                    <td>{{ count(model.jobs) }}</td>
+                    <td>{{ count(model.completed) }}</td>
+                    <td>{{ count(model.accounts) }}</td>
+                    <td>
+                      {{ count(model.passed) }} passed<span
+                        class="block"
+                        :class="{ 'text-casepacket-danger': model.failed }"
+                        >{{ count(model.failed) }} failed</span
+                      >
+                    </td>
+                    <td>{{ count(model.deferred) }}</td>
+                    <td>
+                      <template v-if="model.p50 !== null && model.p95 !== null"
+                        >{{ count(model.p50) }} ms median · {{ count(model.p95) }} ms p95<span
+                          class="block text-xs text-casepacket-muted"
+                          >{{ count(model.samples) }} observations</span
+                        ></template
+                      ><template v-else>Unavailable</template>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </template>
         </section>
         <section v-if="usage.releases.length">
@@ -620,10 +604,10 @@ const sections = ['App activity', 'AI features', 'Technical details']
         </section>
         <section v-if="usage.attempts.length">
           <h3 class="text-lg font-semibold">Runtime attempts by release and backend</h3>
-          <ul class="mt-3 space-y-3">
+          <ul class="mt-3">
             <li v-for="row in usage.attempts" :key="row.release + row.backend">
               <details class="border-t border-casepacket-rule">
-                <summary class="cursor-pointer rounded-lg p-4 text-sm hover:bg-casepacket-tint">
+                <summary class="cursor-pointer px-2 py-3 text-sm hover:bg-casepacket-tint">
                   <strong class="break-words">{{ modelNames[row.model] ?? row.model }}</strong>
                   <span
                     class="ml-2 rounded-full bg-casepacket-tint px-2 py-1 text-xs font-semibold"
@@ -631,7 +615,9 @@ const sections = ['App activity', 'AI features', 'Technical details']
                   >
                   <span class="mt-2 block text-casepacket-muted tabular-nums"
                     >{{ count(row.attempts) }} attempts · {{ count(row.completed) }} completed ·
-                    {{ count(row.failed) }} failed</span
+                    <strong :class="{ 'text-casepacket-danger': row.failed }"
+                      >{{ count(row.failed) }} failed</strong
+                    ></span
                   >
                 </summary>
                 <dl
@@ -686,6 +672,7 @@ const sections = ['App activity', 'AI features', 'Technical details']
         </section>
         <div class="grid items-start gap-6 xl:grid-cols-2">
           <AiDailyChart
+            compact
             class="xl:col-span-2"
             title="Failures over time"
             description="Daily download, runtime and self test failures reported by desktops."
@@ -838,6 +825,140 @@ const sections = ['App activity', 'AI features', 'Technical details']
 </template>
 
 <style scoped>
+.analytics {
+  container-type: inline-size;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-block: 1px solid var(--border);
+  row-gap: 16px;
+  padding-block: 16px;
+}
+.summary-grid > div {
+  padding-inline: 14px;
+  border-inline-start: 1px solid var(--border);
+}
+.summary-grid > div:nth-child(odd) {
+  padding-inline-start: 0;
+  border: 0;
+}
+@container (min-width: 650px) {
+  .summary-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .summary-grid > div:nth-child(3) {
+    padding-inline-start: 14px;
+    border-inline-start: 1px solid var(--border);
+  }
+}
+.analytics :deep(:focus-visible) {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+}
+.analytics :deep(select) {
+  min-width: 0;
+  max-width: 100%;
+}
+.analytics .ui-table :is(th, td) {
+  block-size: 40px;
+  padding: 8px 12px;
+}
+.analytics .ui-table tbody tr:last-child th {
+  border-bottom: 0;
+}
+.numeric :is(th, td):not(:first-child) {
+  text-align: end;
+}
+.numeric th:first-child {
+  min-width: 10rem;
+}
+.numeric td {
+  min-width: 6rem;
+  overflow-wrap: normal;
+}
+.numeric td:last-child {
+  min-width: 8rem;
+}
+.feature-row {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  padding: 12px 8px;
+}
+.feature-row::-webkit-details-marker {
+  display: none;
+}
+.feature-row > span:first-child::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid var(--brand);
+  border-bottom: 2px solid var(--brand);
+  transform: rotate(-45deg);
+  margin: 0 11px 2px 2px;
+}
+[open] .feature-row > span:first-child::before {
+  transform: rotate(45deg);
+}
+.feature-counts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: baseline;
+  text-align: end;
+  gap: 4px;
+}
+.feature-counts strong {
+  display: block;
+  font-size: 1rem;
+  color: var(--text);
+}
+.feature-counts a {
+  min-height: 24px;
+}
+.breakdown {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+}
+.breakdown > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--border);
+}
+@container (min-width:640px) {
+  .feature-row {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 5fr);
+    column-gap: 24px;
+  }
+  .feature-counts {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+  .volume {
+    grid-column: 1;
+    margin-left: 20px;
+  }
+}
+@container (max-width:420px) {
+  .analytics [role='tab'] {
+    padding-inline: 4px;
+    font-size: 0.8125rem;
+  }
+  .summary-grid dt {
+    font-size: 0.8125rem;
+  }
+  .feature-counts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    text-align: start;
+  }
+}
+
 .report-card,
 .report-empty {
   border-top: 1px solid var(--rule-soft);
