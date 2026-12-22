@@ -4,9 +4,11 @@ import { videoResponse } from '../../scripts/static-response.mjs'
 // Leave CDN responses, streams and other assets alone.
 export default defineNitroPlugin((nitro) => {
   nitro.hooks.hook('beforeResponse', (event, response) => {
+    const path = event.path.split('?')[0] ?? ''
     if (
       !Buffer.isBuffer(response.body) ||
-      event.path.split('?')[0] !== '/home/CasePacket-Explainer.mp4' ||
+      (path !== '/home/CasePacket-Explainer.mp4' &&
+        !/^\/_nuxt\/account-background\.[\w-]+\.mp4$/.test(path)) ||
       (event.method !== 'GET' && event.method !== 'HEAD') ||
       getResponseStatus(event) !== 200 ||
       getResponseHeader(event, 'content-range')

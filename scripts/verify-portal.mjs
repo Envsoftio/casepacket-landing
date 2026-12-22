@@ -336,7 +336,39 @@ async function invite(owner, recipient, accountId, role = 'member') {
   return new URL(await mail(recipient.email, 'Invitation')).pathname.split('/').pop()
 }
 
+async function verifyAccountSwitching() {
+  const page = await browser.newPage({ reducedMotion: 'reduce', colorScheme: 'dark' })
+  try {
+    await screen({ page }, '/sign-in?returnTo=%2Fportal%2Faccounts', 'account-sign-in', 1440, 900)
+    const video = await page.locator('video').elementHandle()
+    assert.ok(
+      await video.evaluate(
+        (el) => el.paused && el.muted && el.loop && el.playsInline && !el.controls,
+      ),
+    )
+    await page.getByRole('button', { name: 'Switch to light mode' }).click()
+    await page.getByRole('link', { name: 'Create an account' }).click()
+    await page.getByRole('heading', { name: 'Create your account' }).waitFor()
+    assert.ok(await video.evaluate((el) => el.isConnected), 'Switching forms must keep the video')
+    assert.equal(await page.locator('html').getAttribute('data-theme'), 'light')
+    await page.setViewportSize({ width: 320, height: 640 })
+    await page.getByRole('radio', { name: /^My chamber or firm/ }).check()
+    await page.getByLabel('Chamber or firm name').waitFor()
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    await page.getByRole('link', { name: 'Sign in', exact: true }).first().click()
+    await page.getByRole('heading', { name: 'Welcome back.' }).waitFor()
+    assert.equal(new URL(page.url()).searchParams.get('returnTo'), '/portal/accounts')
+    assert.ok(await video.evaluate((el) => el.isConnected && el.paused))
+    assert.equal(await page.locator('form').count(), 1)
+    assert.equal(await page.locator('h1:focus').count(), 1)
+    note('Account switching keeps the scene, theme and return path with reduced motion')
+  } finally {
+    await page.close()
+  }
+}
+
 async function verifyOnboarding() {
+  await verifyAccountSwitching()
   const owner = await person('OnboardingSolo', { ui: true, retryVerification: true })
   const personalPath = `/a/${owner.accounts[0].id}`
   await owner.page.getByRole('heading', { name: 'Your workspace', exact: true }).waitFor()

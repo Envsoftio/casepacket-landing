@@ -1,17 +1,19 @@
 <script setup lang="ts">
-import { ArrowRight, UserPlus } from '@lucide/vue'
+import { ArrowRight, ChevronDown } from '@lucide/vue'
 import { FormRoot } from 'reka-ui'
 import { authClient, emailVerificationStorageKey } from '~~/lib/auth-client'
 import { emailTypo } from '~/utils/email-typo'
-import { authReturnTo } from '~/utils/auth-return-to'
+import { authReturnTo, authSwitchQuery } from '~/utils/auth-return-to'
 
-definePageMeta({ layout: false })
+definePageMeta({
+  layout: 'account-access',
+  viewTransition: false,
+  scrollToTop: (_to, from) => from.meta.layout !== 'account-access',
+})
 usePrivatePageSeo('Create account', 'Create a CasePacket account with your email address.')
 const route = useRoute()
 const router = useRouter()
-const signInQuery = computed(() =>
-  route.query.sig ? route.query : { returnTo: authReturnTo(route.query.returnTo) },
-)
+const signInQuery = computed(() => authSwitchQuery(route.query))
 const signIn = computed(() => ({ path: '/sign-in', query: signInQuery.value }))
 const inviteToken = computed(
   () => /^\/invite\/([\w-]{43})\/?(?:[?#].*)?$/.exec(authReturnTo(route.query.returnTo) || '')?.[1],
@@ -122,17 +124,15 @@ async function submit() {
 </script>
 
 <template>
-  <PortalAccountEntry
-    title="Create your account"
-    eyebrow="Get started"
-    :description="
-      invited
-        ? 'Create your account to join the team.'
-        : 'Start your free 7-day trial. No payment details needed.'
-    "
-    signup
-  >
-    <template #icon><UserPlus :size="23" /></template>
+  <div class="panel-content">
+    <h1 id="account-heading" tabindex="-1">Create your account</h1>
+    <p class="subtitle">
+      {{
+        invited
+          ? 'Create your account to join the team.'
+          : 'Start your free 7-day trial. No payment details needed.'
+      }}
+    </p>
     <p v-if="checkingInvitation" class="mt-6" role="status">Checking invitation…</p>
     <p
       v-if="invited && !checkingInvitation && !activeInvitation"
@@ -144,14 +144,14 @@ async function submit() {
     <FormRoot
       v-if="!invited || activeInvitation"
       id="signup-form"
-      class="account-entry-form signup-form"
+      class="signup-form"
       method="post"
       @submit.prevent="submit"
     >
       <fieldset v-if="!invited" :aria-describedby="choiceError ? 'signup-choice-error' : undefined">
         <legend class="portal-label">Who is CasePacket for?</legend>
-        <div class="signup-account-options">
-          <label class="signup-account-option">
+        <div class="choices">
+          <label>
             <input
               ref="firstChoice"
               v-model="accountType"
@@ -159,25 +159,24 @@ async function submit() {
               name="signup-account-type"
               value="personal"
               aria-required="true"
+              :aria-invalid="choiceError"
               @change="choiceError = false"
             />
-            <span
-              ><strong class="block">Just me</strong
-              ><span class="signup-muted">I practise on my own.</span></span
-            >
+            <span><strong>Just me</strong><span>I practise on my own.</span></span>
           </label>
-          <label class="signup-account-option">
+          <label>
             <input
               v-model="accountType"
               type="radio"
               name="signup-account-type"
               value="organisation"
+              aria-controls="organisation"
               aria-required="true"
+              :aria-invalid="choiceError"
               @change="choiceError = false"
             />
             <span
-              ><strong class="block">My chamber or firm</strong
-              ><span class="signup-muted">I'll add juniors or colleagues.</span></span
+              ><strong>My chamber or firm</strong><span>I'll add juniors or colleagues.</span></span
             >
           </label>
         </div>
@@ -185,7 +184,7 @@ async function submit() {
           Choose who CasePacket is for.
         </p>
       </fieldset>
-      <template v-if="!invited && accountType === 'organisation'">
+      <div id="organisation" v-if="!invited && accountType === 'organisation'">
         <PortalAuthField
           id="chamber-name"
           v-model="firmName"
@@ -193,21 +192,27 @@ async function submit() {
           autocomplete="organization"
           minlength="2"
           maxlength="100"
-          hint="Shown on invitations and invoices. You can change it later."
+          aria-describedby="firm-note"
           required
         />
-        <div>
+        <p id="firm-note" class="auth-field-hint">
+          Shown on invitations and invoices. You can change it later.
+        </p>
+        <div class="auth-field">
           <label class="portal-label" for="signup-team-size"
             >How many people will use CasePacket?</label
           >
-          <select id="signup-team-size" v-model="teamSize" class="portal-input" required>
-            <option value="" disabled>Choose a team size</option>
-            <option value="2-3">2–3</option>
-            <option value="4-10">4–10</option>
-            <option value="11+">More than 10</option>
-          </select>
+          <div class="auth-field-control">
+            <select id="signup-team-size" v-model="teamSize" class="portal-input" required>
+              <option value="" disabled>Choose a team size</option>
+              <option value="2-3">2–3</option>
+              <option value="4-10">4–10</option>
+              <option value="11+">More than 10</option>
+            </select>
+            <ChevronDown class="chevron" aria-hidden="true" />
+          </div>
         </div>
-      </template>
+      </div>
       <PortalAuthField id="name" v-model="name" label="Full name" autocomplete="name" required />
       <PortalAuthField
         id="email"
@@ -224,11 +229,13 @@ async function submit() {
       />
       <p v-if="emailError" id="signup-email-error" role="alert" class="portal-error">
         {{ emailError }}
-        <NuxtLink v-if="accountExists" class="portal-link" :to="signIn">Sign in</NuxtLink>
+        <NuxtLink v-if="accountExists" class="portal-link ui-data-link" :to="signIn"
+          >Sign in</NuxtLink
+        >
       </p>
       <p v-if="suggestedEmail && !invited" id="signup-email-suggestion" class="text-sm">
         Did you mean
-        <button class="portal-link" type="button" @click="email = suggestedEmail">
+        <button class="portal-link ui-data-link" type="button" @click="email = suggestedEmail">
           {{ suggestedEmail }}</button>?
       </p>
       <PortalAuthField
@@ -244,145 +251,39 @@ async function submit() {
       <PortalAuthField
         id="signup-mobile"
         v-model="mobile"
-        label="Mobile number (optional)"
+        label="Mobile number"
+        optional
         type="tel"
         autocomplete="tel"
         hint="We'll only use it to help you get started, for example on WhatsApp."
       />
+      <p v-if="error" role="alert" class="portal-error">{{ error }}</p>
+      <p id="sign-up-legal" class="legal">
+        By creating an account, you agree to the
+        <NuxtLink class="ui-prose-link" to="/terms/" target="_blank">Terms and Conditions</NuxtLink>
+        and confirm that you have read the
+        <NuxtLink class="ui-prose-link" to="/privacy/" target="_blank">Privacy Policy</NuxtLink>.
+      </p>
+      <button
+        class="primary"
+        type="submit"
+        :disabled="busy"
+        :aria-busy="busy"
+        aria-describedby="sign-up-legal"
+      >
+        {{
+          busy
+            ? 'Creating account…'
+            : invited
+              ? `Create account and join ${invitation?.firmName}`
+              : 'Create account'
+        }}
+        <ArrowRight v-if="!busy" :size="17" aria-hidden="true" />
+      </button>
     </FormRoot>
-    <template #footer>
-      <div class="signup-actions">
-        <template v-if="!invited || activeInvitation">
-          <p v-if="error" role="alert" class="portal-error">{{ error }}</p>
-          <p id="sign-up-legal" class="signup-legal">
-            By creating an account, you agree to the
-            <NuxtLink class="portal-link" to="/terms/" target="_blank"
-              >Terms and Conditions</NuxtLink
-            >
-            and confirm that you have read the
-            <NuxtLink class="portal-link" to="/privacy/" target="_blank">Privacy Policy</NuxtLink>.
-          </p>
-          <button
-            class="portal-button account-entry-button"
-            type="submit"
-            form="signup-form"
-            :disabled="busy"
-            :aria-busy="busy"
-            aria-describedby="sign-up-legal"
-          >
-            {{
-              busy
-                ? 'Creating account…'
-                : invited
-                  ? `Create account and join ${invitation?.firmName}`
-                  : 'Create account'
-            }}
-            <ArrowRight v-if="!busy" :size="17" aria-hidden="true" />
-          </button>
-        </template>
-        <p class="signup-register">
-          Already have an account? <NuxtLink class="portal-link" :to="signIn">Sign in</NuxtLink>
-        </p>
-      </div>
-    </template>
-  </PortalAccountEntry>
+    <p class="switch">
+      Already have an account?
+      <NuxtLink class="portal-link ui-data-link" :to="signIn">Sign in</NuxtLink>
+    </p>
+  </div>
 </template>
-
-<style scoped>
-.signup-form {
-  --account-entry-form-gap: 20px;
-}
-
-.signup-account-options {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
-  gap: 12px;
-}
-
-.signup-account-option {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 13px;
-  border: 1px solid var(--line-strong);
-  border-radius: 10px;
-  background: var(--surface);
-  cursor: pointer;
-}
-
-.signup-account-option:has(:checked) {
-  border-color: var(--focus);
-  background: color-mix(in srgb, var(--surface) 94%, var(--accent));
-}
-
-.signup-account-option:focus-within {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-
-.signup-account-option input {
-  flex: none;
-  margin-top: 3px;
-  accent-color: var(--accent);
-}
-
-.signup-muted,
-.signup-legal,
-.signup-register {
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.5;
-}
-
-.signup-actions {
-  display: grid;
-  gap: 10px;
-  width: 100%;
-  max-width: 540px;
-}
-
-.signup-register {
-  text-align: center;
-}
-
-@container (height < 240px) {
-  .signup-actions {
-    grid-template-columns: minmax(0, 2fr) minmax(105px, 1fr);
-    align-items: center;
-    gap: 5px 10px;
-  }
-
-  .signup-legal,
-  .signup-actions > .portal-error,
-  .signup-register:only-child {
-    grid-column: 1 / -1;
-  }
-
-  .signup-actions .account-entry-button {
-    padding-inline: 20px;
-  }
-
-  .signup-actions .account-entry-button svg {
-    display: none;
-  }
-
-  .signup-legal,
-  .signup-register {
-    font-size: 12px;
-    line-height: 1.35;
-  }
-}
-
-@media (width > 900px) and (prefers-reduced-motion: no-preference) {
-  .signup-actions {
-    animation: signup-actions-enter 260ms ease-out both;
-  }
-
-  @keyframes signup-actions-enter {
-    from {
-      opacity: 0;
-      transform: translateY(8px);
-    }
-  }
-}
-</style>

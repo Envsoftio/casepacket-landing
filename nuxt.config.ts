@@ -15,6 +15,7 @@ import { loadSiteConfig, publicPages, publicRedirects } from './scripts/site-con
 const settings = loadSiteConfig(
   casePacketEnv('LOCAL_TRIAL_BUILD_DIR') ? { env: { ...process.env } } : undefined,
 )
+const staticExport = process.env.NITRO_PRESET === 'static'
 const seoHeaders = discoveryHeaders(settings)
 const publicPagePaths: string[] = publicPages(settings).map(({ path }) => path)
 const { googleTagManagerId } = settings
@@ -29,6 +30,9 @@ export default defineNuxtConfig({
   devtools: { enabled: false },
   telemetry: false,
   ssr: true,
+  // Public pages use document links to the Nuxt server for sign-in and registration.
+  // Keep the routes available to link checks, but ship their layout and media only with the server.
+  ignore: staticExport ? ['app/layouts/account-access.vue'] : [],
   css: ['~/assets/css/main.css'],
   vite: {
     plugins: [tailwindcss()],
@@ -84,7 +88,7 @@ export default defineNuxtConfig({
   },
   appConfig: {
     publicPagePaths,
-    guidesEnabled: process.env.NITRO_PRESET !== 'static',
+    guidesEnabled: !staticExport,
     publicSeo: { siteUrl: settings.siteUrl, indexable: settings.indexable },
   },
   app: {

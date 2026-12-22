@@ -1,11 +1,15 @@
 <script setup lang="ts">
-import { ArrowRight, LockKeyhole, Mail, PanelsTopLeft } from '@lucide/vue'
+import { ArrowRight, LockKeyhole, Mail } from '@lucide/vue'
 import { FormRoot } from 'reka-ui'
 import { authClient, desktopSignInClient, emailVerificationStorageKey } from '~~/lib/auth-client'
-import { authReturnTo } from '~/utils/auth-return-to'
+import { authReturnTo, authSwitchQuery } from '~/utils/auth-return-to'
 import { openDesktop } from '~/utils/open-desktop'
 
-definePageMeta({ layout: false })
+definePageMeta({
+  layout: 'account-access',
+  viewTransition: false,
+  scrollToTop: (_to, from) => from.meta.layout !== 'account-access',
+})
 usePrivatePageSeo('Sign in', 'Sign in to your CasePacket account.')
 const route = useRoute()
 const email = ref('')
@@ -13,7 +17,7 @@ const password = ref('')
 const busy = ref(false)
 const error = ref('')
 const returnTo = computed(() => authReturnTo(route.query.returnTo))
-const signUpQuery = computed(() => (route.query.sig ? route.query : { returnTo: returnTo.value }))
+const signUpQuery = computed(() => authSwitchQuery(route.query))
 
 const { data: desktopRequest, pending: checkingDesktop } = await useFetch(
   '/api/portal/desktop-sign-in',
@@ -67,17 +71,16 @@ async function submit() {
 </script>
 
 <template>
-  <PortalAccountEntry
-    title="Welcome back."
-    eyebrow="Your legal workspace"
-    :description="
-      desktop
-        ? 'Sign in with your dashboard account to open the CasePacket desktop app.'
-        : 'Sign in to continue preparing, organizing, and managing your legal documents.'
-    "
-  >
-    <template #icon><PanelsTopLeft :size="23" /></template>
-    <FormRoot class="account-entry-form" method="post" @submit.prevent="submit">
+  <div class="panel-content">
+    <h1 id="account-heading" tabindex="-1">Welcome back.</h1>
+    <p class="subtitle">
+      {{
+        desktop
+          ? 'Sign in with your dashboard account to open the CasePacket desktop app.'
+          : 'Sign in to continue preparing, organizing, and managing your legal documents.'
+      }}
+    </p>
+    <FormRoot class="signin-form" method="post" @submit.prevent="submit">
       <PortalAuthField
         id="email"
         v-model="email"
@@ -87,7 +90,6 @@ async function submit() {
         autocomplete="username"
         inputmode="email"
         spellcheck="false"
-        placeholder="name@lawfirm.com"
         required
       >
         <template #icon><Mail :size="18" /></template>
@@ -99,15 +101,14 @@ async function submit() {
         name="password"
         type="password"
         autocomplete="current-password"
-        placeholder="Enter your password"
         required
       >
-        <NuxtLink class="portal-link" to="/forgot-password">Forgot password?</NuxtLink>
+        <NuxtLink class="portal-link ui-data-link" to="/forgot-password">Forgot password?</NuxtLink>
         <template #icon><LockKeyhole :size="18" /></template>
       </PortalAuthField>
       <p v-if="error" role="alert" class="portal-error">{{ error }}</p>
       <button
-        class="portal-button account-entry-button"
+        class="primary"
         type="submit"
         :disabled="busy || (Boolean(route.query.sig) && checkingDesktop)"
         :aria-busy="busy"
@@ -116,16 +117,11 @@ async function submit() {
         <ArrowRight v-if="!busy" :size="17" aria-hidden="true" />
       </button>
     </FormRoot>
-    <p class="account-entry-register">
+    <p class="switch">
       New to CasePacket?
-      <NuxtLink class="portal-link" :to="{ path: '/sign-up', query: signUpQuery }">
+      <NuxtLink class="portal-link ui-data-link" :to="{ path: '/sign-up', query: signUpQuery }">
         Create an account
       </NuxtLink>
     </p>
-    <template #footer>
-      <strong>CasePacket</strong><span aria-hidden="true">·</span>
-      <NuxtLink to="/terms/" target="_blank">Terms</NuxtLink><span aria-hidden="true">·</span>
-      <NuxtLink to="/privacy/" target="_blank">Privacy</NuxtLink>
-    </template>
-  </PortalAccountEntry>
+  </div>
 </template>
