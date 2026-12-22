@@ -4,9 +4,11 @@ import assert from 'node:assert/strict'
 import { mkdtemp, mkdir, readFile, writeFile, rm, access } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
+import { documents, numberDocuments, numberedDocuments } from '../app/data/example-matter.ts'
 import { discoveryHeaders, NO_INDEX_FOLLOW, NO_INDEX, privateAreas } from '../scripts/discovery.mjs'
 import {
   canonicalUrl,
+  publicPages,
   resolveSiteConfig,
   validateSiteOrigin,
   PROJECT_ROOT,
@@ -16,6 +18,7 @@ import {
   generateContent,
   prepareLegalMarkdown,
   renderLlmsIndex,
+  renderProductMarkdown,
   renderRobots,
   renderSitemap,
 } from '../scripts/generate-content.mjs'
@@ -37,6 +40,61 @@ test('published guide tags lead to the relevant features with either tag spellin
     assert.ok(guideMatchesFeature([path.slice(1, -1)], path))
     if (copy[path].guide) assert.ok(isGuideSlug(copy[path].guide.slug))
   }
+})
+
+test('production homepage metadata targets advocates and law firms with one branded preview', () => {
+  const config = resolveSiteConfig({ CONTEXT: 'production' })
+  const { homepage, language, socialImage } = config.facts
+  assert.equal(canonicalUrl(homepage.path, config.siteUrl), 'https://casepacket.legal/')
+  assert.equal(language, 'en-IN')
+  assert.equal(homepage.title, 'Court Bundle Software for Advocates & Law Firms | CasePacket')
+  assert.equal(
+    homepage.description,
+    'Turn PDFs and scans into searchable court bundles with page numbers, linked indexes and bookmarks. Try CasePacket free for 7 days on Windows, macOS or Linux.',
+  )
+  assert.equal(
+    canonicalUrl(socialImage.path, config.siteUrl),
+    'https://casepacket.legal/og/casepacket-social.jpg',
+  )
+  assert.deepEqual(
+    [socialImage.width, socialImage.height, socialImage.type],
+    [1200, 630, 'image/jpeg'],
+  )
+  assert.match(socialImage.alt, /CasePacket.*advocates.*Windows, macOS and Linux/)
+  const pages = publicPages(config)
+  for (const key of ['title', 'description', 'path']) {
+    assert.equal(new Set(pages.map((page) => page[key])).size, pages.length, key)
+  }
+})
+
+test('homepage answers match the sample index, filing responsibility and trial conditions', () => {
+  const {
+    facts: { faq },
+  } = resolveSiteConfig({})
+  assert.equal(new Set(faq.map((item) => item.question)).size, faq.length)
+  const answers = faq.map((item) => item.answer).join('\n')
+  const extended = numberDocuments(
+    documents.map((file) =>
+      file.name === 'Affidavit' ? { ...file, pages: file.pages + 2 } : file,
+    ),
+  )
+  const agreement = (rows) => rows.find((file) => file.name === 'Agreement').start
+  assert.ok(
+    answers.includes(`from page ${agreement(numberedDocuments)} to page ${agreement(extended)}`),
+  )
+  assert.ok(
+    answers.includes(`from ${numberedDocuments.at(-1).end} to ${extended.at(-1).end} pages`),
+  )
+  assert.match(answers, /submit it yourself through the court’s filing process/)
+  assert.match(answers, /Account services and support need an internet connection/)
+  const sample = faq.find((item) => item.link?.path === '/#pagination')
+  assert.match(sample.answer, /adding two pages to the affidavit/)
+  const ai = faq.find((item) => item.link?.path === '/local-ai-legal-document-review/')
+  assert.match(ai.answer, /Optional AI review runs locally.*supported computer.*compatible model/)
+  assert.match(ai.answer, /Compare each suggestion with the cited PDF page/)
+  const trial = faq.find((item) => item.link?.path === '/sign-up')
+  assert.match(trial.answer, /Sign in and activate the desktop app/)
+  assert.match(trial.answer, /free 7-day trial without payment details/)
 })
 
 test('site origins normalize once and reject deployment mistakes', () => {
@@ -193,9 +251,78 @@ test('published policies appear in discovery without listing private routes', ()
   assert.doesNotMatch(llms, /review drafts/)
   assert.match(llms, /\]\(https:\/\/example\.com\/index\.md\)/)
   assert.match(llms, /\]\(https:\/\/example\.com\/llms-full\.txt\)/)
-  assert.match(llms, /\]\(https:\/\/example\.com\/sign-up\)/)
+  assert.doesNotMatch(llms, /\/sign-up/)
   assert.doesNotMatch(llms, /\/legal\/.*\.md/)
   assert.doesNotMatch(llms, /matterdraft\.legal/)
+})
+
+test('the text directory links to public pages, answers, examples and both overview formats', () => {
+  const config = resolveSiteConfig({ CASEPACKET_SITE_URL: 'https://example.com' })
+  const directory = renderLlmsIndex(config)
+  assert.ok(directory.startsWith(`# CasePacket\n\n> ${config.facts.summary}\n`))
+  const links = [...directory.matchAll(/\[[^\]]+\]\(([^)]+)\)/g)].map(([, href]) => href)
+  const paths = [
+    ...publicPages(config).map(({ path }) => path),
+    ...config.facts.legalDocuments.map(({ markdownPath }) => markdownPath),
+    '/#faq',
+    '/#workflow',
+    '/#pagination',
+    '/#export',
+    '/court-bundle-software/#worked-example',
+    '/index.md',
+    '/llms-full.txt',
+  ]
+  assert.deepEqual(links.sort(), paths.map((path) => config.siteUrl + path).sort())
+})
+
+test('the directory and overview distinguish the publisher and three fictional examples', () => {
+  const config = resolveSiteConfig({ CASEPACKET_SITE_URL: 'https://example.com' })
+  for (const document of [renderLlmsIndex(config), renderProductMarkdown(config)]) {
+    assert.ok(document.includes(`Published by ${config.facts.publisher.name}.`))
+    const examples = document.split('## Fictional court bundle examples\n')[1].split('\n## ')[0]
+    const links = [...examples.matchAll(/\[([^\]]+)\]\(([^)]+)\)/g)]
+    assert.equal(links.length, 3)
+    for (const [label, path] of [
+      [`${numberedDocuments.at(-1).end}-page`, '/#pagination'],
+      ['Six-page', '/court-bundle-software/#worked-example'],
+      ['Five-page', '/#export'],
+    ]) {
+      assert.ok(
+        links.some(([, title, url]) => title.includes(label) && url === config.siteUrl + path),
+        path,
+      )
+    }
+  }
+})
+
+test('product Markdown preserves the shared workflows, limitations and every FAQ answer', () => {
+  const config = resolveSiteConfig({ CASEPACKET_SITE_URL: 'https://example.com' })
+  const { facts, siteUrl } = config
+  const product = renderProductMarkdown(config)
+  assert.ok(product.startsWith(`# CasePacket\n\n> ${facts.summary}\n`))
+  for (const { title, description, anchor } of facts.capabilities) {
+    assert.ok(product.includes(`[${title}](${siteUrl}/#${anchor})\n\n${description}`), title)
+  }
+  for (const qualification of facts.qualifications) assert.ok(product.includes(qualification))
+  const limits = product.split('## Trial, privacy and limitations')[1].split('## ')[0]
+  assert.ok(limits.includes(facts.trialStart))
+  assert.equal(
+    new Set(facts.capabilities.map(({ anchor }) => anchor)).size,
+    facts.capabilities.length,
+  )
+  for (const { question, answer, link } of facts.faq) {
+    assert.equal(product.split(`### ${question}\n\n${answer}\n`).length, 2, question)
+    if (link && link.path !== '/sign-up') {
+      assert.ok(product.includes(`[${link.label}](${siteUrl}${link.path})`), link.path)
+    }
+  }
+  const publicPaths = new Set(publicPages(config).map(({ path }) => path))
+  for (const [, href] of product.matchAll(/\]\(([^)]+)\)/g)) {
+    const url = new URL(href)
+    assert.equal(url.origin, siteUrl)
+    assert.ok(publicPaths.has(url.pathname), href)
+    assert.equal(url.search, '')
+  }
 })
 
 test('discovery headers scope public links, private pages and preview indexing', () => {

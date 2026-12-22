@@ -135,15 +135,9 @@
       "description": "On a supported device, download a model to search your matter, summarise PDFs and extract key information locally. Open the source page to check a finding or a suggested event before adding it to your chronology."
     },
     {
-      "title": "Explore a document template example",
-      "anchor": "document-generation",
-      "exampleOnly": true,
-      "description": "The website example shows how fictional matter details fill in the names, dates and references in a draft."
-    },
-    {
-      "title": "Edit and manage pages",
-      "anchor": "pdf-engine",
-      "description": "Merge and split working copies, reorder or extract pages and compare PDF sizes after compression. Review small text and seals against the original."
+      "title": "Mark details for redaction and protect PDF exports",
+      "anchor": "production-tools",
+      "description": "Mark sensitive details for redaction on a working copy. Check the exported pages and choose password protection when you need an encrypted PDF."
     },
     {
       "title": "Number pages and build a linked index",

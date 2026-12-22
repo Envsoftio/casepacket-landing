@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import site from '~~/content/site.json'
 import {
   CheckboxIndicator,
   CheckboxRoot,
@@ -118,14 +117,111 @@ async function submitEarlyAccess() {
             aria-labelledby="early-access-form-title"
             @submit.prevent="submitEarlyAccess"
           >
-            <span aria-hidden="true" data-reveal-item>{{ word }}</span>{{ ' ' }}
-          </template>
-        </h2>
-        <p>{{ site.trialStart }}</p>
-        <LandingTrialLink class="action primary">
-          Start free 7-day trial
-          <ArrowRight aria-hidden="true" />
-        </LandingTrialLink>
+            <div class="signup-fields">
+              <FieldRoot class="signup-field-full" name="name" required :disabled="pending">
+                <FieldLabel for="early-access-name">Full name</FieldLabel>
+                <FieldControl
+                  id="early-access-name"
+                  v-model="form.name"
+                  autocomplete="name"
+                  pattern="\s*[\p{L}\p{M}].*"
+                  maxlength="120"
+                />
+                <FieldError class="signup-field-error">Enter your full name.</FieldError>
+              </FieldRoot>
+
+              <FieldRoot class="signup-field-full" name="email" required :disabled="pending">
+                <FieldLabel for="early-access-email">Work email</FieldLabel>
+                <FieldControl
+                  id="early-access-email"
+                  v-model="form.email"
+                  type="email"
+                  autocomplete="email"
+                  pattern="[^=+\-].*@.+\..+"
+                  maxlength="254"
+                />
+                <FieldError class="signup-field-error"
+                  >Enter a valid work email address.</FieldError
+                >
+              </FieldRoot>
+
+              <FieldRoot name="role" :disabled="pending">
+                <FieldLabel for="early-access-role">Your role <span>(optional)</span></FieldLabel>
+                <div class="signup-select">
+                  <select
+                    class="casepacket-select"
+                    id="early-access-role"
+                    name="role"
+                    v-model="form.role"
+                    :disabled="pending"
+                  >
+                    <option value="">Select a role</option>
+                    <option v-for="role in roles" :key="role">{{ role }}</option>
+                  </select>
+                  <ChevronDown :size="14" aria-hidden="true" />
+                </div>
+              </FieldRoot>
+
+              <FieldRoot name="platform" :disabled="pending">
+                <FieldLabel for="early-access-platform"
+                  >Preferred platform <span>(optional)</span></FieldLabel
+                >
+                <div class="signup-select">
+                  <select
+                    class="casepacket-select"
+                    id="early-access-platform"
+                    name="platform"
+                    v-model="form.platform"
+                    :disabled="pending"
+                  >
+                    <option value="">Select a platform</option>
+                    <option>Windows</option>
+                    <option>macOS</option>
+                    <option v-if="availability?.linux ?? initiallyEnabled">Linux</option>
+                    <option value="Both">Windows and macOS</option>
+                  </select>
+                  <ChevronDown :size="14" aria-hidden="true" />
+                </div>
+              </FieldRoot>
+            </div>
+
+            <label aria-hidden="true" hidden>
+              Website
+              <input v-model="form.website" name="website" tabindex="-1" autocomplete="off" />
+            </label>
+
+            <FieldRoot class="signup-consent" name="contact_consent" required :disabled="pending">
+              <CheckboxRoot
+                id="early-access-consent"
+                v-model="form.contactConsent"
+                required
+                :disabled="pending"
+              >
+                <CheckboxIndicator><Check :size="14" aria-hidden="true" /></CheckboxIndicator>
+              </CheckboxRoot>
+              <div>
+                <FieldLabel for="early-access-consent">
+                  I agree to receive emails about CasePacket early access and launch.
+                </FieldLabel>
+                <FieldDescription class="signup-privacy">
+                  <NuxtLink class="ui-prose-link" to="/privacy/">Privacy policy</NuxtLink>
+                </FieldDescription>
+                <FieldError class="signup-field-error"
+                  >Agree to receive emails to join the list.</FieldError
+                >
+              </div>
+            </FieldRoot>
+
+            <p v-if="errorMessage" class="signup-error" role="alert">{{ errorMessage }}</p>
+            <button class="button solid" type="submit" :disabled="!ready || pending">
+              <span v-animate-change="pending">{{
+                pending ? 'Sending…' : 'Join early access'
+              }}</span>
+              <svg aria-hidden="true"><use href="#arrow" /></svg>
+            </button>
+            <noscript><p>Enable JavaScript to register online.</p></noscript>
+          </FormRoot>
+        </template>
       </div>
     </div>
   </section>

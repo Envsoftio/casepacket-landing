@@ -63,6 +63,12 @@ publisherLink.searchParams.set('utm_campaign', 'brand_attribution')
           <NuxtLink class="ui-data-link" to="/local-ai-legal-document-review/" no-prefetch
             >Local AI review</NuxtLink
           >
+          <NuxtLink class="ui-data-link" to="/legal-chronology-software/" no-prefetch
+            >Legal chronology</NuxtLink
+          >
+          <NuxtLink class="ui-data-link" to="/pdf-compression/" no-prefetch
+            >PDF compression</NuxtLink
+          >
         </div>
         <div role="navigation" aria-labelledby="footer-resources">
           <h3 id="footer-resources">Resources</h3>
