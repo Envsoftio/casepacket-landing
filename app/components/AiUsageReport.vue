@@ -217,7 +217,11 @@ const healthTrend = computed(() => [
     failure: true,
   },
 ])
-const sections = ['AI features', 'App activity', 'Technical details']
+const sections = {
+  features: 'AI features',
+  activity: 'App activity',
+  technical: 'Technical details',
+}
 </script>
 
 <template>
@@ -237,28 +241,28 @@ const sections = ['AI features', 'App activity', 'Technical details']
         <dd class="mt-1 text-xs text-casepacket-muted">{{ metric.detail }}</dd>
       </div>
     </dl>
-    <TabsRoot default-value="AI features" class="min-w-0" @update:model-value="moveTabIndicator">
+    <TabsRoot default-value="features" class="min-w-0" @update:model-value="moveTabIndicator">
       <TabsList
         ref="sectionTabs"
         aria-label="AI report sections"
         class="motion-report-tabs flex flex-wrap gap-x-2 border-b border-casepacket-rule"
       >
         <TabsTrigger
-          v-for="section in sections"
-          :key="section"
-          :value="section"
+          v-for="(section, id) in sections"
+          :key="id"
+          :value="id"
           class="border-b-2 border-transparent px-2 py-3 text-sm font-medium text-casepacket-muted hover:text-casepacket-accent focus-visible:outline-2 focus-visible:-outline-offset-2 data-[state=active]:border-casepacket-accent data-[state=active]:text-casepacket-accent sm:px-3"
         >
           {{ section
           }}<span
-            v-if="section === 'Technical details' && usage.healthAlerts.length"
+            v-if="id === 'technical' && usage.healthAlerts.length"
             class="ml-1 tabular-nums text-casepacket-danger"
             >({{ alertCount }})</span
           >
         </TabsTrigger>
       </TabsList>
 
-      <TabsContent value="AI features" class="pt-5">
+      <TabsContent value="features" class="pt-5">
         <AiDailyChart
           compact
           title="Feature activity over time"
@@ -290,16 +294,19 @@ const sections = ['AI features', 'App activity', 'Technical details']
           </template>
         </AiDailyChart>
         <div class="mt-6 flex flex-wrap items-start justify-between gap-4">
-          <div>
+          <div class="flex-[1_1_24rem]">
             <h3 class="text-lg font-semibold">Feature activity</h3>
             <p class="mt-1 text-sm text-casepacket-muted">
               Bars compare requests with the busiest feature. Users may overlap. Tests and
               diagnostics are excluded.
             </p>
           </div>
-          <label v-if="sortedFeatures.length" class="flex items-center gap-2 text-sm">
+          <label
+            v-if="sortedFeatures.length"
+            class="flex min-w-0 max-w-full items-center gap-2 text-sm"
+          >
             Order by
-            <select v-model="featureSort" class="portal-input w-auto! normal-case!">
+            <select v-model="featureSort" class="portal-input min-w-0 w-auto! flex-1 normal-case!">
               <option value="requested">Requests</option>
               <option value="users">Unique users</option>
               <option value="failed">Failures</option>
@@ -411,7 +418,7 @@ const sections = ['AI features', 'App activity', 'Technical details']
         </ul>
       </TabsContent>
 
-      <TabsContent value="App activity" class="pt-5">
+      <TabsContent value="activity" class="pt-5">
         <h3 class="text-lg font-semibold">Desktop actions</h3>
         <p v-if="usage.desktop.users" class="mt-3 text-sm">
           <NuxtLink
@@ -435,7 +442,13 @@ const sections = ['AI features', 'App activity', 'Technical details']
           Not reported yet. Deleted reports are excluded. Earlier app versions may only report when
           the app was open in front.
         </p>
-        <div v-else class="ui-table-scroll mt-4" tabindex="0">
+        <div
+          v-else
+          class="ui-table-scroll mt-4"
+          role="region"
+          aria-label="Desktop feature usage table"
+          tabindex="0"
+        >
           <table class="ui-table text-sm" aria-label="Desktop feature usage">
             <thead>
               <tr>
@@ -471,7 +484,7 @@ const sections = ['AI features', 'App activity', 'Technical details']
         </p>
       </TabsContent>
 
-      <TabsContent value="Technical details" class="space-y-4 pt-4">
+      <TabsContent value="technical" class="space-y-4 pt-4">
         <p class="text-sm text-casepacket-muted">
           Tokens are pieces of text processed by the model. The p95 time covers 95% of recorded
           runs. Release checksums (SHA-256) identify the model file.
@@ -498,7 +511,16 @@ const sections = ['AI features', 'App activity', 'Technical details']
         <p v-if="!tokens.measured" class="report-empty">
           No measured token counts for this period. Earlier desktop versions do not send them.
         </p>
-        <div v-if="usage.tokenUsage.length" class="ui-table-scroll" tabindex="0">
+        <p v-if="usage.tokenUsage.length" class="token-scroll-hint text-xs text-casepacket-muted">
+          Scroll horizontally for all token counts.
+        </p>
+        <div
+          v-if="usage.tokenUsage.length"
+          class="ui-table-scroll"
+          role="region"
+          aria-label="Token usage by feature and model table"
+          tabindex="0"
+        >
           <table class="ui-table numeric text-sm" aria-label="Token usage by feature and model">
             <thead>
               <tr>
@@ -533,7 +555,15 @@ const sections = ['AI features', 'App activity', 'Technical details']
             <p v-if="usage.models.length > 1" class="mt-1 text-sm text-casepacket-muted">
               A job contributes to the count of every model it used.
             </p>
-            <div class="ui-table-scroll mt-3" tabindex="0">
+            <p class="model-scroll-hint mt-2 text-xs text-casepacket-muted">
+              Scroll horizontally for all model metrics.
+            </p>
+            <div
+              class="ui-table-scroll mt-3"
+              role="region"
+              aria-label="Model usage table"
+              tabindex="0"
+            >
               <table class="ui-table numeric text-sm" aria-label="Model usage">
                 <thead>
                   <tr>
@@ -869,15 +899,31 @@ const sections = ['AI features', 'App activity', 'Technical details']
 .analytics .ui-table tbody tr:last-child th {
   border-bottom: 0;
 }
-.numeric :is(th, td):not(:first-child) {
+.analytics .ui-table thead th {
+  overflow-wrap: normal;
+  vertical-align: bottom;
+}
+.analytics .ui-table td {
+  overflow-wrap: normal;
+}
+.analytics .numeric :is(th, td):not(:first-child) {
   text-align: end;
+}
+@container (min-width: 30rem) {
+  .token-scroll-hint {
+    display: none;
+  }
+}
+@container (min-width: 48rem) {
+  .model-scroll-hint {
+    display: none;
+  }
 }
 .numeric th:first-child {
   min-width: 10rem;
 }
 .numeric td {
   min-width: 6rem;
-  overflow-wrap: normal;
 }
 .numeric td:last-child {
   min-width: 8rem;
@@ -888,6 +934,9 @@ const sections = ['AI features', 'App activity', 'Technical details']
   grid-template-columns: 1fr;
   gap: 8px;
   padding: 12px 8px;
+}
+.feature[open] > summary {
+  background: var(--bg-subtle);
 }
 .feature-row::-webkit-details-marker {
   display: none;
@@ -917,8 +966,36 @@ const sections = ['AI features', 'App activity', 'Technical details']
   font-size: 1rem;
   color: var(--text);
 }
-.feature-counts a {
+.breakdown a {
+  display: inline-grid;
+  min-width: 24px;
   min-height: 24px;
+  text-align: end;
+}
+.breakdown dd {
+  flex-shrink: 0;
+}
+.summary-grid > div {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 3;
+  row-gap: 0;
+}
+@container (max-width: 420px) {
+  .summary-grid dd:first-of-type {
+    font-size: clamp(1.25rem, 7.5cqi, 1.875rem);
+    line-height: 1.25;
+  }
+  .motion-report-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1.1fr 1.5fr;
+    column-gap: 0;
+  }
+  .feature-counts strong {
+    display: flex;
+    align-items: center;
+    min-height: 40px;
+  }
 }
 .breakdown {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
