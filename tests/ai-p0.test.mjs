@@ -960,9 +960,24 @@ test('required usage enrollment upgrades old settings and measures a user across
       consentVersion,
       events,
     })
-  const events = [foreground(hour), requested, finished]
+  const timed = { ...foreground(hour), seconds: 59, indiaDay: Math.floor((hour + 5.5) / 24) }
+  const events = [foreground(hour), requested, finished, timed]
   await send(first, firstState.consentVersion, events)
   await send(first, firstState.consentVersion, events)
+  await send(first, firstState.consentVersion, [{ ...timed, id: randomUUID(), seconds: 3 }])
+  for (const seconds of [0, -1, 1.5, 64])
+    await assert.rejects(
+      send(first, firstState.consentVersion, [{ ...timed, id: randomUUID(), seconds }]),
+    )
+  for (const table of ['day', 'total']) {
+    const counts = await db.execute({
+      sql: `SELECT action,count FROM desktop_activity_${table} WHERE installation_id=?`,
+      args: [first],
+    })
+    const values = Object.fromEntries(counts.rows.map((row) => [row.action, row.count]))
+    assert.equal(values.foreground_seconds, 62)
+    assert.equal(values.active_hour, 1)
+  }
   const secondState = await enroll(second)
   await send(second, secondState.consentVersion, [foreground(hour), foreground(hour - 24)])
   await assert.rejects(
@@ -1685,6 +1700,23 @@ test('desktop activity deduplicates, keeps newest state and erases history', asy
   const { indiaDay } = await import('../lib/ai-reporting-retention.ts')
   assert.equal(indiaDay(hour * 3600000 + 29 * 60000), days[0].day)
   assert.equal(indiaDay(hour * 3600000 + 30 * 60000), days[0].day + 1)
+  const focused = (offset) => ({
+    kind: 'app_foreground',
+    id: randomUUID(),
+    hour,
+    seconds: 30,
+    indiaDay: days[0].day + offset,
+  })
+  await send(focused(0), focused(1))
+  await assert.rejects(send(focused(2)))
+  const measured = (await rows('desktop_activity_day'))
+    .filter((row) => row.action === 'foreground_seconds')
+    .map((row) => [row.day, row.count])
+    .sort()
+  assert.deepEqual(measured, [
+    [days[0].day, 30],
+    [days[0].day + 1, 30],
+  ])
   assert.equal((await rows('ai_reporting_installation'))[0].matters, 4)
   for (const extra of [
     { name: 'secret' },

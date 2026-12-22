@@ -11,7 +11,7 @@ const accountId = computed(() => String(useRoute().params.accountId))
     description="Review computers registered for desktop access."
   >
     <div class="portal-content customer-content customer-page">
-      <ComputersPanel class="ui-card customer-computers" :account-id="accountId" />
+      <ComputersPanel class="customer-computers" :account-id="accountId" />
     </div>
   </NuxtLayout>
 </template>

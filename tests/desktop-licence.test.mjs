@@ -12,6 +12,7 @@ import {
 } from '../server/utils/licence-trials.ts'
 import { listLicencePlans, staffPlan } from '../server/utils/licence-plans.ts'
 import { issueDesktopLicence } from '../server/utils/desktop-licence.ts'
+import { workspaceDesktopAccess } from '../server/utils/workspace-access.ts'
 import {
   createComputerChallenge,
   listComputers,
@@ -113,6 +114,87 @@ async function fixture(t, file = false) {
     )
   return { db, open, claims, issue, proof }
 }
+
+test('dashboard activation follows workspace trial eligibility across roles and accounts', async (t) => {
+  const { db, issue } = await fixture(t)
+  const access = (id, userId, role) =>
+    workspaceDesktopAccess(db, { id, accountType: 'organisation', role }, userId, now + 1)
+  assert.equal((await access('firm', 'owner', 'owner')).canActivateDesktop, true)
+  assert.equal((await issue('firm', 'a', 'activate', now)).status, 'active')
+  const participant = await access('firm', 'a', 'member')
+  assert.equal(participant.canActivateDesktop, true)
+  assert.equal(participant.canActivateDesktopTrial, false)
+  const guest = await access('firm', 'b', 'member')
+  assert.equal(guest.trialAccess.canJoin, true)
+  assert.equal(guest.canActivateDesktop, true)
+  for (const blocked of [
+    await access('firm', 'billing', 'billing_manager'),
+    await access('extra', 'owner', 'owner'),
+  ]) {
+    assert.equal(blocked.canActivateDesktop, false)
+    assert.equal(blocked.canActivateDesktopTrial, false)
+    assert.equal(blocked.trial, null)
+    assert.equal(blocked.firmTrial, null)
+  }
+})
+
+test('disabled trials do not offer activation or interrupt an existing participant', async (t) => {
+  const { db, issue } = await fixture(t)
+  const account = { id: 'personal', accountType: 'personal', role: 'owner' }
+  assert.equal((await issue('firm', 'a', 'activate', now)).status, 'active')
+  process.env.CASEPACKET_LICENCE_TRIALS_ENABLED = 'false'
+  const unavailable = await workspaceDesktopAccess(db, account, 'owner', now)
+  assert.equal(unavailable.canActivateDesktop, false)
+  assert.equal(unavailable.trial, null)
+  const member = { id: 'firm', accountType: 'organisation', role: 'member' }
+  const active = await workspaceDesktopAccess(db, member, 'a', now + 1)
+  assert.equal(active.canActivateDesktop, true)
+  assert.equal(active.trial.status, 'active')
+})
+
+test('workspace shows the purchased term over trial history only while the term is current', async (t) => {
+  const { db } = await fixture(t)
+  const account = { id: 'personal', accountType: 'personal', role: 'owner' }
+  const overview = (at) => workspaceDesktopAccess(db, account, 'owner', at)
+  await db.execute({
+    sql: "INSERT INTO licence_trial (account_id,started_by_user_id,started_at,expires_at) VALUES ('personal','owner',?,?)",
+    args: [now - 6 * oneDay, now + oneDay],
+  })
+  await db.execute({
+    sql: `INSERT INTO licence_term (id,account_id,seat_quantity,starts_at,ends_at,source,reference,reason,created_by_user_id,created_at)
+      VALUES ('purchase','personal',1,?,?,'purchase','receipt','Test purchase','owner',?)`,
+    args: [now, term.endsAt, now - 1],
+  })
+  assert.equal((await overview(now - 1)).trial.status, 'active')
+  for (const at of [now, now + 2 * oneDay]) {
+    const result = await overview(at)
+    assert.deepEqual(result.licenceTerm, { endsAt: term.endsAt, hasSeat: true })
+    assert.equal(result.canActivateDesktop, true)
+    assert.equal(result.trial, null)
+    assert.equal(result.canActivateDesktopTrial, false)
+    assert.equal(result.licenceEnded, false)
+  }
+  const expired = await overview(term.endsAt)
+  assert.equal(expired.licenceTerm, null)
+  assert.equal(expired.licenceEnded, true)
+  assert.equal(expired.canActivateDesktop, false)
+  assert.equal(expired.trial, null)
+})
+
+test('workspace distinguishes a current firm licence from an individual seat', async (t) => {
+  const { db } = await fixture(t)
+  const account = { id: 'firm', accountType: 'organisation', role: 'member' }
+  assert.equal((await workspaceDesktopAccess(db, account, 'a', now)).trialAccess.canStart, true)
+  await changeLicenceTerm(db, 'firm', 'staff', term, now)
+  await changeOrganisationSeat(db, 'firm', 'owner', { action: 'assign', userId: 'a' }, now)
+  for (const user of ['a', 'b']) {
+    const result = await workspaceDesktopAccess(db, account, user, now)
+    assert.equal(result.licenceTerm.hasSeat, user === 'a')
+    assert.equal(result.canActivateDesktop, user === 'a')
+    assert.equal(result.firmTrial, null)
+    assert.equal(result.canActivateDesktopTrial, false)
+  }
+})
 
 test('staff-granted personal licence has an automatic seat and a bounded signed deadline', async (t) => {
   const { db, claims, issue } = await fixture(t)
@@ -590,7 +672,10 @@ test('seats beyond the paid quantity lose desktop access, most recent assignment
   assert.equal((await issue('firm', 'owner', 'refresh', at, computers.owner)).status, 'active')
   assert.equal((await issue('firm', 'a', 'refresh', at, computers.a)).status, 'active')
   assert.equal((await issue('firm', 'b', 'refresh', at, computers.b)).status, 'no_seat')
+  const account = { id: 'firm', accountType: 'organisation', role: 'member' }
+  assert.equal((await workspaceDesktopAccess(db, account, 'b', at)).licenceTerm.hasSeat, false)
   await changeOrganisationSeat(db, 'firm', 'owner', { action: 'revoke', userId: 'a' }, at)
+  assert.equal((await workspaceDesktopAccess(db, account, 'b', at + 1)).licenceTerm.hasSeat, true)
   assert.equal((await issue('firm', 'b', 'refresh', at + 1, computers.b)).status, 'active')
   assert.equal(
     (await issue('firm', 'a', 'refresh', at + 1, computers.a)).status,
@@ -638,6 +723,14 @@ test('firm trials start with a member, reserve one owner place and admit two oth
   )
   assert.deepEqual(attempts.map((result) => result.status).sort(), ['active', 'trial_full'])
   const fullGuest = guests[attempts.findIndex((result) => result.status === 'trial_full')]
+  const blocked = await workspaceDesktopAccess(
+    db,
+    { id: 'firm', accountType: 'organisation', role: fullGuest === 'c' ? 'admin' : 'member' },
+    fullGuest,
+    now + 1500,
+  )
+  assert.equal(blocked.trialAccess.full, true)
+  assert.equal(blocked.canActivateDesktop, false)
   const owner = await issue('firm', 'owner', 'activate', now + 2000)
   assert.equal(owner.status, 'active')
   assert.equal(owner.expiresAt, first.expiresAt)

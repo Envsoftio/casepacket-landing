@@ -21,7 +21,7 @@ import supportEmail from '~/data/support-contact'
         </summary>
         <p>
           {{ answer }}
-          <LandingTrialLink v-if="link?.path === '/sign-up'" class="ui-prose-link">
+          <LandingTrialLink placement="faq" v-if="link?.path === '/sign-up'" class="ui-prose-link">
             {{ link.label }}
           </LandingTrialLink>
           <a v-else-if="link" :href="link.path" class="ui-prose-link">{{ link.label }}</a>

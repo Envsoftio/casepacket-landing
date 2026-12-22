@@ -4,7 +4,7 @@ defineProps<{ loading?: boolean; pending?: boolean; customer?: boolean }>()
 
 <template>
   <div class="portal-async-content" :aria-busy="loading || pending">
-    <Transition name="portal-result">
+    <Transition name="portal-result" :appear="!loading">
       <div
         v-if="loading"
         key="loading"
@@ -36,33 +36,31 @@ defineProps<{ loading?: boolean; pending?: boolean; customer?: boolean }>()
 .portal-loaded-content.is-refreshing::before {
   content: '';
   position: absolute;
-  inset: 0 var(--portal-inset) auto;
+  inset: 0 var(--portal-gutter) auto;
   height: 3px;
   background: var(--brand);
-  animation: portal-pending 1s ease-in-out infinite alternate;
+  /* Avoid a progress flash on fast refreshes. The busy state is immediate. */
+  animation: portal-pending var(--motion-standard) var(--motion-out) var(--motion-micro) backwards;
 }
 @keyframes portal-pending {
   from {
-    opacity: 0.3;
+    opacity: 0;
   }
   to {
     opacity: 1;
   }
 }
 .portal-result-enter-active {
-  transition:
-    opacity var(--dur-2) var(--ease-out),
-    transform var(--dur-2) var(--ease-out);
+  transition: opacity var(--motion-standard) var(--motion-out);
 }
 .portal-result-leave-active {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  transition: opacity var(--dur-2) var(--ease-out);
+  transition: opacity var(--motion-instant) var(--ease-out);
 }
 .portal-result-enter-from {
-  opacity: 0;
-  transform: translateY(4px);
+  opacity: 0.78;
 }
 .portal-result-leave-to {
   opacity: 0;
@@ -94,9 +92,6 @@ defineProps<{ loading?: boolean; pending?: boolean; customer?: boolean }>()
   .portal-result-enter-active,
   .portal-result-leave-active {
     transition: none;
-  }
-  .portal-result-enter-from {
-    transform: none;
   }
 }
 </style>

@@ -4,7 +4,7 @@ import { createClient } from '@libsql/client'
 import { drizzle } from 'drizzle-orm/libsql'
 import { migrate } from 'drizzle-orm/libsql/migrator'
 import { canUseOrganisationAsPersonal, ensureInitialAccount } from '../lib/customer-accounts.ts'
-import { reserveDownloadLinkEmail } from '../lib/download-link-email.ts'
+import { downloadEmailResetAt, reserveDownloadLinkEmail } from '../lib/download-link-email.ts'
 import { signupDetails } from '../lib/signup-details.ts'
 import { reserveVerificationEmail } from '../lib/verification-email.ts'
 import { fileDatabase } from './file-database.mjs'
@@ -193,6 +193,9 @@ test('download link emails allow three requests per recipient on each UTC day', 
     ),
   )
   assert.equal(attempts.filter(Boolean).length, 3)
+  assert.equal(await downloadEmailResetAt(db, 'u', day - 1), day)
+  assert.equal(await downloadEmailResetAt(db, 'u', day), null)
+  assert.equal(await downloadEmailResetAt(db, 'v', day - 1), null)
   assert.equal(await reserveDownloadLinkEmail(second, 'v', day - 1), true)
   assert.equal(await reserveDownloadLinkEmail(db, 'u', day), true)
 })

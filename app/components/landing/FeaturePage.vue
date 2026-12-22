@@ -41,7 +41,9 @@ useSiteSeo(page, { marketing: true })
               <p class="feature-eyebrow">{{ page.breadcrumbName }}</p>
               <h1>{{ copy.heading }}</h1>
               <p class="feature-intro">{{ copy.intro }}</p>
-              <LandingTrialLink class="action primary">Start free 7-day trial</LandingTrialLink>
+              <LandingTrialLink placement="feature_hero" class="action primary"
+                >Start free 7-day trial</LandingTrialLink
+              >
             </div>
             <figure class="feature-preview">
               <figcaption>
@@ -175,7 +177,7 @@ useSiteSeo(page, { marketing: true })
               }}
             </h2>
             <p>{{ site.trialStart }}</p>
-            <LandingTrialLink class="action primary">
+            <LandingTrialLink placement="feature_closing" class="action primary">
               Start free 7-day trial <ArrowRight :size="16" aria-hidden="true" />
             </LandingTrialLink>
           </section>

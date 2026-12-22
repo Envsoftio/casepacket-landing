@@ -35,7 +35,7 @@
   color: var(--brand);
   font-weight: 600;
 }
-.guides a:hover {
+.guides a:where(:not(.action)):hover {
   color: var(--brand-hover);
 }
 .guide-prose a {
@@ -293,6 +293,10 @@
 .guide-prose li::marker {
   color: var(--brand);
 }
+.guide-copy {
+  grid-column: 1;
+  min-width: 0;
+}
 .guide-prose {
   min-width: 0;
   color: var(--text);
@@ -313,7 +317,7 @@
 .guide-prose :is(p, figure, blockquote, pre, table) {
   margin-block: 1em;
 }
-.guide-prose > :first-child,
+.guide-prose:where(:first-child, .guide-reading > *) > :first-child,
 .guide-prose :is(td, th, li) > p {
   margin: 0;
 }

@@ -1,7 +1,7 @@
 # CasePacket — Privacy Policy
 
 **Effective date:** 19 November 2026\
-**Last updated:** 16 December 2026
+**Last updated:** 23 December 2026
 
 Envsoft Solutions LLP, based in India, operates CasePacket ("we", "us"). This policy explains what personal information
 we handle when you use the website at casepacket.legal, the CasePacket account portal and the CasePacket desktop app, why
@@ -71,7 +71,7 @@ features. Reporting runs whenever you are signed in.
 
 - **What a report contains.** Your account, a randomly generated installation identifier, the app and AI model versions,
   the platform, which features ran, whether they completed or failed, model download and test results, resource limits
-  reached, and activity by clock hour. We receive counts of matters, documents, pages and bundles, when the app
+  reached, activity by clock hour and how many seconds the main window had focus. We receive counts of matters, documents, pages and bundles, when the app
   was first opened if known, and whether bundle builds, text recognition (OCR) and imports worked. Failures use
   fixed reasons rather than error messages.
 - **GPU diagnostics.** Reports can include the app and operating-system versions, processor model and physical, performance and logical core counts, installed
@@ -97,6 +97,12 @@ browser settings. Clearing account cookies signs you out of that browser.
 The public pages of casepacket.legal use Google Analytics, loaded through Google Tag Manager. We use it to count
 visits, see which pages people read and what they click, and learn which website or search brought them. Google
 receives your IP address, browser and device details, and the pages you visit. It sets its own cookies.
+
+To understand which pages lead to registrations, we keep the entry page category, a broad source or CasePacket
+campaign code and the trial button position in this tab’s session storage. We use these details for up to 30 minutes
+and clear them after successful sign-up. When you register directly, we store these details with your account and
+compare totals for verified registrations, trials and purchases. This record excludes full referring URLs, search
+terms and Google Analytics identifiers.
 
 The account portal, sign-in pages and desktop app do not use Google Analytics. Your case files never reach it.
 We do not use it for advertising. You can block or delete these cookies in your browser, or install the

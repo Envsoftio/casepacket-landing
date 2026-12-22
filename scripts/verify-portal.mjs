@@ -19,7 +19,14 @@ import { updateAiReporting } from '../server/utils/ai-reporting.ts'
 const origin = process.env.CASEPACKET_PORTAL_CHECK_URL || 'http://127.0.0.1:3012'
 const database = process.env.CASEPACKET_PORTAL_CHECK_DATABASE || ''
 assert.equal(new URL(origin).hostname, '127.0.0.1', 'Only a loopback server is permitted')
-assert.match(database, /^file:\/(private\/)?tmp\/.+\.db$/, 'Use a disposable temporary database')
+if (process.platform === 'win32') {
+  // Match the local libSQL URL format used by dev-portal.mjs on Windows.
+  const root = pathToFileURL(tmpdir()).href.replace(/^file:\/\/\//, 'file:')
+  assert.ok(database.startsWith(root + '/'), 'Only the system temporary directory is permitted')
+  assert.match(database.slice(root.length), /^\/casepacket-portal-[a-zA-Z0-9]+\/portal\.db$/)
+} else {
+  assert.match(database, /^file:\/(private\/)?tmp\/.+\.db$/, 'Use a disposable temporary database')
+}
 const db = createClient({ url: database })
 // Also verify that the server has been started against THIS database, below.
 const modulePath = process.env.PLAYWRIGHT_MODULE_PATH
@@ -108,6 +115,93 @@ async function screen(person, path, name, width = 390, height = 844) {
     `Page overflow: ${name}`,
   )
 }
+async function assertDashboardNavigation(page) {
+  const viewport = page.viewportSize()
+  const trigger = page.locator('.portal-navigation-trigger')
+  const rail = page.locator('.portal-rail-toggle')
+  const close = page.locator('.portal-close-navigation')
+  const scrim = page.locator('.portal-mobile-scrim')
+  const focused = (locator) =>
+    expect(
+      () => locator.evaluate((button) => button === document.activeElement),
+      `Focus on ${locator}`,
+    )
+  try {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.waitForSelector('html.motion-ready')
+    await page.setViewportSize({ width: 1280, height: 844 })
+    await rail.focus()
+    await rail.press('Enter')
+    await rail.press('Enter')
+    assert.equal(await rail.getAttribute('aria-expanded'), 'true')
+    await page.setViewportSize({ width: 768, height: 844 })
+    await focused(trigger)
+    assert.equal(
+      await page.locator('#portal-navigation').isVisible(),
+      false,
+      'Resizing should not slide the desktop rail across the mobile page',
+    )
+    await trigger.press('Enter')
+    await focused(close)
+    await page.keyboard.press('Escape')
+    await focused(trigger)
+    await trigger.press('Enter')
+    await focused(close)
+    await page.setViewportSize({ width: 1024, height: 844 })
+    await focused(rail)
+    await scrim.waitFor({ state: 'hidden' })
+
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.waitForSelector('html:not(.motion-ready)')
+    await page.setViewportSize({ width: 390, height: 844 })
+    await focused(trigger)
+    await trigger.press('Enter')
+    await focused(close)
+    await page.keyboard.press('Escape')
+    await focused(trigger)
+    assert.equal(await scrim.isVisible(), false)
+  } finally {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.setViewportSize(viewport)
+  }
+}
+
+async function assertDashboardGutter(page) {
+  const viewport = page.viewportSize()
+  await page.setViewportSize({ width: 1648, height: 878 })
+  try {
+    for (const action of ['Collapse navigation', 'Expand navigation']) {
+      const toggle = page.getByRole('button', { name: action })
+      await toggle.waitFor()
+      // Wait for the rail animation, then compare actual edges instead of CSS variables.
+      await expect(
+        () =>
+          page.evaluate(() => {
+            const sidebar = document.querySelector('#portal-navigation').getBoundingClientRect()
+            const heading = document.querySelector('#portal-page-heading').getBoundingClientRect()
+            const body = document
+              .querySelector('.dashboard-overview, .staff-overview-columns')
+              ?.getBoundingClientRect()
+            const footer = document.querySelector('.customer-footer span')?.getBoundingClientRect()
+            const gap = heading.left - sidebar.right
+            // The workspace gutter is fluid. Compare actual edges to its
+            // 3vw target within one pixel for fractional CSS rounding.
+            const expectedGap = Math.min(56, Math.max(16, innerWidth * 0.03))
+            return (
+              Math.abs(gap - expectedGap) < 1 &&
+              heading.left === body?.left &&
+              (!footer || footer.left === heading.left)
+            )
+          }),
+        'Dashboard content and title should share the responsive gutter beside the sidebar before ' +
+          action,
+      )
+      await toggle.click()
+    }
+  } finally {
+    await page.setViewportSize(viewport)
+  }
+}
 async function assertInsetFocus(locator) {
   await locator.focus()
   const focus = await locator.evaluate((node) => {
@@ -157,6 +251,7 @@ async function person(
     retryVerification = false,
     firmName,
     verifyInNewBrowser = false,
+    emailDomain = 'example.test',
   } = {},
 ) {
   const { locale, timeZone } = Intl.DateTimeFormat().resolvedOptions()
@@ -184,7 +279,7 @@ async function person(
       )
     } else browserErrors.push('HydrationMismatch')
   })
-  const result = { context, page, name, email: `${name.toLowerCase()}-${run}@example.test` }
+  const result = { context, page, name, email: `${name.toLowerCase()}-${run}@${emailDomain}` }
   const invitationPath = invitationToken ? `/invite/${invitationToken}` : undefined
   if (ui) {
     if (invitationPath) {
@@ -323,6 +418,8 @@ async function person(
   }
   if (browserSignIn) {
     if (!invitationPath) {
+      // Finish loading the confirmed workspace before ending the first session.
+      if (ui && !verifyInNewBrowser) await page.locator('.dashboard-access').waitFor()
       await context.clearCookies()
       await signIn(result)
     }
@@ -379,6 +476,20 @@ async function verifyOnboarding() {
   await owner.page.getByRole('link', { name: 'Return to workspace home' }).waitFor()
   assert.equal(await owner.page.getByRole('button', { name: 'Send invitation' }).count(), 0)
   assert.equal(await owner.page.getByRole('heading', { name: 'Your licence seat' }).count(), 0)
+  const computersUrl = `${origin}/api/accounts/${owner.accounts[0].id}/computers`
+  await owner.page.route(computersUrl, (route) =>
+    route.fulfill({ status: 503, json: { error: { code: 'DEPENDENCY_UNAVAILABLE' } } }),
+  )
+  await owner.page.getByRole('link', { name: 'Return to workspace home' }).click()
+  const computers = owner.page.getByRole('region', { name: 'Registered computers' })
+  await computers.getByText('Couldn’t load registered computers.').waitFor()
+  await owner.page.unroute(computersUrl)
+  await computers.getByRole('button', { name: 'Try again' }).click()
+  await computers.getByText('No computers registered yet').waitFor()
+  await computers
+    .getByText('Your computer will appear here automatically after activation.')
+    .waitFor()
+  assert.equal(new URL(owner.page.url()).pathname, `${personalPath}/overview`)
   await api(
     owner,
     `/api/membership/accounts/${owner.accounts[0].id}/invitations`,
@@ -398,8 +509,59 @@ async function verifyOnboarding() {
   )
   await screen(firm, '/portal', 'firm-signup-home')
   await firm.page.getByRole('heading', { name: firmName.trim(), exact: true }).waitFor()
+  await firm.page
+    .locator('.portal-header-description')
+    .filter({ hasText: /matters and documents in the CasePacket desktop app/ })
+    .waitFor()
+  const details = firm.page.getByRole('complementary', { name: 'Workspace details' })
+  await details.waitFor()
+  assert.equal(await details.getByRole('link').count(), 0)
+  await firm.page.getByRole('button', { name: 'Open navigation' }).click()
+  const navigation = firm.page.getByRole('navigation', { name: 'Workspace' })
+  for (const name of ['Plans & billing', 'Members', 'Activity log', 'Support']) {
+    await navigation.getByRole('link', { name, exact: true }).waitFor()
+  }
+  await firm.page.keyboard.press('Escape')
+  await navigation.waitFor({ state: 'hidden' })
+  await firm.page.getByRole('button', { name: 'Email me the download link' }).waitFor()
   await firm.page.getByRole('link', { name: 'Invite your team' }).waitFor()
+  const checklist = firm.page.getByRole('region', { name: 'Set up your workspace' })
+  await checklist.getByText('0 of 3 complete').waitFor()
+  const access = firm.page.locator('.dashboard-access')
+  assert.ok((await access.innerText()).includes(firm.email))
+  const emailButton = access.getByRole('button', { name: 'Email me the download link' })
+  await checklist.getByText('Activate your free trial (desktop app only)').waitFor()
+  await checklist.getByRole('button', { name: 'Get the installer on your computer' }).click()
+  assert.ok(await emailButton.evaluate((button) => button === document.activeElement))
+  await firm.page.keyboard.press('Tab')
+  await firm.page.keyboard.press('Tab')
+  assert.ok(
+    await access
+      .getByRole('button', { name: 'Check activation' })
+      .evaluate((button) => button === document.activeElement),
+  )
+  await firm.page.route(
+    `${origin}/api/accounts/${firm.accounts[0].id}/download-link-email`,
+    (route) => route.fulfill({ json: { sent: true, resetAt: Date.now() + 60000 } }),
+    { times: 1 },
+  )
+  await emailButton.click()
+  await checklist.getByText('Open the emailed link on your computer').waitFor()
+  await checklist.getByText('0 of 3 complete').waitFor()
+  await access.getByText(/Daily email limit reached/).waitFor()
+  assert.ok(await access.getByRole('button', { name: 'Send again' }).isDisabled())
+  const convert = firm.page.getByRole('button', { name: 'Convert to personal workspace' })
+  await convert.click()
+  const review = firm.page.getByRole('dialog', { name: 'Convert to a personal workspace?' })
+  await review.getByText(firmName.trim(), { exact: false }).waitFor()
+  await review.getByRole('button', { name: 'Cancel' }).click()
+  await review.waitFor({ state: 'hidden' })
+  assert.equal((await api(firm, '/api/portal/context')).accounts[0].accountType, 'organisation')
   const token = await invite(firm, owner, firm.accounts[0].id)
+  await firm.page.reload()
+  await checklist.getByText('Open the emailed link on your computer').waitFor()
+  await checklist.getByText('1 of 3 complete').waitFor()
+  await checklist.getByText('Invitation sent', { exact: true }).waitFor()
   const verificationBefore = await mail(owner.email, 'Verify')
   await owner.context.clearCookies()
   await owner.page.goto(`${origin}/sign-up?returnTo=${encodeURIComponent(`/invite/${token}`)}`)
@@ -423,12 +585,35 @@ async function verifyOnboarding() {
   await owner.page.waitForURL(`**/a/${firm.accounts[0].id}/overview`)
   await owner.page.getByRole('heading', { name: firmName.trim(), exact: true }).waitFor()
   assert.equal(await owner.page.getByRole('link', { name: 'Invite your team' }).count(), 0)
+  assert.equal(await owner.page.getByRole('heading', { name: 'Set up your workspace' }).count(), 0)
   await screen(owner, '/portal/accounts', 'onboarding-workspaces')
   await owner.page.getByText('Create a chamber or firm workspace', { exact: true }).click()
   await owner.page.getByLabel('Chamber or firm name').fill('New Firm Workspace')
   await owner.page.getByRole('button', { name: 'Create workspace' }).click()
   await owner.page.getByRole('heading', { name: 'New Firm Workspace', exact: true }).waitFor()
   assert.match(new URL(owner.page.url()).pathname, /^\/a\/[^/]+\/overview$/)
+  const { accountId } = await api(firm, '/api/membership/organisations', 'POST', {
+    name: 'Solo practice',
+  })
+  await api(firm, `/api/accounts/${firm.accounts[0].id}/download`, 'POST', {
+    platform: 'windows-x64',
+    version: 'store',
+  })
+  const original = await api(firm, `/api/accounts/${firm.accounts[0].id}/overview`)
+  assert.equal(original.firmSetup.installerRequested, true)
+  assert.equal(
+    (await api(firm, `/api/accounts/${accountId}/overview`)).firmSetup.installerRequested,
+    false,
+  )
+  await firm.page.goto(`${origin}/a/${accountId}/overview`)
+  await hydrated(firm.page)
+  await convert.click()
+  await review.getByRole('button', { name: 'Convert workspace' }).click()
+  await firm.page.getByRole('heading', { name: 'Your workspace', exact: true }).waitFor()
+  const converted = await api(firm, `/api/accounts/${accountId}/overview`)
+  assert.equal(converted.account.accountType, 'personal')
+  assert.equal(converted.canSwitchToPersonal, false)
+  note('Workspace conversion can be cancelled and requires confirmation')
   note(
     'Solo permissions, duplicate signup recovery, separate-browser verification, invitations, and named firm dashboards',
   )
@@ -722,6 +907,21 @@ async function verifyRelease() {
     'licence',
   )
   assert.equal((await licence(second, organisation, 'activate', keys[0])).status, 'no_seat')
+  const home = `/a/${organisation}/overview`
+  await screen(second, home, 'request-seat')
+  await second.page.evaluate(() =>
+    Object.defineProperty(navigator, 'clipboard', { value: undefined }),
+  )
+  await second.page.getByRole('button', { name: 'Copy seat request' }).click()
+  const request = second.page.getByText(/Please assign a CasePacket licence seat/)
+  assert.ok((await request.innerText()).includes(second.email))
+  assert.ok((await request.innerText()).includes('Synthetic release workspace'))
+  assert.equal(
+    await second.page
+      .getByRole('link', { name: 'Contact CasePacket support' })
+      .getAttribute('href'),
+    `/a/${organisation}/tickets`,
+  )
   await api(owner, seats, 'POST', {
     action: 'reassign',
     userId: second.id,
@@ -732,6 +932,20 @@ async function verifyRelease() {
     'assignment_removed',
   )
   assert.equal((await licence(second, organisation, 'activate', keys[0])).status, 'active')
+  await screen(second, home, 'registered-computer', 1280, 900)
+  const another = second.page.getByRole('link', { name: 'Install on another computer' })
+  await another.waitFor()
+  await second.page.route(
+    `${origin}/api/accounts/${organisation}/computers`,
+    (route) => route.fulfill({ status: 503, json: { error: { code: 'DEPENDENCY_UNAVAILABLE' } } }),
+    { times: 1 },
+  )
+  await second.page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await second.page.getByText('Couldn’t load registered computers.').waitFor()
+  await another.waitFor()
+  assert.equal(await second.page.getByRole('button', { name: 'Check activation' }).count(), 0)
+  await second.page.getByRole('button', { name: 'Try again' }).click()
+  await second.page.getByText('Couldn’t load registered computers.').waitFor({ state: 'hidden' })
   await firm.revoke()
   const expiredSeats = await api(owner, seats)
   assert.equal(expiredSeats.seatQuantity, 0)
@@ -921,11 +1135,124 @@ async function verifyGpuChecks() {
   )
 }
 
-if (process.argv.includes('--onboarding')) {
+// Exercise the real local auth, membership and support endpoints, without browser route stubs.
+async function verifyDashboards() {
+  const emailDomain = process.env.CASEPACKET_PORTAL_CHECK_EMAIL_DOMAIN || 'example.test'
+  const customer = await person('Advocate', {
+    ui: true,
+    firmName: 'Kumar and Das Commercial Disputes Chamber',
+    emailDomain,
+  })
+  const accountId = customer.accounts[0].id
+  const staff = await person('Administrator', {
+    browserSignIn: false,
+    staffOnly: true,
+    emailDomain,
+  })
+  await staff.context.clearCookies()
+  await signIn(staff, '/internal/overview')
+  assert.equal((await api(staff, '/api/portal/context')).staffRole, 'super_admin')
+  const subject = `Laptop registration after changing chambers ${run}`
+  await api(customer, `/api/accounts/${accountId}/tickets`, 'POST', {
+    subject,
+    body: 'How can we move the installation to a new computer?',
+    category: 'question',
+    submissionKey: randomUUID(),
+  })
+  for (const [viewer, role, home] of [
+    [customer, 'customer', `/a/${accountId}/overview`],
+    [staff, 'admin', '/internal/overview'],
+  ]) {
+    const { page } = viewer
+    await page.goto(origin + home)
+    await hydrated(page)
+    await page.locator('.dashboard-overview, .staff-overview-columns').first().waitFor()
+    await assertDashboardGutter(page)
+    await assertDashboardNavigation(page)
+    for (const theme of ['light', 'dark']) {
+      await page.emulateMedia({ colorScheme: theme, reducedMotion: 'no-preference' })
+      await page.goto(origin + home)
+      await hydrated(page)
+      await page.locator('html.motion-ready').waitFor()
+      await page.locator(role === 'admin' ? '#signup-period' : '.dashboard-access').waitFor()
+      if ((await page.locator('html').getAttribute('data-theme')) !== theme)
+        await page.locator('.theme-toggle:visible').first().click()
+      await page.locator(`html[data-theme="${theme}"]`).waitFor()
+      await page.evaluate(() => document.fonts.ready)
+      for (const width of [1440, 1024, 768, 390, 320]) {
+        await page.setViewportSize({ width, height: 844 })
+        await page.evaluate(
+          () =>
+            new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+        )
+        assert.ok(
+          await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+          `${role} ${theme} overflow at ${width}px`,
+        )
+        if (width === 1440 || width === 320)
+          await page.screenshot({
+            path: `${directory}/${role}-${theme}-${width}.png`,
+            fullPage: true,
+          })
+      }
+      if (role === 'admin') {
+        const period = page.locator('#signup-period')
+        await period.scrollIntoViewIfNeeded()
+        const height = () => period.evaluate((el) => el.parentElement.offsetHeight)
+        const before = await height()
+        const response = page.waitForResponse((r) => {
+          const url = new URL(r.url())
+          return (
+            url.pathname === '/api/internal/overview' &&
+            url.searchParams.get('days') === '30' &&
+            r.ok()
+          )
+        })
+        await period.click()
+        await page.getByRole('option', { name: 'Last 30 days' }).click()
+        await response
+        assert.equal(await height(), before, 'Period selection should not wrap the toolbar')
+      }
+      await page.locator('.portal-navigation-trigger').click()
+      await page.locator('.portal-sidebar a[href$="/tickets"]').click()
+      const search = page.locator('#ticket-search')
+      if (role === 'admin') {
+        await search.fill(run)
+        await search.press('Enter')
+      }
+      await page.getByRole('link', { name: subject, exact: true }).first().waitFor()
+      await page.locator('.portal-mobile-scrim').waitFor({ state: 'hidden' })
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      if (role === 'admin') {
+        await page.setViewportSize({ width: 390, height: 844 })
+        await page.goto(origin + '/internal/ai-analytics')
+        await hydrated(page)
+        const toolbar = page.locator('.staff-toolbar')
+        await toolbar.getByRole('status').waitFor()
+        const select = await toolbar.locator('#ai-report-period').boundingBox()
+        const refresh = await toolbar.getByRole('button', { name: 'Refresh report' }).boundingBox()
+        assert.ok(
+          Math.abs(select.y + select.height - refresh.y - refresh.height) < 1,
+          'Keep the report selector and refresh action on the same row',
+        )
+        assert.ok(
+          await toolbar.evaluate(
+            (el) => el.querySelector('[role="status"]').offsetWidth >= el.clientWidth - 1,
+          ),
+          'Give the updated timestamp its own row on a phone',
+        )
+      }
+      note(`${role} ${theme} authenticated navigation, layout and shared support ticket`)
+    }
+  }
+}
+
+if (process.argv.includes('--onboarding') || process.argv.includes('--dashboards')) {
   try {
-    await verifyOnboarding()
+    if (process.argv.includes('--dashboards')) await verifyDashboards()
+    else await verifyOnboarding()
     assert.equal((await db.execute('PRAGMA foreign_key_check')).rows.length, 0)
-    assert.deepEqual(browserErrors, [], 'Uncaught onboarding browser errors')
+    assert.deepEqual(browserErrors, [], 'Uncaught portal browser errors')
     console.log(`Artifacts: ${directory}`)
   } finally {
     await browser.close()
@@ -980,8 +1307,37 @@ try {
   await owner.page.getByRole('heading', { name: 'Your workspace', exact: true }).waitFor()
   await owner.page.emulateMedia({ colorScheme: 'dark' })
   await screen(owner, '/portal', 'advocate-home-dark', 1536, 1024)
+  const install = owner.page.getByRole('link', { name: 'Download and install', exact: true })
+  await install.waitFor()
+  assert.match(await install.getAttribute('class'), /ui-button--primary/)
+  const emailLink = owner.page.getByRole('button', { name: 'Email me the download link' })
+  assert.match(await emailLink.getAttribute('class'), /ui-button--secondary/)
+  await owner.page.setViewportSize({ width: 844, height: 390 })
+  await owner.page.waitForFunction(() =>
+    document.querySelector('.dashboard-install button.ui-button--primary'),
+  )
+  await install.waitFor()
+  await emailLink.waitFor()
   await owner.page.emulateMedia({ colorScheme: 'light' })
   await screen(owner, '/portal', 'advocate-home-light')
+  assert.equal(await install.count(), 0)
+  assert.match(await emailLink.getAttribute('class'), /ui-button--primary/)
+  assert.ok((await owner.page.locator('.dashboard-install').innerText()).includes(owner.email))
+  const emailUrl = `${origin}/api/accounts/${owner.accounts[0].id}/download-link-email`
+  await owner.page.route(emailUrl, (route) => route.fulfill({ json: { sent: true } }), { times: 1 })
+  await emailLink.click()
+  await owner.page
+    .getByRole('status')
+    .filter({ hasText: `Link sent to ${owner.email}` })
+    .waitFor()
+  await owner.page.route(
+    emailUrl,
+    (route) => route.fulfill({ status: 503, json: { error: { code: 'DEPENDENCY_UNAVAILABLE' } } }),
+    { times: 1 },
+  )
+  await owner.page.getByRole('button', { name: 'Send again' }).click()
+  await owner.page.getByText(/You can still use the previous email/).waitFor()
+  assert.equal(await owner.page.getByText(/Link sent to/).count(), 0)
   await owner.page.getByRole('button', { name: 'Open navigation' }).click()
   assert.equal(
     await owner.page.getByRole('link', { name: 'Home', exact: true }).getAttribute('aria-current'),
@@ -1064,7 +1420,7 @@ try {
   const macLinks = owner.page.getByRole('link', { name: /^Install Mac/ })
   const macInstallers = installers.filter(({ platform }) => platform.startsWith('macos-'))
   const linuxInstallers = installers.filter(({ platform }) => platform === 'linux-x64')
-  assert.equal(await owner.page.locator('#portal-navigation a[href$="/ai-reporting"]').count(), 1)
+  assert.equal(await owner.page.locator('#portal-navigation a[href$="/ai-reporting"]').count(), 0)
   await owner.context.route(microsoftStoreUrl, (route) => route.fulfill({ body: 'Store fixture' }))
   const [storeTab] = await Promise.all([owner.page.waitForEvent('popup'), storeLink.press('Enter')])
   await storeTab.waitForURL(microsoftStoreUrl)
@@ -1204,7 +1560,7 @@ try {
     await owner.page.route(`${origin}${installerApi}`, (route) =>
       route.fulfill({ status: 503, json: { error: { code: 'DEPENDENCY_UNAVAILABLE' } } }),
     )
-    await owner.page.getByRole('link', { name: 'Download and install', exact: true }).click()
+    await owner.page.getByRole('link', { name: 'View installation instructions' }).click()
     const downloadAlert = owner.page
       .getByRole('alert')
       .filter({ hasText: /couldn’t load the Mac and Linux downloads/ })
@@ -1220,6 +1576,8 @@ try {
   }
   assert.equal(await owner.page.getByRole('button', { name: 'Start free trial' }).count(), 0)
   // The desktop activation path owns trial issuance. Seed its saved state for the portal views.
+  await owner.page.getByRole('button', { name: 'Check activation' }).click()
+  await owner.page.getByText(/No activation yet/).waitFor()
   const trialStartedAt = Date.now()
   await db.execute({
     sql: 'INSERT INTO licence_trial (account_id, started_by_user_id, started_at, expires_at) VALUES (?, ?, ?, ?)',
@@ -1230,8 +1588,7 @@ try {
       trialStartedAt + 7 * 24 * 60 * 60 * 1000,
     ],
   })
-  await owner.page.reload()
-  await hydrated(owner.page)
+  await owner.page.evaluate(() => window.dispatchEvent(new Event('focus')))
   await owner.page.getByRole('heading', { name: 'Your trial is active' }).waitFor()
   await owner.page.getByRole('button', { name: 'Open navigation' }).click()
   await owner.page
@@ -1240,6 +1597,8 @@ try {
     .click()
   await owner.page.getByText('Full access ends', { exact: false }).waitFor()
   await screen(owner, '/portal', 'advocate-active-trial')
+  await assertDashboardGutter(owner.page)
+  await assertDashboardNavigation(owner.page)
   const expired = await db.execute({
     sql: 'UPDATE licence_trial SET expires_at = started_at + 1 WHERE account_id = ? RETURNING started_at',
     args: [owner.accounts[0].id],
@@ -2069,6 +2428,8 @@ try {
   assert.equal((await period.textContent()).trim(), 'Last 30 days')
   await staff.page.getByRole('heading', { name: 'System health' }).waitFor()
   await screen(staff, '/internal/overview', 'super-admin-dashboard')
+  await assertDashboardGutter(staff.page)
+  await assertDashboardNavigation(staff.page)
   await staff.page.getByRole('heading', { name: 'Needs attention' }).waitFor()
   await screen(staff, '/internal/customers', 'customer-activity-mobile')
   const accountType = staff.page.getByRole('combobox', { name: 'Signed up as', exact: true })

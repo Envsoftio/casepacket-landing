@@ -103,7 +103,7 @@ async function submitEarlyAccess() {
             <p v-if="!enabled" role="status">Registration isn’t open yet.</p>
           </header>
           <div v-if="!enabled" class="actions">
-            <LandingTrialLink class="button solid"
+            <LandingTrialLink placement="closing" class="button solid"
               >Start free 7-day trial <svg aria-hidden="true"><use href="#arrow" /></svg
             ></LandingTrialLink>
             <a class="button outline" :href="`mailto:${supportEmail}`"

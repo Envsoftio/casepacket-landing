@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ArrowLeft } from '@lucide/vue'
 import { parseApiError } from '~/utils/api-error'
 import { supportCategoryLabel, supportStatusLabel } from '~/utils/support-labels'
 const props = defineProps<{ apiPath: string; staff?: boolean; backTo: string; backLabel: string }>()
@@ -173,7 +174,9 @@ async function changeStatus() {
       </div>
     </template>
     <div class="portal-content" :class="staff ? 'staff-page' : 'customer-content customer-page'">
-      <NuxtLink :to="backTo" class="mb-6" :class="'ui-action-link'">{{ backLabel }}</NuxtLink>
+      <NuxtLink :to="backTo" class="ui-action-link"
+        ><ArrowLeft :size="16" aria-hidden="true" />{{ backLabel }}</NuxtLink
+      >
       <div v-if="error" role="alert">
         <p class="portal-error mt-4">{{ parseApiError(error).text }}</p>
         <button class="portal-button-secondary mt-4" @click="refresh()">Try again</button>

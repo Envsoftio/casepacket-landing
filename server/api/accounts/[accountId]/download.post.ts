@@ -19,8 +19,8 @@ export default applicationRoute('/api/accounts/[accountId]/download', async (eve
 
   const record = async (release: string) =>
     client.execute({
-      sql: 'INSERT INTO desktop_download(id,user_id,platform,version,requested_at) VALUES (?,?,?,?,?)',
-      args: [randomUUID(), user.id, platform, release, Date.now()],
+      sql: 'INSERT INTO desktop_download(id,account_id,user_id,platform,version,requested_at) VALUES (?,?,?,?,?,?)',
+      args: [randomUUID(), accountId, user.id, platform, release, Date.now()],
     })
   if (platform === 'windows-x64' && format === undefined) {
     await record('store')

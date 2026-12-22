@@ -3,6 +3,7 @@ import { ArrowRight, ChevronDown } from '@lucide/vue'
 import { FormRoot } from 'reka-ui'
 import { authClient, emailVerificationStorageKey } from '~~/lib/auth-client'
 import { emailTypo } from '~/utils/email-typo'
+import { signupOrigin, clearAcquisition } from '~/utils/acquisition'
 import { authReturnTo, authSwitchQuery } from '~/utils/auth-return-to'
 
 definePageMeta({
@@ -73,6 +74,7 @@ async function submit() {
   accountExists.value = false
   try {
     const signupBody = {
+      ...(invited.value ? {} : signupOrigin()),
       invitationToken: inviteToken.value,
       signupAccountType: invited.value ? undefined : accountType.value,
       signupOrganisationName: accountType.value === 'organisation' ? firmName.value : undefined,
@@ -84,6 +86,7 @@ async function submit() {
       callbackURL: router.resolve(signIn.value).href,
     }
     const result = await authClient.signUp.email(signupBody)
+    if (!result.error) clearAcquisition()
     if (result.error) {
       accountExists.value = result.error.code === 'ACCOUNT_ALREADY_EXISTS'
       if (

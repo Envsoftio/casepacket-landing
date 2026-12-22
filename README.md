@@ -196,7 +196,9 @@ Hosting reference: [Netlify custom headers](https://docs.netlify.com/manage/rout
 
 ## Public website analytics
 
-The container ID lives in `content/site.json`. A build with Netlify `CONTEXT=production` loads it on the routes listed by `publicPages()` in `scripts/site-config.mjs`. The published container counts page views during public navigation. Links to the account area open a fresh document. The origin-only referrer policy keeps private paths and query strings out of referrers when visitors return to the public site.
+See [website analytics and signup attribution](docs/website-analytics.md) for the migration, Google configuration, tracking rules and how to interpret admin counts.
+
+The container ID lives in `content/site.json`. A build with Netlify `CONTEXT=production` loads it on the routes listed by `publicPages()` in `scripts/site-config.mjs`. The published container counts page views during public navigation. Trial buttons send `start_trial_click`, and the link in a guide banner sends `select_content`. Banner clicks carry the content type `guide_banner`, and Google records the page, so each guide's banner can be compared. Send events with `gtag()`, since plain `dataLayer` objects never reach Analytics. Don't put `utm_` parameters on links between our own pages. They replace the search or campaign that brought the visitor. Links to the account area open a fresh document. The origin-only referrer policy keeps private paths and query strings out of referrers when visitors return to the public site.
 
 To check a production copy locally, use the disposable database and auth environment from [Portal setup](docs/portal-setup.md), then run the following instead of starting the dev server. Open `http://127.0.0.1:3012/` in a clean browser profile. This build sends real page views to the production Analytics property.
 

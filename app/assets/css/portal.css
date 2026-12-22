@@ -192,7 +192,7 @@
 }
 .portal :is(.portal-error, .portal-notice),
 .portal-menu[data-state='open'] {
-  animation: portal-feedback-in 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: portal-feedback-in var(--motion-standard, 200ms) var(--ease-out);
 }
 @keyframes portal-feedback-in {
   from {
@@ -317,9 +317,8 @@
   border-radius: 12px;
 }
 .portal-content table th {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.045em;
+  font-size: var(--type-13);
+  font-weight: 600;
 }
 .portal-content table tbody tr:hover {
   background: var(--tint);
@@ -463,7 +462,7 @@
 .workspace-create-toggle > svg {
   flex-shrink: 0;
   color: var(--body-text);
-  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform var(--motion-standard, 200ms) var(--ease-out);
 }
 
 .workspace-panel[open] > .workspace-create-toggle {
@@ -484,7 +483,7 @@
 }
 
 .workspace-panel[open] > .workspace-create-form {
-  animation: portal-feedback-in 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: portal-feedback-in var(--motion-standard, 200ms) var(--ease-out);
 }
 
 .workspace-field .portal-label {
@@ -576,7 +575,7 @@
   background: var(--tint);
   content: '';
   opacity: 0;
-  transition: opacity 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity var(--motion-standard, 200ms) var(--ease-out);
 }
 
 .workspace-row:focus-visible,
@@ -716,9 +715,10 @@
 .portal .ui-table thead th {
   background: var(--bg-subtle);
   color: var(--text-muted);
-  font-size: var(--type-12);
-  font-weight: 650;
-  letter-spacing: 0.025em;
+  font-size: var(--type-13);
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
 }
 .portal .ui-table tbody tr:focus-within {
   background: var(--brand-soft);
@@ -738,6 +738,52 @@
   }
   .portal .ui-button:not(.ui-button--icon),
   .portal-menu-item {
+    min-height: 44px;
+  }
+}
+
+/* Shared rhythm for authenticated task pages. Keep forms framed and lists flush. */
+.portal-content:is(.customer-page, .staff-page:not(.staff-home)) :is(h2, .staff-title, .title-3) {
+  font-size: var(--type-18);
+  font-weight: 650;
+  line-height: 1.4;
+  letter-spacing: var(--heading-tracking);
+  color: var(--text);
+}
+.portal-content .ui-table {
+  font-size: var(--type-14);
+  line-height: var(--leading-dashboard);
+  font-variant-numeric: tabular-nums;
+}
+.portal-content .ui-table-scroll {
+  border-radius: var(--radius-sm);
+}
+.portal-content :is(.portal-label, .customer-field > label) {
+  font-size: var(--type-14);
+  font-weight: 600;
+}
+.portal-content :is(.ui-input, .portal-input, .casepacket-select) {
+  font-size: var(--type-14);
+}
+.portal-content .portal-button-secondary {
+  border-color: var(--border-strong);
+  color: var(--text);
+  min-height: 40px;
+}
+.portal-content .portal-button-secondary:hover:not(:disabled) {
+  background: var(--brand-soft);
+}
+.portal-content > .ui-action-link:first-child {
+  min-height: 36px;
+  margin-bottom: 12px;
+  font-size: var(--type-14);
+}
+.portal-content > .ui-action-link:first-child + :is(.staff-detail-grid, .usage) {
+  margin-top: 0;
+}
+@media (max-width: 767px) {
+  .portal-content > .ui-action-link:first-child,
+  .portal-content .portal-button-secondary {
     min-height: 44px;
   }
 }

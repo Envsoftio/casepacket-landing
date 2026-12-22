@@ -1,4 +1,5 @@
 import { decodeHTML } from 'entities'
+import { separateTrial } from './guide-trial.ts'
 import { guideDownload } from './guide-download.ts'
 import { createError, type H3Event } from 'h3'
 import {
@@ -590,12 +591,13 @@ export function publicGuide(
       ? new URL(guidePath(post.slug), origin).href
       : canonical.href
   const cover = coverFor(post, sourceOrigin, projectId)
-  const html = post.content.html
+  const rewritten = post.content.html
     .slice(cover?.skip ?? 0)
     .replace(imageSource, (attribute, prefix, src, suffix) => {
       const url = publicMediaUrl(src, sourceOrigin, projectId, post.slug)
       return url ? prefix + url + suffix : attribute
     })
+  const { html, banner } = separateTrial(rewritten, post.slug)
   const first = post.content.html.match(/<img\b[^>]*?\ssrc="([^"]+)"[^>]*>/i)
   const inlineUrl = publicMediaUrl(first?.[1], sourceOrigin, projectId, post.slug)
   const inlineAlt = decodeHTML(first?.[0].match(/\salt="([^"]*)"/i)?.[1] ?? '')
@@ -615,6 +617,7 @@ export function publicGuide(
     shortAnswer: post.shortAnswer,
     download: guideDownload(html, post.title, canonicalUrl),
     html,
+    ...(banner && { banner }),
     tableOfContents: outline?.length ? outline : sectionLinks(html),
     authors: contributors.map(({ author, role }) => ({
       name: author.displayName,

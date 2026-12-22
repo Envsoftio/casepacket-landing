@@ -18,14 +18,14 @@ const { data, error, refresh, pending } = useDashboardFetch('/api/internal/ai-an
     :pending="pending"
   >
     <div class="portal-content staff-page space-y-5">
-      <div class="staff-toolbar justify-between">
-        <div class="flex flex-wrap items-end gap-3">
-          <label for="ai-report-period" class="grid gap-1 text-sm font-medium">
-            Report period
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <label for="ai-report-period" class="flex items-center gap-3 text-sm font-medium">
+            <span class="sr-only whitespace-nowrap sm:not-sr-only">Report period</span>
             <select
               id="ai-report-period"
               v-model="days"
-              class="portal-input min-w-36! normal-case!"
+              class="portal-input w-auto! min-w-36! normal-case!"
             >
               <option value="7">Last 7 days</option>
               <option value="30">Last 30 days</option>
@@ -38,27 +38,33 @@ const { data, error, refresh, pending } = useDashboardFetch('/api/internal/ai-an
             :disabled="pending"
             @click="refresh()"
           >
-            {{ pending ? 'Refreshing…' : 'Refresh report' }}
+            <PortalPendingLabel :pending="pending" label="Refresh" busy-label="Refreshing…" />
           </button>
         </div>
-        <p v-if="data" class="text-xs text-casepacket-muted" role="status">
-          Updated
+        <p v-if="data" class="text-xs tabular-nums text-casepacket-muted" role="status">
+          <span v-if="pending">Refreshing… </span>
+          Last {{ data.days }} days (UTC) · Updated
           <NuxtTime
             time-zone="Asia/Kolkata"
             locale="en-IN"
             :datetime="data.refreshedAt"
             date-style="medium"
-            time-style="short"
+            time-style="medium"
           />
+          IST
         </p>
       </div>
-      <p v-if="error" class="portal-error" role="alert">{{ parseApiError(error).text }}</p>
+      <p v-if="error" class="portal-error" role="alert">
+        {{ parseApiError(error).text }} Use Refresh to try again.
+      </p>
       <div :aria-busy="pending">
         <AiUsageReport v-if="data" :usage="data" />
         <template v-else-if="pending">
           <p class="sr-only" role="status">Loading app activity</p>
-          <div aria-hidden="true" class="grid grid-cols-2 gap-4 lg:grid-cols-3">
-            <div v-for="card in 6" :key="card" class="ui-skeleton h-28" />
+          <div aria-hidden="true" class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <div v-for="card in 4" :key="card" class="ui-skeleton h-24" />
+            <div class="ui-skeleton col-span-full h-10" />
+            <div class="ui-skeleton col-span-full h-64" />
           </div>
         </template>
       </div>

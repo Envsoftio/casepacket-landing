@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ArrowLeft } from '@lucide/vue'
 import { parseApiError } from '~/utils/api-error'
 
 definePageMeta({ layout: false, pageTransition: false })
@@ -50,7 +51,9 @@ function goToPage(next: number) {
       </template>
     </template>
     <div class="portal-content staff-page">
-      <NuxtLink class="ui-action-link text-sm" to="/internal/customers">Back to customers</NuxtLink>
+      <NuxtLink class="ui-action-link text-sm" to="/internal/customers"
+        ><ArrowLeft :size="16" aria-hidden="true" />All customers</NuxtLink
+      >
       <div v-if="error" role="alert" class="mt-6">
         <p class="portal-error mt-4">{{ parseApiError(error).text }}</p>
         <button class="ui-button ui-button--secondary mt-3" @click="refresh()">Try again</button>
@@ -93,7 +96,7 @@ function goToPage(next: number) {
             View firm and members
           </NuxtLink>
         </aside>
-        <section class="ui-card staff-detail-main" aria-labelledby="activity-heading">
+        <section class="staff-detail-main" aria-labelledby="activity-heading">
           <h2 id="activity-heading" class="font-heading text-xl font-semibold">
             Activity timeline
           </h2>

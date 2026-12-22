@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sampleTracker } from '~/utils/public-events'
 import {
   DropdownMenuRoot,
   DropdownMenuTrigger,
@@ -38,6 +39,12 @@ async function move(name: string, part: number, before?: string) {
   const others = files.value.filter((d) => d !== doc)
   const index = before ? others.findIndex((d) => d.name === before) : -1
   others.splice(index < 0 ? others.length : index, 0, { ...doc, part })
+  if (
+    doc.part !== part ||
+    files.value.filter((d) => d.part === part).findIndex((d) => d.name === name) !==
+      others.filter((d) => d.part === part).findIndex((d) => d.name === name)
+  )
+    sampleChanged()
   files.value = others
   dragging.value = ''
   await nextTick()
@@ -47,10 +54,15 @@ function startDragging(event: DragEvent, name: string) {
   dragging.value = name
   event.dataTransfer?.setData('text/plain', name)
 }
+function toggleExtra() {
+  extra.value = !extra.value
+  if (extra.value) sampleChanged()
+}
 function reset() {
   files.value = documents.map((d) => ({ ...d }))
   extra.value = false
 }
+const sampleChanged = sampleTracker('automation')
 </script>
 <template>
   <section id="automation" class="casepacket-section alt">
@@ -111,7 +123,7 @@ function reset() {
         </article>
       </div>
       <div class="part-actions panel">
-        <button :aria-pressed="extra" @click="extra = !extra">
+        <button :aria-pressed="extra" @click="toggleExtra">
           {{ extra ? 'Remove 2 added pages' : 'Add 2 pages to Affidavit' }}
         </button>
         <button @click="reset">Reset example</button>

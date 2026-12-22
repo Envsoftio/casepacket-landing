@@ -34,7 +34,7 @@ useHead({
           bundle with numbered pages, a linked index and bookmarks.
         </p>
         <div class="actions">
-          <LandingTrialLink class="button solid"
+          <LandingTrialLink placement="hero" class="button solid"
             >Start free 7-day trial <svg aria-hidden="true"><use href="#arrow" /></svg
           ></LandingTrialLink>
           <button

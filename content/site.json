@@ -1,5 +1,10 @@
 {
   "name": "CasePacket",
+  "guideOffer": {
+    "label": "Free for 7 days",
+    "note": "No payment details needed",
+    "button": "Start free 7-day trial"
+  },
   "shortName": "CasePacket",
   "defaultOrigin": "https://casepacket.legal",
   "googleTagManagerId": "GTM-WBGFKLRK",
@@ -176,7 +181,7 @@
       "path": "/privacy/",
       "title": "Privacy Policy",
       "description": "How CasePacket keeps legal files on your device and handles account, licence, payment, usage reporting and support information.",
-      "lastModified": "2026-12-16",
+      "lastModified": "2026-12-23",
       "markdownPath": "/privacy.md"
     },
     {

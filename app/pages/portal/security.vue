@@ -71,7 +71,7 @@ async function changePassword() {
         {{ parseApiError(loadError).text }}
         <button type="button" class="portal-link ml-2" @click="refresh()">Try again</button>
       </div>
-      <div v-else-if="context" class="ui-card security-panel max-w-lg">
+      <div v-else-if="context" class="security-panel max-w-lg">
         <template v-if="saved">
           <p role="status" class="portal-notice">Your password has been changed.</p>
           <NuxtLink class="ui-action-link mt-5 text-sm" to="/portal">Return to workspace</NuxtLink>
