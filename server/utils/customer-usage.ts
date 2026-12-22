@@ -292,3 +292,28 @@ export async function timeline(db: Client, id: string, cursor: string) {
     cursor: rows.rows.length > 25 ? String(rows.rows[24]!.token) : null,
   }
 }
+
+export async function personalUsage(
+  db: Client,
+  accountId: string,
+  userId: string,
+  now = Date.now(),
+) {
+  const today = indiaDay(now)
+  const { rows } = await db.execute({
+    sql: `SELECT count(DISTINCT d.day) active_days,
+      sum(d.count) FILTER (WHERE d.action='matter_created') matters,
+      sum(d.count) FILTER (WHERE d.action='document_imported') documents,
+      sum(d.count) FILTER (WHERE d.action='bundle_completed') bundles
+      FROM ai_reporting_installation i JOIN desktop_activity_day d ON d.installation_id=i.id
+      WHERE i.account_id=? AND i.user_id=? AND d.day BETWEEN ? AND ? AND d.count>0`,
+    args: [accountId, userId, today - 29, today],
+  })
+  const row = rows[0]!
+  return {
+    activeDays: Number(row.active_days),
+    matters: Number(row.matters),
+    documents: Number(row.documents),
+    bundles: Number(row.bundles),
+  }
+}

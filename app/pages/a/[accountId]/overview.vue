@@ -403,6 +403,13 @@ const roleLabel = computed(() => {
 
             <PortalFirmTrialParticipants v-if="data.firmTrial" :summary="data.firmTrial" />
 
+            <PersonalUsage
+              v-if="viewerId && !billingOnly"
+              :key="viewerId"
+              :viewer-id="viewerId"
+              :account-id="accountId"
+            />
+
             <section aria-labelledby="computers-title" class="dashboard-computers">
               <header>
                 <h2 id="computers-title" class="title-3">Registered computers</h2>
