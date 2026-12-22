@@ -1,5 +1,7 @@
 <script setup lang="ts">
+const props = defineProps<{ placement?: 'guide' }>()
 type TrialEvent = {
+  placement?: 'guide'
   event: 'start_trial_click'
   eventCallback?: () => void
   eventTimeout?: number
@@ -10,8 +12,9 @@ function startTrial(event: MouseEvent) {
   const dataLayer = (window as Window & { dataLayer?: TrialEvent[] }).dataLayer
   if (!dataLayer || event.defaultPrevented || event.button > 1) return
 
+  const placement = props.placement ? { placement: props.placement } : {}
   if (event.button === 1 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
-    dataLayer.push({ event: 'start_trial_click' })
+    dataLayer.push({ ...placement, event: 'start_trial_click' })
     return
   }
 
@@ -28,7 +31,12 @@ function startTrial(event: MouseEvent) {
     leaving = false
     window.location.assign(href)
   }
-  dataLayer.push({ event: 'start_trial_click', eventCallback: leave, eventTimeout: timeout })
+  dataLayer.push({
+    ...placement,
+    event: 'start_trial_click',
+    eventCallback: leave,
+    eventTimeout: timeout,
+  })
 }
 </script>
 

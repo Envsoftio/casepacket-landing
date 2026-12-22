@@ -224,7 +224,12 @@ if (guide) {
             </p>
           </aside>
           <!-- SEOblog sanitizes the published article HTML before returning it. -->
-          <div class="guide-prose" v-html="guide.html" />
+          <div v-if="guide.banner" class="guide-copy">
+            <div class="guide-prose" v-html="guide.html.slice(0, guide.banner.position)" />
+            <GuideTrial :item="guide.banner" />
+            <div class="guide-prose" v-html="guide.html.slice(guide.banner.position)" />
+          </div>
+          <div v-else class="guide-prose" v-html="guide.html" />
         </div>
       </article>
       <section v-if="guide.related.length" class="guide-related" aria-labelledby="related-guides">
