@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { readUsage, timeline } from '~~/server/utils/customer-usage'
+import { foregroundTime } from '~/utils/foreground-time'
 import { aiFeatureLabels } from '~/utils/ai-feature-labels'
 import { appLabels } from '~/utils/app-labels'
 import { formatUtcDay } from '~/utils/format-date'
@@ -65,9 +66,9 @@ const totals = computed(() =>
   data.value?.daily.reduce(
     (a, d) => ({
       used: a.used + Number(Object.keys(d.counts).length > 0),
-      hours: a.hours + (d.counts.active_hour ?? 0),
+      seconds: a.seconds + (d.counts.foreground_seconds ?? 0),
     }),
-    { used: 0, hours: 0 },
+    { used: 0, seconds: 0 },
   ),
 )
 const series = computed(() =>
@@ -93,6 +94,7 @@ const labels: Record<string, string> = {
 }
 const hours = (n: number) => (n === 1 ? 'during 1 hour' : 'during ' + n + ' different hours')
 const sentences: Record<string, (n: number) => string> = {
+  foreground_seconds: (n) => 'Time in front across computers — ' + foregroundTime(n),
   active_hour: (n) => 'Had the app open in front ' + hours(n),
   app_started: (n) => 'Opened the app ' + (n === 1 ? 'once' : n + ' times'),
   workspace_created: (n) => 'Created ' + metric(n, 'workspace'),
@@ -198,9 +200,12 @@ function sentence(entry: Timeline['items'][number]) {
           <div>
             <strong>Days used</strong>
             <p class="text-2xl">{{ totals?.used }}</p>
-            <strong>Hours the app was open in front</strong>
-            <p class="text-2xl">{{ totals?.hours || unknown }}</p>
-            <p>Each clock hour counts once per computer. This is not exact time.</p>
+            <strong>Time the app was in front</strong>
+            <p class="text-2xl">{{ foregroundTime(totals?.seconds ?? 0) }}</p>
+            <p>
+              Adds up time the app had focus on each computer. Older versions only reported clock
+              hours and are excluded.
+            </p>
           </div>
         </div>
         <p v-else>{{ data.deleted ? 'Reports deleted' : unknown }}</p>

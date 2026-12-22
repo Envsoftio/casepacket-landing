@@ -176,7 +176,8 @@ export async function readUsage(db: Client, id: string, days: number, now = Date
     const action = String(a.action),
       entry = daily[Number(a.day) - today + days - 1]!
     entry.counts[action] = Number(a.n)
-    if (['ai_requested', 'ai_failed', 'active_hour'].includes(action)) continue
+    if (['ai_requested', 'ai_failed', 'active_hour', 'foreground_seconds'].includes(action))
+      continue
     const feature =
       (
         {

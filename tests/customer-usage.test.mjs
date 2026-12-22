@@ -309,3 +309,13 @@ test('an installer request is never shown as still to come once the app is in us
   await a.action('app_started', 0)
   assert.equal(await installer(), 'Not recorded')
 })
+
+test('foreground time displays complete minutes without inflating short sessions', async () => {
+  const { foregroundTime } = await import('../app/utils/foreground-time.ts')
+  assert.equal(foregroundTime(0), 'Not recorded')
+  assert.equal(foregroundTime(59), 'Less than 1 min')
+  assert.equal(foregroundTime(60), '1 min')
+  assert.equal(foregroundTime(3599), '59 min')
+  assert.equal(foregroundTime(3600), '1 hr 0 min')
+  assert.equal(foregroundTime(4981), '1 hr 23 min')
+})
