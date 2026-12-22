@@ -203,6 +203,7 @@ export default defineNuxtConfig({
     },
   ],
   routeRules: {
+    '/internal/downloads': { redirect: '/internal/customers' },
     ...Object.fromEntries(Object.entries(seoHeaders).map(([path, headers]) => [path, { headers }])),
     '/**': {
       headers: {

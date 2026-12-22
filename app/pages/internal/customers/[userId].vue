@@ -69,6 +69,7 @@ const accounts = computed(() => {
         All customers
       </NuxtLink>
 
+      <CustomerUsage v-if="data" :key="userId" :user-id="userId" />
       <div v-if="data" class="staff-detail-grid mt-4">
         <section class="ui-card staff-summary" aria-labelledby="customer-profile">
           <div class="flex items-center gap-3">
@@ -405,6 +406,47 @@ const accounts = computed(() => {
   .record-table-region :is(th, td),
   .record-empty {
     padding-inline: 24px;
+  }
+}
+@media (max-width: 760px) {
+  .record-table-region table,
+  .record-table-region tbody,
+  .record-table-region tr,
+  .record-table-region :is(td, th) {
+    display: block;
+    min-width: 0 !important;
+    width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .record-table-region thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .record-table-region :is(td, th) {
+    padding: 5px 16px;
+    border: 0;
+  }
+  .record-table-region tr {
+    padding-block: 12px;
+    border-top: 1px solid var(--rule-soft);
+  }
+  .record-table-region td::before {
+    display: inline-block;
+    width: 5rem;
+    color: var(--muted);
+  }
+  [aria-labelledby='account-memberships'] td:last-child::before {
+    content: 'Joined';
+  }
+  [aria-labelledby='trial-history-heading'] td:nth-child(3)::before {
+    content: 'Started';
+  }
+  [aria-labelledby='trial-history-heading'] td:last-child::before {
+    content: 'Ends';
   }
 }
 </style>

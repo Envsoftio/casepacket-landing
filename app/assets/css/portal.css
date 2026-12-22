@@ -134,7 +134,7 @@
   border-radius: 8px;
   background: var(--positive-bg);
   padding: 12px 14px;
-  color: var(--accent);
+  color: var(--positive);
   font-size: 13px;
   line-height: 1.5;
 }
@@ -203,11 +203,6 @@
     opacity: 1;
     transform: translateY(0);
   }
-}
-.portal-content {
-  max-width: 1300px;
-  margin: 0 auto;
-  padding: 42px 34px 80px;
 }
 .portal-page-title {
   font-family: var(--font-sans);
@@ -281,9 +276,6 @@
   outline-offset: 3px;
 }
 @media (max-width: 640px) {
-  .portal-content {
-    padding: 30px 20px 60px;
-  }
   .portal-overview-intro {
     flex-direction: column;
     padding: 22px;
@@ -415,16 +407,13 @@
 }
 
 .workspace-menu {
+  overflow-y: auto;
+  max-height: var(--reka-dropdown-menu-content-available-height, 80dvh);
   max-width: min(320px, calc(100vw - 24px));
 }
 
 .workspace-menu-item {
   min-height: 40px;
-}
-
-.customer-content {
-  max-width: 1216px;
-  padding: 32px 16px 64px;
 }
 
 .customer-content .portal-page-title {
@@ -651,10 +640,6 @@
     width: 176px;
   }
 
-  .customer-content {
-    padding: 48px 32px 80px;
-  }
-
   .customer-content .portal-page-title {
     font-size: 48px;
     line-height: 1;
@@ -677,10 +662,6 @@
     padding-bottom: 0;
   }
 
-  .customer-content {
-    padding-top: 80px;
-  }
-
   .workspace-monitor {
     width: 80px;
     height: 80px;
@@ -694,5 +675,69 @@
 
   .customer-wordmark .brand-logo {
     width: 120px;
+  }
+}
+
+.portal-content .ui-button:has(> svg):not(.ui-button--icon) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.portal-content .ui-empty {
+  justify-items: start;
+  text-align: start;
+  padding: 12px 0;
+}
+.portal-content {
+  font-variant-numeric: tabular-nums;
+}
+.portal-content :is(h2, h3) {
+  letter-spacing: var(--heading-tracking);
+  overflow-wrap: anywhere;
+}
+.portal-content :is(.ui-card, .ui-table-scroll, .staff-toolbar) {
+  min-width: 0;
+}
+.portal .portal-input:not([aria-invalid='true']):not(:focus) {
+  border-color: var(--border-strong);
+}
+.portal :is(input, textarea) {
+  caret-color: var(--brand);
+}
+.portal ::selection {
+  color: var(--brand-contrast);
+  background: var(--brand);
+}
+.portal .ui-card .ui-table-scroll {
+  border: 0;
+  border-radius: 0;
+}
+.portal .ui-table thead th {
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  font-size: var(--type-12);
+  font-weight: 650;
+  letter-spacing: 0.025em;
+}
+.portal .ui-table tbody tr:focus-within {
+  background: var(--brand-soft);
+}
+.portal .ui-table :focus-visible {
+  outline-offset: 1px;
+}
+.portal .ui-table .ui-data-link {
+  color: var(--brand);
+}
+@media (max-width: 767px) {
+  .portal .ui-card:not(.staff-thread, .customer-chat) {
+    padding: 16px;
+  }
+  .portal :is(input, select, textarea):is(.portal-input, .ui-input) {
+    font-size: 1rem;
+  }
+  .portal .ui-button:not(.ui-button--icon),
+  .portal-menu-item {
+    min-height: 44px;
   }
 }

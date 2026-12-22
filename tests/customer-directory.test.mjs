@@ -10,8 +10,17 @@ import {
 test('customer directory filters safely, counts memberships, and pages without repeats', async () => {
   const db = createClient({ url: 'file::memory:' })
   try {
+    await db.executeMultiple(`CREATE TABLE audit_event(actor_user_id,event_type);
+ CREATE TABLE licence_computer(user_id,registered_at);
+ CREATE TABLE licence_purchase(buyer_id,status,created_at,paid_from);
+ CREATE TABLE ai_reporting_daily_usage(installation_id,day,feature,requested,terminal,executed);
+ CREATE TABLE ai_reporting_installation(id,enabled,feature_activity,user_id,account_id,first_reported_at,first_opened_at,first_matter_seen_at,state_received_at,state_sequence,matters,matters_archived,matters_ever_created,pages,bundles,documents);
+ CREATE TABLE desktop_activity_total(installation_id,action,count,first_at,last_at);
+ CREATE TABLE desktop_activity_day(installation_id,day);
+ CREATE TABLE ai_reporting_event(installation_id,reason,hour,feature,kind,outcome,executed);`)
+
     await db.execute(
-      'CREATE TABLE user (id TEXT PRIMARY KEY, name TEXT, email TEXT, email_verified INTEGER, created_at INTEGER, signup_account_type TEXT, signup_team_size TEXT, contact_mobile TEXT)',
+      'CREATE TABLE user (id TEXT PRIMARY KEY, name TEXT, email TEXT, email_verified INTEGER, created_at INTEGER, signup_account_type TEXT, signup_team_size TEXT, contact_mobile TEXT,confirmed_at INTEGER,desktop_sign_in_at INTEGER)',
     )
     await db.execute('CREATE TABLE account_membership (account_id TEXT, user_id TEXT)')
     await db.execute('CREATE TABLE staff_access (user_id TEXT PRIMARY KEY, active INTEGER)')

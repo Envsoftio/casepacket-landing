@@ -1,6 +1,34 @@
 <script setup lang="ts">
-const emit = defineEmits<{ watch: [trigger: HTMLElement] }>()
-
+const shortcuts = [
+  ['Import', '#matter-workspace', 'Bring case papers into the matter.'],
+  ['OCR', '#ocr', 'Make scanned pages searchable.'],
+  ['Organise', '#matter-workspace', 'Choose which papers go in the bundle.'],
+  ['Collate', '#collation', 'Set the order of documents and parts.'],
+  ['Paginate', '#automation', 'Number the collected pages.'],
+  ['Index', '#automation', 'Link the index entries to their pages.'],
+  ['Validate', '#validation', 'Check the papers, page numbers and links.'],
+  ['Export', '#export', 'Save the combined PDF or separate volumes.'],
+] as const
+const active = ref(-1)
+let observer: IntersectionObserver | undefined
+onMounted(() => {
+  if (!('IntersectionObserver' in window)) return
+  observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue
+        const index = shortcuts.findLastIndex(([, href]) => href.slice(1) === entry.target.id)
+        if (index >= 0) active.value = index
+      }
+    },
+    { rootMargin: '-10% 0px -50% 0px' },
+  )
+  for (const [, href] of shortcuts) {
+    const target = document.getElementById(href.slice(1))
+    if (target) observer.observe(target)
+  }
+})
+onBeforeUnmount(() => observer?.disconnect())
 const steps = [
   {
     title: 'Organise the matter',

@@ -24,6 +24,7 @@
   },
   "summary": "CasePacket is desktop court bundle software for advocates, chambers and law firms. It processes PDFs and scans on your computer to produce searchable bundles with numbered pages, linked indexes and bookmarks.",
   "status": "Available with a free trial",
+  "trialStart": "For eligible workspaces, the trial starts when you sign in and activate the desktop app.",
   "platforms": ["Windows", "macOS", "Linux"],
   "faq": [
     {
@@ -40,11 +41,8 @@
     },
     {
       "question": "What does an exported court bundle include?",
-      "answer": "An exported court bundle includes numbered pages, a linked index and PDF bookmarks. An index entry takes you to the first page of a document. Bookmarks let you jump between documents from the PDF viewer’s navigation panel. You can export one PDF or separate volumes, each with its own index.",
-      "link": {
-        "label": "Explore linked indexes and bookmarks",
-        "path": "/pdf-indexing-bookmarks/"
-      }
+      "answer": "Choose page numbering, a linked index and bookmarks for your bundle. Export one combined PDF or separate volumes with their own indexes. From a completed build you can also save a CSV or Excel index.",
+      "link": { "label": "See the bundle export preview", "path": "/#export" }
     },
     {
       "question": "Does CasePacket file my documents with the court?",
@@ -88,38 +86,32 @@
     },
     {
       "question": "Which files does CasePacket encrypt?",
-      "answer": "CasePacket encrypts files in your local workspace and the .casepacket backups you save. Standard PDF and ZIP exports can be opened without a password. Choose password protection when you need an encrypted PDF.",
-      "link": {
-        "label": "See how CasePacket protects your files",
-        "path": "/#local-processing"
-      }
+      "answer": "The desktop app encrypts the local vault and new .casepacket backups. Standard PDF and ZIP exports open without a password. Choose password protection separately when you need an encrypted PDF.",
+      "link": { "label": "See how CasePacket protects your files", "path": "/#local-processing" }
     },
     {
       "question": "What platforms does CasePacket run on?",
-      "answer": "CasePacket is built for Windows, macOS and Linux."
+      "answer": "CasePacket is built for Windows, macOS and Linux. Check Download app in your account for current installers, including Linux x64 when available."
     },
     {
       "question": "How do I start a free CasePacket trial?",
-      "answer": "Create an account, confirm your email, install CasePacket and sign in on your computer. Your free 7-day trial starts when you first open the desktop app. No payment details are required. If you own several workspaces, choose the one you want to try.",
-      "link": {
-        "label": "Start free 7-day trial",
-        "path": "/sign-up"
-      }
+      "answer": "Create an account, confirm your email and install CasePacket on your computer. Sign in and activate the desktop app. Eligible users get a free 7-day trial without payment details. Members of the same organisation share its trial period.",
+      "link": { "label": "Start free 7-day trial", "path": "/sign-up" }
     }
   ],
   "qualifications": [
-    "Website examples use fictional documents. They do not process or upload a real legal matter.",
-    "The free 7-day trial does not require payment details. It starts when you first open the desktop app and sign in to your workspace. Registering on the website or downloading the installer does not start the trial.",
-    "CasePacket processes case documents on your computer. Account services and support need an internet connection.",
-    "OCR can misread a scan. Check names, dates and references against the original.",
-    "Optional local AI requires a compatible model and a supported computer. Check summaries and suggested events against the cited PDF pages for omissions and incorrect dates.",
-    "Preserve signed originals and verify signatures separately. Review the exported files and submit them yourself through the court’s filing process."
+    "Website demonstrations use fictional documents and sample data. They do not process or upload a real legal matter.",
+    "The free 7-day trial does not require payment details.",
+    "Sign-in, licence checks and model downloads need a network connection. Document processing runs on your computer.",
+    "OCR can misread handwriting, stamps and faint text. Compare the recognised text with the scan.",
+    "Review signature indicators and preserve signed originals. Verify signatures and check the applicable filing requirements separately.",
+    "Users must review document content, ordering, page ranges, indexes, bookmarks and other outputs before use or filing."
   ],
   "capabilities": [
     {
       "title": "Import and organise",
       "anchor": "matter-workspace",
-      "description": "Import PDFs and images into a matter. Group documents into parts, select which papers go into the bundle, and choose their order. Keep other documents in the matter for reference."
+      "description": "Import PDFs and images. In a protected desktop workspace, convert DOCX and PPTX files locally into PDF working copies. Check page breaks, group documents into parts and choose which papers to include."
     },
     {
       "title": "Edit PDF working copies",
@@ -143,9 +135,15 @@
       "description": "On a supported device, download a model to search your matter, summarise PDFs and extract key information locally. Open the source page to check a finding or a suggested event before adding it to your chronology."
     },
     {
-      "title": "Mark details for redaction and protect PDF exports",
-      "anchor": "production-tools",
-      "description": "Mark sensitive details for redaction on a working copy. Check the exported pages and choose password protection when you need an encrypted PDF."
+      "title": "Explore a document template example",
+      "anchor": "document-generation",
+      "exampleOnly": true,
+      "description": "The website example shows how fictional matter details fill in the names, dates and references in a draft."
+    },
+    {
+      "title": "Edit and manage pages",
+      "anchor": "pdf-engine",
+      "description": "Merge and split working copies, reorder or extract pages and compare PDF sizes after compression. Review small text and seals against the original."
     },
     {
       "title": "Number pages and build a linked index",
@@ -165,12 +163,12 @@
     {
       "title": "Check bundle references",
       "anchor": "validation",
-      "description": "Review flagged issues and follow the index links to check that they lead to the right documents."
+      "description": "Screen working pages for possible blanks and low OCR confidence. Check the document details, numbering and links yourself before sharing."
     },
     {
       "title": "Export a PDF bundle",
       "anchor": "export",
-      "description": "Export one PDF or separate volumes. Review the final document order, numbering, index entries and bookmarks before filing."
+      "description": "Export a combined PDF or separate volumes with indexes. Save an Excel or CSV index, or export editable text drafts in Word or PowerPoint for review. Text drafts do not preserve page layout or images."
     },
     {
       "title": "Keep case files on your computer",

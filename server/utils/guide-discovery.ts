@@ -1,16 +1,20 @@
 import TurndownService from 'turndown'
 import type { H3Event } from 'h3'
 import { escapeXml } from '../../scripts/xml.mjs'
-import { guideMarkdownPath, guidePath, isGuideSlug, type Guide } from '../../shared/guides'
+import { guideCollectionPaths } from '../../shared/guide-listings.ts'
+import { guideMarkdownPath, guidePath, type Guide } from '../../shared/guides.ts'
 import {
+  type BlogConnection,
   getBlogConnection,
+  guideSummary,
   guidesUnavailable,
+  isDiscoverableGuide,
   isLocalCanonical,
   listAllBlogPosts,
   localGuideSlug,
   publicGuide,
   readBlogDiscovery,
-} from './seoblog'
+} from './seoblog.ts'
 
 const markdown = new TurndownService({
   headingStyle: 'atx',
@@ -54,6 +58,32 @@ export function guideMarkdown(guide: Guide, origin: string, level = '#') {
   )
 }
 
+export async function guideSitemapPaths(connection: BlogConnection, siteUrl: string) {
+  // The manifest contains article URLs and dates only. Bound the optional taxonomy
+  // lookup so a slow or unavailable post list cannot take down the sitemap.
+  const [entries, publications] = await Promise.all([
+    readBlogDiscovery(connection),
+    listAllBlogPosts(connection, Date.now() + 5000).catch(() => []),
+  ])
+  const posts = new Map(publications.map(({ post }) => [post.slug, post]))
+  const paths = new Map<string, string>()
+  const collections = new Set<string>()
+  for (const { canonicalUrl, lastModified } of entries) {
+    if (!URL.canParse(canonicalUrl, siteUrl)) continue
+    const slug = localGuideSlug(new URL(canonicalUrl, siteUrl).pathname)
+    if (!slug || !isLocalCanonical(canonicalUrl, siteUrl, slug)) continue
+    const post = posts.get(slug)
+    if (post && !isDiscoverableGuide(post, siteUrl)) continue
+    paths.set(guidePath(slug), lastModified)
+    if (post) {
+      for (const path of guideCollectionPaths(guideSummary(post))) collections.add(path)
+    }
+  }
+  if (paths.size) paths.set('/guides/', '')
+  for (const path of collections) paths.set(path, '')
+  return paths
+}
+
 export async function renderGuideDiscovery(event: H3Event, kind: 'sitemap' | 'index' | 'full') {
   setHeader(event, 'Cache-Control', 'no-store')
   setHeader(
@@ -69,17 +99,7 @@ export async function renderGuideDiscovery(event: H3Event, kind: 'sitemap' | 'in
     const connection = getBlogConnection(event)
     if (!connection) return base
     if (kind === 'sitemap') {
-      const entries = await readBlogDiscovery(connection)
-      const paths = new Map<string, string>()
-      for (const { canonicalUrl, lastModified } of entries) {
-        if (!URL.canParse(canonicalUrl, siteUrl)) continue
-        const slug = localGuideSlug(new URL(canonicalUrl, siteUrl).pathname)
-        if (slug && isLocalCanonical(canonicalUrl, siteUrl, slug)) {
-          paths.set(guidePath(slug), lastModified)
-        }
-      }
-      if (!paths.size) return base
-      paths.set('/guides/', '')
+      const paths = await guideSitemapPaths(connection, siteUrl)
       const nodes = Array.from(paths, ([path, lastModified]) => {
         const date = Date.parse(lastModified)
         const lastmod = Number.isFinite(date)
@@ -93,13 +113,7 @@ export async function renderGuideDiscovery(event: H3Event, kind: 'sitemap' | 'in
     }
 
     const publications = await listAllBlogPosts(connection)
-    const guides = publications.filter(
-      ({ post: { slug, seo } }) =>
-        isGuideSlug(slug) &&
-        seo?.index !== false &&
-        !/\bnoindex\b/i.test(seo?.robots || '') &&
-        (!seo?.canonicalUrl || isLocalCanonical(seo.canonicalUrl, siteUrl, slug)),
-    )
+    const guides = publications.filter(({ post }) => isDiscoverableGuide(post, siteUrl))
     if (!guides.length) return base
     const contents = guides.map((publication) => {
       if (kind === 'full')

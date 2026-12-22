@@ -1634,3 +1634,67 @@ test('model attempt reports retain cold load failures separately from completed 
     0,
   )
 })
+
+test('desktop activity deduplicates, keeps newest state and erases history', async (t) => {
+  const db = await database(t),
+    installationId = randomUUID(),
+    accountId = 'a'
+  const { consentVersion } = await updateAiReporting(db, 'u', 'a', {
+    action: 'enroll_usage',
+    accountId,
+    installationId,
+  })
+  const send = (...events) =>
+    updateAiReporting(db, 'u', 'a', {
+      action: 'report',
+      accountId,
+      installationId,
+      consentVersion,
+      events,
+    })
+  const hour = Math.floor(Date.now() / 86400000) * 24 - 30
+  const event = { kind: 'app_feature', id: randomUUID(), hour, action: 'matter_created' }
+  const totals = {
+    matters: 4,
+    mattersArchived: 1,
+    mattersEverCreated: 6,
+    documents: 7,
+    pages: 8,
+    bundles: 2,
+  }
+  const state = (sequence, values) => ({
+    id: randomUUID(),
+    hour,
+    kind: 'app_state',
+    schema_version: 1,
+    state: {
+      appVersion: '0.1.1',
+      platform: 'macos-arm64',
+      firstOpenedHour: null,
+      sequence,
+      totals: values,
+    },
+  })
+  await send(event, state(2, totals))
+  await send(event, state(3, null), state(1, { ...totals, matters: 99 }))
+  const rows = async (table) => (await db.execute('SELECT * FROM ' + table)).rows
+  assert.equal((await rows('desktop_activity_total'))[0].count, 1)
+  const days = await rows('desktop_activity_day')
+  assert.equal(days[0].count, 1)
+  assert.equal(days[0].day, Math.floor(hour / 24))
+  const { indiaDay } = await import('../lib/ai-reporting-retention.ts')
+  assert.equal(indiaDay(hour * 3600000 + 29 * 60000), days[0].day)
+  assert.equal(indiaDay(hour * 3600000 + 30 * 60000), days[0].day + 1)
+  assert.equal((await rows('ai_reporting_installation'))[0].matters, 4)
+  for (const extra of [
+    { name: 'secret' },
+    { action: 'unknown' },
+    { action: 'bundle_failed', reason: 'secret' },
+    { action: 'ocr_failed' },
+  ])
+    await assert.rejects(send({ ...event, ...extra }))
+  await updateAiReporting(db, 'u', 'a', { action: 'delete', accountId }, true)
+  for (const t of ['desktop_activity_day', 'desktop_activity_total', 'ai_reporting_event'])
+    assert.equal((await rows(t)).length, 0)
+  assert.equal((await rows('ai_reporting_installation'))[0].matters, null)
+})

@@ -763,7 +763,7 @@ async function verifyRelease() {
     assert.equal(feature[metric], (previous?.[metric] ?? 0) + 1)
   }
   await screen(staff, '/internal/ai-analytics', 'reporting-metrics', 1280)
-  await staff.page.getByRole('heading', { name: 'AI analytics', exact: true }).waitFor()
+  await staff.page.getByRole('heading', { name: 'App usage', exact: true }).waitFor()
   await owner.page.reload()
   await hydrated(owner.page)
   await owner.page.getByRole('button', { name: 'Delete my usage reports' }).click()
@@ -871,13 +871,14 @@ async function verifyGpuChecks() {
   assert.equal(await owner.page.getByRole('link', { name: 'GPU checks', exact: true }).count(), 0)
   await screen(staff, '/internal/ai-gpu-checks', 'graphics-diagnostics', 1280)
   await staff.page.getByRole('heading', { name: 'GPU checks', exact: true }).waitFor()
+  await staff.page.getByText('Filter reports', { exact: true }).click()
   await staff.page.getByLabel('From (UTC)').waitFor()
   await staff.page.getByLabel('Through (UTC)').waitFor()
   await staff.page.getByRole('columnheader', { name: 'Time (UTC)' }).waitFor()
   await staff.page.getByRole('combobox', { name: 'Outcome' }).selectOption('loader_missing')
   await staff.page.getByRole('button', { name: 'Apply filters' }).click()
   const gpuList = staff.page.getByRole('region', { name: 'Reports', exact: true })
-  await gpuList.getByText('Loader missing', { exact: true }).first().waitFor()
+  await gpuList.getByRole('cell', { name: 'Loader missing', exact: true }).first().waitFor()
   await gpuList
     .getByRole('button', { name: /^Details for/ })
     .first()
@@ -989,7 +990,7 @@ try {
   await api(unverified, installerApi, 'POST', {}, 403)
   await api(outsider, installerApi, 'GET', undefined, 404)
   await api(outsider, installerApi, 'POST', {}, 404)
-  await api(owner, '/api/internal/downloads', 'GET', undefined, 403)
+  await api(owner, `/api/internal/customers/${owner.id}/usage`, 'GET', undefined, 403)
   await api(owner, installerApi, 'POST', { platform: 'unsupported', version: '1.2.3' }, 422)
   await owner.page.getByRole('button', { name: 'Open navigation' }).click()
   await owner.page.getByRole('link', { name: 'Download app', exact: true }).click()
@@ -1160,10 +1161,10 @@ try {
     await installGuide.waitFor({ state: 'hidden' })
   }
   const downloads = await db.execute({
-    sql: 'SELECT id FROM desktop_download WHERE user_id = ?',
+    sql: 'SELECT version FROM desktop_download WHERE user_id = ?',
     args: [owner.id],
   })
-  assert.deepEqual(downloads.rows, [])
+  assert.ok(downloads.rows.some((row) => row.version === 'store'))
   note('Verified desktop download options and account authorization')
   await owner.page.getByRole('link', { name: 'Back to Home' }).click()
   await owner.page.getByRole('heading', { name: 'Activate your trial in CasePacket' }).waitFor()
@@ -1482,8 +1483,8 @@ try {
   await signIn(staff, '/internal/overview')
   await api(staff, installerApi, 'GET', undefined, 403)
   await api(staff, installerApi, 'POST', {}, 403)
-  const downloadHistory = await api(staff, '/api/internal/downloads')
-  assert.ok(downloadHistory.downloads.every((entry) => entry.userId !== owner.id))
+  const history = await api(staff, `/api/internal/customers/${owner.id}/timeline`)
+  assert.ok(history.items.some((row) => row.label === 'Asked for the installer'))
   const staffContext = await api(staff, '/api/portal/context')
   assert.equal(staffContext.staffRole, 'super_admin')
   assert.deepEqual(staffContext.accounts, [])
@@ -1608,7 +1609,32 @@ try {
   })
   assert.ok(audit.rows.some((r) => r.event_type === 'staff.ticket_replied'))
   assert.ok(audit.rows.some((r) => r.event_type === 'staff.ticket_status_changed'))
-  assert.ok(audit.rows.every((r) => r.event_detail === r.event_type))
+  // Status updates have a fixed from/to payload. Check all six transitions and reject any extra fields.
+  const transitions = [
+    'awaiting_customer',
+    'resolved',
+    'open',
+    'awaiting_support',
+    'awaiting_customer',
+    'resolved',
+    'closed',
+  ]
+  const statusEvent = 'staff.ticket_status_changed'
+  assert.deepEqual(
+    audit.rows
+      .filter((r) => r.event_type === statusEvent)
+      .map((r) => r.event_detail)
+      .sort(),
+    transitions
+      .slice(1)
+      .map((to, i) => JSON.stringify({ from: transitions[i], to }))
+      .sort(),
+  )
+  assert.ok(
+    audit.rows
+      .filter((r) => r.event_type !== statusEvent)
+      .every((r) => r.event_detail === r.event_type),
+  )
   note(
     'Staff ticket read/reply/status UI, five statuses, revocation/wrong-role denial, customer metadata privacy and audits',
   )
@@ -1982,11 +2008,11 @@ try {
   assert.ok(!JSON.stringify(activity).includes(marker), 'Activity excludes ticket message bodies')
   await api(staff, `/api/internal/account-activity/${staff.accounts[0].id}`, 'GET', undefined, 404)
   await screen(staff, '/internal/overview', 'super-admin-dashboard', 1280)
-  await staff.page.getByRole('heading', { name: 'Overview', level: 1, exact: true }).waitFor()
+  await staff.page.getByRole('heading', { name: 'Home', level: 1, exact: true }).waitFor()
   assert.equal(await staff.page.getByText('Desktop app connection', { exact: true }).count(), 0)
   assert.equal(await staff.page.getByRole('button', { name: 'Register desktop app' }).count(), 0)
   await staff.page.getByText('Registered', { exact: true }).waitFor()
-  const period = staff.page.getByRole('combobox', { name: 'Activity period', exact: true })
+  const period = staff.page.getByRole('combobox', { name: 'Sign-up period', exact: true })
   await assertInsetFocus(period)
   await period.press('ArrowDown')
   const currentPeriod = staff.page.getByRole('option', { name: 'Last 7 days', exact: true })
@@ -2011,8 +2037,10 @@ try {
   assert.equal((await period.textContent()).trim(), 'Last 30 days')
   await staff.page.getByRole('heading', { name: 'System health' }).waitFor()
   await screen(staff, '/internal/overview', 'super-admin-dashboard')
-  const accountType = staff.page.getByRole('combobox', { name: 'Account type', exact: true })
-  await staff.page.getByRole('heading', { name: 'Activity after sign-up' }).waitFor()
+  await staff.page.getByRole('heading', { name: 'Needs attention' }).waitFor()
+  await screen(staff, '/internal/customers', 'customer-activity-mobile')
+  const accountType = staff.page.getByRole('combobox', { name: 'Signed up as', exact: true })
+  await staff.page.getByRole('heading', { name: 'Customers' }).waitFor()
   assert.ok(
     await accountType.evaluate((el) =>
       [el, ...el.querySelectorAll('span')].every(
@@ -2021,8 +2049,8 @@ try {
     ),
     'Account type is fully readable on mobile',
   )
-  const allAccountTypes = staff.page.getByRole('option', { name: 'All account types', exact: true })
-  const firmAccountType = staff.page.getByRole('option', { name: 'Law firms', exact: true })
+  const allAccountTypes = staff.page.getByRole('option', { name: 'Any sign-up type', exact: true })
+  const firmAccountType = staff.page.getByRole('option', { name: 'Chamber or firm', exact: true })
   await accountType.click()
   assert.equal(await allAccountTypes.getAttribute('aria-selected'), 'true')
   await firmAccountType.click()
@@ -2034,10 +2062,13 @@ try {
   await firmAccountType.click()
   const accountSearch = staff.page.getByRole('searchbox')
   await assertInsetFocus(accountSearch)
-  await accountSearch.fill(`Verification ${run}`)
+  await accountType.click()
+  await allAccountTypes.click()
+  await accountSearch.fill(owner.email)
   await staff.page.getByRole('button', { name: 'Search', exact: true }).click()
-  await staff.page.getByRole('link', { name: `Verification ${run}`, exact: true }).click()
-  await staff.page.waitForURL(`**/internal/activity/${accountId}`)
+  await staff.page.locator(`a[href="/internal/customers/${owner.id}"]`).first().click()
+  await staff.page.getByRole('heading', { name: 'Journey' }).waitFor()
+  await staff.page.goto(origin + `/internal/activity/${accountId}`)
   await staff.page.getByRole('heading', { name: 'Activity timeline' }).waitFor()
   await screen(staff, `/internal/activity/${accountId}`, 'super-admin-account-activity')
   await staff.page.goto(`${origin}/internal/plans`)

@@ -438,4 +438,10 @@ The Nuxt deployment renders guides, discovery files, and Markdown on request. Th
 
 Successful public guide HTML and JSON responses use a 60-second Netlify cache keyed by query. A server process can reuse the published catalog and articles for 30 seconds, so allow about 90 seconds for an edit or unpublish to appear everywhere. Images use five minutes in the browser and an hour on Netlify. Publish replacements with a new media asset ID. Sitemap, Markdown and LLM endpoints read directly from SEOblog on each request.
 
+The guide sitemap lists primary categories and selected topics when the publishing manifest includes an eligible article in that collection. To add a topic with a distinct reading list, add its slug and introduction to `topics` in `shared/guide-listings.ts`. Other tag filters point to their shared category or the guide index as canonical. Subsequent pages keep their own cursor URLs. If the post list is unavailable, the sitemap still uses the article URLs from the manifest.
+
 After publishing, confirm that the canonical URL appears in `/sitemap.xml`, that `/llms.txt` links to the guide’s Markdown page and that `/llms-full.txt` contains its text. On a production deploy, request the same guide twice and inspect `Cache-Status` for a hit. Check that the guide and its listing use the same cover URL.
+
+## Desktop usage release order
+
+Apply migration 0065, deploy the portal, then release the desktop. Older portals permanently reject new actions. India dates use the beginning of each reported hour, so 18:00–18:59 UTC stays on the earlier day.

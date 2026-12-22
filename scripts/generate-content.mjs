@@ -128,7 +128,11 @@ export function renderProductMarkdown(config) {
     '',
     ...bundleExamples(homepage),
     '',
-    '## Trial, privacy and limitations',
+    '[Start a free 7-day trial](' +
+      new URL('/sign-up', homepage).href +
+      '). ' +
+      facts.trialStart +
+      ' No payment details are needed.',
     '',
     ...facts.qualifications.map((qualification) => '- ' + qualification),
     '',

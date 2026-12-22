@@ -160,7 +160,7 @@ response-header rules.
 
 The following discovery resources are available on an indexable build.
 
-- `robots.txt` points to `sitemap.xml` and allows public content to be crawled by search engines and OpenAI's search crawler. The sitemap lists the homepage, six feature pages, three policy pages and eligible guides on the server deployment.
+- `robots.txt` points to `sitemap.xml` and allows public content to be crawled by search engines and OpenAI's search crawler. The sitemap lists the homepage, the registered feature pages, three policy pages and eligible guides on the server deployment.
 - `llms.txt` links to the public homepage, workflow, worked example, FAQ, feature guides, policies and text exports. Its production response carries `X-Robots-Tag: noindex, follow`.
 - `index.md` covers the desktop workflows, limitations, trial terms and the same FAQ answers as the homepage. Links in this overview stay within the public page inventory.
 - `llms-full.txt` contains the same product overview. At runtime, the Nuxt server adds eligible published guides to the sitemap and both LLM text responses.

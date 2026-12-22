@@ -526,6 +526,19 @@ export const aiReportingInstallation = sqliteTable(
     enabled: integer('enabled', { mode: 'boolean' }).notNull(),
     featureActivity: integer('feature_activity', { mode: 'boolean' }).notNull().default(false),
     diagnostics: integer('diagnostics', { mode: 'boolean' }).notNull().default(true),
+    firstReportedAt: integer('first_reported_at'),
+    firstOpenedAt: integer('first_opened_at'),
+    appVersion: text('app_version'),
+    appPlatform: text('app_platform'),
+    stateSequence: integer('state_sequence'),
+    stateReceivedAt: integer('state_received_at'),
+    firstMatterSeenAt: integer('first_matter_seen_at'),
+    matters: integer('matters'),
+    mattersArchived: integer('matters_archived'),
+    mattersEverCreated: integer('matters_ever_created'),
+    documents: integer('documents'),
+    pages: integer('pages'),
+    bundles: integer('bundles'),
     lastReportedAt: integer('last_reported_at'),
     enrollmentSource: text('enrollment_source', {
       enum: ['legacy', 'explicit', 'default', 'required'],
@@ -597,6 +610,7 @@ export const aiReportingEvent = sqliteTable(
     installationId: text('installation_id')
       .notNull()
       .references(() => aiReportingInstallation.id, { onDelete: 'cascade' }),
+    reason: text('reason'),
     id: text('id').notNull(),
     modelId: text('model_id').notNull(),
     kind: text('kind', {
@@ -855,4 +869,34 @@ export const requestLimit = sqliteTable(
       sql`${table.scope} <> 'download_link_email' OR ${table.requestCount} BETWEEN 1 AND 3`,
     ),
   ],
+)
+
+export const desktopActivityDay = sqliteTable(
+  'desktop_activity_day',
+  {
+    installationId: text('installation_id')
+      .notNull()
+      .references(() => aiReportingInstallation.id, { onDelete: 'cascade' }),
+    action: text('action').notNull(),
+    count: integer('count').notNull(),
+    day: integer('day').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.installationId, t.day, t.action] }),
+    index('desktop_day_idx').on(t.day, t.action, t.installationId),
+  ],
+)
+
+export const desktopActivityTotal = sqliteTable(
+  'desktop_activity_total',
+  {
+    installationId: text('installation_id')
+      .notNull()
+      .references(() => aiReportingInstallation.id, { onDelete: 'cascade' }),
+    action: text('action').notNull(),
+    count: integer('count').notNull(),
+    firstAt: integer('first_at').notNull(),
+    lastAt: integer('last_at').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.installationId, t.action] })],
 )

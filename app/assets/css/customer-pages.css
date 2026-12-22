@@ -1,8 +1,4 @@
 /* Task pages share the customer shell and Studio palette. */
-.customer-portal .customer-page {
-  max-width: 1184px;
-}
-
 .customer-page-columns {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 240px;
@@ -111,7 +107,7 @@
   justify-items: start;
   gap: 12px;
   border: 1px solid var(--rule-soft);
-  border-radius: 8px;
+  border-radius: var(--radius);
   padding: 32px;
   background: var(--surface);
 }
@@ -563,6 +559,7 @@ li > .installation-warning {
   gap: 32px;
 }
 .support-inbox {
+  container-type: inline-size;
   min-width: 0;
 }
 .support-ticket-list {
@@ -628,6 +625,7 @@ li > .installation-warning {
   margin-inline-start: auto;
 }
 .customer-chat-message {
+  overflow-wrap: anywhere;
   min-width: 0;
   padding: 12px;
   border-radius: var(--radius-sm);
@@ -847,9 +845,10 @@ li > .installation-warning {
 }
 
 .customer-computer-entry {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  padding-inline: 12px;
+  overflow-wrap: anywhere;
+}
+.customer-computer-entry + .customer-computer-entry {
+  border-top: 1px solid var(--border);
 }
 
 .usage-reporting-panel,
@@ -858,7 +857,18 @@ li > .installation-warning {
 }
 
 .usage-reporting-note {
-  margin-top: 16px;
+  display: grid;
+  gap: 8px;
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+.usage-reporting-note h3:not(:first-child) {
+  margin-top: 12px;
+}
+.usage-reporting-note p {
+  max-width: 72ch;
+  line-height: 1.65;
   color: var(--text-muted);
 }
 
@@ -884,12 +894,56 @@ li > .installation-warning {
   content: '';
 }
 
+.ticket-date-label {
+  display: none;
+}
+@media (min-width: 768px) {
+  .portal-page-actions.support-jump {
+    display: none;
+  }
+}
+@container (max-width: 440px) {
+  .customer-ticket-table thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .customer-ticket-table tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    padding-block: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .customer-ticket-table tr:last-child {
+    border-bottom: 0;
+  }
+  .customer-ticket-table .ui-table td {
+    block-size: auto;
+    border: 0;
+    padding: 0;
+  }
+  .customer-ticket-table td:first-child {
+    flex-basis: 100%;
+    min-width: 0;
+  }
+  .ticket-date-label {
+    display: inline;
+  }
+  .customer-ticket-table td:last-child {
+    color: var(--text-muted);
+    font-size: var(--type-13);
+  }
+}
 .customer-ticket-table {
   margin-top: 16px;
 }
 
 .customer-ticket-table :is(th, td):first-child {
-  min-width: 160px;
+  width: 46%;
 }
 
 .support-inbox .support-empty {

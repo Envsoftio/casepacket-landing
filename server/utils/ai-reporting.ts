@@ -5,6 +5,7 @@ import {
   clearInventorySnapshot,
   configuredAggregateRetention,
   firstReportingDay,
+  indiaDay,
   reportingRetention,
   reportingRetentionWrites,
 } from '../../lib/ai-reporting-retention.ts'
@@ -49,7 +50,7 @@ const kinds = new Set([
   'app_feature',
   ...transferSignals,
 ])
-const appActions = new Set([
+export const appActions = new Set([
   'matter_created',
   'document_imported',
   'bundle_submitted',
@@ -57,6 +58,20 @@ const appActions = new Set([
   'ocr_submitted',
   'compression_submitted',
   'ocr_review_saved',
+  'app_started',
+  'workspace_created',
+  'matter_restored',
+  'matter_deleted',
+  'bundle_completed',
+  'bundle_failed',
+  'ocr_completed',
+  'ocr_failed',
+  'import_failed',
+  'bundle_saved',
+  'backup_saved',
+  'document_printed',
+  'pages_edited',
+  'chronology_edited',
 ])
 const factsFeatures = [
   'AIQ-40',
@@ -88,7 +103,7 @@ const localFeatures = new Set([
   'AI-16',
   'later_filings',
 ])
-const features = new Set([...modelFeatures, ...localFeatures])
+export const features = new Set([...modelFeatures, ...localFeatures])
 const reviewFeatures = new Set(['AI-01', 'AI-02', 'AI-03', 'AI-04', 'AI-05', 'AI-08', 'AI-14'])
 const outcomes = new Set(['completed', 'partial', 'cancelled', 'deferred', 'failed'])
 const attemptOutcomes = new Set([
@@ -295,6 +310,68 @@ function inventoryData(record: unknown, currentHour: number, cutoff: number) {
 
 function eventData(record: unknown, currentHour: number, cutoff: number) {
   const kind = (record as { kind?: unknown } | null)?.kind
+  if (kind === 'app_state') {
+    const { id, hour, schema_version, state } = exact(record, [
+      'id',
+      'hour',
+      'schema_version',
+      'kind',
+      'state',
+    ])
+    const { sequence, appVersion, platform, firstOpenedHour, totals } = exact(state, [
+      'sequence',
+      'appVersion',
+      'platform',
+      'firstOpenedHour',
+      'totals',
+    ])
+    const uint = (v: unknown): v is number =>
+      typeof v === 'number' && Number.isSafeInteger(v) && v >= 0
+    if (
+      typeof id !== 'string' ||
+      !uuid.test(id) ||
+      schema_version !== 1 ||
+      !uint(hour) ||
+      hour > currentHour + 1 ||
+      hour < Math.floor(cutoff / HOUR) ||
+      !uint(sequence) ||
+      !sequence ||
+      typeof appVersion !== 'string' ||
+      !/^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(appVersion) ||
+      typeof platform !== 'string' ||
+      !platforms.has(platform) ||
+      (firstOpenedHour !== null && (!uint(firstOpenedHour) || firstOpenedHour > hour))
+    )
+      applicationFailure(422)
+    const names = [
+      'matters',
+      'mattersArchived',
+      'mattersEverCreated',
+      'documents',
+      'pages',
+      'bundles',
+    ]
+    const values =
+      totals === null
+        ? names.map(() => null)
+        : names.map((k) => {
+            const v = exact(totals, names)[k]
+            if (!uint(v) || v > 2147483647) applicationFailure(422)
+            return v
+          })
+    return {
+      kind,
+      id,
+      hour,
+      stateValues: [
+        sequence,
+        appVersion,
+        platform,
+        firstOpenedHour === null ? null : firstOpenedHour * HOUR,
+        ...values,
+      ],
+    }
+  }
   if (kind === 'gpu_check') return gpuCheckEvent(record, currentHour, Math.floor(cutoff / HOUR))
   if (kind === 'model_attempt') return attemptData(record, currentHour, cutoff)
   if (kind === 'model_inventory') return inventoryData(record, currentHour, cutoff)
@@ -356,7 +433,19 @@ function eventData(record: unknown, currentHour: number, cutoff: number) {
   if (kind === 'app_feature') keys.push('action')
   if (kind === 'reporting_gap') keys.push('count')
   if (hasModel) keys.push('model')
+  const failed =
+    kind === 'app_feature' &&
+    ['bundle_failed', 'ocr_failed', 'import_failed'].includes((record as { action: string }).action)
+  if (failed) keys.push('reason')
   const item = exact(record, keys)
+  if (
+    failed &&
+    (typeof item.reason !== 'string' ||
+      !['too_large', 'password_protected', 'damaged', 'unsupported', 'no_space', 'other'].includes(
+        item.reason,
+      ))
+  )
+    applicationFailure(422)
   const { id, hour } = item
   if (
     typeof id !== 'string' ||
@@ -406,6 +495,7 @@ function eventData(record: unknown, currentHour: number, cutoff: number) {
       modelId: 'app',
       jobId: null,
       feature: item.action,
+      reason: typeof item.reason === 'string' ? item.reason : null,
       outcome: null,
       durationMs: null,
       executed: null,
@@ -518,6 +608,14 @@ export async function updateAiReporting(
         },
         ...(deleting
           ? [
+              ...['day', 'total'].map((t) => ({
+                sql: `DELETE FROM desktop_activity_${t} WHERE installation_id IN (${scopedInstallations})`,
+                args: [accountId, userId],
+              })),
+              {
+                sql: 'UPDATE ai_reporting_installation SET first_reported_at=NULL,first_opened_at=NULL,app_version=NULL,app_platform=NULL,state_sequence=NULL,state_received_at=NULL,first_matter_seen_at=NULL,matters=NULL,matters_archived=NULL,matters_ever_created=NULL,documents=NULL,pages=NULL,bundles=NULL WHERE account_id=? AND user_id=?',
+                args: [accountId, userId],
+              },
               ...['daily_usage', 'model_attempt', 'event', 'gpu_check'].map((table) => ({
                 sql: `DELETE FROM ai_reporting_${table} WHERE installation_id IN (${scopedInstallations})`,
                 args: [accountId, userId],
@@ -566,7 +664,9 @@ export async function updateAiReporting(
     } = await db.execute({
       sql: `INSERT INTO ai_reporting_installation
           (id,account_id,user_id,enabled,diagnostics,feature_activity,consent_version,updated_at,enrollment_source)
-        SELECT ?1,?2,?3,1,1,1,1,?4,'required'
+        SELECT ?1,?2,?3,1,1,1,
+          CASE WHEN EXISTS(SELECT 1 FROM ai_reporting_opt_out WHERE account_id=?2 AND user_id=?3) THEN 2 ELSE 1 END,
+          ?4,'required'
         WHERE EXISTS (SELECT 1 FROM account_membership WHERE account_id=?2 AND user_id=?3)
         ON CONFLICT(id) DO UPDATE SET enabled=1,diagnostics=1,feature_activity=1,
           consent_version=consent_version+CASE WHEN enabled=1 AND diagnostics=1 AND feature_activity=1 THEN 0 ELSE 1 END,
@@ -741,6 +841,7 @@ export async function updateAiReporting(
         if (event?.kind === 'reporting_gap') return false
         const isFeature = [
           'app_feature',
+          'app_state',
           'job_requested',
           'job_terminal',
           'model_attempt',
@@ -753,6 +854,18 @@ export async function updateAiReporting(
     const aggregateDays = configuredAggregateRetention()
     await tx.batch(reportingRetentionWrites(now, aggregateDays))
     for (const item of events) {
+      if ('stateValues' in item && item.stateValues) {
+        await tx.execute({
+          sql: `UPDATE ai_reporting_installation SET state_received_at=?1,state_sequence=?2,app_version=?3,app_platform=?4,first_opened_at=coalesce(first_opened_at,case when not exists(
+            select 1 from ai_reporting_opt_out o where o.user_id=ai_reporting_installation.user_id
+            and o.account_id=ai_reporting_installation.account_id and o.updated_at>=?5) then ?5 end),
+ first_matter_seen_at=coalesce(first_matter_seen_at,case when ?6>0 or ?7>0 or ?8>0 then ?1 end),
+ matters=coalesce(?6,matters),matters_archived=coalesce(?7,matters_archived),matters_ever_created=coalesce(?8,matters_ever_created),documents=coalesce(?9,documents),pages=coalesce(?10,pages),bundles=coalesce(?11,bundles) WHERE id=?12 AND (state_sequence IS NULL OR state_sequence<?2)`,
+          args: [now, ...item.stateValues, installation],
+        })
+        accepted.push(item.id)
+        continue
+      }
       if ('gpuCheck' in item) {
         await tx.execute({
           sql: `INSERT INTO ai_reporting_gpu_check (installation_id,id,hour,received_at,report)
@@ -838,8 +951,8 @@ export async function updateAiReporting(
       const saved = await tx.execute({
         sql: `INSERT OR IGNORE INTO ai_reporting_event
           (installation_id, id, model_id, kind, hour, received_at, job_id, feature, outcome, duration_ms, executed, used_models, fallback, execution_kind,
-           review_accepted, review_edited, review_rejected, dropped_events)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           review_accepted, review_edited, review_rejected, dropped_events,reason)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         args: [
           installation,
           item.id,
@@ -859,9 +972,30 @@ export async function updateAiReporting(
           'review' in item ? (item.review?.edited ?? null) : null,
           'review' in item ? (item.review?.rejected ?? null) : null,
           'droppedEvents' in item ? item.droppedEvents : null,
+          'reason' in item ? item.reason : null,
         ],
       })
       accepted.push(item.id)
+      const action =
+        item.kind === 'app_feature'
+          ? item.feature
+          : item.kind === 'app_foreground'
+            ? 'active_hour'
+            : item.kind === 'job_requested'
+              ? 'ai_requested'
+              : item.kind === 'job_terminal' && item.outcome === 'failed'
+                ? 'ai_failed'
+                : null
+      if (saved.rowsAffected === 1 && action) {
+        await tx.execute({
+          sql: 'INSERT INTO desktop_activity_day(installation_id,action,count,day) VALUES (?,?,1,?) ON CONFLICT DO UPDATE SET count=count+1',
+          args: [installation, action, indiaDay(item.hour * HOUR)],
+        })
+        await tx.execute({
+          sql: 'INSERT INTO desktop_activity_total(installation_id,action,count,first_at,last_at) VALUES (?,?,1,?3,?3) ON CONFLICT DO UPDATE SET count=count+1,first_at=min(first_at,excluded.first_at),last_at=max(last_at,excluded.last_at)',
+          args: [installation, action, item.hour * HOUR],
+        })
+      }
       const day = Math.floor(item.hour / 24)
       if (
         saved.rowsAffected === 1 &&
@@ -907,7 +1041,7 @@ export async function updateAiReporting(
     for (const id of accepted) rejected.delete(id)
     if (accepted.length) {
       await tx.execute({
-        sql: 'UPDATE ai_reporting_installation SET last_reported_at=? WHERE id=?',
+        sql: 'UPDATE ai_reporting_installation SET last_reported_at=?1,first_reported_at=coalesce(first_reported_at,?1) WHERE id=?2',
         args: [now, installation],
       })
     }
@@ -951,6 +1085,8 @@ export async function hasAiReportingOptOut(db: Client, userId: string, accountId
   return rows.length > 0
 }
 
+const customerComputers =
+  '(SELECT * FROM ai_reporting_installation WHERE user_id NOT IN (SELECT user_id FROM staff_access))'
 async function readAttemptMetrics(
   db: Client,
   boundary: number,
@@ -960,7 +1096,7 @@ async function readAttemptMetrics(
   const attempts = await db.execute({
     sql: `WITH recent AS (
         SELECT t.* FROM ai_reporting_model_attempt t
-        JOIN ai_reporting_installation i ON i.id=t.installation_id
+        JOIN ${customerComputers} i ON i.id=t.installation_id
         WHERE i.enabled=1 AND i.feature_activity=1 AND t.hour>=?1 AND t.received_at>=?2
           AND (?3 IS NULL OR t.installation_id=?3)
       ), durations AS (
@@ -1033,7 +1169,7 @@ async function readDesktopUsage(
         COUNT(DISTINCT e.hour) AS foreground_hours,
         COUNT(DISTINCT e.hour / 24) AS active_days,
         MAX(e.hour) AS last_hour
-      FROM ai_reporting_event e JOIN ai_reporting_installation i ON i.id=e.installation_id
+      FROM ai_reporting_event e JOIN ${customerComputers} i ON i.id=e.installation_id
       JOIN account_membership m ON m.account_id=i.account_id AND m.user_id=i.user_id
       WHERE e.kind='app_foreground' AND i.enabled=1 AND e.hour>=? AND e.received_at>=?
         AND e.hour<=? AND (? IS NULL OR (i.account_id=? AND i.user_id=?))`,
@@ -1073,7 +1209,7 @@ export async function readAiReportUsage(db: Client, days: number) {
            SUM(d.deterministic) AS deterministic, SUM(d.cached) AS cached,
            SUM(d.review_accepted) AS review_accepted, SUM(d.review_edited) AS review_edited,
            SUM(d.review_rejected) AS review_rejected
-      FROM ai_reporting_daily_usage d JOIN ai_reporting_installation i ON i.id=d.installation_id
+      FROM ai_reporting_daily_usage d JOIN ${customerComputers} i ON i.id=d.installation_id
      WHERE i.enabled=1 AND i.feature_activity=1 AND d.day>=?
      GROUP BY feature ORDER BY feature`,
     args: [featureStart],
@@ -1081,7 +1217,7 @@ export async function readAiReportUsage(db: Client, days: number) {
   // Count people once across devices. Keep app actions out of AI job totals.
   const actions = await db.execute({
     sql: `SELECT e.feature, COUNT(*) AS actions, COUNT(DISTINCT i.user_id) AS users
-      FROM ai_reporting_event e JOIN ai_reporting_installation i ON i.id=e.installation_id
+      FROM ai_reporting_event e JOIN ${customerComputers} i ON i.id=e.installation_id
       WHERE e.kind='app_feature' AND i.enabled=1 AND i.feature_activity=1
         AND e.hour BETWEEN ? AND ? AND e.received_at>=?
       GROUP BY e.feature ORDER BY actions DESC,e.feature`,
@@ -1091,7 +1227,7 @@ export async function readAiReportUsage(db: Client, days: number) {
   const tokenUsage = await db.execute({
     sql: `SELECT a.feature, a.model_id, COUNT(*) AS attempts, COUNT(a.prompt_tokens) AS measured,
         SUM(a.prompt_tokens) AS prompt, SUM(a.generated_tokens) AS generated
-      FROM ai_reporting_model_attempt a JOIN ai_reporting_installation i ON i.id=a.installation_id
+      FROM ai_reporting_model_attempt a JOIN ${customerComputers} i ON i.id=a.installation_id
       WHERE i.enabled=1 AND i.feature_activity=1 AND a.inference_ms IS NOT NULL
         AND a.model_id<>? AND a.hour BETWEEN ? AND ? AND a.received_at>=?
       GROUP BY a.feature,a.model_id ORDER BY SUM(a.prompt_tokens+a.generated_tokens) DESC,a.feature,a.model_id`,
@@ -1100,11 +1236,11 @@ export async function readAiReportUsage(db: Client, days: number) {
   const models = await db.execute({
     sql: `WITH recent AS (
         SELECT e.*,i.account_id,i.feature_activity FROM ai_reporting_event e
-          JOIN ai_reporting_installation i ON i.id=e.installation_id
+          JOIN ${customerComputers} i ON i.id=e.installation_id
          WHERE i.enabled=1 AND e.received_at>=?2
       ), snapshots AS (
         SELECT id AS installation_id,account_id,inventory_releases AS releases
-        FROM ai_reporting_installation
+        FROM ${customerComputers}
         WHERE enabled=1 AND inventory_received_at>=?2 AND inventory_hour>=?3
       ), legacy_inventory AS (
         SELECT installation_id,model_id, account_id, kind, ROW_NUMBER() OVER
@@ -1158,7 +1294,7 @@ export async function readAiReportUsage(db: Client, days: number) {
     sql: `WITH inventory AS (SELECT json_extract(release.value,'$.modelId') AS model_id,
           json_extract(release.value,'$.releaseSha256') AS sha256,
           COUNT(*) AS installations, COUNT(DISTINCT i.account_id) AS accounts
-       FROM ai_reporting_installation i JOIN json_each(i.inventory_releases) release
+       FROM ${customerComputers} i JOIN json_each(i.inventory_releases) release
        WHERE i.enabled=1 AND i.inventory_received_at>=? AND i.inventory_hour>=?
        GROUP BY model_id,sha256)
        SELECT inventory.*, r.source_url FROM inventory
@@ -1171,10 +1307,10 @@ export async function readAiReportUsage(db: Client, days: number) {
       sql: `WITH states AS (
         SELECT account_id, MAX(enabled) AS enabled,
           MAX(CASE WHEN enabled=1 THEN last_reported_at END) AS last_report
-        FROM ai_reporting_installation GROUP BY account_id
+        FROM ${customerComputers} GROUP BY account_id
       ), activity AS (
         SELECT i.account_id,i.user_id,MAX(e.hour) AS last_hour FROM ai_reporting_event e
-        JOIN ai_reporting_installation i ON i.id=e.installation_id
+        JOIN ${customerComputers} i ON i.id=e.installation_id
         WHERE i.enabled=1 AND i.feature_activity=1 AND e.executed=1 AND e.received_at>=?1
           AND e.hour>=MIN(?2,?3,?4) GROUP BY i.account_id,i.user_id
       ) SELECT
@@ -1186,7 +1322,7 @@ export async function readAiReportUsage(db: Client, days: number) {
       (SELECT COUNT(*) FROM states WHERE last_report<?5) AS offline,
       (SELECT COUNT(*) FROM customer_account a LEFT JOIN states s ON s.account_id=a.id
         WHERE s.account_id IS NULL OR (s.enabled=1 AND s.last_report IS NULL)) AS never_reported,
-      (SELECT COUNT(DISTINCT account_id) FROM ai_reporting_installation
+      (SELECT COUNT(DISTINCT account_id) FROM ${customerComputers}
         WHERE enabled=1 AND diagnostics=1 AND inventory_ai_enabled=1 AND inventory_received_at>=?1) AS ai_enabled,
       (SELECT COUNT(DISTINCT account_id) FROM activity WHERE last_hour>=?2) AS active,
       (SELECT COUNT(DISTINCT user_id) FROM activity WHERE last_hour>=?2) AS active_users,
@@ -1204,14 +1340,14 @@ export async function readAiReportUsage(db: Client, days: number) {
   const health = await db.execute({
     sql: `WITH recent AS (
           SELECT e.kind,e.hour,e.received_at,e.dropped_events FROM ai_reporting_event e
-          JOIN ai_reporting_installation i ON i.id=e.installation_id
+          JOIN ${customerComputers} i ON i.id=e.installation_id
           WHERE i.enabled=1 AND e.hour>=?1 AND e.received_at>=?2
           ), receipt AS (
             SELECT hour,received_at FROM recent
             UNION ALL SELECT a.hour,a.received_at FROM ai_reporting_model_attempt a
-              JOIN ai_reporting_installation i ON i.id=a.installation_id
+              JOIN ${customerComputers} i ON i.id=a.installation_id
               WHERE i.enabled=1 AND i.feature_activity=1 AND a.hour>=?1 AND a.received_at>=?2
-            UNION ALL SELECT inventory_hour,inventory_received_at FROM ai_reporting_installation
+            UNION ALL SELECT inventory_hour,inventory_received_at FROM ${customerComputers}
               WHERE enabled=1 AND inventory_hour>=?1 AND inventory_received_at>=?2
           )
           SELECT kind AS signal,COUNT(*) AS count FROM recent
@@ -1219,7 +1355,7 @@ export async function readAiReportUsage(db: Client, days: number) {
           UNION ALL SELECT 'reporting_gap',COALESCE(SUM(dropped_events),0) FROM recent WHERE kind='reporting_gap'
           UNION ALL SELECT 'received_delayed',COUNT(*) FROM receipt WHERE received_at-hour*3600000>=7200000
           UNION ALL SELECT 'rejected_current_hour',COALESCE(SUM(rejected_events),0)
-            FROM ai_reporting_installation WHERE enabled=1 AND ingest_hour=?4`,
+            FROM ${customerComputers} WHERE enabled=1 AND ingest_hour=?4`,
     args: [
       boundary,
       now - reportingRetention,
@@ -1233,7 +1369,7 @@ export async function readAiReportUsage(db: Client, days: number) {
         sql: `SELECT d.day, d.feature, SUM(d.requested) AS requested, SUM(d.terminal) AS terminal,
             SUM(d.failed) AS failed
           FROM ai_reporting_daily_usage d
-          JOIN ai_reporting_installation i ON i.id=d.installation_id
+          JOIN ${customerComputers} i ON i.id=d.installation_id
           WHERE i.enabled=1 AND i.feature_activity=1 AND d.day BETWEEN ?1 AND ?2
           GROUP BY d.day, d.feature`,
         args: [featureStart, today],
@@ -1241,13 +1377,13 @@ export async function readAiReportUsage(db: Client, days: number) {
       {
         sql: `WITH failures AS (
           SELECT e.hour, CASE WHEN e.kind='test_failed' THEN 'self_test' ELSE 'download' END AS source
-          FROM ai_reporting_event e JOIN ai_reporting_installation i ON i.id=e.installation_id
+          FROM ai_reporting_event e JOIN ${customerComputers} i ON i.id=e.installation_id
           WHERE i.enabled=1 AND e.received_at>=?1 AND e.hour BETWEEN ?2 AND ?3
             AND e.kind IN ('test_failed','download_network','download_storage','download_integrity',
               'download_source','download_policy','download_failed')
           UNION ALL
           SELECT a.hour, 'runtime' FROM ai_reporting_model_attempt a
-          JOIN ai_reporting_installation i ON i.id=a.installation_id
+          JOIN ${customerComputers} i ON i.id=a.installation_id
           WHERE i.enabled=1 AND i.feature_activity=1 AND a.received_at>=?1 AND a.hour BETWEEN ?2 AND ?3
             AND a.outcome IN ('failed','timed_out')
         )

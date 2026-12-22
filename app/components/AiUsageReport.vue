@@ -6,7 +6,12 @@ import AiDailyChart from './AiDailyChart.vue'
 import { playMotion } from '~/composables/useMotion'
 import type { readAiReportUsage } from '~~/server/utils/ai-reporting'
 
-const props = defineProps<{ usage: Awaited<ReturnType<typeof readAiReportUsage>> }>()
+const props = defineProps<{
+  usage: Awaited<ReturnType<typeof readAiReportUsage>> & {
+    modelNames: Record<string, string>
+    canViewCustomers: boolean
+  }
+}>()
 const sectionTabs = ref<{ $el: HTMLElement }>()
 let indicatorMotion: Animation | undefined
 
@@ -35,21 +40,10 @@ async function moveTabIndicator() {
 
 onBeforeUnmount(() => indicatorMotion?.cancel())
 
-const appLabels: Record<string, string> = {
-  matter_created: 'Matters created',
-  document_imported: 'Documents imported',
-  bundle_submitted: 'Bundle builds submitted',
-  preflight_submitted: 'Preflight checks submitted',
-  ocr_submitted: 'OCR jobs submitted',
-  compression_submitted: 'Compression jobs submitted',
-  ocr_review_saved: 'OCR reviews accepted',
-}
-const modelNames: Record<string, string> = {
-  'qwen3.5-2b': 'Essential',
-  'qwen3.5-4b': 'Balanced',
-  'qwen3.5-9b': 'Advanced',
-  'qwen3.5-27b': 'Professional',
-  'multilingual-e5-small-q8': 'Search model',
+import { appLabels } from '~/utils/app-labels'
+const modelNames = computed(() => props.usage.modelNames)
+function customers(action: string) {
+  return { path: '/internal/customers', query: { action, days: String(props.usage.days) } }
 }
 const healthLabels: Record<string, string> = {
   installed: 'Verified installs',
@@ -120,21 +114,9 @@ const tokens = computed(() =>
 )
 const metrics = computed(() => [
   {
-    label: 'Active desktop users',
-    value: count(props.usage.desktop.users),
-    detail: 'App in the foreground at least once',
-  },
-  {
     label: 'Local AI users',
     value: count(props.usage.coverage.activeUsers),
     detail: 'People who ran a model, across devices',
-  },
-  {
-    label: 'Measured tokens',
-    value: tokens.value.measured ? count(tokens.value.prompt + tokens.value.generated) : '—',
-    detail: tokens.value.measured
-      ? count(tokens.value.prompt) + ' prompt · ' + count(tokens.value.generated) + ' generated'
-      : 'No token counts reported',
   },
   {
     label: 'Accounts using AI',
@@ -150,7 +132,7 @@ const metrics = computed(() => [
     label: 'Completion rate',
     value: completionRate.value,
     detail:
-      count(totals.value.completed) + ' of ' + count(totals.value.terminal) + ' reported outcomes',
+      count(totals.value.completed) + ' of ' + count(totals.value.terminal) + ' finished jobs',
   },
 ])
 const percent = new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 1 })
@@ -180,7 +162,7 @@ const featureOptions = computed(() => {
   const ids = new Set(props.usage.trends.featureBreakdown.map((row) => row.feature))
   if (selectedFeature.value) ids.add(selectedFeature.value)
   return [...ids]
-    .map((id) => ({ id, label: features[id] ?? id }))
+    .map((id) => ({ id, label: features[id] ?? 'Other AI feature' }))
     .sort((a, b) => a.label.localeCompare(b.label, 'en'))
 })
 const featureChartDays = computed(() => {
@@ -229,43 +211,27 @@ const healthTrend = computed(() => [
     failure: true,
   },
 ])
-const sections = ['Features', 'App activity', 'Tokens', 'Models', 'Health', 'Coverage']
+const sections = ['App activity', 'AI features', 'Technical details']
 </script>
 
 <template>
-  <section class="space-y-5" aria-label="AI usage report">
-    <dl class="portal-counts mt-0! grid-cols-2! lg:grid-cols-3!">
-      <div v-for="metric in metrics" :key="metric.label" class="min-w-0">
-        <dt class="text-sm font-medium text-casepacket-muted">{{ metric.label }}</dt>
-        <dd class="mt-2 break-words text-3xl font-semibold tabular-nums">{{ metric.value }}</dd>
-        <dd class="mt-1 text-xs text-casepacket-muted">{{ metric.detail }}</dd>
-      </div>
-    </dl>
+  <section class="space-y-5" aria-labelledby="usage-report">
+    <h2 class="sr-only" id="usage-report">Usage report</h2>
 
     <div
       class="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 text-sm text-casepacket-muted"
     >
       <p>
-        Last {{ usage.days }} UTC days. People can use several features. Tests and diagnostics are
+        Last {{ usage.days }} days (UTC). People can use several features. Tests and diagnostics are
         excluded from feature use.
-      </p>
-      <p v-if="usage.healthAlerts[0]" class="font-medium">
-        {{ alertCount }} health alerts · Latest {{ alertLabels[usage.healthAlerts[0].metric] }}
-      </p>
-      <p v-if="usage.coverage.droppedEvents" class="font-medium">
-        Desktops reported {{ count(usage.coverage.droppedEvents) }} missing events.
       </p>
     </div>
 
-    <TabsRoot
-      default-value="Features"
-      class="min-w-0 rounded-xl border border-casepacket-rule bg-casepacket-surface"
-      @update:model-value="moveTabIndicator"
-    >
+    <TabsRoot default-value="App activity" class="min-w-0" @update:model-value="moveTabIndicator">
       <TabsList
         ref="sectionTabs"
         aria-label="AI report sections"
-        class="motion-report-tabs flex flex-wrap gap-x-2 border-b border-casepacket-rule px-2 sm:px-4"
+        class="motion-report-tabs flex flex-wrap gap-x-2 border-b border-casepacket-rule"
       >
         <TabsTrigger
           v-for="section in sections"
@@ -273,21 +239,36 @@ const sections = ['Features', 'App activity', 'Tokens', 'Models', 'Health', 'Cov
           :value="section"
           class="border-b-2 border-transparent px-2 py-3 text-sm font-medium text-casepacket-muted hover:text-casepacket-accent focus-visible:outline-2 focus-visible:-outline-offset-2 data-[state=active]:border-casepacket-accent data-[state=active]:text-casepacket-accent sm:px-3"
         >
-          {{ section === 'Features' ? 'AI features' : section
-          }}<span v-if="section === 'Health' && usage.healthAlerts.length" class="ml-1 tabular-nums"
+          {{ section
+          }}<span
+            v-if="section === 'Technical details' && usage.healthAlerts.length"
+            class="ml-1 tabular-nums"
             >({{ alertCount }})</span
           >
         </TabsTrigger>
       </TabsList>
 
-      <TabsContent value="Features" class="p-4 sm:p-6">
+      <TabsContent value="AI features" class="pt-5">
+        <dl class="grid grid-cols-2 gap-4 lg:grid-cols-4 mb-6">
+          <div v-for="metric in metrics" :key="metric.label" class="min-w-0">
+            <dt class="text-sm font-medium text-casepacket-muted">{{ metric.label }}</dt>
+            <dd class="mt-2 break-words text-2xl font-semibold tabular-nums">
+              <NuxtLink
+                v-if="usage.canViewCustomers && metric.label === 'Local AI users'"
+                :to="customers('ai_executed')"
+                class="ui-data-link"
+                >{{ metric.value }}</NuxtLink><template v-else>{{ metric.value }}</template>
+            </dd>
+            <dd class="mt-1 text-xs text-casepacket-muted">{{ metric.detail }}</dd>
+          </div>
+        </dl>
         <AiDailyChart
           title="Feature activity over time"
           compare
           :description="
             usage.trends.featureDays.length < usage.days
-              ? `Failure rate is failed jobs divided by reported outcomes for each UTC day. Gaps indicate days with no reported outcomes. Reporting history covers ${usage.trends.featureDays.length} days.`
-              : 'Failure rate is failed jobs divided by reported outcomes for each UTC day. Gaps indicate days with no reported outcomes.'
+              ? `Failure rate is failed jobs divided by finished jobs for each UTC day. Gaps indicate days with no finished jobs. Reporting history covers ${usage.trends.featureDays.length} days.`
+              : 'Failure rate is failed jobs divided by finished jobs for each UTC day. Gaps indicate days with no finished jobs.'
           "
           :days="featureChartDays"
           :series="featureTrend"
@@ -329,13 +310,13 @@ const sections = ['Features', 'App activity', 'Tokens', 'Models', 'Health', 'Cov
         </div>
         <p
           v-if="!sortedFeatures.length"
-          class="mt-4 rounded-lg border border-casepacket-rule p-4 text-sm text-casepacket-muted"
+          class="mt-4 border-t border-casepacket-rule p-4 text-sm text-casepacket-muted"
         >
           No AI feature activity was reported in this period.
         </p>
         <ul v-else class="mt-4 space-y-3">
           <li
-            class="rounded-lg border border-casepacket-rule"
+            class="border-t border-casepacket-rule"
             v-for="feature in sortedFeatures"
             :key="feature.feature"
           >
@@ -344,7 +325,7 @@ const sections = ['Features', 'App activity', 'Tokens', 'Models', 'Health', 'Cov
                 class="cursor-pointer rounded-lg p-4 text-sm hover:bg-casepacket-tint group-open:rounded-b-none focus-visible:outline-2 focus-visible:-outline-offset-2"
               >
                 <span class="font-semibold">{{
-                  features[feature.feature] || feature.feature
+                  features[feature.feature] || 'Other AI feature'
                 }}</span>
                 <span
                   class="mt-3 grid grid-cols-2 gap-3 text-xs text-casepacket-muted tabular-nums sm:grid-cols-4 [&_strong]:mb-1 [&_strong]:block [&_strong]:text-lg [&_strong]:text-casepacket-heading"
@@ -354,8 +335,20 @@ const sections = ['Features', 'App activity', 'Tokens', 'Models', 'Health', 'Cov
                     requests</span
                   >
                   <span
-                    ><strong class="font-semibold">{{ count(feature.users) }}</strong> unique
-                    users</span
+                    ><strong class="font-semibold"
+                      ><NuxtLink
+                        v-if="usage.canViewCustomers && feature.users"
+                        :to="customers(feature.feature)"
+                        class="ui-data-link inline-flex min-h-10 sm:min-h-6 items-center justify-end min-w-6"
+                        :aria-label="
+                          feature.users +
+                          ' customers used ' +
+                          (features[feature.feature] || 'this feature')
+                        "
+                        >{{ count(feature.users) }}</NuxtLink
+                      ><template v-else>{{ count(feature.users) }}</template></strong
+                    >
+                    unique users</span
                   >
                   <span
                     ><strong class="font-semibold">{{ count(feature.completed) }}</strong>
@@ -388,7 +381,7 @@ const sections = ['Features', 'App activity', 'Tokens', 'Models', 'Health', 'Cov
                   v-for="metric in [
                     { label: 'Users who ran a model', value: feature.modelUsers },
                     { label: 'Accounts that ran a model', value: feature.activeAccounts },
-                    { label: 'Reported outcomes', value: feature.terminal },
+                    { label: 'Finished', value: feature.terminal },
                     { label: 'Jobs that ran a model', value: feature.executed },
                     { label: 'Partial', value: feature.partial },
                     { label: 'Cancelled', value: feature.cancelled },
@@ -403,7 +396,19 @@ const sections = ['Features', 'App activity', 'Tokens', 'Models', 'Health', 'Cov
                   :key="metric.label"
                 >
                   <dt class="text-casepacket-muted">{{ metric.label }}</dt>
-                  <dd class="font-semibold tabular-nums">{{ count(metric.value) }}</dd>
+                  <dd class="font-semibold tabular-nums">
+                    <NuxtLink
+                      v-if="
+                        usage.canViewCustomers &&
+                        metric.label === 'Users who ran a model' &&
+                        metric.value
+                      "
+                      :to="customers('model-' + feature.feature)"
+                      class="ui-data-link"
+                      >{{ count(metric.value) }}</NuxtLink><template v-else>{{
+                      count(metric.value)
+                    }}</template>
+                  </dd>
                 </div>
               </dl>
             </details>
@@ -411,14 +416,29 @@ const sections = ['Features', 'App activity', 'Tokens', 'Models', 'Health', 'Cov
         </ul>
       </TabsContent>
 
-      <TabsContent value="App activity" class="p-4 sm:p-6">
+      <TabsContent value="App activity" class="pt-5">
         <h3 class="text-lg font-semibold">Desktop actions</h3>
+        <p v-if="usage.desktop.users" class="mt-3 text-sm">
+          <NuxtLink
+            v-if="usage.canViewCustomers"
+            class="ui-data-link inline-flex items-center min-h-10 sm:min-h-6"
+            :to="customers('active_hour')"
+            >{{ count(usage.desktop.users) }} active desktop
+            {{ usage.desktop.users === 1 ? 'user' : 'users' }}</NuxtLink
+          ><strong v-else
+            >{{ count(usage.desktop.users) }} active desktop
+            {{ usage.desktop.users === 1 ? 'user' : 'users' }}</strong
+          >
+          with the app open in front on {{ count(usage.desktop.activeDays) }}
+          {{ usage.desktop.activeDays === 1 ? 'day' : 'days' }} across all computers.
+        </p>
         <p class="mt-1 text-sm text-casepacket-muted">
           Selected actions reported by signed-in desktops. A submitted job may still fail or be
           cancelled. Each person counts once per action across devices.
         </p>
         <p v-if="!usage.appActions.length" class="report-empty">
-          No desktop actions reported. Earlier app versions only report foreground activity.
+          Not reported yet. Deleted reports are excluded. Earlier app versions may only report when
+          the app was open in front.
         </p>
         <div v-else class="ui-table-scroll mt-4" tabindex="0">
           <table class="ui-table text-sm" aria-label="Desktop feature usage">
@@ -432,23 +452,48 @@ const sections = ['Features', 'App activity', 'Tokens', 'Models', 'Health', 'Cov
             <tbody class="tabular-nums">
               <tr v-for="entry in usage.appActions" :key="entry.feature">
                 <th scope="row" class="font-medium">
-                  {{ appLabels[entry.feature] ?? entry.feature }}
+                  {{ appLabels[entry.feature] ?? 'Other app action' }}
                 </th>
                 <td class="text-right!">{{ count(entry.actions) }}</td>
-                <td class="text-right!">{{ count(entry.users) }}</td>
+                <td class="text-right!">
+                  <NuxtLink
+                    v-if="usage.canViewCustomers && entry.users"
+                    :to="customers(entry.feature)"
+                    class="ui-data-link inline-flex min-h-10 sm:min-h-6 items-center justify-end min-w-6"
+                    :aria-label="
+                      entry.users + ' customers · ' + (appLabels[entry.feature] || 'this feature')
+                    "
+                    >{{ count(entry.users) }}</NuxtLink><template v-else>{{
+                    count(entry.users)
+                  }}</template>
+                </td>
               </tr>
             </tbody>
           </table>
         </div>
         <p class="mt-4 text-sm text-casepacket-muted">
-          The app reported foreground activity on {{ count(usage.desktop.activeDays) }} distinct UTC
-          days. Foreground activity does not measure time spent.
+          Hours count the clock hours when a feature was used. They do not measure time spent.
         </p>
       </TabsContent>
 
-      <TabsContent value="Tokens" class="p-4 sm:p-6">
+      <TabsContent value="Technical details" class="space-y-5 pt-5">
+        <p class="text-sm text-casepacket-muted">
+          Tokens are pieces of text processed by the model. The p95 time covers 95% of recorded
+          runs. Release checksums (SHA-256) identify the model file.
+        </p>
+        <p v-if="usage.healthAlerts[0]" class="font-medium">
+          {{ alertCount }} health alerts · Latest {{ alertLabels[usage.healthAlerts[0].metric] }}
+        </p>
+        <p v-if="usage.coverage.droppedEvents" class="font-medium">
+          Desktops reported {{ count(usage.coverage.droppedEvents) }} missing events.
+        </p>
+
         <h3 class="text-lg font-semibold">Local AI token usage</h3>
         <p class="mt-1 text-sm text-casepacket-muted">
+          <template v-if="tokens.measured"
+            >{{ count(tokens.prompt) }} input tokens and {{ count(tokens.generated) }} generated
+            tokens.</template
+          >
           Token counts were available for {{ count(tokens.measured) }} of
           {{ count(tokens.attempts) }}
           reported generation attempts. Totals include measured retries and fallbacks. Cached
@@ -464,7 +509,7 @@ const sections = ['Features', 'App activity', 'Tokens', 'Models', 'Health', 'Cov
             :key="row.feature + ':' + row.model"
             class="report-card min-w-0"
           >
-            <h4 class="font-semibold">{{ features[row.feature] ?? row.feature }}</h4>
+            <h4 class="font-semibold">{{ features[row.feature] ?? 'Other AI feature' }}</h4>
             <p class="text-sm text-casepacket-muted">
               {{ modelNames[row.model] ?? row.model }} · {{ count(row.measured) }} of
               {{ count(row.attempts) }} attempts measured
@@ -485,9 +530,7 @@ const sections = ['Features', 'App activity', 'Tokens', 'Models', 'Health', 'Cov
             <p v-else class="mt-3 text-sm text-casepacket-muted">Counts unavailable</p>
           </li>
         </ul>
-      </TabsContent>
 
-      <TabsContent value="Models" class="space-y-6 p-4 sm:p-6">
         <section>
           <h3 class="text-lg font-semibold">Model usage</h3>
           <p v-if="!usage.models.length" class="report-empty">
@@ -519,7 +562,7 @@ const sections = ['Features', 'App activity', 'Tokens', 'Models', 'Health', 'Cov
                 </dl>
                 <dl class="mt-4 space-y-2 border-t border-casepacket-rule pt-3 text-sm">
                   <div class="report-line">
-                    <dt>Reported installations</dt>
+                    <dt>Reporting computers</dt>
                     <dd>
                       {{ count(model.installations) }} across
                       {{ count(model.installedAccounts) }} accounts
@@ -549,9 +592,7 @@ const sections = ['Features', 'App activity', 'Tokens', 'Models', 'Health', 'Cov
         </section>
         <section v-if="usage.releases.length">
           <h3 class="text-lg font-semibold">Installed releases</h3>
-          <ul
-            class="mt-3 divide-y divide-casepacket-rule rounded-lg border border-casepacket-rule px-4"
-          >
+          <ul class="mt-3 divide-y divide-casepacket-rule border-t border-casepacket-rule px-4">
             <li
               v-for="row in usage.releases"
               :key="row.sha256"
@@ -559,14 +600,14 @@ const sections = ['Features', 'App activity', 'Tokens', 'Models', 'Health', 'Cov
             >
               <div class="min-w-0">
                 <p class="break-words font-semibold">
-                  {{ row.artifactId ?? modelNames[row.model] ?? row.model }}
+                  {{ modelNames[row.model] ?? row.model }}
                 </p>
                 <code class="text-xs text-casepacket-muted" :title="row.sha256">{{
                   row.sha256.slice(0, 12)
                 }}</code>
               </div>
               <p class="text-casepacket-muted tabular-nums">
-                {{ count(row.installations) }} installations · {{ count(row.accounts) }} accounts
+                {{ count(row.installations) }} computers · {{ count(row.accounts) }} accounts
               </p>
             </li>
           </ul>
@@ -575,11 +616,9 @@ const sections = ['Features', 'App activity', 'Tokens', 'Models', 'Health', 'Cov
           <h3 class="text-lg font-semibold">Runtime attempts by release and backend</h3>
           <ul class="mt-3 space-y-3">
             <li v-for="row in usage.attempts" :key="row.release + row.backend">
-              <details class="rounded-lg border border-casepacket-rule">
+              <details class="border-t border-casepacket-rule">
                 <summary class="cursor-pointer rounded-lg p-4 text-sm hover:bg-casepacket-tint">
-                  <strong class="break-words">{{
-                    row.artifactId ?? modelNames[row.model] ?? row.model
-                  }}</strong>
+                  <strong class="break-words">{{ modelNames[row.model] ?? row.model }}</strong>
                   <span
                     class="ml-2 rounded-full bg-casepacket-tint px-2 py-1 text-xs font-semibold"
                     >{{ row.backend === 'metal' ? 'Metal' : 'CPU' }}</span
@@ -599,7 +638,7 @@ const sections = ['Features', 'App activity', 'Tokens', 'Models', 'Health', 'Cov
                     </dd>
                   </div>
                   <div class="report-line">
-                    <dt>Ran inference</dt>
+                    <dt>AI ran</dt>
                     <dd>{{ count(row.executed) }}</dd>
                   </div>
                   <div class="report-line">
@@ -607,7 +646,7 @@ const sections = ['Features', 'App activity', 'Tokens', 'Models', 'Health', 'Cov
                     <dd>{{ count(row.loaded) }} of {{ count(row.coldLoads) }}</dd>
                   </div>
                   <div class="report-line">
-                    <dt>Other outcomes</dt>
+                    <dt>Other results</dt>
                     <dd>
                       {{ count(row.cancelled) }} cancelled · {{ count(row.pressure) }} memory
                       pressure · {{ count(row.timedOut) }} timed out
@@ -639,78 +678,74 @@ const sections = ['Features', 'App activity', 'Tokens', 'Models', 'Health', 'Cov
             </li>
           </ul>
         </section>
-      </TabsContent>
-
-      <TabsContent value="Health" class="grid items-start gap-6 p-4 sm:p-6 xl:grid-cols-2">
-        <AiDailyChart
-          class="xl:col-span-2"
-          title="Failures over time"
-          description="Daily download, runtime and self test failures reported by desktops."
-          :days="usage.trends.healthDays"
-          :series="healthTrend"
-        />
-        <section>
-          <h3 class="text-lg font-semibold">Flagged spikes</h3>
-          <p v-if="!usage.healthAlerts.length" class="report-empty">
-            No hourly spikes were flagged in the reported data.
-          </p>
-          <template v-else>
-            <p v-if="usage.healthAlerts.length === 50" class="mt-1 text-sm text-casepacket-muted">
-              Showing the latest 50 alerts in this period.
+        <div class="grid items-start gap-6 xl:grid-cols-2">
+          <AiDailyChart
+            class="xl:col-span-2"
+            title="Failures over time"
+            description="Daily download, runtime and self test failures reported by desktops."
+            :days="usage.trends.healthDays"
+            :series="healthTrend"
+          />
+          <section>
+            <h3 class="text-lg font-semibold">Flagged spikes</h3>
+            <p v-if="!usage.healthAlerts.length" class="report-empty">
+              No hourly spikes were flagged in the reported data.
             </p>
-            <ul class="mt-3 space-y-2">
-              <li
-                v-for="alert in usage.healthAlerts"
-                :key="alert.metric + alert.windowStart"
-                class="report-card flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm"
-              >
-                <div>
-                  <p class="font-semibold">{{ alertLabels[alert.metric] }}</p>
-                  <p class="mt-1 text-xs text-casepacket-muted">
-                    <NuxtTime
-                      :datetime="alert.windowStart"
-                      locale="en-IN"
-                      date-style="medium"
-                      time-style="short"
-                      time-zone="Asia/Kolkata"
-                    />
-                    IST
-                  </p>
-                </div>
-                <p
-                  class="rounded-full bg-casepacket-tint px-3 py-1 text-xs font-semibold tabular-nums"
+            <template v-else>
+              <p v-if="usage.healthAlerts.length === 50" class="mt-1 text-sm text-casepacket-muted">
+                Showing the latest 50 alerts in this period.
+              </p>
+              <ul class="mt-3 space-y-2">
+                <li
+                  v-for="alert in usage.healthAlerts"
+                  :key="alert.metric + alert.windowStart"
+                  class="report-card flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm"
                 >
-                  {{ count(alert.count) }} reports
-                </p>
-              </li>
-            </ul>
-          </template>
-        </section>
-        <section>
-          <h3 class="text-lg font-semibold">Operational signals</h3>
-          <p class="mt-1 text-sm text-casepacket-muted">Event counts for the selected period.</p>
-          <p v-if="!periodSignals.length" class="report-empty">
-            No operational events were reported in this period.
-          </p>
-          <dl
-            v-else
-            class="mt-3 divide-y divide-casepacket-rule rounded-lg border border-casepacket-rule px-4"
-          >
-            <div v-for="row in periodSignals" :key="row.signal" class="report-line py-3 text-sm">
-              <dt>{{ healthLabels[row.signal] || row.signal }}</dt>
-              <dd>{{ count(row.count) }}</dd>
-            </div>
-          </dl>
-          <dl v-if="rejectedThisHour !== undefined" class="report-card mt-3 text-sm">
-            <div class="report-line">
-              <dt>Rejected events this UTC hour</dt>
-              <dd>{{ count(rejectedThisHour) }}</dd>
-            </div>
-          </dl>
-        </section>
-      </TabsContent>
-
-      <TabsContent value="Coverage" class="space-y-6 p-4 sm:p-6">
+                  <div>
+                    <p class="font-semibold">{{ alertLabels[alert.metric] }}</p>
+                    <p class="mt-1 text-xs text-casepacket-muted">
+                      <NuxtTime
+                        :datetime="alert.windowStart"
+                        locale="en-IN"
+                        date-style="medium"
+                        time-style="short"
+                        time-zone="Asia/Kolkata"
+                      />
+                      IST
+                    </p>
+                  </div>
+                  <p
+                    class="rounded-full bg-casepacket-tint px-3 py-1 text-xs font-semibold tabular-nums"
+                  >
+                    {{ count(alert.count) }} reports
+                  </p>
+                </li>
+              </ul>
+            </template>
+          </section>
+          <section>
+            <h3 class="text-lg font-semibold">Operational signals</h3>
+            <p class="mt-1 text-sm text-casepacket-muted">Event counts for the selected period.</p>
+            <p v-if="!periodSignals.length" class="report-empty">
+              No operational events were reported in this period.
+            </p>
+            <dl
+              v-else
+              class="mt-3 divide-y divide-casepacket-rule border-t border-casepacket-rule px-4"
+            >
+              <div v-for="row in periodSignals" :key="row.signal" class="report-line py-3 text-sm">
+                <dt>{{ healthLabels[row.signal] || row.signal }}</dt>
+                <dd>{{ count(row.count) }}</dd>
+              </div>
+            </dl>
+            <dl v-if="rejectedThisHour !== undefined" class="report-card mt-3 text-sm">
+              <div class="report-line">
+                <dt>Rejected events this UTC hour</dt>
+                <dd>{{ count(rejectedThisHour) }}</dd>
+              </div>
+            </dl>
+          </section>
+        </div>
         <section>
           <h3 class="text-lg font-semibold">Reporting reach</h3>
           <p class="mt-1 text-sm text-casepacket-muted">Activity outside reporting is unknown.</p>
@@ -742,7 +777,7 @@ const sections = ['Features', 'App activity', 'Tokens', 'Models', 'Health', 'Cov
           <section>
             <h3 class="text-base font-semibold">Reporting status</h3>
             <dl
-              class="mt-3 divide-y divide-casepacket-rule rounded-lg border border-casepacket-rule px-4 text-sm"
+              class="mt-3 divide-y divide-casepacket-rule border-t border-casepacket-rule px-4 text-sm"
             >
               <div
                 v-for="metric in [
@@ -765,7 +800,7 @@ const sections = ['Features', 'App activity', 'Tokens', 'Models', 'Health', 'Cov
           <section>
             <h3 class="text-base font-semibold">Desktop and model activity</h3>
             <dl
-              class="mt-3 divide-y divide-casepacket-rule rounded-lg border border-casepacket-rule px-4 text-sm"
+              class="mt-3 divide-y divide-casepacket-rule border-t border-casepacket-rule px-4 text-sm"
             >
               <div
                 v-for="metric in [
@@ -799,13 +834,12 @@ const sections = ['Features', 'App activity', 'Tokens', 'Models', 'Health', 'Cov
 <style scoped>
 .report-card,
 .report-empty {
-  border: 1px solid var(--rule-soft);
-  border-radius: 8px;
-  padding: 16px;
+  border-top: 1px solid var(--rule-soft);
+  padding-block: 16px;
 }
 .report-empty {
   margin-top: 12px;
-  background: var(--canvas);
+
   color: var(--body-text);
   font-size: 0.875rem;
 }

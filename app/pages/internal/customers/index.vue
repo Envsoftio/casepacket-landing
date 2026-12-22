@@ -1,13 +1,23 @@
 <script setup lang="ts">
 import { formatDateTime } from '~/utils/format-date'
-import { Mail, Search } from '@lucide/vue'
+import { ArrowUp, ArrowDown, Mail, Search } from '@lucide/vue'
 import { parseApiError } from '~/utils/api-error'
-import { signupTeamSizeLabel, signupTypeLabel, type CustomerSignup } from '~/utils/customer-signup'
+import { signupTypeLabel, type CustomerSignup } from '~/utils/customer-signup'
 
 definePageMeta({ layout: false, pageTransition: false })
 usePrivatePageSeo('Customers', 'Find customer accounts in the staff workspace.')
 
 type Customer = CustomerSignup & {
+  stage: string
+  activity: string
+  lastUsed: number | null
+  matters: number | null
+  bundles: number | null
+  partial: boolean
+  attention: string | null
+  paid: boolean
+  reported: boolean
+  deleted: boolean
   id: string
   name: string
   email: string
@@ -20,6 +30,55 @@ type Customer = CustomerSignup & {
   trialStatus: 'unused' | 'active' | 'expired'
 }
 const route = useRoute()
+const columns = [
+  { value: 'name', label: 'Customer' },
+  { value: 'stage', label: 'Stage' },
+  { value: 'lastUsed', label: 'Last used' },
+  { value: 'matters', label: 'Matters' },
+  { value: 'bundles', label: 'Bundles' },
+  { value: 'trial', label: 'Trial or plan' },
+  { value: 'joined', label: 'Joined' },
+]
+const stages = [
+  'Signed up',
+  'Email confirmed',
+  'Opened the app',
+  'Created a matter',
+  'Built a bundle',
+  'Saved a bundle',
+  'Paid',
+]
+const filters = ['All', 'Active', 'Quiet', 'Stopped', 'Never used', 'Needs attention']
+const selectedFilter = computed(() =>
+  route.query.attention === '1' ? 'Needs attention' : String(route.query.activity || 'All'),
+)
+const stageFilter = ref(String(route.query.stage || 'all'))
+watch(
+  () => route.query.stage,
+  (value) => {
+    stageFilter.value = String(value || 'all')
+  },
+)
+const sort = computed(() => String(route.query.sort || 'lastUsed'))
+const direction = computed(() => (route.query.direction === 'asc' ? 'asc' : 'desc'))
+function changeSort(value: string) {
+  const ascending = sort.value === value ? direction.value === 'desc' : value === 'name'
+  return navigateTo({
+    path: route.path,
+    query: { ...route.query, sort: value, direction: ascending ? 'asc' : 'desc', page: undefined },
+  })
+}
+function filterLink(filter: string) {
+  return {
+    path: route.path,
+    query: {
+      ...route.query,
+      page: undefined,
+      attention: filter === 'Needs attention' ? '1' : undefined,
+      activity: ['All', 'Needs attention'].includes(filter) ? undefined : filter,
+    },
+  }
+}
 const searchInput = ref(typeof route.query.search === 'string' ? route.query.search : '')
 const search = computed(() => (typeof route.query.search === 'string' ? route.query.search : ''))
 const trial = computed(() => {
@@ -43,20 +102,40 @@ const page = computed(() => {
   const value = Number(route.query.page || 1)
   return Number.isSafeInteger(value) && value > 0 ? value : 1
 })
+const query = computed(() => {
+  const { activity, stage, attention, action, days } = route.query
+  return {
+    activity,
+    stage,
+    attention,
+    action,
+    days,
+    sort: sort.value,
+    direction: direction.value,
+    search: search.value,
+    trial: trial.value,
+    signup: signup.value,
+    page: page.value,
+  }
+})
 const { data, error, pending, refresh } = useDashboardFetch<{
+  counts: Record<string, number>
   customers: Customer[]
   trialSummary: { total: number; active: number; endingSoon: number }
   page: number
   hasMore: boolean
 }>('/api/internal/customers', {
-  query: { search, trial, signup, page },
-  watch: [search, trial, signup, page],
+  query,
+  watch: [query],
 })
 
 function submitSearch() {
   navigateTo({
     path: '/internal/customers',
     query: {
+      ...route.query,
+      page: undefined,
+      stage: stageFilter.value === 'all' ? undefined : stageFilter.value,
       search: searchInput.value.trim() || undefined,
       trial: trialFilter.value === 'all' ? undefined : trialFilter.value,
       signup: signupFilter.value === 'all' ? undefined : signupFilter.value,
@@ -126,6 +205,7 @@ function goToPage(nextPage: number) {
   navigateTo({
     path: '/internal/customers',
     query: {
+      ...route.query,
       search: search.value || undefined,
       trial: trial.value,
       signup: signup.value,
@@ -141,34 +221,30 @@ function goToPage(nextPage: number) {
     :pending="pending"
     name="portal"
     title="Customers"
-    description="Find customers and follow up before their free trials end."
+    description="See who uses CasePacket and where they need help. Dates are in India time."
   >
     <div class="portal-content staff-page">
-      <section v-if="data" class="mb-6" aria-labelledby="trial-overview">
-        <h2 id="trial-overview" class="mb-3 text-lg font-semibold">
-          Free trials across all customers
-        </h2>
-        <div class="staff-trial-metrics">
-          <NuxtLink
-            v-for="metric in [
-              {
-                label: 'Ending in the next 7 days',
-                count: data.trialSummary.endingSoon,
-                filter: 'ending-soon',
-              },
-              { label: 'Active trials', count: data.trialSummary.active, filter: 'active' },
-              { label: 'Total trials started', count: data.trialSummary.total, filter: 'used' },
-            ]"
-            :key="metric.filter"
-            :to="{ path: '/internal/customers', query: { trial: metric.filter } }"
-            :aria-current="trial === metric.filter ? 'true' : undefined"
-            class="ui-stat"
-          >
-            <span class="text-sm text-casepacket-muted">{{ metric.label }}</span>
-            <span class="ui-stat__value" data-countup>{{ metric.count }}</span>
-          </NuxtLink>
-        </div>
-      </section>
+      <nav class="quick-filters" aria-label="Customer activity">
+        <NuxtLink
+          v-for="filter in filters"
+          :key="filter"
+          :to="filterLink(filter)"
+          :aria-current="filter === selectedFilter ? 'true' : undefined"
+        >
+          {{ filter }} <span>{{ data?.counts[filter] ?? '…' }}</span>
+        </NuxtLink>
+      </nav>
+      <p v-if="route.query.action" class="mb-3 text-sm">
+        Filtered by app usage over {{ route.query.days || 30 }} days.
+        <NuxtLink
+          class="ui-action-link"
+          :to="{
+            path: route.path,
+            query: { ...route.query, action: undefined, days: undefined, page: undefined },
+          }"
+          >Clear app filter</NuxtLink
+        >
+      </p>
       <form class="staff-toolbar" @submit.prevent="submitSearch">
         <label class="sr-only" for="customer-search">Search by name or email</label>
         <div class="ui-search">
@@ -184,13 +260,20 @@ function goToPage(nextPage: number) {
               autocomplete="off"
           /></CasePacketField>
         </div>
+        <label class="sr-only" for="customer-stage">Stage</label>
+        <CasePacketSelect
+          id="customer-stage"
+          v-model="stageFilter"
+          class="portal-input min-w-0 normal-case!"
+          :options="[{ value: 'all', label: 'Any stage' }, ...stages]"
+        />
         <label class="sr-only" for="customer-trial">Free trial usage</label>
         <CasePacketSelect
           id="customer-trial"
           v-model="trialFilter"
           class="portal-input min-w-0 normal-case!"
           :options="[
-            { value: 'all', label: 'All customers' },
+            { value: 'all', label: 'Any trial status' },
             { value: 'used', label: 'Trial started' },
             { value: 'active', label: 'Active trial' },
             { value: 'ending-soon', label: 'Ends in the next 7 days' },
@@ -209,149 +292,245 @@ function goToPage(nextPage: number) {
         <button class="ui-button ui-button--primary" type="submit">Search</button>
       </form>
 
-      <div v-if="error" role="alert" class="mt-8">
-        <p class="portal-error">{{ parseApiError(error).text }}</p>
-        <button class="ui-button ui-button--secondary mt-3" @click="refresh()">Try again</button>
+      <div v-if="data" class="my-3 flex flex-wrap gap-3 text-sm text-casepacket-muted">
+        <NuxtLink
+          v-if="
+            search ||
+            trial ||
+            signup ||
+            stageFilter !== 'all' ||
+            selectedFilter !== 'All' ||
+            route.query.action
+          "
+          class="ui-action-link"
+          to="/internal/customers"
+          >Clear filters</NuxtLink
+        >
+        <span>All trials</span>
+        <NuxtLink
+          v-for="metric in [
+            {
+              trial: 'ending-soon',
+              label: 'Ending within 7 days',
+              count: data.trialSummary.endingSoon,
+            },
+            { trial: 'active', label: 'Active', count: data.trialSummary.active },
+            { trial: 'used', label: 'Started', count: data.trialSummary.total },
+          ]"
+          :key="metric.trial"
+          class="ui-data-link"
+          :to="{ path: route.path, query: { trial: metric.trial } }"
+          >{{ metric.label }} ({{ metric.count }})</NuxtLink
+        >
       </div>
-      <div v-else class="mt-8">
-        <p v-if="pending && !data" role="status" class="text-sm text-casepacket-muted">
-          Loading customers…
-        </p>
-        <div v-else-if="data" class="ui-table-scroll staff-table-wrap" tabindex="0">
-          <table
-            class="ui-table staff-customer-table min-w-[680px] xl:min-w-[860px]"
-            aria-label="Customers"
-          >
-            <thead class="bg-casepacket-tint">
-              <tr>
-                <th scope="col" class="p-3">Customer</th>
-                <th scope="col" class="p-3">Email</th>
-                <th scope="col" class="p-3">Signed up as</th>
-                <th scope="col" class="hidden p-3 lg:table-cell" aria-label="Team size">Team</th>
-                <th scope="col" class="hidden p-3 xl:table-cell">Mobile</th>
-                <th scope="col" class="p-3">Accounts</th>
-                <th scope="col" class="p-3">Free trial</th>
-                <th scope="col" class="p-3">Joined</th>
-              </tr>
-            </thead>
-            <TransitionGroup tag="tbody" name="motion-row" appear>
-              <tr
-                v-for="customer in data.customers"
-                :key="customer.id"
-                class="border-t border-casepacket-rule"
-              >
-                <td class="p-3 font-semibold">
-                  <NuxtLink class="ui-data-link" :to="`/internal/customers/${customer.id}`">{{
-                    customer.name
-                  }}</NuxtLink>
-                </td>
-                <td class="p-3">
-                  <a :href="emailHref(customer.email)" class="ui-data-link wrap-anywhere">
-                    {{ customer.email }}
-                  </a>
-                  <span v-if="!customer.emailVerified" class="ui-badge ui-status--warning mt-1">
-                    Unverified
-                  </span>
-                </td>
-                <td class="p-3">{{ signupTypeLabel[customer.signupType] }}</td>
-                <td class="hidden p-3 whitespace-nowrap lg:table-cell">
-                  {{ signupTeamSizeLabel(customer.teamSize) }}
-                </td>
-                <td class="hidden p-3 whitespace-nowrap xl:table-cell">
-                  {{ customer.mobile || '—' }}
-                </td>
-                <td class="ui-table__number">{{ customer.accountCount }}</td>
-                <td class="p-3">
-                  <span
-                    class="ui-badge"
-                    :class="
-                      customer.trialEndingSoon && customer.trialStatus === 'active'
-                        ? 'ui-status--warning'
-                        : customer.trialStatus === 'active'
-                          ? 'ui-status--success'
-                          : ''
+      <div class="directory">
+        <div class="mobile-order">
+          <label for="mobile-sort">Sort by</label>
+          <CasePacketSelect
+            id="mobile-sort"
+            :model-value="sort"
+            :options="columns"
+            @update:model-value="(value) => value && changeSort(value)"
+          />
+          <button class="ui-button ui-button--secondary" type="button" @click="changeSort(sort)">
+            {{ direction === 'asc' ? 'Ascending' : 'Descending' }}
+            <component
+              :is="direction === 'asc' ? ArrowUp : ArrowDown"
+              :size="14"
+              aria-hidden="true"
+            />
+          </button>
+        </div>
+        <div v-if="error" role="alert" class="mt-4">
+          <p class="portal-error">{{ parseApiError(error).text }}</p>
+          <button class="ui-button ui-button--secondary mt-3" @click="refresh()">Try again</button>
+        </div>
+        <div v-else class="mt-4">
+          <p v-if="pending && !data" role="status" class="text-sm text-casepacket-muted">
+            Loading customers…
+          </p>
+          <div v-else-if="data" class="staff-table-wrap directory-results">
+            <table class="ui-table directory-list" aria-label="Customers">
+              <thead class="bg-casepacket-tint">
+                <tr>
+                  <th
+                    v-for="column in columns"
+                    :key="column.value"
+                    scope="col"
+                    :aria-sort="
+                      sort === column.value
+                        ? direction === 'asc'
+                          ? 'ascending'
+                          : 'descending'
+                        : undefined
                     "
                   >
-                    {{
-                      customer.activeTrialCount > 1
-                        ? `${customer.activeTrialCount} active`
-                        : { active: 'Active', expired: 'Expired', unused: 'Unused' }[
-                            customer.trialStatus
-                          ]
-                    }}
-                  </span>
-                  <p
-                    v-if="customer.trialExpiresAt !== null"
-                    class="mt-1 whitespace-nowrap text-xs text-casepacket-muted"
-                  >
-                    {{
-                      customer.activeTrialCount > 1
-                        ? 'Next expiry'
-                        : customer.trialStatus === 'active'
-                          ? 'Ends'
-                          : 'Ended'
-                    }}
+                    <button type="button" @click="changeSort(column.value)">
+                      {{ column.label
+                      }}<component
+                        v-if="sort === column.value"
+                        :is="direction === 'asc' ? ArrowUp : ArrowDown"
+                        :size="14"
+                        aria-hidden="true"
+                      />
+                    </button>
+                  </th>
+                </tr>
+              </thead>
+              <TransitionGroup tag="tbody" name="motion-row" appear>
+                <tr
+                  v-for="customer in data.customers"
+                  :key="customer.id"
+                  class="border-t border-casepacket-rule"
+                >
+                  <td class="p-3 font-semibold">
+                    <NuxtLink class="ui-data-link" :to="`/internal/customers/${customer.id}`">{{
+                      customer.name || customer.email
+                    }}</NuxtLink>
+                    <div class="font-normal">
+                      <a
+                        :href="emailHref(customer.email)"
+                        class="ui-data-link wrap-anywhere text-sm"
+                        >{{ customer.name ? customer.email : 'Send email' }}</a
+                      >
+                    </div>
+                    <p v-if="customer.attention" class="text-sm font-normal">
+                      {{ customer.attention }}
+                    </p>
+                  </td>
+                  <td data-label="Stage">
+                    {{ customer.stage }}
+                    <p v-if="customer.deleted" class="note">Reports deleted</p>
+                    <p
+                      v-else-if="customer.stage === 'Opened the app' && !customer.reported"
+                      class="note"
+                    >
+                      No usage received yet
+                    </p>
+                  </td>
+                  <td data-label="Last used">
+                    <NuxtTime
+                      v-if="customer.lastUsed != null"
+                      time-zone="Asia/Kolkata"
+                      locale="en-IN"
+                      :datetime="customer.lastUsed"
+                      date-style="medium"
+                    /><template v-else>Not reported yet</template>
+                  </td>
+                  <td data-label="Matters">
+                    {{ customer.matters ?? 'Not reported yet' }}
+                    <p v-if="customer.partial && customer.matters != null" class="note">
+                      Since reporting began
+                    </p>
+                  </td>
+                  <td data-label="Bundles">
+                    {{ customer.bundles ?? 'Not reported yet' }}
+                    <p v-if="customer.partial && customer.bundles != null" class="note">
+                      Since reporting began
+                    </p>
+                  </td>
+                  <td data-label="Trial or plan">
+                    <span v-if="customer.paid">Paid</span>
+                    <template v-else>
+                      <span
+                        class="ui-badge"
+                        :class="
+                          customer.trialEndingSoon && customer.trialStatus === 'active'
+                            ? 'ui-status--warning'
+                            : customer.trialStatus === 'active'
+                              ? 'ui-status--success'
+                              : ''
+                        "
+                      >
+                        {{
+                          customer.activeTrialCount > 1
+                            ? `${customer.activeTrialCount} active`
+                            : { active: 'Active', expired: 'Expired', unused: 'Unused' }[
+                                customer.trialStatus
+                              ]
+                        }}
+                      </span>
+                      <p
+                        v-if="customer.trialExpiresAt !== null"
+                        class="mt-1 text-xs text-casepacket-muted"
+                      >
+                        {{
+                          customer.activeTrialCount > 1
+                            ? 'Next expiry'
+                            : customer.trialStatus === 'active'
+                              ? 'Ends'
+                              : 'Ended'
+                        }}
+                        <NuxtTime
+                          time-zone="Asia/Kolkata"
+                          locale="en-IN"
+                          :datetime="customer.trialExpiresAt"
+                          date-style="medium"
+                          time-style="short"
+                        />
+                      </p>
+                      <button
+                        v-if="
+                          customer.emailVerified &&
+                          customer.trialEndingSoon &&
+                          customer.trialExpiresAt !== null
+                        "
+                        type="button"
+                        @click="draftReminder(customer, customer.trialExpiresAt)"
+                        :aria-label="`Draft trial reminder for ${customer.name || customer.email}`"
+                        class="ui-button ui-button--secondary mt-2 inline-flex min-h-9 items-center gap-2 whitespace-nowrap"
+                      >
+                        <Mail :size="14" aria-hidden="true" />
+                        Draft reminder
+                      </button>
+                    </template>
+                  </td>
+                  <td data-label="Joined">
                     <NuxtTime
                       time-zone="Asia/Kolkata"
                       locale="en-IN"
-                      :datetime="customer.trialExpiresAt"
+                      :datetime="customer.createdAt"
                       date-style="medium"
-                      time-style="short"
                     />
-                  </p>
-                  <button
-                    v-if="
-                      customer.emailVerified &&
-                      customer.trialEndingSoon &&
-                      customer.trialExpiresAt !== null
-                    "
-                    type="button"
-                    @click="draftReminder(customer, customer.trialExpiresAt)"
-                    :aria-label="`Draft trial reminder for ${customer.name || customer.email}`"
-                    class="ui-button ui-button--secondary mt-2 inline-flex min-h-9 items-center gap-2 whitespace-nowrap"
-                  >
-                    <Mail :size="14" aria-hidden="true" />
-                    Draft reminder
-                  </button>
-                </td>
-                <td class="p-3 staff-customer-joined">
-                  <NuxtTime
-                    time-zone="Asia/Kolkata"
-                    locale="en-IN"
-                    :datetime="customer.createdAt"
-                    date-style="medium"
-                  />
-                </td>
-              </tr>
-            </TransitionGroup>
-          </table>
-          <p v-if="!data.customers.length" class="staff-list-empty">
-            {{
-              search || trial || signup ? 'No customers match these filters.' : 'No customers yet.'
-            }}
-          </p>
+                  </td>
+                </tr>
+              </TransitionGroup>
+            </table>
+            <p v-if="!data.customers.length" class="staff-list-empty">
+              {{
+                search ||
+                trial ||
+                signup ||
+                stageFilter !== 'all' ||
+                selectedFilter !== 'All' ||
+                route.query.action
+                  ? 'No customers match these filters.'
+                  : 'No customers yet.'
+              }}
+            </p>
+          </div>
+          <nav
+            v-if="data && (page > 1 || data.hasMore)"
+            aria-label="Customer pages"
+            class="ui-pagination mt-5"
+          >
+            <button
+              class="ui-button ui-button--secondary"
+              :disabled="page <= 1 || pending"
+              @click="goToPage(page - 1)"
+            >
+              Previous
+            </button>
+            <span>Page {{ page }}</span>
+            <button
+              class="ui-button ui-button--secondary"
+              :disabled="!data.hasMore || pending"
+              @click="goToPage(page + 1)"
+            >
+              Next
+            </button>
+          </nav>
         </div>
-        <nav
-          v-if="data && (page > 1 || data.hasMore)"
-          aria-label="Customer pages"
-          class="ui-pagination mt-5"
-        >
-          <button
-            class="ui-button ui-button--secondary"
-            :disabled="page <= 1 || pending"
-            @click="goToPage(page - 1)"
-          >
-            Previous
-          </button>
-          <span>Page {{ page }}</span>
-          <button
-            class="ui-button ui-button--secondary"
-            :disabled="!data.hasMore || pending"
-            @click="goToPage(page + 1)"
-          >
-            Next
-          </button>
-        </nav>
       </div>
       <dialog
         ref="reminderDialog"
@@ -417,3 +596,130 @@ function goToPage(nextPage: number) {
     </div>
   </NuxtLayout>
 </template>
+
+<style scoped>
+.staff-toolbar {
+  grid-template-columns: minmax(0, 1fr);
+}
+.staff-toolbar > .casepacket-select {
+  flex-basis: 168px;
+}
+.quick-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: var(--type-14);
+  color: var(--text-muted);
+  margin-bottom: 16px;
+}
+.quick-filters a,
+.directory-list th button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+}
+.quick-filters a {
+  padding: 4px 8px;
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+}
+.quick-filters a[aria-current],
+.quick-filters a:hover {
+  color: var(--brand);
+  background: var(--brand-soft);
+}
+.quick-filters span,
+.directory-list td {
+  font-variant-numeric: tabular-nums;
+}
+.note,
+.quick-filters span {
+  font-size: var(--type-12);
+  color: var(--text-muted);
+}
+.quick-filters a[aria-current] span {
+  color: inherit;
+}
+.directory-results {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: clip;
+}
+.directory-list td:first-child div a:not(:hover, :focus-visible) {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+.directory {
+  container-type: inline-size;
+}
+.directory-list th button {
+  cursor: pointer;
+  text-align: start;
+}
+.directory-list th button:hover {
+  color: var(--accent);
+}
+.mobile-order {
+  display: none;
+}
+.directory-list td:first-child {
+  width: 28%;
+}
+@container (max-width: 940px) {
+  .mobile-order .casepacket-select {
+    flex: 1 1 128px;
+    width: auto;
+  }
+
+  .mobile-order {
+    font-size: var(--type-14);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .directory-list,
+  .directory-list tbody,
+  .directory-list tr {
+    display: block;
+  }
+  .directory-list thead {
+    display: none;
+  }
+  .directory-list tr {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .directory-list tr:last-child {
+    border-bottom: none;
+  }
+  .staff-table-wrap .directory-list td {
+    display: block;
+    block-size: auto;
+    width: 100%;
+    padding: 4px 10px;
+    white-space: normal;
+    border: 0;
+  }
+  .staff-table-wrap .directory-list td[data-label] {
+    display: grid;
+    grid-template-columns: 36% minmax(0, 1fr);
+    gap: 4px;
+  }
+  .directory-list td[data-label]::before {
+    content: attr(data-label);
+    color: var(--text-muted);
+  }
+  .directory-list td[data-label] > * {
+    grid-column: 2;
+    justify-self: start;
+  }
+  .directory-list a,
+  .directory-list button {
+    display: inline-flex;
+    min-height: 40px;
+    align-items: center;
+  }
+}
+</style>

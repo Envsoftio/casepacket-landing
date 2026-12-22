@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ArrowLeft } from '@lucide/vue'
 import { parseApiError } from '~/utils/api-error'
 definePageMeta({ layout: false, pageTransition: false })
 usePrivatePageSeo(
@@ -53,7 +54,9 @@ const eventLabels: Record<string, string> = {
     description="Recent changes to this chamber or firm."
   >
     <div class="portal-content customer-page">
-      <NuxtLink :to="`/a/${id}/members`" class="ui-action-link">← Members</NuxtLink>
+      <NuxtLink :to="`/a/${id}/members`" class="ui-action-link min-h-10"
+        ><ArrowLeft :size="16" aria-hidden="true" />Members</NuxtLink
+      >
       <p v-if="error" role="alert" class="portal-error mt-6">
         {{ parseApiError(error).text }}
         <button class="portal-link ml-2" :disabled="pending" @click="refresh()">Try again</button>

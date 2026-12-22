@@ -63,12 +63,15 @@ function goToPage(nextPage: number) {
           /></CasePacketField>
         </div>
         <button class="ui-button ui-button--primary" type="submit">Search</button>
+        <NuxtLink v-if="search" class="ui-action-link text-sm min-h-11" to="/internal/organisations"
+          >Clear search</NuxtLink
+        >
       </form>
-      <div v-if="error" role="alert" class="mt-8">
+      <div v-if="error" role="alert" class="mt-5">
         <p class="portal-error">{{ parseApiError(error).text }}</p>
         <button class="ui-button ui-button--secondary mt-3" @click="refresh()">Try again</button>
       </div>
-      <div v-else class="mt-8">
+      <div v-else class="mt-5">
         <p v-if="pending && !data" role="status" class="text-sm text-casepacket-muted">
           Loading organisations…
         </p>
@@ -77,7 +80,7 @@ function goToPage(nextPage: number) {
             <thead class="bg-casepacket-tint">
               <tr>
                 <th scope="col" class="p-3">Organisation</th>
-                <th scope="col" class="p-3">Members</th>
+                <th scope="col" class="ui-table__number">Members</th>
                 <th scope="col" class="p-3">Created</th>
               </tr>
             </thead>

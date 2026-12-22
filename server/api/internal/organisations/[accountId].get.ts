@@ -1,3 +1,4 @@
+import { usageSql, summary } from '../../../utils/customer-usage'
 import { randomUUID } from 'node:crypto'
 import { applicationRoute, applicationFailure } from '../../../utils/application-error'
 import { client } from '../../../../lib/db'
@@ -7,6 +8,8 @@ import { getOrganisationDetails } from '../../../utils/organisation-directory'
 
 export default applicationRoute('/api/internal/organisations/[accountId]', async (event) => {
   const actor = await requireStaff(event, 'super_admin')
+  setHeader(event, 'Cache-Control', 'private, no-store')
+  if (Object.keys(getQuery(event)).length) applicationFailure(422)
   const accountId = getRouterParam(event, 'accountId') || ''
   if (!/^[0-9a-f-]{36}$/.test(accountId)) applicationFailure(404)
 
@@ -17,5 +20,15 @@ export default applicationRoute('/api/internal/organisations/[accountId]', async
       VALUES (?, ?, 'staff.organisation_viewed', 'account', ?, 'Viewed organisation', ?)`,
     args: [randomUUID(), actor.id, accountId, Date.now()],
   })
-  return { ...details, firmTrial: await getFirmTrialSummary(client, accountId) }
+  const usage = await client.execute({
+    sql: usageSql(Date.now(), 'i.account_id=?') + ' SELECT * FROM usage',
+    args: [accountId],
+  })
+  const members = details.members.map((m) => {
+    const { lastUsed, matters, bundles, partial } = summary(
+      usage.rows.find((r) => r.user_id === m.userId) ?? {},
+    )
+    return { ...m, lastUsed, matters, bundles, partial }
+  })
+  return { ...details, members, firmTrial: await getFirmTrialSummary(client, accountId) }
 })

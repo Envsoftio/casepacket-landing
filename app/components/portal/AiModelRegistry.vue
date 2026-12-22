@@ -125,8 +125,8 @@ async function fetchMetadata(url: string) {
     artifact.bytes = metadata.bytes
     artifact.sha256 = metadata.sha256 ?? ''
     metadataNotice.value = metadata.sha256
-      ? 'Revision, download size and SHA-256 filled in.'
-      : 'Revision and download size filled in. Enter the SHA-256 manually.'
+      ? 'Revision, download size and file checksum filled in.'
+      : 'Revision and download size filled in. Enter the file checksum manually.'
   } catch (error) {
     const { code, text } = parseApiError(error)
     metadataProblem.value =
@@ -207,7 +207,7 @@ function toggleDownloads(model: AdminAiModel) {
 
     <section
       v-if="editor"
-      class="ui-card staff-inline-editor mt-6"
+      class="border-t border-casepacket-rule pt-4 mt-6"
       aria-labelledby="ai-model-form-heading"
     >
       <h3 id="ai-model-form-heading" ref="formTitle" tabindex="-1" class="text-lg font-semibold">
@@ -315,8 +315,11 @@ function toggleDownloads(model: AdminAiModel) {
               :readonly="fetchingMetadata"
           /></CasePacketField>
         </div>
-        <div>
-          <label class="portal-label" for="ai-model-edit-sha256">SHA-256</label>
+        <fieldset>
+          <legend class="font-semibold">Technical details</legend>
+          <label class="portal-label" for="ai-model-edit-sha256"
+            >SHA-256 file checksum (64 hexadecimal characters)</label
+          >
           <CasePacketField
             ><input
               id="ai-model-edit-sha256"
@@ -327,7 +330,7 @@ function toggleDownloads(model: AdminAiModel) {
               pattern="[0-9a-fA-F]{64}"
               :readonly="fetchingMetadata"
           /></CasePacketField>
-        </div>
+        </fieldset>
         <div>
           <label class="portal-label" for="ai-model-edit-license">Licence</label>
           <CasePacketField
@@ -361,7 +364,8 @@ function toggleDownloads(model: AdminAiModel) {
       </form>
     </section>
 
-    <p class="staff-model-header mt-6" aria-hidden="true">
+    <p v-if="!rows.length" class="mt-4 text-sm text-casepacket-muted">No models listed.</p>
+    <p v-else class="staff-model-header mt-6" aria-hidden="true">
       <span>Model</span><span>Download size</span><span>New downloads</span><span>Actions</span>
     </p>
     <ul class="divide-y divide-casepacket-rule">
@@ -429,7 +433,7 @@ function toggleDownloads(model: AdminAiModel) {
         </div>
         <details class="mt-2 text-sm">
           <summary>
-            {{ model.publishedArtifact ? 'Artifact draft details' : 'Artifact details'
+            {{ model.publishedArtifact ? 'Technical details for draft' : 'Technical details'
             }}<span class="sr-only"> for {{ model.displayName }}</span>
           </summary>
           <dl class="mt-3 grid gap-3 rounded-lg bg-casepacket-tint p-3 sm:grid-cols-2">
@@ -454,7 +458,7 @@ function toggleDownloads(model: AdminAiModel) {
               <dd class="break-all font-mono">{{ model.artifact.revision }}</dd>
             </div>
             <div>
-              <dt class="font-semibold">SHA-256</dt>
+              <dt class="font-semibold">SHA-256 file checksum</dt>
               <dd class="break-all font-mono">{{ model.artifact.sha256 }}</dd>
             </div>
             <div v-if="model.hostBudgetGiB">
@@ -486,7 +490,7 @@ function toggleDownloads(model: AdminAiModel) {
           </dl>
         </details>
         <CollapsibleContent
-          class="mt-4 rounded-lg border border-casepacket-rule p-4 data-[state=closed]:hidden"
+          class="mt-4 border-t border-casepacket-rule pt-4 data-[state=closed]:hidden"
         >
           <PortalAiCatalogVariants
             :model="model"
@@ -498,10 +502,7 @@ function toggleDownloads(model: AdminAiModel) {
         </CollapsibleContent>
       </CollapsibleRoot>
     </ul>
-    <details
-      v-if="unlinkedReleases.length"
-      class="mt-4 rounded-lg border border-casepacket-rule p-4"
-    >
+    <details v-if="unlinkedReleases.length" class="mt-4 border-t border-casepacket-rule pt-4">
       <summary>Unlinked releases ({{ unlinkedReleases.length }})</summary>
       <PortalAiCatalogVariants
         class="mt-3"
@@ -511,7 +512,7 @@ function toggleDownloads(model: AdminAiModel) {
         :refresh="refresh"
       />
     </details>
-    <p class="mt-3 text-sm text-casepacket-muted">
+    <p v-if="rows.length" class="mt-3 text-sm text-casepacket-muted">
       Pausing downloads still allows people to use an approved model they already installed.
     </p>
   </section>

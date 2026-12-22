@@ -198,12 +198,71 @@
   display: grid;
   min-width: 0;
   align-items: start;
-  gap: 20px;
+  gap: 24px;
+  grid-template-columns: minmax(0, 1fr);
 }
-
-@media (min-width: 1280px) {
+@media (min-width: 1200px) {
   .staff-overview-columns {
     grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  }
+}
+
+.staff-attention-row {
+  display: grid;
+  gap: 4px 16px;
+  padding-block: 12px;
+  font-size: var(--type-14);
+}
+.staff-attention-row:last-child {
+  padding-bottom: 0;
+}
+.staff-periods {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 20px;
+  font-size: var(--type-14);
+}
+.staff-periods > div + div {
+  border-inline-start: 1px solid var(--border);
+  padding-inline-start: clamp(8px, 1.5vw, 20px);
+}
+.staff-period-value {
+  font-weight: 700;
+  letter-spacing: var(--heading-tracking);
+  font-size: var(--type-24);
+}
+.staff-growth {
+  color: var(--success);
+}
+@media (min-width: 640px) {
+  .staff-attention-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) auto;
+    align-items: center;
+  }
+}
+@media (max-width: 480px) {
+  .staff-periods {
+    grid-template-columns: 1fr;
+  }
+  .staff-periods > div {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr 1fr;
+    align-items: center;
+    gap: 8px;
+    padding-block: 8px;
+    overflow-wrap: anywhere;
+  }
+  .staff-periods > div + div {
+    border-inline-start: none;
+    border-block-start: 1px solid var(--border);
+    padding-inline-start: 0;
+  }
+  .staff-period-value {
+    text-align: end;
+    font-size: var(--type-18);
+  }
+  .staff-periods dd:last-child {
+    text-align: end;
   }
 }
 
@@ -233,6 +292,9 @@
   gap: 4px 12px;
 }
 
+.staff-funnel-entry:is(:hover, :focus-visible) .ui-data-link {
+  color: var(--brand);
+}
 .staff-funnel-track {
   grid-column: 1 / -1;
   height: 8px;
@@ -297,6 +359,7 @@
 }
 
 .staff-message-body {
+  overflow-wrap: anywhere;
   min-width: 0;
   padding: 12px;
   border-radius: var(--radius-sm);
@@ -380,5 +443,27 @@
 
   .staff-model-actions {
     justify-content: flex-end;
+  }
+}
+
+.portal-content.staff-page table th {
+  font-size: var(--type-12, 12px);
+}
+
+.portal-content.staff-page table th[scope='row'] {
+  font-size: inherit;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.portal-content.staff-page table a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}
+
+@media (max-width: 767px) {
+  .portal-content.staff-page table a {
+    min-height: 40px;
   }
 }

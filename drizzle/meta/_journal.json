@@ -421,6 +421,13 @@
       "when": 1796148600023,
       "tag": "0064_membership_quota_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "6",
+      "when": 1796148600024,
+      "tag": "0065_desktop_activity",
+      "breakpoints": true
     }
   ]
 }

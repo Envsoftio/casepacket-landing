@@ -27,9 +27,9 @@ export async function businessOperations(db: Client, since: number) {
         ) OR EXISTS (
           SELECT 1 FROM support_message m JOIN support_ticket t ON t.id = m.ticket_id
           WHERE ${matchingMessage} AND m.created_at >= ?
-        ) THEN 1 END) AS active
+        ) OR EXISTS(SELECT 1 FROM ai_reporting_installation i JOIN desktop_activity_total d ON d.installation_id=i.id WHERE i.account_id=a.id AND d.last_at>=? AND NOT EXISTS(SELECT 1 FROM staff_access WHERE user_id=i.user_id)) THEN 1 END) AS active
         FROM customer_account a WHERE ${customerAccount}`,
-      args: [since, since, since],
+      args: [since, since, since, since],
     }),
     db.execute({
       sql: `SELECT COUNT(CASE WHEN t.created_at >= ? THEN 1 END) AS new_tickets,

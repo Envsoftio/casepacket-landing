@@ -23,14 +23,14 @@ const volumes = computed(() => {
 })
 function description(index: number, pages: number) {
   if (pages > target.value)
-    return 'One source document exceeds the target. It stays together in this volume.'
+    return 'This example keeps the long document together. In the app, review a split or change the limit.'
   if (index === volumes.value.length - 1) return 'The last volume ends on page ' + totalPages + '.'
   return (
     'Leaves ' +
     (target.value - pages) +
-    ' pages below target. Generates a dedicated Volume ' +
+    ' pages below target before adding the index for Volume ' +
     (index + 1) +
-    ' index.'
+    '.'
   )
 }
 </script>

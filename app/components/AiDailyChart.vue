@@ -3,6 +3,7 @@ import { formatUtcDay } from '~/utils/format-date'
 import { computed, ref, useId, watch } from 'vue'
 
 const props = defineProps<{
+  india?: boolean
   title: string
   description: string
   compare?: boolean
@@ -44,7 +45,7 @@ const readouts = computed(() =>
     const value = plot.values[dayIndex.value] ?? null
     return {
       label: plot.label,
-      failure: plot.failure,
+      failure: plot.failure && value !== null && value > 0,
       unavailable: value === null,
       value:
         value === null
@@ -61,13 +62,14 @@ const selectedCounts = computed(() =>
   readouts.value.map((item) => item.label + ': ' + item.value).join(', '),
 )
 const dayLabel = computed(() =>
-  activeDay.value ? formatUtcDay(activeDay.value.date) + ' UTC' : '',
+  activeDay.value ? formatUtcDay(activeDay.value.date) + (props.india ? ' IST' : ' UTC') : '',
 )
 </script>
 
 <template>
   <section
-    class="min-w-0 rounded-lg border border-casepacket-rule p-4 sm:p-5"
+    class="min-w-0"
+    :class="!india && 'rounded-lg border border-casepacket-rule p-4 sm:p-5'"
     :aria-labelledby="titleId"
   >
     <div class="flex flex-wrap items-start justify-between gap-3">
@@ -125,7 +127,9 @@ const dayLabel = computed(() =>
           <div v-if="compare" class="col-start-2 mt-2 mb-1.5 flex items-center gap-2 font-semibold">
             <span
               class="size-2 rounded-sm"
-              :class="plot.failure ? 'bg-casepacket-danger' : 'bg-casepacket-accent'"
+              :class="
+                plot.failure && plot.max > 0 ? 'bg-casepacket-danger' : 'bg-casepacket-accent'
+              "
             />
             {{ plot.label }}
           </div>
@@ -153,7 +157,7 @@ const dayLabel = computed(() =>
                 v-if="value !== null && (value > 0 || plot.percentage)"
                 class="w-full rounded-t-sm"
                 data-chart-bar
-                :class="plot.failure ? 'bg-casepacket-danger' : 'bg-casepacket-accent'"
+                :class="plot.failure && value > 0 ? 'bg-casepacket-danger' : 'bg-casepacket-accent'"
                 :style="{ height: (100 * value) / plot.scale + '%', minHeight: '2px' }"
               />
             </div>

@@ -79,15 +79,18 @@ function apply(tool: string) {
             <article>
               <h3 class="demo-subheading">Bring different source formats together</h3>
               <p>
-                Import PDFs and images. Save a Word document as a PDF before adding it to the
-                matter.
+                Import PDFs and images. In a protected desktop workspace, add DOCX and PPTX files
+                too. Check the converted PDF for changes to fonts and page breaks.
               </p>
             </article>
             <article>
               <h3 class="demo-subheading">Prepare the output you need</h3>
               <p>
-                Compare PDF sizes before and after compression and review the working copy before
-                including it in the bundle.
+                Compare file sizes and check small print and seals before you include a scan in the
+                bundle.
+                <NuxtLink class="ui-action-link" to="/pdf-compression/" no-prefetch
+                  >How to compress court PDFs</NuxtLink
+                >
               </p>
             </article>
           </div>

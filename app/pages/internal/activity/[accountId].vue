@@ -50,9 +50,7 @@ function goToPage(next: number) {
       </template>
     </template>
     <div class="portal-content staff-page">
-      <NuxtLink class="ui-action-link text-sm" to="/internal/overview#account-activity"
-        >Back to account activity</NuxtLink
-      >
+      <NuxtLink class="ui-action-link text-sm" to="/internal/customers">Back to customers</NuxtLink>
       <div v-if="error" role="alert" class="mt-6">
         <p class="portal-error mt-4">{{ parseApiError(error).text }}</p>
         <button class="ui-button ui-button--secondary mt-3" @click="refresh()">Try again</button>
@@ -60,6 +58,17 @@ function goToPage(next: number) {
       <div v-else-if="data" class="staff-detail-grid mt-4">
         <aside class="ui-card staff-summary" aria-label="Account summary">
           <dl class="staff-summary-list">
+            <div v-if="page === 1 && data.events[0]">
+              <dt>Last account change</dt>
+              <dd>
+                <NuxtTime
+                  :datetime="data.events[0].createdAt"
+                  time-zone="Asia/Kolkata"
+                  date-style="medium"
+                  locale="en-IN"
+                />
+              </dd>
+            </div>
             <div>
               <dt>Account</dt>
               <dd>{{ data.account.name }}</dd>

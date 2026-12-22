@@ -1,23 +1,23 @@
 {
   "/court-bundle-software/": {
     "heading": "Court bundle software for legal teams",
-    "intro": "To create a court bundle PDF in CasePacket, import your PDFs and scans into a matter, put the documents in bundle order, then export a single PDF with continuous page numbers, a linked index and document bookmarks. CasePacket runs on Windows and macOS.",
+    "intro": "Prepare a court bundle or paper book in CasePacket. Arrange the petition, orders and annexures, choose how to number them and build a PDF with a linked index and bookmarks. Keep the papers on your computer.",
     "sections": [
       [
         "Build the bundle from a matter",
-        "Import PDFs and images, choose the documents that belong in the bundle, and arrange them in parts. Keep reference papers in the matter so they are available during preparation."
+        "Import PDFs and images. In a protected desktop workspace you can also import Word and PowerPoint files in DOCX and PPTX format. Check the converted pages, arrange the papers in parts and leave reference material outside the bundle."
       ],
       [
-        "Review the sequence before export",
-        "Generate page numbers, page ranges, a linked index and bookmarks from the arranged documents. Use the bundle checks to review issues such as missing dates or unassigned categories. Open the final PDF and check the sequence and links before sharing it."
+        "Check the papers before export",
+        "In Preflight, use Screen pages to look for possible blanks and low OCR confidence. Inspect flagged pages yourself. Choose the numbering and linked index settings, then open the finished PDF to test its links and bookmarks."
       ],
       [
         "Plan a large bundle in volumes",
-        "Set a page target and inspect the proposed volume boundaries. Review where an oversized document would fall and whether the volume indexes match the exported files."
+        "Set a page target and review the proposed breaks. Documents stay together unless you review a split. Check each volume’s index and size before submitting the papers through the court’s own process."
       ]
     ],
     "workedExample": {
-      "heading": "Worked example: a six-page court bundle",
+      "heading": "How a six-page bundle fits together",
       "intro": "This fictional bundle contains a petition, an order and Annexure P-1. The linked index is page 1, and numbering continues through all three documents to page 6.",
       "steps": [
         "Import the petition, order and annexure into one matter and arrange them in that order.",
@@ -29,9 +29,27 @@
         ["Petition", "2–3"],
         ["Order", "4–5"],
         ["Annexure P-1", "6"]
-      ]
+      ],
+      "caption": "Sample bundle page ranges",
+      "columns": ["Entry", "Pages"]
     },
     "faq": [
+      [
+        "How can I choose software for a High Court paper book?",
+        "CasePacket is worth trying if you need a linked index, numbered annexures and a choice of one PDF or several volumes. Build a practice paper book with a petition and two annexures. Move the last annexure, rebuild and open both index links in a separate reader. Compare the result with your court’s current guidance."
+      ],
+      [
+        "Does this Supreme Court PDF checklist apply to India?",
+        "Open the original document and check which court issued it. Look for the country, court name, filing type and date. For an Indian matter, compare the checklist with the Supreme Court of India’s own e-filing information. Set aside a US checklist even if its title uses the same words."
+      ],
+      [
+        "When is a PDF merger enough for my case papers?",
+        "A merger may be enough for a short set of papers that only needs joining once. Try CasePacket when you need numbering, an index and bookmarks that you can check after an edit. Move an annexure in a practice bundle, rebuild it and follow its index link in the exported PDF."
+      ],
+      [
+        "How do I test electronic bundling software before using it on a case?",
+        "Build a practice bundle with a petition, an order and an annexure. Replace the order with a copy that is two pages longer and rebuild the bundle. If the index stays the same length, the annexure should start two pages later. Check that both its index link and its bookmark still open the first page of the annexure."
+      ],
       [
         "How do I create a court bundle PDF with page numbers, an index and bookmarks?",
         "Import and order the documents in a CasePacket matter, build the linked index and page numbering, and export a combined PDF. The index entries and PDF bookmarks take readers to the first page of each document."
@@ -59,15 +77,19 @@
     ],
     "exampleAnchor": "workflow",
     "exampleLabel": "Explore the sample bundle workflow",
-    "related": ["/pdf-pagination-software/", "/pdf-indexing-bookmarks/", "/legal-document-ocr/"]
+    "related": ["/pdf-pagination-software/", "/pdf-indexing-bookmarks/", "/legal-document-ocr/"],
+    "guide": {
+      "slug": "local-court-bundle-software",
+      "label": "How to choose local court bundle software"
+    }
   },
   "/pdf-pagination-software/": {
     "heading": "PDF pagination software for court bundles",
-    "intro": "Give each page in an assembled bundle a reference that readers can use. CasePacket numbers the arranged pages and updates document ranges when you rebuild.",
+    "intro": "Number a paper book from the first sheet or keep the front matter separate. When a late affidavit moves an annexure, rebuild the bundle to update the printed numbers and index ranges together.",
     "sections": [
       [
-        "Start with the document order",
-        "Put the included documents in sequence. If a source PDF has pages out of order, correct the working copy first. Check the final bundle against that sequence after applying numbering."
+        "Choose where numbering starts",
+        "Set the starting number and choose Arabic or Roman numerals. With separate front matter, the cover and index do not use up the numbers for the main papers. Separator pages still count."
       ],
       [
         "Rebuild after inserting or moving pages",
@@ -80,6 +102,14 @@
     ],
     "faq": [
       [
+        "Can I number the petition and annexures together in CasePacket?",
+        "Yes. Put the petition and annexures in the same bundle, choose the starting number and rebuild. For a practice run, start the main papers at 1 and use a three-page petition followed directly by an annexure. With no separator, check that the annexure starts on 4 and its index link lands there."
+      ],
+      [
+        "How can I spot skipped page numbers after inserting an affidavit?",
+        "Rebuild the bundle and inspect the last page before the affidavit, its first and last pages and the next paper. If the preceding page is 7 and the affidavit has two pages, expect 8 and 9, then 10 without a separator. Check the following paper’s index link too."
+      ],
+      [
         "Do I have to retype the index after repagination?",
         "CasePacket can regenerate the linked index from the current bundle order. Review the revised entries before export."
       ],
@@ -90,27 +120,35 @@
       [
         "Will this change my imported originals?",
         "Page edits are made on working copies. Check the numbered pages in the exported bundle."
+      ],
+      [
+        "Can the page numbers continue across volumes?",
+        "Yes. In the Restart setting, choose Continuous, Each volume or Each Part section. Check the last page of one volume and the first numbered page of the next against your intended sequence."
       ]
     ],
     "exampleAnchor": "automation",
     "exampleLabel": "Try changing the sample pagination",
-    "related": ["/court-bundle-software/", "/pdf-indexing-bookmarks/"]
+    "related": ["/court-bundle-software/", "/pdf-indexing-bookmarks/", "/pdf-compression/"],
+    "guide": {
+      "slug": "prepare-paper-book-high-court",
+      "label": "How to prepare a High Court paper book"
+    }
   },
   "/legal-document-ocr/": {
     "heading": "OCR for scanned legal documents",
-    "intro": "Search scanned exhibits, correspondence and other image based PDFs. CasePacket runs optical character recognition on your computer and adds searchable text to a PDF working copy.",
+    "intro": "Make a scanned order or annexure searchable on your computer. CasePacket adds a text layer to a PDF working copy so you can find a reference and compare it with the original page image.",
     "sections": [
       [
-        "Recognise text from the scanned page",
-        "Import the scan into a matter and run OCR on the working copy. Use searchable text to locate a name, amount or phrase in a long document, then read it in the page image."
+        "Choose the language of the scan",
+        "Import the scan, choose English, Hindi or English + Hindi and run OCR on the working copy. For a mixed file, check both a scanned page and a page that already has selectable text."
       ],
       [
         "Check the entries that matter",
         "Compare names, dates, amounts and reference numbers against the scan. A faint character, skewed page or crowded table can affect recognition, so verify any quotation before using it."
       ],
       [
-        "Prepare readable papers for the bundle",
-        "Review the search results and page legibility before including a scan in the bundle. When a page needs editing, work on its copy and retain the imported file for reference."
+        "Check the exported PDF",
+        "Use Screen pages to flag possible blank pages and check OCR confidence. Open the finished bundle in a PDF reader and search again. A faint seal can look like an empty page, so inspect the image before removing a sheet."
       ]
     ],
     "faq": [
@@ -125,11 +163,38 @@
       [
         "Can I rely on a search with no matches?",
         "Check the original pages if the text is critical. Recognition errors can cause a search to miss words that appear in the scan."
+      ],
+      [
+        "Does OCR work on handwritten notes and seals?",
+        "Handwriting, stamps and faint impressions can be difficult to recognise. Look at the original page even when the printed text next to a mark is searchable."
+      ],
+      [
+        "Can I make a Word draft from a scanned bundle?",
+        "Run OCR and check the text first. From a completed build you can export a DOCX text draft for review. It does not reproduce the page layout, images or signatures."
       ]
     ],
     "exampleAnchor": "ocr",
     "exampleLabel": "See the scanned page and text example",
-    "related": ["/court-bundle-software/", "/local-ai-legal-document-review/"]
+    "related": ["/court-bundle-software/", "/local-ai-legal-document-review/", "/pdf-compression/"],
+    "workedExample": {
+      "heading": "Find the right invoice in a scanned annexure",
+      "intro": "A fictional annexure has two invoices from the same supplier. One digit distinguishes them. Try this check on a practice scan.",
+      "steps": [
+        "Find the two invoice numbers by eye and note their pages.",
+        "Run OCR and search for INV 1048. Check the last digit on the page image.",
+        "If the search misses it, try the supplier’s name and inspect both matches. Check the date before quoting the amount."
+      ],
+      "caption": "Sample invoices in the annexure",
+      "columns": ["Page", "Reference on scan"],
+      "index": [
+        ["7", "INV 1046 · 2 May"],
+        ["9", "INV 1048 · 8 May"]
+      ]
+    },
+    "guide": {
+      "slug": "supreme-court-efiling-pdf-requirements",
+      "label": "Supreme Court e-filing PDF requirements"
+    }
   },
   "/pdf-indexing-bookmarks/": {
     "heading": "Linked PDF indexing and bookmarks for court bundles",
@@ -140,12 +205,12 @@
         "Give documents clear names in the matter, arrange them in parts and review how each entry appears in the index. The entry gives the reader a page range and a link to the document."
       ],
       [
-        "Use bookmarks to move through the PDF",
-        "Organise parts and their documents into a hierarchy that makes sense in the PDF viewer. Check generated bookmarks alongside any manual labels and destinations you add."
+        "Add a bookmark inside an exhibit",
+        "Use the document bookmarks for the start of each paper. Add a manual bookmark to a specific working page when readers also need to jump to a clause or schedule inside a long document."
       ],
       [
-        "Test the links after changes",
-        "Rebuild after moving a document or changing its length. Open the exported PDF, follow index entries and bookmarks, and verify that each lands on the intended first page."
+        "Check destinations after changes",
+        "Rebuild after changing the order. In the exported PDF, test a document link from the index and a manual bookmark to a page inside the same document. They can have different destinations."
       ]
     ],
     "faq": [
@@ -160,19 +225,35 @@
       [
         "What happens when an exhibit moves?",
         "Rebuild from the new document order, then check the regenerated index and bookmark destinations in the exported PDF."
+      ],
+      [
+        "Why is a manual bookmark missing from the export?",
+        "A manual bookmark points to a particular version of a working page. Editing or archiving the source can leave the target unresolved. CasePacket omits unresolved entries from the exported outline and flags them for review. Check the target and rebuild."
+      ],
+      [
+        "Will a Hindi title look the same in the index and bookmarks?",
+        "Check both in the exported PDF. Bookmarks support Unicode titles, but the printed index can display some scripts incorrectly. Review each title before sharing."
       ]
     ],
     "exampleAnchor": "workspace-preview",
     "exampleLabel": "Explore the sample linked index",
-    "related": ["/pdf-pagination-software/", "/court-bundle-software/"]
+    "related": [
+      "/pdf-pagination-software/",
+      "/court-bundle-software/",
+      "/legal-chronology-software/"
+    ],
+    "guide": {
+      "slug": "add-bookmarks-pdf-court-bundle",
+      "label": "How to add bookmarks to a PDF court bundle"
+    }
   },
   "/legal-document-management/": {
     "heading": "Local legal document management for case files",
     "intro": "Use a desktop matter workspace to manage the PDFs and scans you need for document review and bundle preparation. Group the papers by purpose and decide which belong in the export.",
     "sections": [
       [
-        "Keep matter papers together",
-        "Import the pleadings, correspondence and attachments you need. Group documents into parts and keep supporting papers available for reference even when they are outside the bundle."
+        "Import the papers for one matter",
+        "Start with PDFs, JPEGs or PNGs. In a protected desktop workspace, CasePacket also converts DOCX and PPTX files locally into PDF working copies. Keep reference correspondence in the matter and select only the papers you want to export."
       ],
       [
         "Preserve originals as you edit",
@@ -185,6 +266,18 @@
     ],
     "faq": [
       [
+        "How can a junior advocate check which bundle is current?",
+        "Give the exported PDF a revision label and record one visible change in the handover note. For example, the revised affidavit now ends on page 12. Ask the recipient to open the shared PDF, check that page and follow the next index link. Resolve any mismatch before circulating another copy."
+      ],
+      [
+        "How can I compare a local matter workspace with a shared drive?",
+        "Put the same fictional order and two exhibits in both systems. In CasePacket, reorder pages in a working copy and locate the imported original. Ask a colleague to identify the right revision in each system. Compare how you handle access, handover and recovery as well as file retrieval."
+      ],
+      [
+        "How do I check a matter backup before relying on it?",
+        "Use a disposable matter with three fictional documents. Record their names, page counts and order. Save a matter backup and rehearse recovery separately while keeping the original intact. Compare the restored papers with your list and open one page in each. Keep an exported reading PDF separate from the backup."
+      ],
+      [
         "Can I store a document without including it in the bundle?",
         "Yes. Choose which papers to include and keep the others in the matter for reference."
       ],
@@ -194,7 +287,15 @@
       ],
       [
         "Which desktop platforms does CasePacket support?",
-        "CasePacket is built for Windows and macOS."
+        "CasePacket is built for Windows and macOS. Check Download app in your account for current installers, including Linux x64 when available."
+      ],
+      [
+        "Do I need to convert a Word file before importing it?",
+        "In a protected desktop workspace, choose Import documents and select a DOCX file. The Office original stays in the vault. Check the converted PDF for font changes, table layout and page breaks before numbering it."
+      ],
+      [
+        "Can I move a matter to a different computer?",
+        "Save a .casepacket backup and transfer the backup file to the other computer. Sign in with the same account and restore it in the desktop workspace. Keep the backup separate from any PDF you share."
       ]
     ],
     "exampleAnchor": "matter-workspace",
@@ -224,20 +325,190 @@
     ],
     "faq": [
       [
+        "How should I test CasePacket’s local AI review before buying?",
+        "Set up a compatible model on the computer you intend to use. Try a fictional two-page notice with the issue date on the first page and a different hearing date on the second. Check each date against its cited page. Repeat with a scan and compare the recognised text with the image."
+      ],
+      [
         "Does local AI work on every computer?",
         "Availability depends on the device and compatible model. The desktop app indicates the models available for setup."
       ],
       [
         "Do I need internet access at setup?",
-        "A compatible model must be downloaded during setup. CasePacket then processes the documents locally."
+        "Connect to sign in, activate the desktop app and download a compatible model. The model runs on your computer. Account services and licence checks still need a connection."
       ],
       [
         "Can I cite a generated summary directly?",
         "Verify the finding against the original PDF page and use the source document when citing evidence."
+      ],
+      [
+        "Can I prepare a chronology without a model?",
+        "Yes. Add events yourself and link each one to the page you checked. On supported devices, AI can suggest events for you to review."
       ]
     ],
     "exampleAnchor": "ai-review",
-    "exampleLabel": "See a suggested event beside its source page",
-    "related": ["/legal-document-ocr/", "/legal-document-management/"]
+    "exampleLabel": "Explore local search and document review",
+    "related": [
+      "/legal-chronology-software/",
+      "/legal-document-ocr/",
+      "/legal-document-management/"
+    ],
+    "workedExample": {
+      "heading": "Check which amount the receipt supports",
+      "intro": "In this fictional matter, an invoice and a receipt contain different amounts. A summary that repeats the invoice total could misstate the payment.",
+      "steps": [
+        "Search the matter for the invoice reference and open both PDFs.",
+        "Read the amount next to each label on the cited page. Check any scanned digits against the image.",
+        "Keep the invoiced and received amounts separate in your notes. Look for other receipts before drawing a conclusion about the balance."
+      ],
+      "caption": "Sample evidence to check",
+      "columns": ["Source", "Wording on page"],
+      "index": [
+        ["Invoice, p. 1", "Total ₹48,000"],
+        ["Receipt, p. 2", "Received ₹18,000"]
+      ]
+    },
+    "guide": {
+      "slug": "generate-case-bundles-with-ai-without-internet",
+      "label": "How to build case bundles offline with local AI"
+    }
+  },
+  "/legal-chronology-software/": {
+    "heading": "Build a legal chronology from case papers",
+    "intro": "Trace each event back to the page that supports it. In CasePacket, you can record dates by hand, review the evidence and prepare a List of Dates for your matter. AI suggestions are optional.",
+    "sections": [
+      [
+        "Record one event at a time",
+        "From the matter overview, choose Open chronology, then Add event. Enter what happened and attach the page of the working PDF that supports it. If the date is unclear, leave the entry undated."
+      ],
+      [
+        "Check each source",
+        "Open the page and compare the date, parties and action with your entry. Use Filter by document to see which other events rely on the same paper. Mark the entry reviewed once you have checked it."
+      ],
+      [
+        "Prepare a List of Dates",
+        "Open List of Dates to review the sequence and references. Copy or export the draft. By default, it includes reviewed, dated rows with source references. You can include pending entries for an internal review."
+      ]
+    ],
+    "workedExample": {
+      "heading": "Keep the order date separate from the hearing",
+      "intro": "A fictional order dated 4 June lists the next hearing for 21 June. Both dates appear in the same PDF. Only one records something that has already happened.",
+      "steps": [
+        "Add the order as an event and link it to the first page.",
+        "Record the next hearing as listed, with a reference to the second page. Leave the outcome open.",
+        "Check the next order before recording whether the hearing took place."
+      ],
+      "caption": "Two entries from one sample order",
+      "columns": ["Date", "Event and source"],
+      "index": [
+        ["4 June", "Order issued, p. 1"],
+        ["21 June", "Hearing listed, p. 2"]
+      ]
+    },
+    "faq": [
+      [
+        "How can I avoid counting the same order twice?",
+        "Compare the heading, date and wording on both copies before adding another event. In CasePacket, use Filter by document to inspect events linked to the selected paper. If the second file is a copy, check the existing event’s source and distinguish a repeated document from a later order."
+      ],
+      [
+        "Should I use a spreadsheet or CasePacket for a disputed timeline?",
+        "A spreadsheet can work for a short list if you record the paper and page beside each date. Try the same dispute in CasePacket. Enter the two accounts separately, attach the supporting PDF page to each and ask a colleague to trace them. Keep the uncertainty visible until the source resolves it."
+      ],
+      [
+        "Do I need AI to build a chronology?",
+        "No. Add and review events manually. If you set up a compatible local model on a supported computer, you can also review suggested events against the cited pages."
+      ],
+      [
+        "What if two papers give different dates?",
+        "Keep each account with its own source. Describe what each document says and check both pages before marking either entry reviewed."
+      ],
+      [
+        "Can I keep an event without an exact date?",
+        "Yes. Undated events appear after dated entries in the chronology. You can return to them when you find another paper."
+      ],
+      [
+        "What happens if I replace or edit a source?",
+        "Each source reference points to a specific version and page. If it becomes unresolved, choose Fix sources, select the current page and review the entry again."
+      ],
+      [
+        "Why is a row missing from my List of Dates export?",
+        "Check that the event has a date, a current source and a review mark. For a working draft, you can include unreviewed and undated rows with references. Review their labels before sharing."
+      ],
+      [
+        "Can I copy just the events I checked?",
+        "Yes. Copy reviewed chronology puts the reviewed events and source references on your clipboard. Check the wording and references in the document you paste them into."
+      ]
+    ],
+    "exampleAnchor": "ai-review",
+    "exampleLabel": "See how local AI can suggest events",
+    "related": [
+      "/local-ai-legal-document-review/",
+      "/legal-document-ocr/",
+      "/legal-document-management/"
+    ],
+    "trialHeading": "Try a chronology with one order and two dates"
+  },
+  "/pdf-compression/": {
+    "heading": "Compress court PDFs and scanned annexures",
+    "intro": "A smaller PDF is only useful if the reader can still see the stamp, amount and signature. Try compression on a working copy in CasePacket, compare file sizes and inspect the result on your computer.",
+    "sections": [
+      [
+        "Start with the largest scan",
+        "Open the working PDF in the page tools. Find a page with a faint seal, a small reference number or a narrow table. Use it as your comparison page and keep the original for reference."
+      ],
+      [
+        "Choose the image quality",
+        "Try Keep image quality for lossless cleanup. Balanced reduces image detail to save space. Smallest reduces it further. Run Compress working PDF and compare the reported sizes."
+      ],
+      [
+        "Inspect the final file",
+        "Open the same page and compare it with the original at the same zoom. If you lose detail, undo the change and try a gentler setting. Rebuild the bundle and measure the PDF you plan to submit."
+      ]
+    ],
+    "workedExample": {
+      "heading": "Choose between two smaller files",
+      "intro": "Suppose a practice annexure contains a faint receipt stamp on page 12. These fictional sizes show how to make the choice. Your results will depend on the scan.",
+      "steps": [
+        "Read the final digit of the stamp in the original.",
+        "Try Balanced, inspect the digit and undo the change before testing Smallest on the same source.",
+        "In this example, return to the original and use Balanced. The smaller file loses a digit the reader needs."
+      ],
+      "caption": "Illustrative comparison on page 12",
+      "columns": ["Setting", "Size and legibility"],
+      "index": [
+        ["Original", "14 MB · clear"],
+        ["Balanced", "9 MB · clear"],
+        ["Smallest", "6 MB · blurred"]
+      ]
+    },
+    "faq": [
+      [
+        "Can I compress a court PDF without uploading it?",
+        "Yes. The desktop app processes the working PDF on your computer. Sign in and activate the app before starting."
+      ],
+      [
+        "Will CasePacket always make the PDF smaller?",
+        "No. A scan may already be compressed. The page tool creates an undoable working revision only when the result is smaller."
+      ],
+      [
+        "Can I compress the bundle during export?",
+        "Yes. Output options include original quality, lossless optimisation and two levels of image reduction. Check the finished PDF even if the individual scans looked clear."
+      ],
+      [
+        "Can I request an exact file size?",
+        "Compression settings control image quality. They cannot guarantee a specific size. Compare the final file against the current limit for your destination."
+      ],
+      [
+        "What if a scan contains a signature?",
+        "Preserve the signed original. A readable signature image does not establish that a digital signature remains valid after the PDF changes. Check the original separately."
+      ],
+      [
+        "What if the bundle is still too large?",
+        "Identify the largest annexures and check whether they can be reduced without losing detail. If separate volumes are permitted, plan the split, then inspect each volume’s size, page numbers and links."
+      ]
+    ],
+    "exampleAnchor": "pdf-engine",
+    "exampleLabel": "Explore the working copy tools",
+    "related": ["/court-bundle-software/", "/legal-document-ocr/", "/pdf-pagination-software/"],
+    "trialHeading": "Try compression on a sample annexure"
   }
 }
