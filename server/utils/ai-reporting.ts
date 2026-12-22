@@ -50,6 +50,15 @@ const kinds = new Set([
   'app_feature',
   ...transferSignals,
 ])
+const failureReasons = new Set([
+  'too_large',
+  'password_protected',
+  'damaged',
+  'unsupported',
+  'no_space',
+  'crashed',
+  'other',
+])
 export const appActions = new Set([
   'matter_created',
   'document_imported',
@@ -431,6 +440,12 @@ function eventData(record: unknown, currentHour: number, cutoff: number) {
   const keys = ['id', 'kind', 'hour']
   if (jobEvent) keys.push('job')
   if (kind === 'app_feature') keys.push('action')
+  const timed =
+    kind === 'app_foreground' &&
+    !!record &&
+    typeof record === 'object' &&
+    Object.hasOwn(record, 'seconds')
+  if (timed) keys.push('seconds', 'indiaDay')
   if (kind === 'reporting_gap') keys.push('count')
   if (hasModel) keys.push('model')
   const failed =
@@ -438,13 +453,7 @@ function eventData(record: unknown, currentHour: number, cutoff: number) {
     ['bundle_failed', 'ocr_failed', 'import_failed'].includes((record as { action: string }).action)
   if (failed) keys.push('reason')
   const item = exact(record, keys)
-  if (
-    failed &&
-    (typeof item.reason !== 'string' ||
-      !['too_large', 'password_protected', 'damaged', 'unsupported', 'no_space', 'other'].includes(
-        item.reason,
-      ))
-  )
+  if (failed && (typeof item.reason !== 'string' || !failureReasons.has(item.reason)))
     applicationFailure(422)
   const { id, hour } = item
   if (
@@ -499,6 +508,30 @@ function eventData(record: unknown, currentHour: number, cutoff: number) {
       outcome: null,
       durationMs: null,
       executed: null,
+    }
+  }
+  if (timed) {
+    const seconds = item.seconds
+    const day = item.indiaDay
+    // 18:00 UTC straddles midnight in India. Keep the day without collecting precise timestamps.
+    if (
+      typeof seconds !== 'number' ||
+      !Number.isInteger(seconds) ||
+      seconds < 1 ||
+      seconds > 63 ||
+      typeof day !== 'number' ||
+      (day !== indiaDay(hour * HOUR) && day !== indiaDay((hour + 1) * HOUR - 1))
+    )
+      applicationFailure(422)
+    return {
+      ...base,
+      jobId: null,
+      feature: null,
+      outcome: null,
+      durationMs: seconds * 1000,
+      executed: null,
+      foregroundSeconds: seconds,
+      day,
     }
   }
   if (!jobEvent)
@@ -980,20 +1013,24 @@ export async function updateAiReporting(
         item.kind === 'app_feature'
           ? item.feature
           : item.kind === 'app_foreground'
-            ? 'active_hour'
+            ? 'foregroundSeconds' in item
+              ? 'foreground_seconds'
+              : 'active_hour'
             : item.kind === 'job_requested'
               ? 'ai_requested'
               : item.kind === 'job_terminal' && item.outcome === 'failed'
                 ? 'ai_failed'
                 : null
       if (saved.rowsAffected === 1 && action) {
+        const amount = 'foregroundSeconds' in item ? item.foregroundSeconds : 1
+        const activityDay = 'foregroundSeconds' in item ? item.day : indiaDay(item.hour * HOUR)
         await tx.execute({
-          sql: 'INSERT INTO desktop_activity_day(installation_id,action,count,day) VALUES (?,?,1,?) ON CONFLICT DO UPDATE SET count=count+1',
-          args: [installation, action, indiaDay(item.hour * HOUR)],
+          sql: 'INSERT INTO desktop_activity_day(installation_id,action,count,day) VALUES (?,?,?,?) ON CONFLICT DO UPDATE SET count=count+excluded.count',
+          args: [installation, action, amount, activityDay],
         })
         await tx.execute({
-          sql: 'INSERT INTO desktop_activity_total(installation_id,action,count,first_at,last_at) VALUES (?,?,1,?3,?3) ON CONFLICT DO UPDATE SET count=count+1,first_at=min(first_at,excluded.first_at),last_at=max(last_at,excluded.last_at)',
-          args: [installation, action, item.hour * HOUR],
+          sql: 'INSERT INTO desktop_activity_total(installation_id,action,count,first_at,last_at) VALUES (?,?,?,?4,?4) ON CONFLICT DO UPDATE SET count=count+excluded.count,first_at=min(first_at,excluded.first_at),last_at=max(last_at,excluded.last_at)',
+          args: [installation, action, amount, item.hour * HOUR],
         })
       }
       const day = Math.floor(item.hour / 24)

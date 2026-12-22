@@ -71,7 +71,7 @@ features. Reporting runs whenever you are signed in.
 
 - **What a report contains.** Your account, a randomly generated installation identifier, the app and AI model versions,
   the platform, which features ran, whether they completed or failed, model download and test results, resource limits
-  reached, and activity by clock hour. We receive counts of matters, documents, pages and bundles, when the app
+  reached, activity by clock hour and how many seconds the main window had focus. We receive counts of matters, documents, pages and bundles, when the app
   was first opened if known, and whether bundle builds, text recognition (OCR) and imports worked. Failures use
   fixed reasons rather than error messages.
 - **GPU diagnostics.** Reports can include the app and operating-system versions, processor model and physical, performance and logical core counts, installed
