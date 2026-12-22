@@ -19,7 +19,14 @@ import { updateAiReporting } from '../server/utils/ai-reporting.ts'
 const origin = process.env.CASEPACKET_PORTAL_CHECK_URL || 'http://127.0.0.1:3012'
 const database = process.env.CASEPACKET_PORTAL_CHECK_DATABASE || ''
 assert.equal(new URL(origin).hostname, '127.0.0.1', 'Only a loopback server is permitted')
-assert.match(database, /^file:\/(private\/)?tmp\/.+\.db$/, 'Use a disposable temporary database')
+if (process.platform === 'win32') {
+  // Match the local libSQL URL format used by dev-portal.mjs on Windows.
+  const root = pathToFileURL(tmpdir()).href.replace(/^file:\/\/\//, 'file:')
+  assert.ok(database.startsWith(root + '/'), 'Only the system temporary directory is permitted')
+  assert.match(database.slice(root.length), /^\/casepacket-portal-[a-zA-Z0-9]+\/portal\.db$/)
+} else {
+  assert.match(database, /^file:\/(private\/)?tmp\/.+\.db$/, 'Use a disposable temporary database')
+}
 const db = createClient({ url: database })
 // Also verify that the server has been started against THIS database, below.
 const modulePath = process.env.PLAYWRIGHT_MODULE_PATH
@@ -108,6 +115,57 @@ async function screen(person, path, name, width = 390, height = 844) {
     `Page overflow: ${name}`,
   )
 }
+async function assertDashboardNavigation(page) {
+  const viewport = page.viewportSize()
+  const trigger = page.locator('.portal-navigation-trigger')
+  const rail = page.locator('.portal-rail-toggle')
+  const close = page.locator('.portal-close-navigation')
+  const scrim = page.locator('.portal-mobile-scrim')
+  const focused = (locator) =>
+    expect(
+      () => locator.evaluate((button) => button === document.activeElement),
+      `Focus on ${locator}`,
+    )
+  try {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.waitForSelector('html.motion-ready')
+    await page.setViewportSize({ width: 1280, height: 844 })
+    await rail.focus()
+    await rail.press('Enter')
+    await rail.press('Enter')
+    assert.equal(await rail.getAttribute('aria-expanded'), 'true')
+    await page.setViewportSize({ width: 768, height: 844 })
+    await focused(trigger)
+    assert.equal(
+      await page.locator('#portal-navigation').isVisible(),
+      false,
+      'Resizing should not slide the desktop rail across the mobile page',
+    )
+    await trigger.press('Enter')
+    await focused(close)
+    await page.keyboard.press('Escape')
+    await focused(trigger)
+    await trigger.press('Enter')
+    await focused(close)
+    await page.setViewportSize({ width: 1024, height: 844 })
+    await focused(rail)
+    await scrim.waitFor({ state: 'hidden' })
+
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.waitForSelector('html:not(.motion-ready)')
+    await page.setViewportSize({ width: 390, height: 844 })
+    await focused(trigger)
+    await trigger.press('Enter')
+    await focused(close)
+    await page.keyboard.press('Escape')
+    await focused(trigger)
+    assert.equal(await scrim.isVisible(), false)
+  } finally {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.setViewportSize(viewport)
+  }
+}
+
 async function assertDashboardGutter(page) {
   const viewport = page.viewportSize()
   await page.setViewportSize({ width: 1648, height: 878 })
@@ -126,14 +184,16 @@ async function assertDashboardGutter(page) {
               ?.getBoundingClientRect()
             const footer = document.querySelector('.customer-footer span')?.getBoundingClientRect()
             const gap = heading.left - sidebar.right
+            // The workspace gutter is fluid. Compare actual edges to its
+            // 3vw target within one pixel for fractional CSS rounding.
+            const expectedGap = Math.min(56, Math.max(16, innerWidth * 0.03))
             return (
-              gap >= 16 &&
-              gap <= 32 &&
+              Math.abs(gap - expectedGap) < 1 &&
               heading.left === body?.left &&
               (!footer || footer.left === heading.left)
             )
           }),
-        'Dashboard content and title should share a narrow gutter beside the sidebar before ' +
+        'Dashboard content and title should share the responsive gutter beside the sidebar before ' +
           action,
       )
       await toggle.click()
@@ -191,6 +251,7 @@ async function person(
     retryVerification = false,
     firmName,
     verifyInNewBrowser = false,
+    emailDomain = 'example.test',
   } = {},
 ) {
   const { locale, timeZone } = Intl.DateTimeFormat().resolvedOptions()
@@ -218,7 +279,7 @@ async function person(
       )
     } else browserErrors.push('HydrationMismatch')
   })
-  const result = { context, page, name, email: `${name.toLowerCase()}-${run}@example.test` }
+  const result = { context, page, name, email: `${name.toLowerCase()}-${run}@${emailDomain}` }
   const invitationPath = invitationToken ? `/invite/${invitationToken}` : undefined
   if (ui) {
     if (invitationPath) {
@@ -357,6 +418,8 @@ async function person(
   }
   if (browserSignIn) {
     if (!invitationPath) {
+      // Finish loading the confirmed workspace before ending the first session.
+      if (ui && !verifyInNewBrowser) await page.locator('.dashboard-access').waitFor()
       await context.clearCookies()
       await signIn(result)
     }
@@ -1040,11 +1103,124 @@ async function verifyGpuChecks() {
   )
 }
 
-if (process.argv.includes('--onboarding')) {
+// Exercise the real local auth, membership and support endpoints, without browser route stubs.
+async function verifyDashboards() {
+  const emailDomain = process.env.CASEPACKET_PORTAL_CHECK_EMAIL_DOMAIN || 'example.test'
+  const customer = await person('Advocate', {
+    ui: true,
+    firmName: 'Kumar and Das Commercial Disputes Chamber',
+    emailDomain,
+  })
+  const accountId = customer.accounts[0].id
+  const staff = await person('Administrator', {
+    browserSignIn: false,
+    staffOnly: true,
+    emailDomain,
+  })
+  await staff.context.clearCookies()
+  await signIn(staff, '/internal/overview')
+  assert.equal((await api(staff, '/api/portal/context')).staffRole, 'super_admin')
+  const subject = `Laptop registration after changing chambers ${run}`
+  await api(customer, `/api/accounts/${accountId}/tickets`, 'POST', {
+    subject,
+    body: 'How can we move the installation to a new computer?',
+    category: 'question',
+    submissionKey: randomUUID(),
+  })
+  for (const [viewer, role, home] of [
+    [customer, 'customer', `/a/${accountId}/overview`],
+    [staff, 'admin', '/internal/overview'],
+  ]) {
+    const { page } = viewer
+    await page.goto(origin + home)
+    await hydrated(page)
+    await page.locator('.dashboard-overview, .staff-overview-columns').first().waitFor()
+    await assertDashboardGutter(page)
+    await assertDashboardNavigation(page)
+    for (const theme of ['light', 'dark']) {
+      await page.emulateMedia({ colorScheme: theme, reducedMotion: 'no-preference' })
+      await page.goto(origin + home)
+      await hydrated(page)
+      await page.locator('html.motion-ready').waitFor()
+      await page.locator(role === 'admin' ? '#signup-period' : '.dashboard-access').waitFor()
+      if ((await page.locator('html').getAttribute('data-theme')) !== theme)
+        await page.locator('.theme-toggle:visible').first().click()
+      await page.locator(`html[data-theme="${theme}"]`).waitFor()
+      await page.evaluate(() => document.fonts.ready)
+      for (const width of [1440, 1024, 768, 390, 320]) {
+        await page.setViewportSize({ width, height: 844 })
+        await page.evaluate(
+          () =>
+            new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+        )
+        assert.ok(
+          await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+          `${role} ${theme} overflow at ${width}px`,
+        )
+        if (width === 1440 || width === 320)
+          await page.screenshot({
+            path: `${directory}/${role}-${theme}-${width}.png`,
+            fullPage: true,
+          })
+      }
+      if (role === 'admin') {
+        const period = page.locator('#signup-period')
+        await period.scrollIntoViewIfNeeded()
+        const height = () => period.evaluate((el) => el.parentElement.offsetHeight)
+        const before = await height()
+        const response = page.waitForResponse((r) => {
+          const url = new URL(r.url())
+          return (
+            url.pathname === '/api/internal/overview' &&
+            url.searchParams.get('days') === '30' &&
+            r.ok()
+          )
+        })
+        await period.click()
+        await page.getByRole('option', { name: 'Last 30 days' }).click()
+        await response
+        assert.equal(await height(), before, 'Period selection should not wrap the toolbar')
+      }
+      await page.locator('.portal-navigation-trigger').click()
+      await page.locator('.portal-sidebar a[href$="/tickets"]').click()
+      const search = page.locator('#ticket-search')
+      if (role === 'admin') {
+        await search.fill(run)
+        await search.press('Enter')
+      }
+      await page.getByRole('link', { name: subject, exact: true }).first().waitFor()
+      await page.locator('.portal-mobile-scrim').waitFor({ state: 'hidden' })
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      if (role === 'admin') {
+        await page.setViewportSize({ width: 390, height: 844 })
+        await page.goto(origin + '/internal/ai-analytics')
+        await hydrated(page)
+        const toolbar = page.locator('.staff-toolbar')
+        await toolbar.getByRole('status').waitFor()
+        const select = await toolbar.locator('#ai-report-period').boundingBox()
+        const refresh = await toolbar.getByRole('button', { name: 'Refresh report' }).boundingBox()
+        assert.ok(
+          Math.abs(select.y + select.height - refresh.y - refresh.height) < 1,
+          'Keep the report selector and refresh action on the same row',
+        )
+        assert.ok(
+          await toolbar.evaluate(
+            (el) => el.querySelector('[role="status"]').offsetWidth >= el.clientWidth - 1,
+          ),
+          'Give the updated timestamp its own row on a phone',
+        )
+      }
+      note(`${role} ${theme} authenticated navigation, layout and shared support ticket`)
+    }
+  }
+}
+
+if (process.argv.includes('--onboarding') || process.argv.includes('--dashboards')) {
   try {
-    await verifyOnboarding()
+    if (process.argv.includes('--dashboards')) await verifyDashboards()
+    else await verifyOnboarding()
     assert.equal((await db.execute('PRAGMA foreign_key_check')).rows.length, 0)
-    assert.deepEqual(browserErrors, [], 'Uncaught onboarding browser errors')
+    assert.deepEqual(browserErrors, [], 'Uncaught portal browser errors')
     console.log(`Artifacts: ${directory}`)
   } finally {
     await browser.close()
@@ -1390,6 +1566,7 @@ try {
   await owner.page.getByText('Full access ends', { exact: false }).waitFor()
   await screen(owner, '/portal', 'advocate-active-trial')
   await assertDashboardGutter(owner.page)
+  await assertDashboardNavigation(owner.page)
   const expired = await db.execute({
     sql: 'UPDATE licence_trial SET expires_at = started_at + 1 WHERE account_id = ? RETURNING started_at',
     args: [owner.accounts[0].id],
@@ -2220,6 +2397,7 @@ try {
   await staff.page.getByRole('heading', { name: 'System health' }).waitFor()
   await screen(staff, '/internal/overview', 'super-admin-dashboard')
   await assertDashboardGutter(staff.page)
+  await assertDashboardNavigation(staff.page)
   await staff.page.getByRole('heading', { name: 'Needs attention' }).waitFor()
   await screen(staff, '/internal/customers', 'customer-activity-mobile')
   const accountType = staff.page.getByRole('combobox', { name: 'Signed up as', exact: true })

@@ -42,6 +42,10 @@ To seed a verified super admin during the reset, add `--super-admin <email>` and
 
 ## Portal smoke checks
 
+For authenticated dashboard regression coverage, run `node scripts/verify-portal.mjs --dashboards` with the loopback and database variables below. Use a fresh disposable database with local email previews and SMTP disabled. The run signs up a chamber owner and staff user, verifies both via preview codes, signs in through the browser and checks a support ticket from both accounts. It exercises both themes, normal and reduced motion, keyboard navigation and viewport changes. If DNS rejects `example.test`, set `CASEPACKET_PORTAL_CHECK_EMAIL_DOMAIN` to a mail-capable domain you control for this local run.
+
+On Windows use a new directory named `casepacket-portal-<random alphanumeric suffix>` under the system temporary directory. Use the local libSQL URL form `file:C:/.../casepacket-portal-<suffix>/portal.db` for both `TURSO_DATABASE_URL` and `CASEPACKET_PORTAL_CHECK_DATABASE`.
+
 Point the smoke scripts at the same loopback server and disposable file URL. Run the following in another terminal, substituting the database URL printed during setup.
 
 ```sh

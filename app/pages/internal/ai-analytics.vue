@@ -19,7 +19,7 @@ const { data, error, refresh, pending } = useDashboardFetch('/api/internal/ai-an
   >
     <div class="portal-content staff-page space-y-5">
       <div class="staff-toolbar justify-between">
-        <div class="flex flex-wrap items-end gap-3">
+        <div class="col-span-full flex flex-wrap items-end gap-3">
           <label for="ai-report-period" class="grid gap-1 text-sm font-medium">
             Report period
             <select
@@ -38,10 +38,14 @@ const { data, error, refresh, pending } = useDashboardFetch('/api/internal/ai-an
             :disabled="pending"
             @click="refresh()"
           >
-            {{ pending ? 'Refreshing…' : 'Refresh report' }}
+            <PortalPendingLabel
+              :pending="pending"
+              label="Refresh report"
+              busy-label="Refreshing…"
+            />
           </button>
         </div>
-        <p v-if="data" class="text-xs text-casepacket-muted" role="status">
+        <p v-if="data" class="col-span-full text-xs text-casepacket-muted" role="status">
           Updated
           <NuxtTime
             time-zone="Asia/Kolkata"

@@ -91,6 +91,8 @@ if (import.meta.server) {
   await checkAccess()
 } else watch([context, error, () => route.path], checkAccess, { immediate: true })
 const mobileOpen = ref(false)
+// A narrower viewport should not animate the old desktop rail over the page.
+const drawerUsed = ref(false)
 const desktopNavigation = ref(false)
 const sidebarCollapsed = useState('portal-sidebar-collapsed', () => false)
 const navigationTrigger = ref<HTMLButtonElement | null>(null)
@@ -101,7 +103,9 @@ let collapseAnimation: Animation | undefined
 let sidebarAnimation: Animation | undefined
 
 async function toggleSidebar() {
-  const previousLeft = shellMain.value?.getBoundingClientRect().left
+  const previousLeft = document.documentElement.classList.contains('motion-ready')
+    ? shellMain.value?.getBoundingClientRect().left
+    : undefined
   collapseAnimation?.cancel()
   sidebarAnimation?.cancel()
   sidebarCollapsed.value = !sidebarCollapsed.value
@@ -128,15 +132,50 @@ onBeforeUnmount(() => {
 })
 onMounted(() => {
   const media = window.matchMedia('(min-width: 1024px)')
+  // The browser may blur a newly hidden control before dispatching the media change.
+  let blurred: Element | null = null
+  const rememberBlur = (event: FocusEvent) => {
+    if (
+      !event.relatedTarget &&
+      media.matches !== desktopNavigation.value &&
+      event.target instanceof Element
+    )
+      blurred = event.target
+  }
   const update = () => {
+    // A breakpoint change can hide the focused trigger or the entire rail.
+    // Cancel desktop transforms before the narrow layout takes over.
+    collapseAnimation?.cancel()
+    sidebarAnimation?.cancel()
+    const focused = document.activeElement === document.body ? blurred : document.activeElement
+    blurred = null
+    const restore = media.matches
+      ? focused === navigationTrigger.value ||
+        focused?.classList.contains('portal-close-navigation')
+      : desktopNavigation.value && sidebar.value?.contains(focused)
     desktopNavigation.value = media.matches
-    if (media.matches) mobileOpen.value = false
+    if (media.matches) {
+      mobileOpen.value = false
+      drawerUsed.value = false
+    }
+    if (restore)
+      void nextTick(() => {
+        const target = media.matches
+          ? sidebar.value?.querySelector<HTMLButtonElement>('.portal-rail-toggle')
+          : navigationTrigger.value
+        target?.focus({ preventScroll: true })
+      })
   }
   update()
   media.addEventListener('change', update)
-  onBeforeUnmount(() => media.removeEventListener('change', update))
+  document.addEventListener('focusout', rememberBlur)
+  onBeforeUnmount(() => {
+    media.removeEventListener('change', update)
+    document.removeEventListener('focusout', rememberBlur)
+  })
 })
 async function openNavigation() {
+  drawerUsed.value = true
   mobileOpen.value = true
   await nextTick()
   if (mobileOpen.value)
@@ -289,7 +328,8 @@ async function signOut() {
     </div>
     <div v-else class="portal-shell" :data-collapsed="sidebarCollapsed">
       <div
-        v-if="mobileOpen"
+        aria-hidden="true"
+        :data-open="mobileOpen"
         class="portal-mobile-scrim fixed inset-0 z-30 bg-[var(--scrim)] lg:hidden"
         @click="closeNavigation"
       />
@@ -309,6 +349,7 @@ async function signOut() {
           aria-label="Navigation"
           @keydown.esc="closeNavigation"
           class="portal-sidebar"
+          :data-drawer-used="drawerUsed || undefined"
           :data-open="mobileOpen"
         >
           <div class="portal-sidebar-brand">

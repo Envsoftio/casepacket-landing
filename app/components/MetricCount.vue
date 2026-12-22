@@ -3,7 +3,8 @@ defineProps<{ value: number }>()
 </script>
 
 <template>
-  <span :key="value" class="metric-count"
+  <!-- Keep the counter mounted so refreshing a total never restarts at zero. -->
+  <span class="metric-count"
     ><span>{{ value }}</span
     ><span
       v-if="Number.isSafeInteger(value) && value > 0 && value < 1000"

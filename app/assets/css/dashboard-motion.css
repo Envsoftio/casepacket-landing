@@ -14,6 +14,10 @@
   width: 100%;
   transform-origin: left;
 }
+/* A percentage can be zero. Keep its two-pixel baseline visible. */
+.portal [data-chart-bar] {
+  translate: 0 calc(100% - max(2px, var(--bar-height)));
+}
 @media (prefers-reduced-motion: no-preference) {
   /* useMotion moves only the selected fill between routes. */
   .motion-ready .portal-sidebar .portal-nav-link[aria-current='page'] {
@@ -105,11 +109,10 @@
   .staff-funnel-track > span {
     transition: scale var(--motion-standard) var(--motion-out);
   }
+  /* Move the bar inside its fixed plot slot. Rescaling a data series
+     doesn't resize every day or distort the rounded ends. */
   .portal [data-chart-bar] {
-    transition: height var(--motion-standard) var(--motion-out);
-  }
-  .portal [data-chart-enter][data-motion-entered] {
-    animation: none;
+    transition: translate var(--motion-standard) var(--motion-out);
   }
   .portal .motion-report-tabs [role='tab'] {
     transition: color var(--motion-micro);
@@ -123,7 +126,6 @@
 }
 @keyframes dashboard-card {
   from {
-    opacity: 0.7;
     translate: 0 var(--motion-step);
   }
 }

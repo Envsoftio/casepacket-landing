@@ -74,7 +74,7 @@ function goToPage(next: number) {
                 <th scope="col">Updated</th>
               </tr>
             </thead>
-            <TransitionGroup tag="tbody" name="motion-row" appear>
+            <TransitionGroup tag="tbody" name="motion-row">
               <tr v-for="ticket in data.tickets" :key="ticket.id">
                 <td>
                   <NuxtLink class="ui-data-link" :to="`/internal/tickets/${ticket.id}`">{{
@@ -160,6 +160,5 @@ function goToPage(next: number) {
     min-width: 0;
     white-space: normal;
   }
-
 }
 </style>

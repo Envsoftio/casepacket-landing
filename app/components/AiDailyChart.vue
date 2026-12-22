@@ -119,11 +119,10 @@ const dayLabel = computed(() =>
       </div>
       <div
         class="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 text-xs tabular-nums"
-        data-reveal
         data-chart-enter
         aria-hidden="true"
       >
-        <template v-for="plot in plots" :key="plot.label">
+        <template v-for="plot in plots" :key="compare ? plot.label : 0">
           <div v-if="compare" class="col-start-2 mt-2 mb-1.5 flex items-center gap-2 font-semibold">
             <span
               class="size-2 rounded-sm"
@@ -139,27 +138,33 @@ const dayLabel = computed(() =>
             }}</span>
           </div>
           <div
-            class="relative col-start-2 flex items-end border-y border-casepacket-rule"
+            class="relative col-start-2 border-y border-casepacket-rule"
             :class="compare ? 'h-24 sm:h-28' : 'h-36 sm:h-44'"
           >
             <div
               class="pointer-events-none absolute inset-x-0 top-1/2 border-t border-dashed border-casepacket-rule"
             />
-            <div
-              v-for="(value, index) in plot.values"
-              :key="index"
-              class="relative flex h-full min-w-0 flex-1 items-end px-[0.5px] sm:px-px"
-              :class="{ 'bg-casepacket-tint': dayIndex === index }"
-              @pointermove="selectedDay = index"
-              @pointerdown="selectedDay = index"
-            >
+            <div class="flex h-full" data-chart-plot>
               <div
-                v-if="value !== null && (value > 0 || plot.percentage)"
-                class="w-full rounded-t-sm"
-                data-chart-bar
-                :class="plot.failure && value > 0 ? 'bg-casepacket-danger' : 'bg-casepacket-accent'"
-                :style="{ height: (100 * value) / plot.scale + '%', minHeight: '2px' }"
-              />
+                v-for="(value, index) in plot.values"
+                :key="index"
+                class="relative flex h-full min-w-0 flex-1 items-end overflow-hidden px-[0.5px] sm:px-px"
+                :class="{ 'bg-casepacket-tint': dayIndex === index }"
+                @pointermove="selectedDay = index"
+                @pointerdown="selectedDay = index"
+              >
+                <div
+                  v-if="value !== null && (value > 0 || plot.percentage)"
+                  class="h-full w-full rounded-t-sm"
+                  data-chart-bar
+                  :class="
+                    plot.failure && value > 0 ? 'bg-casepacket-danger' : 'bg-casepacket-accent'
+                  "
+                  :style="{
+                    '--bar-height': (100 * value) / plot.scale + '%',
+                  }"
+                />
+              </div>
             </div>
           </div>
         </template>

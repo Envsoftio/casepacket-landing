@@ -132,10 +132,6 @@
     pointer-events: none;
   }
 
-  .motion-ready .portal-async-content {
-    animation: motion-dashboard-enter var(--motion-page, var(--dur-2)) var(--ease-out) backwards;
-  }
-  .motion-ready .portal-mobile-scrim,
   .motion-ready :is(.ui-overlay, .installation-dialog-overlay)[data-state='open'] {
     animation: motion-fade-in var(--dur-2) var(--ease-out) both;
   }
@@ -165,23 +161,20 @@
   .motion-ready :is(.portal, .installation-dialog) [role='tabpanel'][data-state='active'] {
     animation: motion-fade-in var(--dur-2) var(--ease-out) both;
   }
-  .motion-ready .portal .staff-funnel-track > span,
-  .motion-ready [data-chart-enter][data-motion-entered] [data-chart-bar] {
-    animation: motion-grow var(--dur-3) var(--ease-out) both;
-  }
-  .motion-ready .staff-funnel-track > span {
+  .motion-ready .portal .staff-funnel-track > span {
+    animation: motion-grow var(--motion-standard) var(--motion-out) backwards;
     transform-origin: left;
   }
-  .motion-ready [data-chart-bar] {
-    --growth: scaleY(0);
+  /* One entrance per series, independent of the number of days. */
+  .motion-ready [data-chart-enter] [data-chart-plot] {
     transform-origin: bottom;
+    animation: motion-chart-rise var(--motion-standard) var(--motion-out) backwards;
   }
-  .motion-ready
-    .portal
-    :is(.staff-funnel-entry:nth-child(2), .staff-funnel-entry:nth-child(3))
-    .staff-funnel-track
-    > span {
-    animation-delay: var(--stagger);
+  .motion-ready .portal .staff-funnel > li:nth-child(2) .staff-funnel-track > span {
+    animation-delay: var(--motion-stagger);
+  }
+  .motion-ready .portal .staff-funnel > li:nth-child(n + 3) .staff-funnel-track > span {
+    animation-delay: calc(2 * var(--motion-stagger));
   }
   .motion-ready .portal .motion-row-move {
     transition: transform var(--dur-2) var(--ease-out);
@@ -204,9 +197,9 @@
   }
 }
 
-/* All dashboard overlays are immediately usable. */
-:is(.portal-mobile-scrim, .ui-overlay, .installation-dialog-overlay)[data-state='open'],
-.portal-mobile-scrim {
+/* Keep the sliding navigation scrim opacity-only to avoid filtering
+   the full page throughout the drawer transition. */
+:is(.ui-overlay, .installation-dialog-overlay)[data-state='open'] {
   backdrop-filter: blur(3px);
 }
 
@@ -265,9 +258,14 @@
     scale: 0.96;
   }
 }
+@keyframes motion-chart-rise {
+  from {
+    scale: 1 0;
+  }
+}
 @keyframes motion-grow {
   from {
-    transform: var(--growth, scaleX(0));
+    transform: scaleX(0);
   }
 }
 @keyframes motion-reveal {

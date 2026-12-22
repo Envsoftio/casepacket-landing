@@ -342,7 +342,11 @@ const roleLabel = computed(() => {
                     :disabled="checking"
                     @click="checkActivation(true)"
                   >
-                    {{ checking ? 'Checking…' : 'Check activation' }}
+                    <PortalPendingLabel
+                      :pending="checking"
+                      label="Check activation"
+                      busy-label="Checking…"
+                    />
                   </button>
                 </template>
                 <p role="status">{{ checkMessage }}</p>

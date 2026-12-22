@@ -377,7 +377,7 @@ function goToPage(nextPage: number) {
                   </th>
                 </tr>
               </thead>
-              <TransitionGroup tag="tbody" name="motion-row" appear>
+              <TransitionGroup tag="tbody" name="motion-row">
                 <tr
                   v-for="customer in data.customers"
                   :key="customer.id"
@@ -721,6 +721,10 @@ function goToPage(nextPage: number) {
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     gap: 8px;
+  }
+  /* Keep the sort selector still when the direction changes. */
+  .mobile-order > button.ui-button {
+    min-width: 8rem;
   }
   .directory-list,
   .directory-list tbody,

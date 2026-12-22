@@ -27,17 +27,21 @@ async function refreshDashboard() {
     title="Administration"
     inline-actions
   >
-    <template v-if="data" #actions>
+    <template v-if="data || !error" #actions>
       <button
         class="ui-button ui-button--secondary staff-refresh"
         aria-label="Refresh dashboard"
         title="Refresh dashboard"
-        :disabled="pending || desktopPending"
+        :disabled="!data || pending || desktopPending"
+        :aria-busy="pending || desktopPending"
         @click="refreshDashboard"
       >
-        <RefreshCw :size="16" aria-hidden="true" /><span>{{
-          pending || desktopPending ? 'Refreshing…' : 'Refresh'
-        }}</span>
+        <RefreshCw :size="16" aria-hidden="true" />
+        <PortalPendingLabel
+          :pending="pending || desktopPending"
+          label="Refresh"
+          busy-label="Refreshing…"
+        />
       </button>
     </template>
     <div class="portal-content staff-page staff-home">
@@ -118,7 +122,7 @@ async function refreshDashboard() {
               </table>
             </section>
             <section class="staff-section" aria-labelledby="signup-funnel">
-              <header class="flex flex-wrap justify-between gap-3 items-center">
+              <header class="flex flex-wrap justify-between gap-y-3 gap-x-1 items-center">
                 <h2 id="signup-funnel" class="font-heading text-lg font-semibold">
                   Sign-up progress
                 </h2>
@@ -126,7 +130,7 @@ async function refreshDashboard() {
                   id="signup-period"
                   v-model="days"
                   aria-label="Sign-up period"
-                  class="portal-input w-auto! normal-case!"
+                  class="portal-input w-auto! min-w-34! normal-case!"
                   :options="[
                     { value: '7', label: 'Last 7 days' },
                     { value: '30', label: 'Last 30 days' },

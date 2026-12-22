@@ -112,7 +112,7 @@ async function checkTickets() {
                     <th scope="col">Updated</th>
                   </tr>
                 </thead>
-                <TransitionGroup tag="tbody" name="motion-row" appear>
+                <TransitionGroup tag="tbody" name="motion-row">
                   <tr v-for="ticket in data.tickets" :key="ticket.id">
                     <td>
                       <NuxtLink

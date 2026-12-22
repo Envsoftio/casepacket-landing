@@ -87,7 +87,7 @@ function goToPage(nextPage: number) {
                 <th scope="col" class="p-3">Created</th>
               </tr>
             </thead>
-            <TransitionGroup tag="tbody" name="motion-row" appear>
+            <TransitionGroup tag="tbody" name="motion-row">
               <tr
                 v-for="item in data.organisations"
                 :key="item.id"

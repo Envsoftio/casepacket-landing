@@ -248,7 +248,7 @@ const assignable = computed(() =>
                       <th class="p-3">Action</th>
                     </tr>
                   </thead>
-                  <TransitionGroup tag="tbody" name="motion-row" appear>
+                  <TransitionGroup tag="tbody" name="motion-row">
                     <tr
                       v-for="member in data.members"
                       :key="member.user_id"
