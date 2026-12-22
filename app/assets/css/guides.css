@@ -35,7 +35,7 @@
   color: var(--brand);
   font-weight: 600;
 }
-.guides a:hover {
+.guides a:where(:not(.action)):hover {
   color: var(--brand-hover);
 }
 .guide-prose a {
