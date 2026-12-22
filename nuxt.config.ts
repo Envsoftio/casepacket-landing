@@ -173,11 +173,11 @@ export default defineNuxtConfig({
       })
     },
     'pages:extend'(pages) {
-      // Guides require the published-content API. The standalone static export
-      // has no such routes, so leave their client chunks out of that build too.
+      // The public static export cannot serve the guide API or authenticated
+      // staff reports. Keep both sets of routes in the normal server build.
       if (!guidesEnabled) {
         for (const page of [...pages]) {
-          if (/^\/guides(?:\/|$)/.test(page.path)) pages.splice(pages.indexOf(page), 1)
+          if (/^\/(?:guides|internal)(?:\/|$)/.test(page.path)) pages.splice(pages.indexOf(page), 1)
         }
       }
       for (const { path } of settings.features) {

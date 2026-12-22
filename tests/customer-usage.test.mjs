@@ -319,3 +319,37 @@ test('foreground time displays complete minutes without inflating short sessions
   assert.equal(foregroundTime(3600), '1 hr 0 min')
   assert.equal(foregroundTime(4981), '1 hr 23 min')
 })
+
+test('paid users never fill missing milestones and every milestone opens its own cohort', async (t) => {
+  const { db, now, sql, computer } = await fixture(t)
+  await sql("UPDATE user SET created_at=?,email_verified=1 WHERE id='u'", now - day)
+  await sql(
+    `INSERT INTO licence_purchase (id,account_id,buyer_id,plan_id,plan_revision,plan_name,unit_price,quantity,status,created_at,expires_at)
+    SELECT 'purchase','a','u',id,1,name,100,1,'paid',?,? FROM licence_plan LIMIT 1`,
+    now - day,
+    now + day,
+  )
+  const overview = () => overviewUsage(db, now, now - 7 * day)
+  assert.deepEqual(
+    (await overview()).funnel.filter((step) => step.count).map((step) => step.stage),
+    ['Signed up', 'Email confirmed', 'Paid'],
+  )
+  await sql(
+    "INSERT INTO licence_trial(account_id,started_by_user_id,started_at,expires_at) VALUES ('a','u',?,?),('b','u',?,?)",
+    now - day,
+    now + day,
+    now - day,
+    now + day,
+  )
+  const device = await computer('a')
+  await device.action('bundle_saved', 0)
+  const { funnel } = await overview()
+  assert.deepEqual(
+    funnel.filter((step) => step.count).map((step) => step.stage),
+    ['Signed up', 'Email confirmed', 'Started a trial', 'Saved a bundle', 'Paid'],
+  )
+  for (const { stage, count } of funnel) {
+    const list = await listCustomers(db, '', 1, undefined, now, undefined, { stage, days: '7' })
+    assert.equal(list.customers.length, count, stage)
+  }
+})

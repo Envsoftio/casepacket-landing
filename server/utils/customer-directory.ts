@@ -40,7 +40,8 @@ export async function listCustomers(
   const prioritizeExpiry = filter === 'active' || filter === 'ending-soon'
   const order = sorts[options.sort ?? 'lastUsed']
   const direction = options.direction === 'asc' ? 'ASC' : 'DESC'
-  const milestone = options.days && milestones.find(([label]) => label === options.stage)
+  const milestone =
+    options.days && !options.action && milestones.find(([label]) => label === options.stage)
   const base =
     usageSql(now) +
     `, selected AS MATERIALIZED (SELECT * FROM people WHERE
@@ -66,7 +67,7 @@ export async function listCustomers(
     cutoff,
     signup ?? '',
     stages.indexOf(options.stage ?? ''),
-    options.stage && options.days ? now - Number(options.days) * 86400000 : 0,
+    milestone ? now - Number(options.days) * 86400000 : 0,
     options.action ?? '',
     (Math.floor(now / 86400000) - Number(options.days ?? 30) + 1) * 24,
   ]

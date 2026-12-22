@@ -49,7 +49,7 @@ const stages = [
   'Paid',
 ]
 const milestoneOptions = computed(() =>
-  route.query.days
+  route.query.days && !route.query.action
     ? [
         'Signed up',
         'Email confirmed',
@@ -152,6 +152,7 @@ function submitSearch() {
       ...route.query,
       page: undefined,
       stage: stageFilter.value === 'all' ? undefined : stageFilter.value,
+      days: stageFilter.value === 'all' && !route.query.action ? undefined : route.query.days,
       search: searchInput.value.trim() || undefined,
       trial: trialFilter.value === 'all' ? undefined : trialFilter.value,
       signup: signupFilter.value === 'all' ? undefined : signupFilter.value,
@@ -250,6 +251,10 @@ function goToPage(nextPage: number) {
           {{ filter }} <span>{{ data?.counts[filter] ?? '…' }}</span>
         </NuxtLink>
       </nav>
+      <p v-if="route.query.days && route.query.stage && !route.query.action" class="mb-3 text-sm">
+        Showing people who signed up in the last {{ route.query.days }} days and reached this
+        milestone. The stage column shows their overall progress.
+      </p>
       <p v-if="route.query.action" class="mb-3 text-sm">
         Filtered by app usage over {{ route.query.days || 30 }} days.
         <NuxtLink

@@ -13,7 +13,7 @@ export default applicationRoute('/api/internal/customers', async (event) => {
   const query = getQuery(event)
   const allowed: Record<string, string[]> = {
     activity: activities,
-    stage: query.days ? milestones.map(([label]) => label) : stages,
+    stage: query.days && !query.action ? milestones.map(([label]) => label) : stages,
     attention: ['1'],
     sort: Object.keys(sorts),
     direction: ['asc', 'desc'],

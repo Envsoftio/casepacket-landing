@@ -81,7 +81,7 @@ export default defineNuxtPlugin((nuxt) => {
           schedule(entry.target)
         }
       },
-      { rootMargin: '-10% 0px -10% 0px' },
+      { rootMargin: '-40px 0px -40px 0px' },
     )
     if (path === '/') {
       for (const el of document.querySelectorAll('main section[id], main .faq-answer')) {

@@ -23,11 +23,11 @@ export async function signupOverview(db: Client, since: number, now: number) {
           ) THEN 1 END) AS desktop_sign_in,
           COUNT(CASE WHEN EXISTS (
             SELECT 1 FROM licence_trial t WHERE t.started_at <= ?2
-              AND (t.started_by_user_id = cohort.id OR t.account_id = cohort.signup_account_id)
+              AND t.started_by_user_id = cohort.id
           ) THEN 1 END) AS trial_started,
           COUNT(CASE WHEN EXISTS (
             SELECT 1 FROM licence_purchase p WHERE p.status = 'paid' AND p.created_at <= ?2
-              AND (p.buyer_id = cohort.id OR p.account_id = cohort.signup_account_id)
+              AND p.buyer_id = cohort.id
           ) THEN 1 END) AS paid
         FROM cohort`,
         args: [since, now, builtInDesktopClientId],

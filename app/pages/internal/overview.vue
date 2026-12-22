@@ -157,6 +157,11 @@ async function refreshDashboard() {
                 Last {{ days }} days. Trials and payments count the original workspace once, even if
                 a colleague took the action. Invited members are excluded.
               </p>
+              <NuxtLink
+                :to="{ path: '/internal/analytics', query: { days } }"
+                class="ui-action-link mt-2 text-sm"
+                >Open business analytics</NuxtLink
+              >
               <p v-if="!data.signupOverview.origins.length" class="mt-3 text-sm">
                 No verified sign-ups in this period.
               </p>

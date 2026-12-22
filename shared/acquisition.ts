@@ -28,6 +28,10 @@ const pilot = new Map([
 ])
 const placement = /^(cp_[1-9]\d{0,7})_(linkedin|instagram|youtube|whatsapp)(?:_h[a-zA-Z0-9]{1,2})?$/
 
+export function acquisitionChannel(source: string) {
+  return pilot.get(source) ?? placement.exec(source)?.[2] ?? source
+}
+
 export function signupAttribution(input: Record<string, unknown>) {
   const { signupSource, signupEntry, signupCta } = input
   return {

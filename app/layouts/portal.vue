@@ -29,6 +29,7 @@ import {
   Globe,
   LayoutDashboard,
   ChartNoAxesCombined,
+  ChartColumn,
   MonitorCheck,
   LogOut,
   Menu,
@@ -81,7 +82,8 @@ async function checkAccess() {
     context.value?.isStaff &&
     route.path !== '/portal' &&
     (!isInternal.value ||
-      (context.value.staffRole === 'product_analyst' && route.path === '/internal/overview'))
+      (context.value.staffRole === 'product_analyst' &&
+        ['/internal/overview', '/internal/analytics'].includes(route.path)))
   ) {
     await navigateTo(staffHome(context.value.staffRole), { replace: true })
   }
@@ -240,6 +242,7 @@ const staffGroups = computed(() => {
     {
       label: 'Business',
       links: [
+        { path: 'analytics', label: 'Analytics', icon: ChartColumn, allowed: superAdmin },
         { path: 'plans', label: 'Licence plans', icon: CreditCard, allowed: superAdmin },
         { path: 'email-domains', label: 'Email domains', icon: Globe, allowed: superAdmin },
       ],
