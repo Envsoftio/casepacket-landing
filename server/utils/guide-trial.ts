@@ -68,6 +68,7 @@ function fromArticle(raw: string, position: number) {
     href: text(href),
     link: text(match[5]!),
     position,
+    inline: true,
   }
   if (valid(item)) return item
 }
@@ -88,7 +89,14 @@ export function separateTrial(
     const banner = fromArticle(html.slice(b.start, b.end), b.start)
     if (banner) return { html: html.slice(0, b.start) + html.slice(b.end), banner }
   }
-  if (!row || !plain(row.before) || !plain(row.does) || !plain(row.reader)) return { html }
+  if (
+    !row ||
+    !plain(row.before) ||
+    !/^[\w-]{1,128}$/.test(row.before) ||
+    !plain(row.does) ||
+    !plain(row.reader)
+  )
+    return { html }
   const headings = blocks.filter((b) => b.name === 'h2')
   let target = headings.find((b) => /\sid=(["'])(.*?)\1/i.exec(b.open)?.[2] === row.before)
   if (!target) {

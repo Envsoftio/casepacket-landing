@@ -120,7 +120,12 @@ defineProps<{ item: GuideInsert }>()
               fill="var(--success-soft)"
               stroke="var(--success)"
             />
-            <text x="88" y="64">Order</text>
+            <path
+              d="M89 60H124"
+              stroke="var(--success)"
+              stroke-width="4"
+              stroke-dasharray="4 3 2 3 6 3"
+            />
             <path d="M139 60H159" class="ink" />
           </g>
         </g>
@@ -131,8 +136,7 @@ defineProps<{ item: GuideInsert }>()
     </div>
     <div class="terms">
       <div>
-        <strong>{{ guideOffer.label }}</strong
-        ><small>{{ guideOffer.note }}</small>
+        <strong>{{ guideOffer.label }}</strong><small>{{ guideOffer.note }}</small>
       </div>
       <LandingTrialLink placement="guide" class="action primary"
         >{{ guideOffer.button }} <ArrowRight aria-hidden="true"
@@ -145,11 +149,11 @@ defineProps<{ item: GuideInsert }>()
   display: grid;
   grid-template-columns: minmax(0, 1fr) 31%;
   align-items: center;
-  gap: 1rem 1.4rem;
+  gap: 0.75rem 1.4rem;
   background: var(--bg-subtle);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  padding: 1.4rem;
+  padding: 1.125rem 1.35rem;
   margin-top: 2rem;
   overflow-wrap: anywhere;
   color: var(--text);
@@ -215,7 +219,7 @@ text {
   justify-content: space-between;
   gap: 0.75rem;
   border-top: 1px solid var(--border);
-  padding-top: 1rem;
+  padding-top: 0.75rem;
 }
 .terms strong {
   font-size: var(--type-24);

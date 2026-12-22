@@ -56,6 +56,7 @@ export interface GuideInsert {
   href: string
   link: string
   position: number
+  inline?: boolean
 }
 
 export interface Guide extends GuideSummary {
