@@ -94,56 +94,33 @@ async function apply(body: Record<string, unknown>) {
           v-for="computer in data.computers"
           :key="computer.id"
           class="flex flex-wrap items-start justify-between gap-3 py-3 text-sm"
-          :class="{ 'customer-computer-entry': !staff }"
+          :class="{ 'customer-computer-entry': !embedded }"
         >
-          <div v-if="embedded" class="min-w-0">
-            <p class="wrap-anywhere font-semibold">{{ computer.label }}</p>
-            <p class="mt-1 wrap-anywhere text-casepacket-muted">{{ computer.holder }}</p>
-            <dl class="mt-3 grid gap-x-3 gap-y-1 text-xs sm:grid-cols-[auto_1fr]">
-              <dt class="text-casepacket-muted">Registered</dt>
-              <dd>
-                <NuxtTime
-                  time-zone="Asia/Kolkata"
-                  locale="en-IN"
-                  :datetime="computer.registeredAt"
-                  date-style="medium"
-                />
-              </dd>
-              <dt class="text-casepacket-muted">Last checked</dt>
-              <dd>
-                <NuxtTime
-                  time-zone="Asia/Kolkata"
-                  locale="en-IN"
-                  :datetime="computer.lastVerifiedAt"
-                  date-style="medium"
-                  time-style="short"
-                />
-              </dd>
-              <dt class="text-casepacket-muted">Next check</dt>
-              <dd>
-                <NuxtTime
-                  time-zone="Asia/Kolkata"
-                  locale="en-IN"
-                  :datetime="computer.nextCheckAt"
-                  date-style="medium"
-                  time-style="short"
-                />
-              </dd>
-            </dl>
+          <div class="min-w-0" :class="{ 'device-identity': !embedded }">
+            <Monitor v-if="!embedded" :size="20" aria-hidden="true" />
+            <div>
+              <p class="wrap-anywhere font-semibold">{{ computer.label }}</p>
+              <p class="mt-1 wrap-anywhere text-casepacket-muted">{{ computer.holder }}</p>
+            </div>
           </div>
-          <div v-else class="min-w-0 wrap-anywhere">
-            <p class="font-semibold">{{ computer.label }} · {{ computer.holder }}</p>
-            <p>
-              Registered
+          <dl
+            :class="
+              embedded
+                ? 'basis-full grid gap-x-3 gap-y-1 text-xs sm:grid-cols-[auto_1fr]'
+                : 'device-dates'
+            "
+          >
+            <dt class="text-casepacket-muted">Registered</dt>
+            <dd>
               <NuxtTime
                 time-zone="Asia/Kolkata"
                 locale="en-IN"
                 :datetime="computer.registeredAt"
                 date-style="medium"
               />
-            </p>
-            <p>
-              Last checked
+            </dd>
+            <dt class="text-casepacket-muted">Last checked</dt>
+            <dd>
               <NuxtTime
                 time-zone="Asia/Kolkata"
                 locale="en-IN"
@@ -151,9 +128,9 @@ async function apply(body: Record<string, unknown>) {
                 date-style="medium"
                 time-style="short"
               />
-            </p>
-            <p>
-              Next check
+            </dd>
+            <dt class="text-casepacket-muted">Next check</dt>
+            <dd>
               <NuxtTime
                 time-zone="Asia/Kolkata"
                 locale="en-IN"
@@ -161,11 +138,11 @@ async function apply(body: Record<string, unknown>) {
                 date-style="medium"
                 time-style="short"
               />
-            </p>
-          </div>
+            </dd>
+          </dl>
           <button
             type="button"
-            class="portal-button-secondary"
+            class="ui-button ui-button--danger"
             :disabled="busy"
             @click="reviewRemoval(computer)"
           >

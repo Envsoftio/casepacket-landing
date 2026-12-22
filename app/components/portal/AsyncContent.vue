@@ -36,7 +36,7 @@ defineProps<{ loading?: boolean; pending?: boolean; customer?: boolean }>()
 .portal-loaded-content.is-refreshing::before {
   content: '';
   position: absolute;
-  inset: 0 var(--portal-inset) auto;
+  inset: 0 var(--portal-gutter) auto;
   height: 3px;
   background: var(--brand);
   animation: portal-pending 1s ease-in-out infinite alternate;
@@ -51,18 +51,18 @@ defineProps<{ loading?: boolean; pending?: boolean; customer?: boolean }>()
 }
 .portal-result-enter-active {
   transition:
-    opacity var(--dur-2) var(--ease-out),
-    transform var(--dur-2) var(--ease-out);
+    opacity var(--motion-standard) var(--ease-out),
+    transform var(--motion-standard) var(--ease-out);
 }
 .portal-result-leave-active {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  transition: opacity var(--dur-2) var(--ease-out);
+  transition: opacity var(--motion-instant) var(--ease-out);
 }
 .portal-result-enter-from {
   opacity: 0;
-  transform: translateY(4px);
+  transform: translateY(var(--motion-step));
 }
 .portal-result-leave-to {
   opacity: 0;

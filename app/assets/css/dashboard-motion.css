@@ -1,0 +1,139 @@
+:root {
+  --motion-instant: 100ms;
+  --motion-micro: 150ms;
+  --motion-standard: 200ms;
+  --motion-overlay: 240ms;
+  --motion-page: 280ms;
+  --motion-stagger: 35ms;
+  --motion-step: 4px;
+  --motion-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.staff-funnel-track > span {
+  width: 100%;
+  transform-origin: left;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* useMotion moves only the selected fill between routes. */
+  .motion-ready .portal-sidebar .portal-nav-link[aria-current='page'] {
+    isolation: isolate;
+    position: relative;
+    background: transparent;
+  }
+  .motion-ready .portal-sidebar .portal-nav-link[aria-current='page']::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--brand-soft);
+    pointer-events: none;
+  }
+  .portal
+    :is(
+      .portal-nav-link,
+      .ui-button,
+      .portal-button,
+      .portal-icon-button,
+      .installer-option,
+      a.ui-stat,
+      .staff-attention-row,
+      .ui-table tbody tr,
+      .portal-input,
+      .ui-input
+    ),
+  .portal-menu-item {
+    transition:
+      background-color var(--motion-micro),
+      color var(--motion-micro),
+      border-color var(--motion-micro),
+      box-shadow var(--motion-micro),
+      scale var(--motion-instant) var(--motion-out);
+  }
+  .portal
+    :is(.ui-button, .portal-button, .portal-icon-button, .installer-option, a.ui-stat):active:not(
+      :disabled,
+      [aria-disabled='true']
+    ) {
+    scale: 0.985;
+  }
+  .motion-ready .portal .ui-button--primary:hover::after {
+    animation: none;
+  }
+  .staff-attention-row > svg:last-child {
+    transition: translate var(--motion-micro) var(--motion-out);
+  }
+  .staff-attention-row:is(:hover, :focus-visible) > svg:last-child {
+    translate: 2px 0;
+  }
+  .portal
+    :is(
+      .staff-list-empty,
+      .record-empty,
+      .support-empty,
+      .report-empty,
+      .ui-field-error,
+      .ui-callout
+    ),
+  .ui-tooltip[data-state$='open'] {
+    animation: dashboard-feedback var(--motion-micro) var(--motion-out);
+  }
+  .portal :is(input[type='checkbox'], input[type='radio']):checked {
+    animation: dashboard-check var(--motion-micro) var(--motion-out);
+  }
+  .portal details[open] > :not(summary, .workspace-create-form) {
+    animation: dashboard-feedback var(--motion-standard) var(--motion-out);
+  }
+  .motion-ready
+    :is(.dashboard-main > section, .dashboard-details, .staff-home .staff-stack > .staff-section) {
+    animation: dashboard-card var(--motion-page) var(--motion-out) backwards;
+  }
+  .motion-ready
+    :is(.dashboard-main > section, .staff-home .staff-stack > .staff-section):nth-child(2),
+  .motion-ready .dashboard-details {
+    animation-delay: var(--motion-stagger);
+  }
+  .motion-ready
+    :is(.dashboard-main > section, .staff-home .staff-stack > .staff-section):nth-child(n + 3) {
+    animation-delay: calc(2 * var(--motion-stagger));
+  }
+  .dashboard-loading .dashboard-overview,
+  .customer-loading-panel {
+    animation: dashboard-pending 900ms ease-in-out 2 alternate;
+  }
+  .staff-funnel-track > span {
+    transition: scale var(--motion-standard) var(--motion-out);
+  }
+  .portal [data-chart-bar] {
+    transition: height var(--motion-standard) var(--motion-out);
+  }
+  .portal [data-chart-enter][data-motion-entered] {
+    animation: none;
+  }
+  .portal .motion-report-tabs [role='tab'] {
+    transition: color var(--motion-micro);
+  }
+}
+@keyframes dashboard-feedback {
+  from {
+    opacity: 0.5;
+    translate: 0 2px;
+  }
+}
+@keyframes dashboard-card {
+  from {
+    opacity: 0.7;
+    translate: 0 var(--motion-step);
+  }
+}
+@keyframes dashboard-check {
+  from {
+    scale: 0.9;
+  }
+}
+@keyframes dashboard-pending {
+  to {
+    opacity: 0.65;
+  }
+}

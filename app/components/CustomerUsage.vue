@@ -34,27 +34,17 @@ const unknown = 'Not reported yet'
 const date = (v: number | null) => (v === null ? unknown : formatUtcDay(v + 19800000))
 const metric = (n: number | null, label: string) =>
   n == null ? label + 's — ' + unknown : n + ' ' + label + (n === 1 ? '' : 's')
-const summary = computed(() => {
+const usageFacts = computed(() => {
   const u = data.value
-  if (!u) return ''
-  const last =
-    u.lastUsed == null
-      ? 'Last use unknown'
-      : 'Last used ' + (date(u.lastUsed) === date(Date.now()) ? 'today' : date(u.lastUsed))
-  return (
-    u.activity +
-    '. ' +
-    last +
-    ' across ' +
-    metric(u.computers.length, 'computer') +
-    '. ' +
-    [
-      metric(u.matters, 'matter'),
-      metric(u.documents, 'document'),
-      metric(u.bundles, 'bundle'),
-    ].join(', ') +
-    '.'
-  )
+  if (!u?.reported) return []
+  return [
+    { label: 'Matters', value: u.matters },
+    { label: 'Documents', value: u.documents },
+    { label: 'Bundles', value: u.bundles },
+    { label: 'Matters ever created', value: u.ever },
+    { label: 'Archived', value: u.archived },
+    { label: 'Pages', value: u.pages },
+  ]
 })
 const totals = computed(() =>
   data.value?.daily.reduce(
@@ -118,19 +108,30 @@ function sentence(entry: Timeline['items'][number]) {
     </p>
     <p v-else-if="!data" role="status">Loading usage…</p>
     <template v-else>
-      <section class="ui-card">
-        <h2 class="text-xl font-semibold">{{ data.reported ? summary : data.stage }}</h2>
-        <p v-if="data.deleted">Reports deleted</p>
-        <p v-else-if="!data.reported">No usage received yet</p>
+      <section class="usage-summary">
+        <header class="flex items-center flex-wrap gap-3">
+          <h2>Customer activity</h2>
+          <span class="ui-badge">{{ data.reported ? data.activity : data.stage }}</span>
+        </header>
+        <p v-if="data.deleted" class="mt-2">Reports deleted</p>
+        <p v-else-if="!data.reported" class="mt-2">No usage received yet</p>
+        <p v-else class="mt-2">
+          {{ data.lastUsed == null ? 'Last use unknown' : 'Last used ' + date(data.lastUsed) }} ·
+          {{ metric(data.computers.length, 'computer') }}
+        </p>
         <p v-if="data.attention" class="mt-2 font-semibold">{{ data.attention }}</p>
-        <p v-if="data.partial">
+        <dl v-if="data.reported" class="usage-facts">
+          <div v-for="item in usageFacts" :key="item.label">
+            <dt>{{ item.label }}</dt>
+            <dd :class="{ 'text-casepacket-muted': item.value == null }">
+              {{ item.value ?? unknown }}
+            </dd>
+          </div>
+        </dl>
+        <p v-if="data.partial" class="mt-3">
           Counts without a workspace report cover actions since reporting began.
         </p>
-        <p v-if="data.reported" class="mt-2 text-casepacket-muted">
-          Matters ever created · {{ data.ever ?? unknown }} &nbsp; Archived ·
-          {{ data.archived ?? unknown }} &nbsp; Pages · {{ data.pages ?? unknown }}
-        </p>
-        <h2 class="mt-6 text-lg font-semibold">Journey</h2>
+        <h2 class="mt-6">Journey</h2>
         <dl class="journey">
           <div v-for="step in data.journey" :key="step.label">
             <dt>{{ step.label }}</dt>
@@ -234,9 +235,40 @@ function sentence(entry: Timeline['items'][number]) {
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
-.usage section {
+.usage .ui-card {
   min-width: 0;
   padding: clamp(1rem, 2vw, 1.6rem);
+}
+.usage-summary {
+  min-width: 0;
+  container-type: inline-size;
+}
+.usage-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 24px;
+  margin-top: 16px;
+}
+.usage-facts div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.usage-facts dd {
+  text-align: end;
+  font-weight: 600;
+}
+.usage-facts dd.text-casepacket-muted {
+  font-size: var(--type-13);
+  font-weight: 400;
+}
+@container (max-width:600px) {
+  .usage-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .journey,
 .computer {
@@ -244,6 +276,10 @@ function sentence(entry: Timeline['items'][number]) {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
   gap: 0.8rem 1.5rem;
   margin-top: 1rem;
+}
+.journey dd {
+  font-weight: 550;
+  margin-top: 4px;
 }
 .journey div,
 .computer,
@@ -254,8 +290,8 @@ function sentence(entry: Timeline['items'][number]) {
 .journey dt,
 .trend p:last-child,
 .usage section > p {
-  font-size: 0.9rem;
-  color: var(--muted);
+  font-size: var(--type-13);
+  color: var(--text-muted);
 }
 .trend {
   margin-top: 1rem;

@@ -223,7 +223,7 @@ function goToPage(nextPage: number) {
     title="Customers"
     description="See who uses CasePacket and where they need help. Dates are in India time."
   >
-    <div class="portal-content staff-page">
+    <div class="portal-content staff-page customer-directory">
       <nav class="quick-filters" aria-label="Customer activity">
         <NuxtLink
           v-for="filter in filters"
@@ -292,7 +292,7 @@ function goToPage(nextPage: number) {
         <button class="ui-button ui-button--primary" type="submit">Search</button>
       </form>
 
-      <div v-if="data" class="my-3 flex flex-wrap gap-3 text-sm text-casepacket-muted">
+      <div v-if="data" class="trial-filters">
         <NuxtLink
           v-if="
             search ||
@@ -394,7 +394,10 @@ function goToPage(nextPage: number) {
                         >{{ customer.name ? customer.email : 'Send email' }}</a
                       >
                     </div>
-                    <p v-if="customer.attention" class="text-sm font-normal">
+                    <p
+                      v-if="customer.attention"
+                      class="mt-1 text-xs text-casepacket-muted font-normal"
+                    >
                       {{ customer.attention }}
                     </p>
                   </td>
@@ -598,11 +601,55 @@ function goToPage(nextPage: number) {
 </template>
 
 <style scoped>
-.staff-toolbar {
-  grid-template-columns: minmax(0, 1fr);
+.customer-directory {
+  container: customers / inline-size;
 }
-.staff-toolbar > .casepacket-select {
-  flex-basis: 168px;
+.staff-toolbar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 8px;
+}
+.staff-toolbar > .ui-button {
+  grid-column: auto;
+}
+.staff-toolbar :deep(.casepacket-select) {
+  min-width: 0;
+  width: 100%;
+  padding-inline: 10px;
+}
+.staff-toolbar :deep(.casepacket-select-value) {
+  white-space: normal;
+  text-align: start;
+  line-height: 1.3;
+}
+@container customers (min-width: 560px) {
+  .staff-toolbar {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  }
+}
+@container customers (min-width: 800px) {
+  .staff-toolbar {
+    grid-template-columns: minmax(204px, 1.6fr) repeat(3, minmax(156px, 1fr)) auto;
+    gap: 12px;
+  }
+  .staff-toolbar .ui-search {
+    grid-column: auto;
+  }
+}
+.trial-filters {
+  display: flex;
+  align-items: center;
+  gap: 4px 16px;
+  flex-wrap: wrap;
+  margin-block: 12px;
+  color: var(--text-muted);
+  font-size: var(--type-13);
+}
+.trial-filters a {
+  min-height: 28px;
+  display: inline-flex;
+  align-items: center;
 }
 .quick-filters {
   display: flex;
@@ -611,6 +658,7 @@ function goToPage(nextPage: number) {
   font-size: var(--type-14);
   color: var(--text-muted);
   margin-bottom: 16px;
+  border-bottom: 1px solid var(--border);
 }
 .quick-filters a,
 .directory-list th button {
@@ -622,12 +670,12 @@ function goToPage(nextPage: number) {
 .quick-filters a {
   padding: 4px 8px;
   font-weight: 600;
-  border-radius: var(--radius-sm);
+  border-bottom: 2px solid transparent;
 }
 .quick-filters a[aria-current],
 .quick-filters a:hover {
   color: var(--brand);
-  background: var(--brand-soft);
+  border-color: currentColor;
 }
 .quick-filters span,
 .directory-list td {
@@ -643,7 +691,7 @@ function goToPage(nextPage: number) {
 }
 .directory-results {
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
   overflow: clip;
 }
 .directory-list td:first-child div a:not(:hover, :focus-visible) {
@@ -667,17 +715,12 @@ function goToPage(nextPage: number) {
   width: 28%;
 }
 @container (max-width: 940px) {
-  .mobile-order .casepacket-select {
-    flex: 1 1 128px;
-    width: auto;
-  }
-
   .mobile-order {
     font-size: var(--type-14);
-    display: flex;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     gap: 8px;
-    flex-wrap: wrap;
   }
   .directory-list,
   .directory-list tbody,
@@ -720,6 +763,42 @@ function goToPage(nextPage: number) {
     display: inline-flex;
     min-height: 40px;
     align-items: center;
+  }
+}
+
+.directory-list td {
+  vertical-align: top;
+}
+.directory-list td:last-child {
+  min-width: 8rem;
+}
+@media (max-width: 639px) {
+  .quick-filters {
+    gap: 0 8px;
+    margin-bottom: 12px;
+  }
+  .quick-filters a {
+    font-size: var(--type-13);
+    padding-inline: 4px;
+  }
+  .trial-filters {
+    gap: 2px 12px;
+  }
+  .trial-filters a {
+    min-height: 36px;
+  }
+  .mobile-order {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .mobile-order > label {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .mobile-order button {
+    padding-inline: 10px;
   }
 }
 </style>

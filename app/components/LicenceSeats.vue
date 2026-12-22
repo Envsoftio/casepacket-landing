@@ -64,7 +64,8 @@ async function update(
 <template>
   <section
     v-if="!summary || (data && !data.canManage && data.seatQuantity)"
-    class="ui-card licence-seats-panel"
+    class="licence-seats-panel"
+    :class="{ 'ui-card': summary }"
   >
     <h2 class="title-3">{{ data?.canManage ? 'Licence seats' : 'Your licence seat' }}</h2>
     <p v-if="error" class="portal-error mt-3" role="alert">{{ parseApiError(error).text }}</p>

@@ -92,7 +92,7 @@ async function submit() {
 <template>
   <section
     class="min-w-0 border border-casepacket-rule p-4"
-    :class="embedded ? 'rounded-lg bg-casepacket-tint' : 'mt-8 sm:p-6'"
+    :class="embedded ? 'rounded-lg bg-casepacket-tint' : 'staff-terms rounded-xl sm:p-6'"
   >
     <h3 class="title-3 flex items-center gap-2">
       <ScrollText v-if="embedded" :size="18" aria-hidden="true" />
@@ -117,7 +117,12 @@ async function submit() {
         <summary v-if="embedded" class="cursor-pointer rounded-sm text-sm font-semibold">
           {{ terms.length ? 'Manage licence terms' : 'Grant a licence term' }}
         </summary>
-        <form v-if="!reviewing" class="mt-4 grid gap-3 sm:max-w-sm" @submit.prevent="preview">
+        <form
+          v-if="!reviewing"
+          class="mt-4 grid gap-3"
+          :class="embedded ? 'sm:max-w-sm' : 'staff-term-form'"
+          @submit.prevent="preview"
+        >
           <label class="grid gap-1 text-sm"
             >Action
             <select v-model="action" class="portal-input">

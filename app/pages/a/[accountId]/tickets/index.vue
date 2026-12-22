@@ -74,13 +74,13 @@ async function checkTickets() {
     description="Tickets are visible only to you and support staff."
   >
     <div class="portal-content customer-content customer-page">
-      <div class="portal-page-actions support-jump">
+      <div v-if="data?.tickets.length" class="portal-page-actions support-jump">
         <a href="#contact-support-heading" class="ui-button ui-button--secondary"
           >Contact support</a
         >
       </div>
       <div class="support-layout">
-        <section class="support-inbox ui-card" aria-labelledby="tickets-heading">
+        <section class="support-inbox" aria-labelledby="tickets-heading">
           <h2 id="tickets-heading" class="title-3">Your tickets</h2>
           <div v-if="error" role="alert" class="customer-section">
             <p class="portal-error">{{ parseApiError(error).text }}</p>
@@ -97,8 +97,8 @@ async function checkTickets() {
             >
               <span class="sr-only">Loading tickets</span>
             </div>
-            <div v-else-if="!data?.tickets.length" class="customer-empty support-empty">
-              <h3 class="title-3">No tickets yet</h3>
+            <div v-else-if="!data?.tickets.length" class="support-empty">
+              <h3 class="title-4">No tickets yet</h3>
               <p class="body-6">
                 Send a request using the contact form. Your conversations will appear here.
               </p>

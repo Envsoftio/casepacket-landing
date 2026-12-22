@@ -196,7 +196,7 @@ const assignable = computed(() =>
     :title="data ? 'Members' : 'Members unavailable'"
     :description="data ? 'Invite colleagues and manage their roles.' : undefined"
   >
-    <div class="portal-content customer-page members-page">
+    <div class="portal-content customer-page">
       <template v-if="data">
         <p v-if="error" class="portal-error mt-6" role="alert">{{ error }}</p>
         <button v-if="uncertain" class="portal-link mt-4 block" @click="checkCurrentState">
@@ -231,11 +231,11 @@ const assignable = computed(() =>
 
         <div class="customer-detail-grid">
           <div class="customer-main-stack">
-            <section class="ui-card min-w-0" aria-labelledby="current-members-heading">
+            <section class="min-w-0" aria-labelledby="current-members-heading">
               <h2 id="current-members-heading" class="font-heading text-xl font-semibold">
                 Current members
               </h2>
-              <div class="ui-table-scroll mt-4" tabindex="0">
+              <div class="ui-table-scroll mt-3" tabindex="0">
                 <table
                   class="ui-table member-table text-sm"
                   aria-labelledby="current-members-heading"
@@ -318,7 +318,7 @@ const assignable = computed(() =>
                 </table>
               </div>
             </section>
-            <section class="ui-card" aria-labelledby="pending-invitations-heading">
+            <section aria-labelledby="pending-invitations-heading">
               <h2 id="pending-invitations-heading" class="font-heading text-xl font-semibold">
                 Pending invitations
               </h2>
@@ -362,6 +362,7 @@ const assignable = computed(() =>
                 >View activity log</NuxtLink
               >
             </section>
+            <LicenceSeats ref="licenceSeats" :account-id="accountId" />
           </div>
           <aside class="customer-side-stack">
             <form class="ui-card" @submit.prevent="invite">
@@ -391,7 +392,9 @@ const assignable = computed(() =>
                 {{ busy ? 'Working…' : 'Send invitation' }}
               </button>
             </form>
-            <div class="ui-card"><PortalFirmTrialParticipants :summary="data.firmTrial" /></div>
+            <div v-if="data.firmTrial.daysLeft !== null" class="ui-card">
+              <PortalFirmTrialParticipants :summary="data.firmTrial" />
+            </div>
           </aside>
         </div>
         <DialogRoot :open="Boolean(selected)" @update:open="selected = $event ? selected : null"
@@ -471,9 +474,6 @@ const assignable = computed(() =>
           Return to workspace home
         </NuxtLink>
       </div>
-    </div>
-    <div v-if="data" class="portal-content customer-page members-licence">
-      <LicenceSeats ref="licenceSeats" :account-id="accountId" />
     </div>
   </NuxtLayout>
 </template>

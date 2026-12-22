@@ -4,6 +4,8 @@ import '~/assets/css/customer-dashboard.css'
 import '~/assets/css/customer-pages.css'
 import '~/assets/css/portal-page-header.css'
 import '~/assets/css/staff.css'
+import '~/assets/css/dashboard-motion.css'
+import '~/assets/css/workspace.css'
 import { parseApiError } from '~/utils/api-error'
 import { playMotion } from '~/composables/useMotion'
 import {
@@ -54,6 +56,7 @@ withDefaults(
   }>(),
   { title: 'Workspace' },
 )
+useHead({ htmlAttrs: { 'data-workspace': 'true' } })
 const nuxtApp = useNuxtApp()
 const slots = useSlots()
 const route = useRoute()
@@ -133,6 +136,14 @@ onMounted(() => {
   media.addEventListener('change', update)
   onBeforeUnmount(() => media.removeEventListener('change', update))
 })
+async function openNavigation() {
+  mobileOpen.value = true
+  await nextTick()
+  if (mobileOpen.value)
+    sidebar.value
+      ?.querySelector<HTMLButtonElement>('.portal-close-navigation')
+      ?.focus({ preventScroll: true })
+}
 async function closeNavigation() {
   if (!mobileOpen.value) return
   mobileOpen.value = false
@@ -155,7 +166,6 @@ const customerLinks = computed(() => {
     { path: 'overview', label: 'Home', icon: House },
     { path: 'download', label: 'Download app', icon: Download },
     { path: 'computers', label: 'Computers', icon: Cpu },
-    { path: 'ai-reporting', label: 'Usage reporting', icon: ChartNoAxesCombined },
     ...(['owner', 'billing_manager'].includes(currentAccount.value.role)
       ? [{ path: 'billing', label: 'Plans & billing', icon: CreditCard }]
       : []),
@@ -389,7 +399,6 @@ async function signOut() {
             </template>
             <nav v-else class="portal-sidebar-nav" aria-label="Workspace">
               <div class="portal-nav-group">
-                <p class="portal-nav-label">Workspace</p>
                 <TooltipProvider :delay-duration="250"
                   ><TooltipRoot
                     v-for="link in customerLinks"
@@ -461,7 +470,7 @@ async function signOut() {
             aria-label="Open navigation"
             aria-controls="portal-navigation"
             :aria-expanded="mobileOpen"
-            @click="mobileOpen = true"
+            @click="openNavigation"
           >
             <Menu :size="20" aria-hidden="true" />
           </button>

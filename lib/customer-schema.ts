@@ -405,6 +405,7 @@ export const desktopDownload = sqliteTable(
   'desktop_download',
   {
     id: text('id').primaryKey(),
+    accountId: text('account_id').references(() => customerAccount.id, { onDelete: 'set null' }),
     userId: text('user_id')
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
@@ -412,7 +413,10 @@ export const desktopDownload = sqliteTable(
     version: text('version').notNull(),
     requestedAt: integer('requested_at').notNull(),
   },
-  (table) => [index('desktop_download_requested_idx').on(table.requestedAt, table.id)],
+  (table) => [
+    index('desktop_download_requested_idx').on(table.requestedAt, table.id),
+    index('desktop_download_account_user_idx').on(table.accountId, table.userId),
+  ],
 )
 
 export const vaultRecoveryKey = sqliteTable(

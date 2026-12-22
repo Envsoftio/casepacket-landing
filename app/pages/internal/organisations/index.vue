@@ -75,6 +75,9 @@ function goToPage(nextPage: number) {
         <p v-if="pending && !data" role="status" class="text-sm text-casepacket-muted">
           Loading organisations…
         </p>
+        <p v-else-if="data && !data.organisations.length" class="staff-list-empty">
+          {{ search ? 'No organisations match this search.' : 'No organisations yet.' }}
+        </p>
         <div v-else-if="data" class="ui-table-scroll staff-table-wrap" tabindex="0">
           <table class="ui-table" aria-label="Organisations">
             <thead class="bg-casepacket-tint">
@@ -107,9 +110,6 @@ function goToPage(nextPage: number) {
               </tr>
             </TransitionGroup>
           </table>
-          <p v-if="!data.organisations.length" class="staff-list-empty">
-            {{ search ? 'No organisations match this search.' : 'No organisations yet.' }}
-          </p>
         </div>
         <nav
           v-if="data && (page > 1 || data.hasMore)"
