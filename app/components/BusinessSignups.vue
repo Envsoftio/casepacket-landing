@@ -235,7 +235,15 @@ const rates = computed<[string, number, number][]>(() => {
       Each signup’s original workspace counts once per outcome. A qualified trial has a reported
       bundle save during a trial hour. Missing reports leave gaps. Payments use test checkout.
     </p>
-    <BusinessTraffic v-if="!conversion" :key="report.now" :days="report.days" />
+    <a
+      v-if="!conversion"
+      class="ui-action-link"
+      href="https://analytics.google.com/analytics/web/#/a267246555p570446407/reports/reportinghub"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      View website traffic in Google Analytics<span class="sr-only"> (opens in a new tab)</span>
+    </a>
   </div>
 </template>
 <style scoped>

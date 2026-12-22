@@ -1,12 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { generateKeyPairSync } from 'node:crypto'
 import { createClient } from '@libsql/client'
 import { drizzle } from 'drizzle-orm/libsql'
 import { migrate } from 'drizzle-orm/libsql/migrator'
 import { indiaDay } from '../lib/ai-reporting-retention.ts'
 import { businessAnalytics, businessFilters } from '../server/utils/business-analytics.ts'
-import { websiteTraffic } from '../server/utils/website-traffic.ts'
 import { acquisitionChannel } from '../shared/acquisition.ts'
 import { businessRate } from '../app/utils/business-rate.ts'
 
@@ -160,51 +158,4 @@ test('revenue uses capture time, final discounted totals and lifetime order rank
   assert.equal(month.cohorts[0].maturedPaid, 1)
   assert.equal(month.cohorts[0].buyers, 1)
   assert.equal((await report(30, 'organisation')).plans.length, 0)
-})
-
-test('GA4 requests use read-only scope and only return public aggregates', async () => {
-  assert.deepEqual(await websiteTraffic(7, {}), { status: 'unconfigured' })
-  const env = {
-    CASEPACKET_GA4_PROPERTY_ID: '123',
-    CASEPACKET_GA4_CLIENT_EMAIL: 'reader@example.test',
-    CASEPACKET_GA4_PRIVATE_KEY: generateKeyPairSync('rsa', {
-      modulusLength: 2048,
-    }).privateKey.export({ format: 'pem', type: 'pkcs8' }),
-  }
-  const requests = []
-  const report = (label, n) => ({
-    rows: [{ dimensionValues: [{ value: label }], metricValues: [{ value: String(n) }] }],
-  })
-  const data = await websiteTraffic(7, env, async (url, init) => {
-    requests.push([url, init])
-    return requests.length === 1
-      ? Response.json({ access_token: 'secret' })
-      : Response.json({
-          reports: [
-            report('Organic Search', 15),
-            report('Organic Search', 3),
-            report('Organic Search', 2),
-            report('/internal/private-id', 2),
-            report('personal@example.test', 1),
-          ],
-        })
-  })
-  assert.equal(data.status, 'ready')
-  assert.equal(
-    JSON.parse(Buffer.from(requests[0][1].body.get('assertion').split('.')[1], 'base64url')).scope,
-    'https://www.googleapis.com/auth/analytics.readonly',
-  )
-  assert.equal(
-    requests[1][0],
-    'https://analyticsdata.googleapis.com/v1beta/properties/123:batchRunReports',
-  )
-  assert.equal(JSON.parse(requests[1][1].body).requests[0].dateRanges[0].startDate, '6daysAgo')
-  assert.deepEqual(data.channels, [{ label: 'Organic Search', count: 15, demos: 3, clicks: 2 }])
-  assert.doesNotMatch(JSON.stringify(data), /private-id|example.test|secret/)
-  assert.deepEqual(
-    await websiteTraffic(30, env, async () => {
-      throw Error('secret')
-    }),
-    { status: 'unavailable' },
-  )
 })

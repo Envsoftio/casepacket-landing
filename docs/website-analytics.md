@@ -60,14 +60,6 @@ Choose 7, 30 or 90 calendar days including today in India, then choose personal,
 | Retention | The cohort is workspaces starting a trial during the period. Day 1, 7 and 30 measure an app start or foreground use on that exact India calendar day across any computer. Only finished follow-up days enter the denominator. Use 90 days for day 30. The daily chart covers all active workspaces. The installation breakdown uses the latest known version and platform. |
 | Customer health | Current upcoming deadlines and onboarding or failure signals, plus expired trials and paid terms in the period. Lists up to 25 workspaces nearest each deadline. Check reporting coverage and the individual workspace before contacting a customer. |
 
-## Optional public traffic panel
+## Public website traffic
 
-The dashboard works without Google credentials. For **Acquisition → Public website traffic**, enable the [Google Analytics Data API](https://developers.google.com/analytics/devguides/reporting/data/v1/quickstart-client-libraries) in a Google Cloud project and grant a dedicated service account Viewer access on the CasePacket GA4 property. Supply these server-only values to the hosting environment and redeploy.
-
-| Variable | Source |
-| --- | --- |
-| `CASEPACKET_GA4_PROPERTY_ID` | [Numeric GA4 property ID](https://developers.google.com/analytics/devguides/reporting/data/v1/property-id) |
-| `CASEPACKET_GA4_CLIENT_EMAIL` | Service account `client_email` |
-| `CASEPACKET_GA4_PRIVATE_KEY` | Service account `private_key`, PEM with real or escaped newlines |
-
-Keep credentials out of client settings, source control and Google Tag Manager. No GTM changes are needed. The server requests the read-only scope and [five aggregate reports](https://developers.google.com/analytics/devguides/reporting/data/v1/rest/v1beta/properties/batchRunReports). The property time zone applies. Traffic covers all account types, independent of the private account filter. Sessions with demo changes and trial clicks may overlap. The top entry pages and campaigns show up to 12 rows each. Check for limited data warnings. If Google cannot be reached or access is denied, the other reports remain usable.
+From **Acquisition**, open Google Analytics with a Google account that has access to the CasePacket property. In the Traffic acquisition report, select the date range and compare sessions by channel or campaign. CasePacket’s account filters apply only to the in-app reports. The portal does not need Google credentials to display the link.
