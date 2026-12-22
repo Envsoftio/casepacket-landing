@@ -1,6 +1,14 @@
 <script setup lang="ts">
 import { ChevronRight, CircleCheck, Download, Monitor } from '@lucide/vue'
 
+import { detectDesktopOs } from '~/utils/detect-desktop-platform'
+
+const desktopBrowser = ref(false)
+const launchRequested = ref(false)
+onMounted(() => {
+  desktopBrowser.value = Boolean(detectDesktopOs(navigator))
+})
+
 definePageMeta({
   layout: false,
   pageTransition: false,
@@ -282,6 +290,16 @@ const roleLabel = computed(() => {
                 </div>
                 <div class="dashboard-actions">
                   <div v-if="showInstall" ref="installOptions" class="dashboard-install">
+                    <a
+                      v-if="desktopBrowser"
+                      href="legal.casepacket.studio:/open"
+                      class="dashboard-download button-sm"
+                      :class="hasComputer ? 'ui-button--primary' : 'ui-button--secondary'"
+                      @click="launchRequested = true"
+                    >
+                      <Monitor :size="18" aria-hidden="true" />
+                      Open desktop app
+                    </a>
                     <div class="hidden lg:block">
                       <NuxtLink
                         :to="`${accountPath}/download`"
@@ -293,13 +311,23 @@ const roleLabel = computed(() => {
                         <Download :size="18" aria-hidden="true" />
                         {{
                           hasComputer
-                            ? 'Install on another computer'
+                            ? launchRequested
+                              ? 'Install on this computer'
+                              : 'Install on another computer'
                             : hasComputer === false
                               ? 'Download and install'
                               : 'Installation options'
                         }}
                       </NuxtLink>
                     </div>
+                    <p
+                      v-if="desktopBrowser && launchRequested"
+                      role="status"
+                      class="body-6 text-casepacket-muted max-w-sm"
+                    >
+                      Allow your browser to open CasePacket if prompted. If nothing opens, launch it
+                      manually or install it here.
+                    </p>
                     <PortalEmailDesktopDownload
                       :account-id="accountId"
                       :email="email"

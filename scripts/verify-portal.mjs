@@ -901,6 +901,9 @@ async function verifyRelease() {
   )
   assert.equal((await licence(second, organisation, 'activate', keys[0])).status, 'active')
   await screen(second, home, 'registered-computer', 1280, 900)
+  const launch = second.page.getByRole('link', { name: 'Open desktop app' })
+  await launch.waitFor()
+  assert.equal(await launch.getAttribute('href'), 'legal.casepacket.studio:/open')
   const another = second.page.getByRole('link', { name: 'Install on another computer' })
   await another.waitFor()
   await second.page.route(
