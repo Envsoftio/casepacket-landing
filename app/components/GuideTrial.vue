@@ -11,7 +11,7 @@ defineProps<{ item: GuideInsert }>()
     <div class="trial-copy">
       <strong>{{ item.title }}</strong>
       <p>{{ item.body }}</p>
-      <NuxtLink :to="item.href" no-prefetch
+      <NuxtLink class="ui-prose-link" :to="item.href" no-prefetch
         >{{ item.link }} <ArrowRight :size="15" aria-hidden="true"
       /></NuxtLink>
     </div>
@@ -178,8 +178,6 @@ defineProps<{ item: GuideInsert }>()
   color: var(--brand);
   font-size: var(--type-14);
   font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 .sketch {
   color: var(--brand);

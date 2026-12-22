@@ -105,7 +105,7 @@ test('the HTML sent by the pipeline for the scanning guide keeps its exact secti
     'https://cms.example',
     site,
   )
-  assert.equal(result.banner.title, 'A blank-page filter discards a written endorsement')
+  assert.equal(result.banner.title, 'Blank-page filter discards a faint endorsement')
   assert.equal(result.banner.href, '/legal-document-ocr/')
   assert.deepEqual(result.banner.papers, [])
   assert.ok(
@@ -117,6 +117,6 @@ test('the HTML sent by the pipeline for the scanning guide keeps its exact secti
   assert.doesNotMatch(result.html, /<aside|<figure/)
   assert.doesNotMatch(
     guideMarkdown(result, site, '###'),
-    /A blank-page filter discards a written endorsement/,
+    /Blank-page filter discards a faint endorsement/,
   )
 })
