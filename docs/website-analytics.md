@@ -25,14 +25,14 @@ Use the existing page path, session source/medium, campaign, and manual ad conte
 | --- | --- |
 | `start_trial_click` | Interest in signup. Use the button position and page path. Optionally [mark as a key event](https://support.google.com/analytics/answer/13128484?hl=en) for marketing only. |
 | `select_content` | Guide banner link to a public feature. Content type is guide_banner. Content ID is the destination path. |
-| `sample_changed` | First completed demo interaction per section mount. Covers matter inspection, PDF tools, OCR, document generation, bundle collation, volume allocation and validation. |
-| `feature_view` | Homepage section intersects the viewport for two continuous seconds in a visible tab. |
-| `faq_view` | An answer was visible for two seconds. FAQs are always expanded. |
+| `sample_changed` | The sample index reports opening a document (matter-workspace) and adding pages (automation) once each per mount. |
+| `feature_view` | A homepage feature intersects the viewport for two continuous seconds in a visible tab. The document-generation anchor identifies the agreement preview shared by PDF editing, OCR and local AI. |
+| `faq_view` | An expanded answer was visible for two continuous seconds. |
 | `guide_read_complete` | The final article element was visible for two seconds. Scrolling to the end cannot establish that the visitor read the guide. |
 | `workflow_click` | Followed a workflow anchor. |
 | `contact_click` | Clicked an email link. This cannot establish mail delivery. |
 
-Use [Tag Manager Preview](https://support.google.com/tagmanager/answer/6107056?hl=en) and [GA4 DebugView](https://support.google.com/analytics/answer/7201382?hl=en) to test a public page. Add two affidavit pages, reset, and add again. Expect one automation sample event. Change the volume target for a second sample event with feature name volumes. Use the hero button and check for one trial click with location hero. Confirm that signup, customer and staff documents send no Analytics requests. Allow 24–48 hours for new custom dimensions in regular reports.
+Use [Tag Manager Preview](https://support.google.com/tagmanager/answer/6107056?hl=en) and [GA4 DebugView](https://support.google.com/analytics/answer/7201382?hl=en) to test a public page. Add two affidavit pages, reset, and add again. Expect one automation sample event. Open a document in the index and expect one matter-workspace sample event. Expand a question for two seconds and check its FAQ position. Use the hero button and check for one trial click with location hero. Confirm that signup, customer and staff documents send no Analytics requests. Allow 24–48 hours for new custom dimensions in regular reports.
 
 ## Campaigns and counts
 

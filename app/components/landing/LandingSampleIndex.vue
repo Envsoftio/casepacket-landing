@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { documents, matterName, numberedDocuments, numberDocuments } from '~/data/example-matter'
+import { sampleTracker } from '~/utils/public-events'
 
 defineProps<{ interactive: boolean }>()
+
+const inspected = sampleTracker('matter-workspace')
+const addedPages = sampleTracker('automation')
 
 const extended = ref(false)
 const rows = computed(() =>
@@ -21,6 +25,7 @@ let lastEntry: HTMLButtonElement | undefined
 
 function togglePages() {
   extended.value = !extended.value
+  if (extended.value) addedPages()
   const start = rows.value.find((file) => file.name === 'Agreement')?.start
   status.value = [
     extended.value ? 'Two pages added.' : 'Index reset.',
@@ -31,6 +36,7 @@ function togglePages() {
 async function openEntry(file: (typeof numberedDocuments)[number], event: MouseEvent) {
   lastEntry = event.currentTarget as HTMLButtonElement
   excerpt.value = file
+  inspected()
   await nextTick()
   back.value?.focus({ preventScroll: true })
 }

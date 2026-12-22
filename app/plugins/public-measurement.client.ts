@@ -2,7 +2,7 @@ import { isGuideDocument } from '~~/shared/public-document-path.mjs'
 import { rememberEntry } from '~/utils/acquisition'
 import { publicEvent } from '~/utils/public-events'
 
-const features = new Set([
+const features = [
   'workflow',
   'product',
   'matter-workspace',
@@ -16,7 +16,7 @@ const features = new Set([
   'validation',
   'export',
   'local-processing',
-])
+]
 
 export default defineNuxtPlugin((nuxt) => {
   // Only the production public document includes the inline gtag bootstrap.
@@ -50,6 +50,7 @@ export default defineNuxtPlugin((nuxt) => {
     const activePath = path
     const timers = new Map<Element, number>()
     const visible = new Set<Element>()
+    const reports = new Map<Element, () => void>()
     function schedule(el: Element) {
       clearTimeout(timers.get(el))
       timers.delete(el)
@@ -61,12 +62,7 @@ export default defineNuxtPlugin((nuxt) => {
           observer.unobserve(el)
           visible.delete(el)
           timers.delete(el)
-          if (features.has(el.id)) publicEvent('feature_view', { feature_name: el.id })
-          else if (el.classList.contains('faq-answer'))
-            publicEvent('faq_view', {
-              faq_id: 'faq_' + (Array.from(el.parentElement!.children).indexOf(el) + 1),
-            })
-          else publicEvent('guide_read_complete')
+          reports.get(el)?.()
         }, 2000),
       )
     }
@@ -84,12 +80,18 @@ export default defineNuxtPlugin((nuxt) => {
       { rootMargin: '-40px 0px -40px 0px' },
     )
     if (path === '/') {
-      for (const el of document.querySelectorAll('main section[id], main .faq-answer')) {
-        if (features.has(el.id) || el.classList.contains('faq-answer')) observer.observe(el)
+      for (const id of features) {
+        // The OCR tab stays visible even when its content is hidden.
+        const target = document.getElementById(id === 'ocr' ? 'ocr-panel' : id)
+        if (target) reports.set(target, () => publicEvent('feature_view', { feature_name: id }))
       }
+      document.querySelectorAll('#faq details > p').forEach((answer, index) => {
+        reports.set(answer, () => publicEvent('faq_view', { faq_id: 'faq_' + (index + 1) }))
+      })
     }
     const end = document.querySelector('.guide-reading .guide-prose:last-child > :last-child')
-    if (end) observer.observe(end)
+    if (end) reports.set(end, () => publicEvent('guide_read_complete'))
+    for (const el of reports.keys()) observer.observe(el)
     document.addEventListener('visibilitychange', visibility)
     stop = () => {
       observer.disconnect()
