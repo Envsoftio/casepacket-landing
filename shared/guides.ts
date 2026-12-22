@@ -49,7 +49,18 @@ export interface GuideImage {
   height?: number
 }
 
+export interface GuideInsert {
+  title: string
+  body: string
+  papers: string[]
+  href: string
+  link: string
+  position: number
+  inline?: boolean
+}
+
 export interface Guide extends GuideSummary {
+  banner?: GuideInsert
   shortAnswer?: string
   download?: { kind: string; text: string }
   html: string

@@ -438,6 +438,12 @@ See the [December release checklist](release-checklist-2026-12.md) and [Razorpay
 2. In the CasePacket Netlify site's environment variables, set `NUXT_SEO_BLOG_API_BASE_URL` to `https://blog.proctorplus.io` and `NUXT_SEO_BLOG_API_KEY` to the existing CasePacket project key. Use the **Functions** scope and **Production** deploy context. The key needs `content:published:read`, `discovery:read`, and `redirects:read`.
 3. Redeploy CasePacket to apply the environment settings. Approve and publish a guide in SEOblog. Check `/guides/`, its article URL, and `/sitemap.xml`. To link a guide to a CasePacket feature, tag it with that feature's path slug in SEOblog, such as `court-bundle-software`.
 
+**Update the website first, then send new guides.** Until the update, the banner in a new guide would appear as ordinary text.
+
+New guides carry the wording in an editable call to action. The website recognises the first matching block with a bold opening paragraph, a short explanation, an optional list of three papers and a link to a CasePacket feature. Keep it between top-level paragraphs or sections. It takes precedence over the entry for the guide slug in `content/guide-banners.json`. That file covers older guides without republishing them. The `before` field names the section above which the banner appears. If the heading disappears, the website looks for a suitable break near 45% of the text. With neither source, there is no banner.
+
+To change the offer across all guides, edit `guideOffer.label`, `guideOffer.note` and `guideOffer.button` together in `content/site.json` and update the website. Check the sign-up page still matches the offer. Keep pricing and trial wording out of the guide itself. Reading time, downloads, the outline and discovery text use the article without the banner.
+
 The Nuxt deployment renders guides, discovery files, and Markdown on request. The standalone static export contains the product and policy pages and their generated discovery files.
 
 Successful public guide HTML and JSON responses use a 60-second Netlify cache keyed by query. A server process can reuse the published catalog and articles for 30 seconds, so allow about 90 seconds for an edit or unpublish to appear everywhere. Images use five minutes in the browser and an hour on Netlify. Publish replacements with a new media asset ID. Sitemap, Markdown and LLM endpoints read directly from SEOblog on each request.

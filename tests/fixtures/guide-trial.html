@@ -1,0 +1,69 @@
+<figure><img alt="A hand aligns a page on a flatbed scanner to capture the full document for a PDF court bundle." src="/api/v1/projects/demo/media/scanning-legal-documents-for-court-bundles/file"/></figure><p>When scanning legal documents for court bundles, capture every readable detail before running OCR. Check the original and the scan side by side, then make the working PDF searchable and test it. If you need to scan documents for Supreme Court e-filing on SC-eFM 3.0, start with the Upload Documents section of the court’s manual.</p>
+<h2 id="section-choose-settings-for-the-paper-in-front-of-you">Choose settings for the paper in front of you</h2>
+<p>Use these as starting points for a working scan. The court’s instructions govern the copy you submit.</p>
+<table>
+<thead>
+<tr>
+<th>Original</th>
+<th>First setting to try</th>
+<th>What to look for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Clean typed page</td>
+<td>Greyscale at 300 DPI</td>
+<td>Dots, commas and case numbers stay distinct.</td>
+</tr>
+<tr>
+<td>Faint stamp or coloured seal</td>
+<td>Colour with automatic cleanup off</td>
+<td>The rim and the writing underneath are both visible.</td>
+</tr>
+<tr>
+<td>Handwritten margin note</td>
+<td>Colour with cropping off</td>
+<td>The last stroke sits inside the image.</td>
+</tr>
+<tr>
+<td>Two-sided notice</td>
+<td>Duplex scanning with blank-page removal off</td>
+<td>The reverse endorsement follows the correct front page.</td>
+</tr>
+</tbody>
+</table>
+<p>The 300 DPI suggestion comes from <a href="https://tesseract-ocr.github.io/tessdoc/ImproveQuality.html#rescaling">Tesseract’s OCR quality guidance</a>. It is a starting point for recognition. For example, if cleanup hides a pale receipt stamp, switch it off before you raise the resolution. Compare the two results at the same zoom.</p>
+<h2 id="section-scan-a-trial-page-before-running-the-batch">Scan a trial page before running the batch</h2>
+<p>Start with a page that is hard to reproduce. Good tests include a thin sheet with writing on both sides or a faint impression partly covering printed text. Keep a border around the page while you scan it. Enlarge the result on screen and compare the marks and text with the original. Adjust your settings until you can make out the smallest useful detail. Use colour on your working copy if tone alone hides an annotation or stamp.</p>
+<p>Check for bleed-through from the back of thin paper and dark shadows near binding. A flatbed scanner can be easier to control when a page will not feed straight. Use the sheet feeder for a stack only when you can check for double feeds. Count pages before and after the scan. Inspect the reverse of any page with an endorsement, delivery mark or handwritten note. Keep a clean source scan before cropping or trying stronger contrast.</p>
+<h3 id="section-example-of-a-missing-endorsement">Example of a missing endorsement</h3>
+<p>Suppose a process server wrote the delivery date on the back of a notice. The feeder scans both sides, but the PDF shows only the front. A blank-page filter may have discarded the lightly written reverse. Turn that filter off, rescan the notice and compare the handwriting with the paper. Check that the next page after the front of the notice is the endorsement, even when the delivery date cannot be found by searching.</p>
+<aside data-editorial-block="cta"><p><strong>Blank-page filter discards a faint endorsement</strong></p><p>CasePacket uses Screen pages to flag possible blank pages and check OCR confidence. Open the flagged page and test for the delivery date.</p><p><a href="/legal-document-ocr/">Legal document OCR</a></p></aside><h2 id="section-prepare-the-pages-for-supreme-court-e-filing">Prepare the pages for Supreme Court e-filing</h2>
+<p>The SC-eFM 3.0 manual calls for OCR-enabled scanning of paper documents for a new case <a href="https://efiling3.sci.gov.in/uploaded_docs/user_manual/scefm30/eFM_3.0_Manual.pdf#page=19">Supreme Court SC-eFM 3.0 user manual, page 19</a>.</p>
+<p>If you have both a typed draft and a signed printout, use whichever records the signature or amendments you need. Run recognition on scanned pages so the reader can search for the typed words behind a stamp.</p>
+<p>The new-case upload instructions in the Supreme Court’s SC-eFM 3.0 manual leave scan resolution and colour mode unspecified <a href="https://efiling3.sci.gov.in/uploaded_docs/user_manual/scefm30/eFM_3.0_Manual.pdf#page=19">Supreme Court SC-eFM 3.0 user manual, page 19</a>.</p>
+<p>Keep the trial scan until you have checked the filing copy. If the filing directions call for PDF/A, use a PDF/A export option and validate the saved file with a local conformance checker. For example, open the saved PDF in <a href="https://verapdf.org/software/">veraPDF</a> on your computer and select the PDF/A profile you used for export. Read the pass or fail result. If it fails, correct the reported problem in the source or export settings and test the new copy.</p>
+<h2 id="section-add-ocr-and-inspect-the-result">Add OCR and inspect the result</h2>
+<p>Run <a href="https://casepacket.legal/legal-document-ocr/">on-device text recognition</a> or use another OCR-capable PDF editor on a working copy. Choose the appropriate language settings and keep the page image when adding a searchable text layer. Find a case number, a longer surname and a date in the result. Compare the words the editor copies with the visible text. If a stamp or signature is hard to read, refer to the page image and get a clearer copy when needed.</p>
+<ol>
+<li>Combine the scans with pages you exported directly to PDF. Keep both sides of the notice together.</li>
+<li>Set the final order and add <a href="https://casepacket.legal/pdf-pagination-software/">page numbers</a>. Record the range for each document.</li>
+<li>Create a <a href="https://casepacket.legal/pdf-indexing-bookmarks/">linked PDF index</a> with an entry for the notice pointing to its first page.</li>
+<li>Export the bundle. Open that saved file in a PDF reader for the checks below.</li>
+</ol>
+<h2 id="section-scan-quality-checklist">Scan quality checklist</h2>
+<ul>
+<li>Count the front and back pages against the original stack.</li>
+<li>Follow the index link to your trial page and check the smallest handwriting after compression.</li>
+<li>Search for a name and copy the nearby date into a text editor.</li>
+<li>Compare the final size on disk with the upload instructions for your filing. If you reduce the size again, inspect the same trial page.</li>
+</ul>
+<h2 id="section-organising-the-scanned-pages-in-casepacket">Organising the scanned pages in CasePacket</h2>
+<p>Keep the clean scans in the <a href="https://casepacket.legal/legal-document-management/">local matter workspace</a>. Run on-device OCR on the working copies. When arranging the notice, check the reverse before generating the index and document bookmarks. If the reverse is missing, replace the scan and update the page ranges before handing over the export. The advocate checks and submits the file.</p>
+<h2 id="section-frequently-asked-questions">Frequently asked questions</h2>
+<h3 id="section-should-i-scan-a-document-i-already-have-as-a-typed-file">Should I scan a document I already have as a typed file?</h3>
+<p>If the typed source is the version you need, export it to PDF. A signed or annotated copy may include details missing from the typed version. Compare both before choosing what belongs in the bundle.</p>
+<h3 id="section-can-i-compress-the-file-before-running-ocr">Can I compress the file before running OCR?</h3>
+<p>Work from a readable scan. If you need to reduce the exported size, try the compressed copy separately so you have the original detail available. Check names, dates, seals and search on the smaller version before relying on it.</p>
+<h3 id="section-what-if-there-is-no-readable-scan-of-a-page">What if there is no readable scan of a page?</h3>
+<p>Obtain a clearer copy and make a fresh scan where possible. Keep a note of the affected document and page for the advocate. Do not use a guessed OCR reading of the missing text.</p>
