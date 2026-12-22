@@ -11,3 +11,6 @@
 /public/llms*.txt
 /public/robots.txt
 /public/sitemap.xml
+
+# Verbatim HTML captured at the pipeline delivery boundary.
+/tests/fixtures/guide-trial.html

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { separateTrial } from '../server/utils/guide-trial.ts'
@@ -88,4 +89,34 @@ test('broken entries, nesting and unbalanced markup cannot split the article', (
   ]) {
     assert.deepEqual(separateTrial(html, 'example', { example: entry }), { html })
   }
+})
+
+test('the HTML sent by the pipeline for the scanning guide keeps its exact section and cover', () => {
+  const html = readFileSync(new URL('./fixtures/guide-trial.html', import.meta.url), 'utf8')
+  const result = publicGuide(
+    {
+      projectId: 'demo',
+      post: {
+        slug: 'scanning-legal-documents-for-court-bundles',
+        title: 'Scanning',
+        content: { html },
+      },
+    },
+    'https://cms.example',
+    site,
+  )
+  assert.equal(result.banner.title, 'A blank-page filter discards a written endorsement')
+  assert.equal(result.banner.href, '/legal-document-ocr/')
+  assert.deepEqual(result.banner.papers, [])
+  assert.ok(
+    result.html
+      .slice(result.banner.position)
+      .startsWith('<h2 id="section-prepare-the-pages-for-supreme-court-e-filing">'),
+  )
+  assert.ok(result.image.altText.includes('flatbed scanner'))
+  assert.doesNotMatch(result.html, /<aside|<figure/)
+  assert.doesNotMatch(
+    guideMarkdown(result, site, '###'),
+    /A blank-page filter discards a written endorsement/,
+  )
 })
