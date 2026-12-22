@@ -933,6 +933,11 @@ async function verifyRelease() {
   )
   assert.equal((await licence(second, organisation, 'activate', keys[0])).status, 'active')
   await screen(second, home, 'registered-computer', 1280, 900)
+  const launch = second.page
+    .locator('.portal-sidebar-end')
+    .getByRole('link', { name: 'Open desktop app' })
+  await launch.waitFor()
+  assert.equal(await launch.getAttribute('href'), 'legal.casepacket.studio:/open')
   const another = second.page.getByRole('link', { name: 'Install on another computer' })
   await another.waitFor()
   await second.page.route(
@@ -1227,20 +1232,61 @@ async function verifyDashboards() {
         await page.setViewportSize({ width: 390, height: 844 })
         await page.goto(origin + '/internal/ai-analytics')
         await hydrated(page)
-        const toolbar = page.locator('.staff-toolbar')
-        await toolbar.getByRole('status').waitFor()
-        const select = await toolbar.locator('#ai-report-period').boundingBox()
-        const refresh = await toolbar.getByRole('button', { name: 'Refresh report' }).boundingBox()
-        assert.ok(
-          Math.abs(select.y + select.height - refresh.y - refresh.height) < 1,
-          'Keep the report selector and refresh action on the same row',
-        )
-        assert.ok(
-          await toolbar.evaluate(
-            (el) => el.querySelector('[role="status"]').offsetWidth >= el.clientWidth - 1,
+        const controls = page.getByRole('group', { name: 'Report controls' })
+        const period = controls.getByRole('combobox', { name: 'Report period' })
+        const refresh = controls.getByRole('button', { name: 'Refresh', exact: true })
+        const status = controls.getByRole('status')
+        await status
+          .getByText(/Last 30 days/)
+          .first()
+          .waitFor()
+        const tabs = page.getByRole('tablist', { name: 'AI report sections' })
+        const first = tabs.getByRole('tab', { name: 'AI features', selected: true })
+        await first.focus()
+        await first.press('ArrowRight')
+        await tabs.getByRole('tab', { name: 'App activity', selected: true }).press('ArrowRight')
+        await tabs.getByRole('tab', { name: /Technical details/, selected: true }).press('Home')
+        await first.waitFor()
+        for (const days of ['7', '90', '30']) {
+          await period.selectOption(days)
+          await status
+            .getByText(new RegExp('Last ' + days + ' days'))
+            .first()
+            .waitFor()
+          assert.equal(await period.inputValue(), days)
+        }
+        await Promise.all([
+          page.waitForResponse(
+            (r) => new URL(r.url()).pathname === '/api/internal/ai-analytics' && r.ok(),
           ),
-          'Give the updated timestamp its own row on a phone',
-        )
+          refresh.click(),
+        ])
+        await refresh.waitFor()
+        for (const width of [360, 390, 768, 1024, 1280, 1440, 1920]) {
+          await page.setViewportSize({ width, height: 844 })
+          const select = await period.boundingBox()
+          const action = await refresh.boundingBox()
+          assert.ok(
+            Math.abs(select.y + select.height - action.y - action.height) < 1,
+            `Keep the report selector and refresh action on the same row at ${width}px`,
+          )
+          if (width <= 390) {
+            const stamp = await status.boundingBox()
+            assert.ok(
+              stamp.y >= action.y + action.height &&
+                stamp.width >= (await controls.boundingBox()).width - 1,
+              'Give the updated timestamp its own row on a phone',
+            )
+          }
+          for (const name of [/AI features/, /App activity/, /Technical details/]) {
+            await tabs.getByRole('tab', { name }).click()
+            await page.getByRole('tabpanel', { name }).waitFor()
+            assert.ok(
+              await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+              name + ' overflows at ' + width,
+            )
+          }
+        }
       }
       note(`${role} ${theme} authenticated navigation, layout and shared support ticket`)
     }

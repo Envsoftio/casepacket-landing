@@ -7,7 +7,13 @@ import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { readUsage, timeline, overviewUsage, stages } from '../server/utils/customer-usage.ts'
+import {
+  personalUsage,
+  readUsage,
+  timeline,
+  overviewUsage,
+  stages,
+} from '../server/utils/customer-usage.ts'
 import { listCustomers } from '../server/utils/customer-directory.ts'
 import { updateAiReporting } from '../server/utils/ai-reporting.ts'
 const day = 86400000
@@ -352,4 +358,26 @@ test('paid users never fill missing milestones and every milestone opens its own
     const list = await listCustomers(db, '', 1, undefined, now, undefined, { stage, days: '7' })
     assert.equal(list.customers.length, count, stage)
   }
+})
+
+test('personal activity isolates viewers and workspaces and counts each IST day once', async (t) => {
+  const { db, now, computer } = await fixture(t)
+  const a = await computer('a')
+  await a.action('matter_created', 30)
+  await a.action('matter_created', 29)
+  await a.action('document_imported', 0)
+  await (await computer('a')).action('bundle_completed', 0)
+  await (await computer('b')).action('bundle_completed', 1)
+  assert.deepEqual(await personalUsage(db, 'a', 'u', now), {
+    activeDays: 2,
+    matters: 1,
+    documents: 1,
+    bundles: 1,
+  })
+  assert.deepEqual(await personalUsage(db, 'a', 'other', now), {
+    activeDays: 0,
+    matters: 0,
+    documents: 0,
+    bundles: 0,
+  })
 })

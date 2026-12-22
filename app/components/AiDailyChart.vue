@@ -101,7 +101,10 @@ const dayLabel = computed(() =>
     <template v-if="plots.length && activeDay">
       <div
         class="mt-4 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm tabular-nums"
-        :class="{ 'border-y border-casepacket-rule py-2': compact }"
+        :class="{
+          'border-y border-casepacket-rule py-2': compact,
+          'daily-readout': compact && compare,
+        }"
       >
         <span class="font-medium"
           >{{ dayLabel }}{{ dayIndex === days.length - 1 ? ' · Partial day' : '' }}</span
@@ -128,12 +131,13 @@ const dayLabel = computed(() =>
         </span>
       </div>
       <div
+        :class="{ 'compact-plot': compact }"
         class="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 text-xs tabular-nums"
         data-chart-enter
         aria-hidden="true"
       >
         <template v-for="plot in plots" :key="compare ? plot.label : 0">
-          <div v-if="compare" class="col-start-2 mt-2 mb-1.5 flex items-center gap-2 font-semibold">
+          <div v-if="compare" class="col-start-2 mt-4 mb-2 flex items-center gap-2 font-semibold">
             <span
               class="size-2 rounded-sm"
               :class="
@@ -181,7 +185,7 @@ const dayLabel = computed(() =>
                       : undefined
                   "
                   :class="[
-                    compact && days.length > 60 ? 'px-[0.25px]' : 'px-[0.5px] sm:px-px',
+                    compact && days.length > 60 ? 'px-0 sm:px-[0.5px]' : 'px-[0.5px] sm:px-px',
                     {
                       'bg-casepacket-tint': dayIndex === index,
                       'outline-1 -outline-offset-1 outline-casepacket-accent':
@@ -192,7 +196,7 @@ const dayLabel = computed(() =>
                   @pointerdown="selectedDay = index"
                 >
                   <div
-                    v-if="value !== null && (value > 0 || plot.percentage)"
+                    v-if="value !== null && (value > 0 || (!compact && plot.percentage))"
                     class="h-full w-full rounded-t-sm"
                     data-chart-bar
                     :class="
@@ -205,6 +209,10 @@ const dayLabel = computed(() =>
                       '--bar-height': (100 * value) / plot.scale + '%',
                     }"
                   />
+                  <span
+                    v-else-if="compact && plot.percentage && value === 0"
+                    class="mx-auto w-full max-w-2 border-b border-casepacket-muted"
+                  />
                 </div>
               </div>
             </div>
@@ -212,7 +220,7 @@ const dayLabel = computed(() =>
         </template>
         <div
           v-if="!compact || plots.some((plot) => plot.max)"
-          class="col-start-2 mt-2 flex justify-between text-casepacket-muted"
+          class="axis-dates col-start-2 mt-2 flex justify-between text-casepacket-muted"
         >
           <span>{{ formatUtcDay(days[0]!.date) }}</span>
           <span v-if="days.length > 2">{{
@@ -228,12 +236,15 @@ const dayLabel = computed(() =>
       >
         Inspect day
         <input
-          class="min-w-0 flex-1 accent-casepacket-accent"
+          class="min-w-0 h-9 flex-1 cursor-pointer accent-casepacket-accent"
           type="range"
           min="0"
           :max="days.length - 1"
           :value="dayIndex"
-          :aria-valuetext="dayLabel + ', ' + selectedCounts"
+          :aria-label="title + ', inspect day'"
+          :aria-valuetext="
+            dayLabel + (dayIndex === days.length - 1 ? ', partial day' : '') + ', ' + selectedCounts
+          "
           @input="selectedDay = Number(($event.target as HTMLInputElement).value)"
         />
       </label>
@@ -251,3 +262,30 @@ const dayLabel = computed(() =>
     </p>
   </section>
 </template>
+
+<style scoped>
+.compact-plot {
+  container-type: inline-size;
+}
+.compact-plot [data-chart-bar] {
+  translate: 0 calc(100% - max(1px, var(--bar-height)));
+}
+@container (max-width: 360px) {
+  .axis-dates span:nth-child(2):not(:last-child) {
+    display: none;
+  }
+}
+@container (max-width: 720px) {
+  .daily-readout {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .daily-readout > span:first-child {
+    grid-column: 1 / -1;
+  }
+  .daily-readout strong {
+    width: 100%;
+  }
+}
+</style>

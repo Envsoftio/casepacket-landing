@@ -30,6 +30,7 @@ import {
   LayoutDashboard,
   ChartNoAxesCombined,
   ChartColumn,
+  Monitor,
   MonitorCheck,
   LogOut,
   Menu,
@@ -45,6 +46,7 @@ import {
   ScrollText,
   Settings2,
 } from '@lucide/vue'
+import { detectDesktopOs } from '~/utils/detect-desktop-platform'
 import { authClient } from '~~/lib/auth-client'
 
 withDefaults(
@@ -95,6 +97,11 @@ if (import.meta.server) {
 const mobileOpen = ref(false)
 // A narrower viewport should not animate the old desktop rail over the page.
 const drawerUsed = ref(false)
+const desktopBrowser = ref(false)
+const launchRequested = ref(false)
+watch(currentPath, () => {
+  launchRequested.value = false
+})
 const desktopNavigation = ref(false)
 const sidebarCollapsed = useState('portal-sidebar-collapsed', () => false)
 const navigationTrigger = ref<HTMLButtonElement | null>(null)
@@ -133,6 +140,7 @@ onBeforeUnmount(() => {
   sidebarAnimation?.cancel()
 })
 onMounted(() => {
+  desktopBrowser.value = Boolean(detectDesktopOs(navigator))
   const media = window.matchMedia('(min-width: 1024px)')
   // The browser may blur a newly hidden control before dispatching the media change.
   let blurred: Element | null = null
@@ -472,6 +480,30 @@ async function signOut() {
             </nav>
           </div>
           <div class="portal-sidebar-end">
+            <template v-if="desktopBrowser && !isInternal && accountPath">
+              <a
+                href="legal.casepacket.studio:/open"
+                class="portal-nav-link portal-launch"
+                aria-label="Open desktop app"
+                title="Open desktop app"
+                @click="launchRequested = true"
+              >
+                <Monitor :size="18" aria-hidden="true" />
+                <span class="portal-nav-text">Open desktop app</span>
+              </a>
+              <div v-if="launchRequested" role="status">
+                <NuxtLink
+                  :to="accountPath + '/download'"
+                  class="portal-nav-link"
+                  title="Install on this computer"
+                  aria-label="Install on this computer"
+                  @click="closeNavigation"
+                >
+                  <Download :size="18" aria-hidden="true" />
+                  <span class="portal-nav-text">Didn’t open? <u>Install here</u></span>
+                </NuxtLink>
+              </div>
+            </template>
             <NuxtLink
               v-if="!isInternal"
               to="/portal/accounts"
