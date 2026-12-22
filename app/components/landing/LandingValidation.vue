@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sampleTracker } from '~/utils/public-events'
 import {
   DialogRoot,
   DialogPortal,
@@ -44,9 +45,11 @@ function restoreFocus(event: Event) {
 }
 function save() {
   if (editing.value === null || !input.value) return
+  if (values.value[editing.value] !== input.value) sampleChanged()
   values.value[editing.value] = input.value
   editing.value = null
 }
+const sampleChanged = sampleTracker('validation')
 </script>
 <template>
   <section id="validation" class="casepacket-section alt">

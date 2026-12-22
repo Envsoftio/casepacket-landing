@@ -435,6 +435,13 @@
       "when": 1796148600025,
       "tag": "0066_download_workspace",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "6",
+      "when": 1796148600026,
+      "tag": "0067_signup_attribution",
+      "breakpoints": true
     }
   ]
 }

@@ -48,6 +48,21 @@ test('editor HTML is removed before the outline, download, reading time and disc
   for (const mode of ['#', '###'])
     assert.equal(guideMarkdown(original, site, mode), guideMarkdown(result, site, mode))
 })
+test('two or three papers are accepted, one or four are not', () => {
+  for (const [count, shown] of [
+    [1, false],
+    [2, true],
+    [3, true],
+    [4, false],
+  ]) {
+    const papers = ['Order', 'Notice', 'Reply', 'Petition'].slice(0, count)
+    const list = '<ul>' + papers.map((p) => `<li><p>${p}</p></li>`).join('') + '</ul>'
+    const html = intro + block.replace(/<ul>.*<\/ul>/s, list) + rest
+    assert.deepEqual(separateTrial(html, 'example', {}).banner?.papers, shown ? papers : undefined)
+    const saved = separateTrial(intro + rest, 'example', { example: { ...entry, papers } })
+    assert.deepEqual(saved.banner?.papers, shown ? papers : undefined)
+  }
+})
 test('only the first matching block wins over the file', () => {
   const other = block.replace('/legal-document-ocr/', '/unknown/')
   const custom = block.replace('<strong>', '<em>').replace('</strong>', '</em>')

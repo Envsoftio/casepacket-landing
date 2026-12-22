@@ -1,26 +1,27 @@
 <script setup lang="ts">
-const props = defineProps<{ placement?: 'guide' }>()
-type TrialEvent = {
-  placement?: 'guide'
-  event: 'start_trial_click'
-  eventCallback?: () => void
-  eventTimeout?: number
-}
+import type { TrialLocation } from '~~/shared/acquisition'
+import { rememberTrial } from '~/utils/acquisition'
+const props = defineProps<{ placement: TrialLocation; contentType?: 'guide_banner' }>()
 
 let leaving = false
 function startTrial(event: MouseEvent) {
-  const dataLayer = (window as Window & { dataLayer?: TrialEvent[] }).dataLayer
-  if (!dataLayer || event.defaultPrevented || event.button > 1) return
+  // Google's tag only forwards gtag() events. Plain dataLayer objects are dropped.
+  const { gtag } = window as Window & { gtag?: (...args: unknown[]) => void }
+  if (!gtag || event.defaultPrevented || event.button > 1) return
 
-  const placement = props.placement ? { placement: props.placement } : {}
+  const details = {
+    cta_location: props.placement,
+    ...(props.contentType ? { content_type: props.contentType } : {}),
+  }
   if (event.button === 1 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
-    dataLayer.push({ ...placement, event: 'start_trial_click' })
+    gtag('event', 'start_trial_click', details)
     return
   }
 
   event.preventDefault()
   if (leaving) return
   leaving = true
+  rememberTrial(props.placement)
 
   const href = (event.currentTarget as HTMLAnchorElement).href
   const timeout = 500
@@ -31,11 +32,10 @@ function startTrial(event: MouseEvent) {
     leaving = false
     window.location.assign(href)
   }
-  dataLayer.push({
-    ...placement,
-    event: 'start_trial_click',
-    eventCallback: leave,
-    eventTimeout: timeout,
+  gtag('event', 'start_trial_click', {
+    ...details,
+    event_callback: leave,
+    event_timeout: timeout,
   })
 }
 </script>

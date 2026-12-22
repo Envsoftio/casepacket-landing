@@ -11,7 +11,7 @@ function valid(item: GuideInsert) {
     [item.title, item.body, item.link].every(plain) &&
     paths.has(item.href) &&
     Array.isArray(item.papers) &&
-    [0, 3].includes(item.papers.length) &&
+    [0, 2, 3].includes(item.papers.length) &&
     item.papers.every(plain)
   )
 }
@@ -59,7 +59,7 @@ function fromArticle(raw: string, position: number) {
       papers.push(text(a || b))
       return ''
     })
-    if (rest.trim() || papers.length !== 3) return
+    if (rest.trim() || !papers.length) return
   }
   const item = {
     title: text(match[1]!),

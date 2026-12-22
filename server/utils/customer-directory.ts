@@ -2,6 +2,7 @@ import {
   usageSql,
   summary as usageSummary,
   stages,
+  milestones,
   activities,
   sorts,
   type Options,
@@ -39,6 +40,7 @@ export async function listCustomers(
   const prioritizeExpiry = filter === 'active' || filter === 'ending-soon'
   const order = sorts[options.sort ?? 'lastUsed']
   const direction = options.direction === 'asc' ? 'ASC' : 'DESC'
+  const milestone = options.days && milestones.find(([label]) => label === options.stage)
   const base =
     usageSql(now) +
     `, selected AS MATERIALIZED (SELECT * FROM people WHERE
@@ -46,8 +48,8 @@ export async function listCustomers(
  AND (?2!='used' OR last_expiry IS NOT NULL) AND (?2!='active' OR next_expiry IS NOT NULL)
  AND (?2!='ending-soon' OR next_expiry<=?3)
  AND (?4='' OR coalesce(signup_account_type,'unrecorded')=?4)
- AND (?5<0 OR (?5=6 AND paid_at IS NOT NULL) OR (step=?5 AND (?6=0 OR paid_at IS NULL)))
- AND (?6=0 OR created_at>=?6)
+ AND ${milestone ? `(${milestone[1]})` : '(?5<0 OR (?5=6 AND paid_at IS NOT NULL) OR step=?5)'}
+ AND (?6=0 OR created_at BETWEEN ?6 AND ${now})
  AND (?7='' OR id IN (
   SELECT i.user_id FROM ai_reporting_event e JOIN ai_reporting_installation i ON i.id=e.installation_id
   WHERE e.hour BETWEEN ?8 AND ${Math.floor(now / 3600000)} AND i.enabled=1 AND

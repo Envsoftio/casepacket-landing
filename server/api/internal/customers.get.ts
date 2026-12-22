@@ -1,5 +1,5 @@
 import { appActions, features } from '../../utils/ai-reporting'
-import { stages, activities, sorts, type Options } from '../../utils/customer-usage'
+import { milestones, stages, activities, sorts, type Options } from '../../utils/customer-usage'
 import { reportPage } from '../../utils/report-query'
 import { randomUUID } from 'node:crypto'
 import { applicationRoute, applicationFailure } from '../../utils/application-error'
@@ -13,7 +13,7 @@ export default applicationRoute('/api/internal/customers', async (event) => {
   const query = getQuery(event)
   const allowed: Record<string, string[]> = {
     activity: activities,
-    stage: stages,
+    stage: query.days ? milestones.map(([label]) => label) : stages,
     attention: ['1'],
     sort: Object.keys(sorts),
     direction: ['asc', 'desc'],

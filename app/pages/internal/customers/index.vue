@@ -48,6 +48,22 @@ const stages = [
   'Saved a bundle',
   'Paid',
 ]
+const milestoneOptions = computed(() =>
+  route.query.days
+    ? [
+        'Signed up',
+        'Email confirmed',
+        'Requested installer',
+        'Opened the app',
+        'Started a trial',
+        'Created a matter',
+        'Imported a document',
+        'Built a bundle',
+        'Saved a bundle',
+        'Paid',
+      ]
+    : stages,
+)
 const filters = ['All', 'Active', 'Quiet', 'Stopped', 'Never used', 'Needs attention']
 const selectedFilter = computed(() =>
   route.query.attention === '1' ? 'Needs attention' : String(route.query.activity || 'All'),
@@ -265,7 +281,7 @@ function goToPage(nextPage: number) {
           id="customer-stage"
           v-model="stageFilter"
           class="portal-input min-w-0 normal-case!"
-          :options="[{ value: 'all', label: 'Any stage' }, ...stages]"
+          :options="[{ value: 'all', label: 'Any stage' }, ...milestoneOptions]"
         />
         <label class="sr-only" for="customer-trial">Free trial usage</label>
         <CasePacketSelect

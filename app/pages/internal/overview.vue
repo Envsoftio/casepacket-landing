@@ -138,8 +138,9 @@ async function refreshDashboard() {
                 />
               </header>
               <p class="mt-2 text-sm text-casepacket-muted">
-                Each step includes everyone who got that far or further. Choose a step to see who
-                stopped there.
+                Each row counts people who signed up in this period and recorded that action. People
+                can skip steps. Missing activity reports leave gaps. Select a row to see the people
+                counted.
               </p>
               <PortalStaffSignupFunnel
                 class="mt-4"
@@ -147,6 +148,49 @@ async function refreshDashboard() {
                 :steps="data.usage.funnel"
                 :aria-busy="pending"
               />
+            </section>
+            <section class="staff-section" aria-labelledby="signup-origins">
+              <h2 id="signup-origins" class="font-heading text-lg font-semibold">
+                Where verified sign-ups came from
+              </h2>
+              <p class="mt-2 text-sm text-casepacket-muted">
+                Last {{ days }} days. Trials and payments count the original workspace once, even if
+                a colleague took the action. Invited members are excluded.
+              </p>
+              <p v-if="!data.signupOverview.origins.length" class="mt-3 text-sm">
+                No verified sign-ups in this period.
+              </p>
+              <details v-else class="mt-3">
+                <summary class="cursor-pointer text-sm font-semibold">
+                  View sources and trial buttons
+                </summary>
+                <table class="mt-3 w-full text-right text-sm tabular-nums">
+                  <thead>
+                    <tr>
+                      <th scope="col" class="text-left">Source</th>
+                      <th scope="col">Verified</th>
+                      <th scope="col">Trials</th>
+                      <th scope="col">Paid</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-casepacket-rule">
+                    <tr
+                      v-for="row in data.signupOverview.origins"
+                      :key="[row.source, row.entry, row.cta].join(':')"
+                    >
+                      <th scope="row" class="py-2 text-left font-medium wrap-anywhere">
+                        {{ row.source }}
+                        <span class="block text-xs font-normal text-casepacket-muted"
+                          >{{ row.entry }} · {{ row.cta.replaceAll('_', ' ') }}</span
+                        >
+                      </th>
+                      <td>{{ row.verified }}</td>
+                      <td>{{ row.activated }}</td>
+                      <td>{{ row.paid }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </details>
             </section>
             <NuxtLink to="/internal/customers?trial=used" class="ui-action-link text-sm min-h-10"
               >Customers who used a trial</NuxtLink

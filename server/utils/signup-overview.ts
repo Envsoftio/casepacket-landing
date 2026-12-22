@@ -2,10 +2,10 @@ import type { Client } from '@libsql/client'
 import { builtInDesktopClientId } from '../../lib/registered-desktop-client-id.ts'
 
 export async function signupOverview(db: Client, since: number, now: number) {
-  const customerCohort = `SELECT u.id, u.signup_account_type, u.signup_account_id, u.signup_team_size, u.email_verified, u.created_at
+  const customerCohort = `SELECT u.id, u.signup_source, u.signup_entry, u.signup_cta, u.signup_account_type, u.signup_account_id, u.signup_team_size, u.email_verified, u.created_at
     FROM user u WHERE u.created_at BETWEEN ?1 AND ?2
       AND NOT EXISTS (SELECT 1 FROM staff_access s WHERE s.user_id = u.id)`
-  const [funnel, outreach] = await db.batch(
+  const [funnel, outreach, origins] = await db.batch(
     [
       {
         sql: `WITH cohort AS (${customerCohort})
@@ -43,6 +43,21 @@ export async function signupOverview(db: Client, since: number, now: number) {
         ORDER BY a.created_at DESC, a.id`,
         args: [since, now],
       },
+      {
+        // Credit a signup's original workspace once, even if a colleague starts
+        // its trial or makes the purchase. Invited members do not own that signup.
+        sql: `WITH cohort AS (${customerCohort})
+          SELECT coalesce(signup_source,'unknown') AS source,
+            coalesce(signup_entry,'unknown') AS entry, coalesce(signup_cta,'unknown') AS cta,
+            count(*) AS verified,
+            count(t.account_id) AS activated,
+            sum(exists(SELECT 1 FROM licence_purchase p WHERE p.account_id=c.signup_account_id
+              AND p.status='paid' AND p.created_at<=?2)) AS paid
+          FROM cohort c LEFT JOIN licence_trial t ON t.account_id=c.signup_account_id AND t.started_at<=?2
+          WHERE c.email_verified=1 AND c.signup_account_type IS NOT NULL
+          GROUP BY source,entry,cta ORDER BY verified DESC,source,entry,cta`,
+        args: [since, now],
+      },
     ],
     'read',
   )
@@ -60,6 +75,14 @@ export async function signupOverview(db: Client, since: number, now: number) {
       trialStarted: Number(summary?.trial_started ?? 0),
       paid: Number(summary?.paid ?? 0),
     },
+    origins: (origins?.rows ?? []).map((row) => ({
+      source: String(row.source),
+      entry: String(row.entry),
+      cta: String(row.cta),
+      verified: Number(row.verified),
+      activated: Number(row.activated),
+      paid: Number(row.paid),
+    })),
     firmsToContact: (outreach?.rows ?? []).map((row) => ({
       id: String(row.id),
       name: String(row.name),

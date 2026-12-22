@@ -10,6 +10,20 @@ export const stages = [
   'Saved a bundle',
   'Paid',
 ]
+// These are independent observations. Never fill a missing activity from payment
+// or a later step. The directory uses the same predicates for drill-downs.
+export const milestones = [
+  ['Signed up', '1'],
+  ['Email confirmed', 'email_verified=1'],
+  ['Requested installer', 'EXISTS(SELECT 1 FROM desktop_download d WHERE d.user_id=people.id)'],
+  ['Opened the app', 'opened IS NOT NULL OR first_app_started IS NOT NULL'],
+  ['Started a trial', 'first_trial IS NOT NULL'],
+  ['Created a matter', 'first_matter_created IS NOT NULL'],
+  ['Imported a document', 'first_document_imported IS NOT NULL'],
+  ['Built a bundle', 'first_bundle_completed IS NOT NULL'],
+  ['Saved a bundle', 'first_bundle_saved IS NOT NULL'],
+  ['Paid', 'paid_at IS NOT NULL'],
+] as const
 export const activities = ['Active', 'Quiet', 'Stopped', 'Never used']
 export const sorts = {
   lastUsed: 'last_used',
@@ -30,6 +44,7 @@ export type Options = {
   action?: string
 }
 const actions = [
+  'app_started',
   'matter_created',
   'document_imported',
   'bundle_completed',
@@ -69,7 +84,7 @@ export function usageSql(now: number, scope = '1') {
  case when first_report is null and exists(select 1 from audit_event e where e.actor_user_id=u.id and e.event_type='ai_reporting.deleted') then 1 else 0 end deleted
  FROM user u LEFT JOIN usage g ON g.user_id=u.id LEFT JOIN stuck ON stuck.user_id=u.id
  LEFT JOIN (SELECT user_id,min(registered_at) registered FROM licence_computer GROUP BY user_id)c ON c.user_id=u.id
- LEFT JOIN (SELECT started_by_user_id,max(expires_at) last_expiry,min(expires_at) filter(where expires_at>${now}) next_expiry,count(*) filter(where expires_at>${now}) active_count FROM licence_trial GROUP BY started_by_user_id)t ON t.started_by_user_id=u.id
+ LEFT JOIN (SELECT started_by_user_id,min(started_at) first_trial,max(expires_at) last_expiry,min(expires_at) filter(where expires_at>${now}) next_expiry,count(*) filter(where expires_at>${now}) active_count FROM licence_trial GROUP BY started_by_user_id)t ON t.started_by_user_id=u.id
  LEFT JOIN (SELECT buyer_id,min(coalesce(paid_from,created_at)) paid_at FROM licence_purchase WHERE status='paid' GROUP BY buyer_id)p ON p.buyer_id=u.id
  WHERE NOT EXISTS(SELECT 1 FROM staff_access s WHERE s.user_id=u.id)),
  steps AS (SELECT *,case when first_bundle_saved is not null then 5 when bundles>0 then 4 when ever>0 or matters>0 or archived>0 or first_matter_restored is not null then 3 when seen is not null then 2 when email_verified=1 then 1 else 0 end step,
@@ -109,7 +124,7 @@ export async function overviewUsage(db: Client, now: number, since: number) {
   const [people, periods] = await db.batch(
     [
       usageSql(now) +
-        ' SELECT id,name,attention,last_used,step,created_at,paid_at FROM people ORDER BY last_used DESC,id',
+        ` SELECT id,name,attention,last_used,created_at,${milestones.map(([, predicate], index) => `(${predicate}) AS milestone_${index}`).join(',')} FROM people ORDER BY last_used DESC,id`,
       `WITH periods(n) AS (VALUES(1),(7),(30))
  SELECT n,count(distinct case when d.day>${today}-n then i.user_id end) current,count(distinct case when d.day<=${today}-n then i.user_id end) previous FROM periods LEFT JOIN desktop_activity_day d ON d.day BETWEEN ${today}+1-2*n AND ${today} LEFT JOIN ai_reporting_installation i ON i.id=d.installation_id AND NOT EXISTS(SELECT 1 FROM staff_access WHERE user_id=i.user_id) GROUP BY n ORDER BY n`,
     ],
@@ -133,11 +148,9 @@ export async function overviewUsage(db: Client, now: number, since: number) {
       current: Number(r.current),
       previous: Number(r.previous),
     })),
-    funnel: stages.map((stage, index) => ({
+    funnel: milestones.map(([stage], index) => ({
       stage,
-      count: cohort.filter((r) =>
-        index === 6 ? r.paid_at != null : Number(r.step) >= index || r.paid_at != null,
-      ).length,
+      count: cohort.filter((r) => r[`milestone_${index}`] === 1).length,
     })),
   }
 }
@@ -201,9 +214,10 @@ export async function readUsage(db: Client, id: string, days: number, now = Date
       r.opened ?? r.first_report,
       r.seen != null,
     ],
-    ['First matter', r.first_matter_created, Number(r.step) >= 3],
+    ['Started a trial', r.first_trial, false],
+    ['First matter', r.first_matter_created, Number(r.ever) > 0],
     ['First document', r.first_document_imported, Number(r.documents) > 0],
-    ['First bundle', r.first_bundle_completed, Number(r.step) >= 4],
+    ['First bundle', r.first_bundle_completed, Number(r.bundles) > 0],
     ['First saved bundle', r.first_bundle_saved, false],
     ['Paid', r.paid_at, false],
   ].map(([label, date, known, undated = 'Date not known']) => ({

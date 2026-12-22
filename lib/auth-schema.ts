@@ -15,6 +15,9 @@ export const user = sqliteTable("user", {
     .default(false)
     .notNull(),
   image: text("image"),
+  signupSource: text("signup_source"),
+  signupEntry: text("signup_entry"),
+  signupCta: text("signup_cta"),
   signupAccountType: text("signup_account_type"),
   signupOrganisationName: text("signup_organisation_name"),
   signupTeamSize: text("signup_team_size"),

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sampleTracker } from '~/utils/public-events'
 import { BadgeCheck, Play } from '@lucide/vue'
 import { agreementRecordsClause, matterName, matterReference } from '~/data/example-matter'
 import { featureHeadings } from '~/data/feature-headings'
@@ -10,9 +11,11 @@ function run() {
   state.value = 'scanning'
   timer = setTimeout(() => {
     state.value = 'done'
+    sampleChanged()
   }, 700)
 }
 onBeforeUnmount(() => clearTimeout(timer))
+const sampleChanged = sampleTracker('ocr')
 </script>
 <template>
   <section id="ocr" class="casepacket-section ocr-section-new">

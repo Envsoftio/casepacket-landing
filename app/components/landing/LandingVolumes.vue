@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sampleTracker } from '~/utils/public-events'
 import { ToggleGroupRoot, ToggleGroupItem, ProgressRoot, ProgressIndicator } from 'reka-ui'
 import { featureHeadings } from '~/data/feature-headings'
 import { vAnimateChange } from '~/utils/landing/animate-change'
@@ -33,6 +34,7 @@ function description(index: number, pages: number) {
     '.'
   )
 }
+const sampleChanged = sampleTracker('volumes')
 </script>
 <template>
   <section id="volumes" class="casepacket-section">
@@ -46,7 +48,10 @@ function description(index: number, pages: number) {
           aria-label="Target pages per volume"
           @update:model-value="
             (v) => {
-              if (v) target = Number(v)
+              if (v && Number(v) !== target) {
+                target = Number(v)
+                sampleChanged()
+              }
             }
           "
         >

@@ -1,3 +1,4 @@
+import { signupAttribution } from '../shared/acquisition'
 import { betterAuth } from 'better-auth'
 import { APIError, createAuthMiddleware, isAPIError } from 'better-auth/api'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
@@ -93,6 +94,9 @@ export const auth = betterAuth({
   database: drizzleAdapter(db, { provider: 'sqlite', schema, transaction: true }),
   user: {
     additionalFields: {
+      signupSource: { type: 'string', required: false, returned: false },
+      signupEntry: { type: 'string', required: false, returned: false },
+      signupCta: { type: 'string', required: false, returned: false },
       signupAccountType: { type: 'string', required: false },
       signupOrganisationName: { type: 'string', required: false },
       signupTeamSize: { type: 'string', required: false },
@@ -211,6 +215,9 @@ export const auth = betterAuth({
       }
       if (path === '/update-user' && body) {
         for (const key of [
+          'signupSource',
+          'signupEntry',
+          'signupCta',
           'signupAccountType',
           'signupOrganisationName',
           'signupTeamSize',
@@ -239,7 +246,11 @@ export const auth = betterAuth({
           delete body.invitationToken
         }
         try {
-          Object.assign(body, signupDetails(body))
+          Object.assign(
+            body,
+            signupDetails(body),
+            signupAttribution(body.signupAccountType ? body : {}),
+          )
         } catch (error) {
           throw new APIError('BAD_REQUEST', { message: (error as Error).message })
         }

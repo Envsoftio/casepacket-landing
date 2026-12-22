@@ -16,7 +16,7 @@ import { ArrowRight } from '@lucide/vue'
           </template>
         </h2>
         <p>{{ site.trialStart }}</p>
-        <LandingTrialLink class="action primary">
+        <LandingTrialLink placement="closing" class="action primary">
           Start free 7-day trial
           <ArrowRight aria-hidden="true" />
         </LandingTrialLink>

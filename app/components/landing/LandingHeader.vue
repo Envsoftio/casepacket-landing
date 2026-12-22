@@ -120,6 +120,7 @@ onBeforeUnmount(() => {
         <ThemeToggle />
         <a href="/sign-in" class="header-portal-link" rel="noreferrer">Sign in</a>
         <LandingTrialLink
+          placement="header"
           class="action primary header-access"
           :class="{ 'header-access-quiet': !heroPassed }"
         >

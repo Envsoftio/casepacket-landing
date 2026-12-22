@@ -3,7 +3,12 @@ import { ArrowRight } from '@lucide/vue'
 import { guideOffer } from '~~/content/site.json'
 import type { GuideInsert } from '~~/shared/guides'
 
-defineProps<{ item: GuideInsert }>()
+const props = defineProps<{ item: GuideInsert }>()
+
+function openFeature() {
+  const { gtag } = window as Window & { gtag?: (...args: unknown[]) => void }
+  gtag?.('event', 'select_content', { content_type: 'guide_banner', content_id: props.item.href })
+}
 </script>
 
 <template>
@@ -11,7 +16,7 @@ defineProps<{ item: GuideInsert }>()
     <div class="trial-copy">
       <strong>{{ item.title }}</strong>
       <p>{{ item.body }}</p>
-      <NuxtLink class="ui-prose-link" :to="item.href" no-prefetch
+      <NuxtLink class="ui-prose-link" :to="item.href" no-prefetch @click="openFeature"
         >{{ item.link }} <ArrowRight :size="15" aria-hidden="true"
       /></NuxtLink>
     </div>
@@ -138,7 +143,7 @@ defineProps<{ item: GuideInsert }>()
       <div>
         <strong>{{ guideOffer.label }}</strong><small>{{ guideOffer.note }}</small>
       </div>
-      <LandingTrialLink placement="guide" class="action primary"
+      <LandingTrialLink placement="guide_banner" content-type="guide_banner" class="action primary"
         >{{ guideOffer.button }} <ArrowRight aria-hidden="true"
       /></LandingTrialLink>
     </div>
