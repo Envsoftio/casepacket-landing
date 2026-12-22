@@ -17,6 +17,7 @@ const settings = loadSiteConfig(
 )
 const seoHeaders = discoveryHeaders(settings)
 const publicPagePaths: string[] = publicPages(settings).map(({ path }) => path)
+const guidesEnabled = process.env.NITRO_PRESET !== 'static'
 const { googleTagManagerId } = settings
 function sourcePath(path: string) {
   const nativePath = fileURLToPath(new URL(path, import.meta.url))
@@ -84,7 +85,7 @@ export default defineNuxtConfig({
   },
   appConfig: {
     publicPagePaths,
-    guidesEnabled: process.env.NITRO_PRESET !== 'static',
+    guidesEnabled,
     publicSeo: { siteUrl: settings.siteUrl, indexable: settings.indexable },
   },
   app: {
@@ -172,6 +173,13 @@ export default defineNuxtConfig({
       })
     },
     'pages:extend'(pages) {
+      // Guides require the published-content API. The standalone static export
+      // has no such routes, so leave their client chunks out of that build too.
+      if (!guidesEnabled) {
+        for (const page of [...pages]) {
+          if (/^\/guides(?:\/|$)/.test(page.path)) pages.splice(pages.indexOf(page), 1)
+        }
+      }
       for (const { path } of settings.features) {
         pages.push({
           name: path.slice(1, -1),
