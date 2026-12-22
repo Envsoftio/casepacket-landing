@@ -49,7 +49,7 @@ const { data, error, refresh, pending } = useDashboardFetch('/api/internal/ai-an
             locale="en-IN"
             :datetime="data.refreshedAt"
             date-style="medium"
-            time-style="short"
+            time-style="medium"
           />
           IST
         </p>

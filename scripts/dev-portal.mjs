@@ -3,6 +3,7 @@ import { createPublicKey, generateKeyPairSync, randomBytes } from 'node:crypto'
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, writeFileSync } from 'node:fs'
 import { connect } from 'node:net'
 import { join, resolve } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createClient } from '@libsql/client'
 import { drizzle } from 'drizzle-orm/libsql'
@@ -114,7 +115,6 @@ export async function prepareDevPortal() {
     randomBytes(32).toString('hex'),
   )
   await prepareDatabase(devDatabaseUrl)
-  console.log(`CasePacket dev admin: ${origin}/internal/overview`)
   console.log(`CasePacket dev database: ${devDatabase}`)
   return {
     verificationKeys,
@@ -155,6 +155,37 @@ export async function prepareDevPortal() {
   }
 }
 
+// Nuxt can accept connections before Nitro has a worker to handle the request.
+// Warm up SSR before handing the browser a link to the staff portal.
+async function waitForPortal(server) {
+  const deadline = Date.now() + 120_000
+  let status = 'no response'
+  while (server.exitCode === null && server.signalCode === null && !server.killed) {
+    const remaining = deadline - Date.now()
+    if (remaining <= 0) {
+      server.kill()
+      throw new Error(
+        'Local portal startup timed out on /sign-in (' + status + '). Check the Nuxt logs above.',
+      )
+    }
+    try {
+      const response = await fetch(origin + '/sign-in', {
+        redirect: 'manual',
+        signal: AbortSignal.timeout(Math.min(remaining, 30_000)),
+      })
+      status = 'HTTP ' + response.status
+      await response.body?.cancel()
+      if (response.ok) {
+        console.log('CasePacket dev admin: ' + origin + '/internal/overview')
+        return
+      }
+    } catch (error) {
+      status = error.cause?.code ?? error.message
+    }
+    await delay(1000)
+  }
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
     if (process.argv.length > 2) {
@@ -170,8 +201,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       process.exitCode = 1
     })
     server.once('exit', (code, signal) => {
-      process.exitCode = code ?? (signal === 'SIGINT' ? 130 : 143)
+      process.exitCode ??= code ?? (signal === 'SIGINT' ? 130 : 143)
     })
+    if (server.pid) await waitForPortal(server)
   } catch (error) {
     console.error(error.message)
     process.exitCode = 1
