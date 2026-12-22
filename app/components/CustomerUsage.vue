@@ -31,6 +31,21 @@ async function more() {
 }
 onMounted(more)
 const unknown = 'Not reported yet'
+const platforms: Record<string, string> = {
+  'macos-arm64': 'Mac (Apple silicon)',
+  'macos-x64': 'Mac (Intel)',
+  'windows-x64': 'Windows',
+  'linux-x64': 'Linux',
+}
+const reasons: Record<string, string> = {
+  too_large: 'too large',
+  password_protected: 'password or protection',
+  damaged: 'damaged',
+  unsupported: 'unsupported file or script',
+  no_space: 'computer out of space',
+  crashed: 'stopped unexpectedly',
+  other: 'other reason',
+}
 const date = (v: number | null) => (v === null ? unknown : formatUtcDay(v + 19800000))
 const metric = (n: number | null, label: string) =>
   n == null ? label + 's — ' + unknown : n + ' ' + label + (n === 1 ? '' : 's')
@@ -76,29 +91,47 @@ const labels: Record<string, string> = {
   ai_requested: 'AI requests',
   ai_failed: 'AI failures',
 }
+const hours = (n: number) => (n === 1 ? 'during 1 hour' : 'during ' + n + ' different hours')
+const sentences: Record<string, (n: number) => string> = {
+  active_hour: (n) => 'Had the app open in front ' + hours(n),
+  app_started: (n) => 'Opened the app ' + (n === 1 ? 'once' : n + ' times'),
+  workspace_created: (n) => 'Created ' + metric(n, 'workspace'),
+  matter_created: (n) => 'Created ' + metric(n, 'matter'),
+  matter_restored: (n) => 'Restored ' + metric(n, 'matter'),
+  matter_deleted: (n) => 'Moved ' + metric(n, 'matter') + ' to trash',
+  document_imported: (n) => 'Imported ' + metric(n, 'document'),
+  import_failed: (n) => metric(n, 'import') + ' failed',
+  bundle_submitted: (n) => 'Started ' + metric(n, 'bundle'),
+  bundle_completed: (n) => 'Built ' + metric(n, 'bundle'),
+  bundle_failed: (n) => metric(n, 'bundle build') + ' failed',
+  bundle_saved: (n) => 'Saved ' + metric(n, 'bundle'),
+  backup_saved: (n) => 'Saved ' + metric(n, 'backup'),
+  document_printed: (n) => 'Printed ' + metric(n, 'document'),
+  pages_edited: (n) => 'Edited pages ' + hours(n),
+  chronology_edited: (n) => 'Edited a chronology ' + hours(n),
+  preflight_submitted: (n) => 'Started ' + metric(n, 'pre-build check'),
+  ocr_submitted: (n) => 'Started reading text in ' + metric(n, 'scan'),
+  ocr_completed: (n) => 'Read the text in ' + metric(n, 'scan'),
+  ocr_failed: (n) => 'Could not read the text in ' + metric(n, 'scan'),
+  ocr_review_saved: (n) => 'Accepted ' + metric(n, 'text review'),
+  compression_submitted: (n) => 'Started compressing ' + metric(n, 'document'),
+  ai_requested: (n) => 'Asked the AI for help ' + (n === 1 ? 'once' : n + ' times'),
+  ai_failed: (n) => metric(n, 'AI request') + ' failed',
+}
 function sentence(entry: Timeline['items'][number]) {
   if (!entry.actions) return entry.label
-  const verbs: Record<string, [string, string]> = {
-    matter_created: ['Created', 'matter'],
-    document_imported: ['Imported', 'document'],
-    bundle_completed: ['Built', 'bundle'],
-    bundle_saved: ['Saved', 'bundle'],
-  }
-  return (
-    Object.entries(entry.actions)
-      .map(([action, n]) => {
-        const v = verbs[action]
-        const reasons = entry.reasons
-          .filter((r) => r.action === action)
-          .map((r) => r.count + ' ' + r.reason.replaceAll('_', ' '))
-          .join(', ')
-        return (
-          (v ? v[0] + ' ' + metric(n, v[1]) : labels[action] + ' × ' + n) +
-          (reasons ? ' (' + reasons + ')' : '')
-        )
-      })
-      .join('. ') + '.'
-  )
+  return Object.entries(entry.actions)
+    .sort(([a], [b]) => Number(a === 'active_hour') - Number(b === 'active_hour'))
+    .map(([action, n]) => {
+      const causes = entry.reasons.filter((r) => r.action === action)
+      const why = causes
+        .map((r) => (causes.length > 1 ? r.count + ' ' : '') + (reasons[r.reason] ?? reasons.other))
+        .join(', ')
+      return (
+        (sentences[action]?.(n) ?? labels[action] + ': ' + n) + (why ? ' (' + why + ')' : '') + '.'
+      )
+    })
+    .join(' ')
 }
 </script>
 <template>
@@ -136,7 +169,7 @@ function sentence(entry: Timeline['items'][number]) {
           <div v-for="step in data.journey" :key="step.label">
             <dt>{{ step.label }}</dt>
             <dd>
-              {{ step.date != null ? date(step.date) : step.known ? 'Date not known' : 'Not yet' }}
+              {{ step.date != null ? date(step.date) : step.missing }}
             </dd>
           </div>
         </dl>
@@ -217,7 +250,7 @@ function sentence(entry: Timeline['items'][number]) {
         <h2 class="text-lg font-semibold">Computers</h2>
         <p v-if="!data.computers.length">{{ data.deleted ? 'Reports deleted' : unknown }}</p>
         <div v-for="(c, i) in data.computers" :key="i" class="computer">
-          <strong>{{ c.account }} · {{ c.platform ?? unknown }}</strong
+          <strong>{{ c.account }} · {{ platforms[c.platform ?? ''] ?? unknown }}</strong
           ><span
             >Version {{ c.version ?? unknown }}
             <b v-if="'update' in c && c.update">Update available</b></span
@@ -308,6 +341,9 @@ function sentence(entry: Timeline['items'][number]) {
 }
 .usage li strong {
   margin-top: 0.6rem;
+}
+.usage .ui-table thead th {
+  text-transform: none;
 }
 @media (min-width: 920px) {
   .trend {

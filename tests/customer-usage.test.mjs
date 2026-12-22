@@ -287,3 +287,25 @@ test('later snapshots do not restart the one-week reminder, and AI recovery is f
   await terminal('AI-01', 'completed', 0)
   await check(/week without/)
 })
+
+test('a success in the same hour clears failures, and a crash is an accepted reason', async (t) => {
+  const { computer, read } = await fixture(t)
+  const a = await computer('a')
+  for (let n = 0; n < 3; n++) await a.action('import_failed', 0, { reason: 'password_protected' })
+  assert.match((await read()).attention, /Document import failed/)
+  await a.action('document_imported', 0)
+  assert.equal((await read()).attention, null)
+  for (let n = 0; n < 3; n++) await a.action('bundle_failed', 0, { reason: 'crashed' })
+  assert.match((await read()).attention, /Bundle building failed/)
+  await assert.rejects(a.action('bundle_failed', 0, { reason: 'Synthetic v Example.pdf' }))
+})
+
+test('an installer request is never shown as still to come once the app is in use', async (t) => {
+  const { computer, read } = await fixture(t)
+  const installer = async () =>
+    (await read()).journey.find((step) => step.label === 'Asked for the installer').missing
+  assert.equal(await installer(), 'Not yet')
+  const a = await computer('a')
+  await a.action('app_started', 0)
+  assert.equal(await installer(), 'Not recorded')
+})
