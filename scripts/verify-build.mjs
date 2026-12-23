@@ -388,7 +388,7 @@ assert(
 assert.match(home, /href="#workflow"[^>]*>Skip feature tour<\/a>/)
 const hero = home.match(/<section id="landing-hero"[\s\S]*?<\/section>/)?.[0]
 assert(hero)
-const heroPreloads = [...home.matchAll(/<link\b[^>]*href="\/home\/court-team\.webp"[^>]*>/g)]
+const heroPreloads = [...home.matchAll(/<link\b[^>]*href="\/home\/court-bundle\.webp"[^>]*>/g)]
 assert.equal(heroPreloads.length, 1, 'Expected one hero preload')
 const [heroPreload] = heroPreloads
 assert(heroPreload[0].includes('rel="preload"') && heroPreload[0].includes('as="image"'))
@@ -419,7 +419,7 @@ assert.equal(
 assert.match(hero, /<a\b[^>]*href="\/local-ai-legal-document-review\/"[^>]*>local AI<\/a>/)
 assert.match(
   hero,
-  /<img [^>]*src="\/home\/court-team.webp"[^>]*alt="[^"]+"[^>]*fetchpriority="high"/,
+  /<img [^>]*src="\/home\/court-bundle\.webp"[^>]*alt="[^"]+"[^>]*fetchpriority="high"/,
 )
 assert(hero.includes('href="/sign-up"') && hero.includes('aria-controls="demo"'))
 assert(hero.includes('Windows, macOS &amp; Linux') && hero.includes('href="#linux"'))
@@ -581,6 +581,7 @@ for (const file of [
   'site.webmanifest',
   'og/casepacket-social.jpg',
   'home/court-team.webp',
+  'home/court-bundle.webp',
   'home/advocate.webp',
   'home/chambers.webp',
   'home/firm.webp',

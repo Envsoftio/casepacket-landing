@@ -1,6 +1,6 @@
 <script setup lang="ts">
 const emit = defineEmits<{ watch: [trigger: HTMLElement] }>()
-const photo = '/home/court-team.webp'
+const photo = '/home/court-bundle.webp'
 useHead({
   link: [
     {
@@ -23,7 +23,7 @@ useHead({
       :src="photo"
       width="1983"
       height="793"
-      alt="Three advocates carrying case files through a sunlit courthouse"
+      alt="A laptop showing the linked index in CasePacket beside a bound court bundle"
       fetchpriority="high"
     />
     <div class="wrap">

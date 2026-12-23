@@ -273,7 +273,14 @@ html[data-theme='dark'] .home-page {
 .home-page .legal a {
   color: inherit;
 }
-/* The courthouse photograph spans the opening, including the text area. */
+.home-page .home-motion-control {
+  text-align: left;
+  color: #d5dcea;
+}
+.home-page .home-motion-control:hover {
+  color: white;
+}
+
 .home-page .hero {
   position: relative;
   isolation: isolate;
@@ -283,30 +290,24 @@ html[data-theme='dark'] .home-page {
 .home-page .hero .wrap {
   display: flex;
   align-items: center;
-  min-height: clamp(530px, 41.6vw, 708px);
-  padding-block: clamp(44px, 3.8vw, 64px);
+  min-height: min(39.5vw, 708px);
+  padding-block: clamp(36px, 2.6vw, 52px);
 }
 .home-page .hero-photo {
   position: absolute;
   z-index: -2;
-  inset: 0;
+  inset: 0 0 0 auto;
+  width: 90%;
   height: 100%;
   object-fit: cover;
-  object-position: 57% 18%;
+  object-position: 45% center;
 }
 .home-page .hero::before {
   content: '';
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(
-    90deg,
-    #061d38ec 0%,
-    #061c38c2 30%,
-    #071d3899 43%,
-    #0b1e3a12 55%,
-    transparent 65%
-  );
+  background: linear-gradient(90deg, #061c34 10%, #061c3490 37%, transparent 49%);
 }
 .home-page .hero-text {
   width: 60%;
@@ -477,9 +478,15 @@ html[data-theme='dark'] .home-page {
   }
 }
 
-/* Keep the full team in frame when the opening is taller than the photograph. */
+/* Keep the laptop and bundle beside the text when the copy wraps to more lines. */
+@media (min-width: 761px) and (max-width: 1350px) {
+  #landing-hero .hero-photo {
+    max-height: 39.5vw;
+    mask-image: linear-gradient(black 79%, transparent);
+  }
+}
 @media (min-width: 761px) and (max-width: 1190px) {
-  .home-page .hero-photo {
+  .inner-page .hero-photo {
     max-height: 45vw;
     mask-image: linear-gradient(black 76%, transparent);
   }
@@ -580,10 +587,6 @@ html[data-theme='dark'] .home-page {
   html:has(.home-page) {
     --header: 80px;
   }
-  .home-page .hero .wrap {
-    min-height: 492px;
-    padding-block: 52px;
-  }
   .home-page .hero-text {
     width: 59%;
   }
@@ -599,9 +602,6 @@ html[data-theme='dark'] .home-page {
   .home-page .availability {
     font-size: 13px;
     gap: 12px;
-  }
-  .home-page .hero::before {
-    background: linear-gradient(90deg, #061d38f0 0%, #051b36d6 36%, #071d3873 48%, transparent 59%);
   }
   .home-page .footer-cols {
     grid-template-columns: 1.25fr 1fr 1fr 0.81fr;
@@ -619,10 +619,6 @@ html[data-theme='dark'] .home-page {
 @media (max-width: 900px) {
   .home-page {
     --gap: 62px;
-  }
-  .home-page .hero .wrap {
-    min-height: 454px;
-    padding-block: 43px;
   }
   .home-page .hero-text {
     width: 62%;
@@ -670,9 +666,12 @@ html[data-theme='dark'] .home-page {
   }
   .home-page .hero {
     background: #071c33;
-    /* Leave room for the headline, copy and trial button on short screens. */
-    --portrait: min(79vw, 390px, max(54vw, 100svh - 440px));
+    --portrait: min(65vw, 400px);
     padding-top: var(--portrait);
+  }
+  #landing-hero .hero-photo,
+  #landing-hero::before {
+    height: var(--portrait);
   }
   .home-page .hero-photo {
     width: 100%;
@@ -683,7 +682,7 @@ html[data-theme='dark'] .home-page {
     top: 0;
     bottom: auto;
     height: calc(var(--portrait) + 25px);
-    background: linear-gradient(0deg, #071c33 0%, #071c33c7 10%, #071c3329 30%, transparent 56%);
+    background: linear-gradient(0deg, #071c33 1%, #071c33ad 8%, transparent 24%);
   }
   .home-page .hero .wrap {
     padding: 0 0 42px;
@@ -740,12 +739,6 @@ html[data-theme='dark'] .home-page {
   }
   .home-page .credit-dot {
     display: none;
-  }
-}
-@media (max-width: 600px) {
-  /* The three faces are centred about half an image height right of the midpoint. */
-  .home-page .hero-photo {
-    object-position: max(100%, 50% - (var(--portrait) + 24px) * 0.51) center;
   }
 }
 @media (max-width: 525px) {
