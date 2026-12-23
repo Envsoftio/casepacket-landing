@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import '~/assets/css/landing-footer.css'
 import { ArrowUpRight } from '@lucide/vue'
 import LandingFooterGroup from './LandingFooterGroup.vue'
 import features from '~~/content/features.json'
@@ -16,7 +17,9 @@ publisherLink.searchParams.set('utm_campaign', 'brand_attribution')
     <div class="frame">
       <div class="footer-columns" data-reveal>
         <div class="footer-brand">
-          <NuxtLink to="/#top" aria-label="CasePacket home"><BrandLogo /></NuxtLink>
+          <NuxtLink to="/#top" prefetch-on="interaction" aria-label="CasePacket home"
+            ><BrandLogo
+          /></NuxtLink>
           <p>Prepare case files and indexed court bundles on your own computer.</p>
           <p class="footer-survey">
             <a

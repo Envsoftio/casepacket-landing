@@ -8,7 +8,7 @@ export default defineNitroPlugin((nitro) => {
     if (
       !Buffer.isBuffer(response.body) ||
       (path !== '/home/CasePacket-Explainer.mp4' &&
-        !/^\/_nuxt\/account-background\.[\w-]+\.mp4$/.test(path)) ||
+        !/^\/_nuxt\/account-background(?:-mobile)?\.[\w-]+\.mp4$/.test(path)) ||
       (event.method !== 'GET' && event.method !== 'HEAD') ||
       getResponseStatus(event) !== 200 ||
       getResponseHeader(event, 'content-range')

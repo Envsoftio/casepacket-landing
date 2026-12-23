@@ -2,15 +2,15 @@
 import { ArrowRight } from '@lucide/vue'
 import { guideListingPath, guideListingSeo, parseGuideQuery } from '~~/shared/guide-listings'
 import { guidePath, type GuideList } from '~~/shared/guides'
-import '~/assets/css/guides.css'
 
-definePageMeta({ key: (route) => route.fullPath.split('#')[0] || '/guides/' })
+definePageMeta({ layout: 'guides', key: (route) => route.fullPath.split('#')[0] || '/guides/' })
 const route = useRoute()
 const query = parseGuideQuery(route.query)
 if (!query)
   throw createError({ statusCode: 404, statusMessage: 'Guide listing not found', fatal: true })
 const { category, tag, cursor } = query
-const { data, error } = await useFetch<GuideList>('/api/guides', { query: { ...query } })
+const baseURL = useGuideOrigin()
+const { data, error } = await useFetch<GuideList>('/api/guides', { baseURL, query: { ...query } })
 if (error.value || !data.value) {
   const status = error.value?.statusCode === 400 ? 404 : 503
   throw createError({
@@ -20,7 +20,7 @@ if (error.value || !data.value) {
     fatal: true,
   })
 }
-const guides = data.value.guides
+const guides = data.value.guides.map((guide) => resolveGuideImage(guide, baseURL))
 if ((category || tag || cursor) && !guides.length)
   throw createError({ statusCode: 404, statusMessage: 'Guide listing not found', fatal: true })
 
@@ -36,23 +36,29 @@ if (import.meta.client && !useNuxtApp().isHydrating && !route.hash) {
 </script>
 
 <template>
-  <div class="casepacket-landing">
-    <LandingHeader feature />
-    <main id="main" class="frame guides">
-      <nav class="guides-breadcrumb" aria-label="Breadcrumb">
-        <NuxtLink to="/">Home</NuxtLink>
-        <span aria-hidden="true">/</span>
-        <NuxtLink v-if="filterName" to="/guides/">Guides</NuxtLink>
-        <span v-else aria-current="page">Guides</span>
-        <template v-if="filterName">
+  <main id="main" class="guides" tabindex="-1">
+    <header class="guide-banner navy">
+      <div class="wrap">
+        <nav class="guides-breadcrumb" aria-label="Breadcrumb">
+          <NuxtLink to="/" prefetch-on="interaction">Home</NuxtLink>
           <span aria-hidden="true">/</span>
-          <span aria-current="page">{{ filterName }}</span>
-        </template>
-      </nav>
-      <header class="guides-intro">
-        <h1>{{ filterName ? 'Guides · ' + filterName : 'Practical guides for advocates' }}</h1>
-        <p>{{ seo.description }}</p>
-      </header>
+          <NuxtLink v-if="filterName" to="/guides/">Guides</NuxtLink>
+          <span v-else aria-current="page">Guides</span>
+          <template v-if="filterName">
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">{{ filterName }}</span>
+          </template>
+        </nav>
+        <div class="guides-intro">
+          <h1 v-if="filterName">
+            Guides <em>{{ filterName }}</em>
+          </h1>
+          <h1 v-else>Practical guides <em>for advocates</em></h1>
+          <p>{{ seo.description }}</p>
+        </div>
+      </div>
+    </header>
+    <div class="wrap guide-collection">
       <ul v-if="guides.length" class="guide-list">
         <li v-for="(guide, index) in guides" :key="guide.slug" class="guide-card">
           <img
@@ -73,6 +79,7 @@ if (import.meta.client && !useNuxtApp().isHydrating && !route.hash) {
               <NuxtLink
                 class="guide-card-link"
                 :to="guidePath(guide.slug)"
+                :external="!!baseURL"
                 :aria-labelledby="`guide-action-${guide.slug} guide-title-${guide.slug}`"
                 :id="`guide-action-${guide.slug}`"
                 >Read guide <ArrowRight :size="18" aria-hidden="true"
@@ -90,19 +97,18 @@ if (import.meta.client && !useNuxtApp().isHydrating && !route.hash) {
         aria-label="Guide pages"
         class="guides-pagination"
       >
-        <NuxtLink v-if="filterName" to="/guides/" class="ui-button">All guides</NuxtLink>
-        <NuxtLink v-if="cursor" :to="guideListingPath({ category, tag })" class="ui-button"
+        <NuxtLink v-if="filterName" to="/guides/" class="button outline">All guides</NuxtLink>
+        <NuxtLink v-if="cursor" :to="guideListingPath({ category, tag })" class="button outline"
           >First page</NuxtLink
         >
         <NuxtLink
           v-if="data?.nextCursor"
           :to="guideListingPath({ category, tag, cursor: data.nextCursor })"
           rel="next"
-          class="ui-button"
+          class="button outline"
           >Next page</NuxtLink
         >
       </nav>
-    </main>
-    <LandingFooter />
-  </div>
+    </div>
+  </main>
 </template>

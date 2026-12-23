@@ -1,6 +1,40 @@
 .guides {
-  padding-block: clamp(1.25rem, 2.5vw, 2rem) clamp(4rem, 8vw, 7rem);
+  padding-bottom: var(--gap);
   overflow-wrap: anywhere;
+  line-height: 1.6;
+  color: var(--body);
+}
+.guide-detail,
+.guide-banner {
+  padding-top: clamp(1.25rem, 2.5vw, 2rem);
+}
+.guide-banner {
+  padding-bottom: clamp(2rem, 4vw, 4rem);
+}
+.guide-banner .guides-intro {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 4vw;
+  margin-top: clamp(1.5rem, 2.2vw, 2.5rem);
+}
+.guide-banner .guides-intro p {
+  color: #edf3fa;
+  max-width: 32em;
+  font-size: clamp(1rem, 1.36vw, 1.25rem);
+  text-wrap: pretty;
+}
+.guide-banner .guides-breadcrumb {
+  color: #d5dcea;
+}
+.guides .guide-banner .guides-breadcrumb a {
+  color: var(--aqua);
+}
+.guides .guide-banner .guides-breadcrumb a:hover {
+  color: white;
+}
+.guide-collection {
+  padding-top: clamp(2rem, 4vw, 4rem);
 }
 .guides-breadcrumb,
 .guides-pagination,
@@ -27,36 +61,29 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.guides-breadcrumb a,
-.guide-prose a,
-.guide-related a,
-.guide-download a,
-.guide-card-link {
-  color: var(--brand);
+.guides .guides-breadcrumb a,
+.guides .guide-prose a,
+.guides .guide-related a,
+.guides .guide-download a,
+.guides .guide-card-link {
+  color: var(--link);
   font-weight: 600;
 }
-.guides a:where(:not(.action)):hover {
+.guides a:hover {
   color: var(--brand-hover);
 }
 .guide-prose a {
   text-decoration: underline;
   text-underline-offset: 0.18em;
 }
-.guides-intro {
+.guide-lead .guides-intro {
   max-width: 46rem;
 }
-.guides > .guides-intro {
-  max-width: 54rem;
-  margin-block: clamp(1.5rem, 3vw, 2.5rem);
+.guide-detail h1,
+.guides :is(h2, h3, h4) {
+  color: var(--ink);
 }
-.guides-intro h1 {
-  font-size: clamp(2.125rem, 4.25vw, 3.5rem);
-  font-weight: 750;
-  letter-spacing: var(--display-tracking);
-  line-height: 1.12;
-  text-wrap: balance;
-}
-.guides-intro h1 + p {
+.guide-lead h1 + p {
   margin-top: 1rem;
   font-size: clamp(1rem, 1.48vw, 1.15rem);
   text-wrap: pretty;
@@ -64,13 +91,13 @@
 .guide-topic {
   font-weight: 700;
   font-size: 0.8125rem;
-  color: var(--brand);
+  color: var(--link);
   margin-bottom: 0.75rem;
 }
 .guide-list {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.5rem;
+  gap: clamp(2.5rem, 4vw, 4rem) clamp(1.5rem, 2.5vw, 2.25rem);
   list-style: none;
   padding: 0;
 }
@@ -79,15 +106,13 @@
   isolation: isolate;
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  overflow: hidden;
-  box-shadow: var(--shadow-sm);
 }
 .guide-card:first-child {
   grid-column: 1/-1;
   flex-direction: row;
+  gap: 4vw;
+  padding-bottom: clamp(2rem, 4vw, 4rem);
+  border-bottom: 1px solid var(--rule);
 }
 /* A non-empty filter on press would shrink the stretched link to the footer. */
 .guides .guide-card-link:active {
@@ -104,8 +129,8 @@
   z-index: 1;
   display: inline-block;
 }
-.guide-topic a {
-  color: var(--brand);
+.guides .guide-topic a {
+  color: var(--link);
   font-weight: inherit;
   padding-block: 0.125rem;
 }
@@ -117,47 +142,57 @@
   margin-top: 1rem;
   list-style: none;
 }
-.guide-tags a {
+.guides .guide-tags a {
   border-radius: 0.375rem;
-  background: var(--brand-soft);
-  color: var(--heading);
+  background: var(--cool);
+  color: var(--body);
   font-size: 0.8125rem;
   font-weight: 500;
   line-height: 1.4;
   padding: 0.3125rem 0.625rem;
 }
+.guides .guide-tags a:hover {
+  background: var(--brand-soft);
+  color: var(--link);
+}
 .guide-topic a:is(:hover, :focus-visible),
 .guide-tags a:is(:hover, :focus-visible) {
   text-underline-offset: 0.16em;
 }
-.guide-card img {
+.guides .guide-card img {
   width: 100%;
   aspect-ratio: 16/9;
   object-fit: cover;
+  border-radius: var(--radius);
+  background: var(--cool);
 }
 .guide-card:first-child img {
-  width: 49%;
-  min-height: 100%;
+  width: calc(50% - 2vw);
+  align-self: center;
 }
 .guide-card-copy {
   min-width: 0;
   display: flex;
   flex: 1;
   flex-direction: column;
-  padding: 1.5rem;
+  padding-top: 1.5rem;
 }
 .guide-card:first-child .guide-card-copy {
-  padding: clamp(1.5rem, 3vw, 2.75rem);
+  padding: 0;
+  justify-content: center;
 }
-.guide-card h2,
-.guide-related h2 {
-  font-size: 1.4rem;
-  font-weight: 700;
+.guide-card:first-child .guide-card-footer {
+  margin-top: 0;
+}
+.guides .guide-card h2,
+.guides .guide-related h2 {
+  font-size: clamp(1.375rem, 1.74vw, 1.625rem);
   line-height: 1.25;
+  letter-spacing: -0.03em;
 }
 .guide-card:first-child h2 {
   text-wrap: pretty;
-  font-size: clamp(1.5rem, 2.6vw, 2.25rem);
+  font-size: clamp(1.625rem, 2.65vw, 2.5rem);
   line-height: 1.18;
 }
 .guide-card:has(.guide-card-link:focus-visible) {
@@ -165,7 +200,7 @@
   outline-offset: 4px;
 }
 .guide-card:has(.guide-card-link:is(:hover, :focus-visible)) h2 {
-  color: var(--brand);
+  color: var(--link);
 }
 .guide-card h2 + p {
   margin-block: 1rem 0;
@@ -182,7 +217,7 @@
   align-items: center;
   gap: 0.5rem;
 }
-.guide-card-link {
+.guides .guide-card-link {
   font-weight: 700;
 }
 .guides-pagination,
@@ -203,11 +238,14 @@
 .guide-lead:has(.guide-hero) {
   grid-template-columns: 1.12fr 1fr;
 }
-.guide-lead h1 {
+.guides .guide-lead h1 {
   font-size: clamp(2rem, 3.6vw, 3.125rem);
 }
 .guide-byline {
   margin-top: 1.25rem;
+}
+.guide-page .guide-author img {
+  width: 36px;
 }
 .guide-author {
   display: inline-flex;
@@ -243,9 +281,9 @@
   grid-column: 2;
   grid-row: 1;
   position: sticky;
-  top: 6rem;
+  top: calc(var(--header) + 1.5rem);
   align-self: start;
-  max-height: calc(100dvh - 7rem);
+  max-height: calc(100dvh - var(--header) - 3rem);
   overflow: auto;
   font-size: 0.925rem;
 }
@@ -255,10 +293,10 @@
   color: var(--heading);
   font-size: 1rem;
 }
-.guide-contents button {
+.guides .guide-contents button {
   display: none;
 }
-.guide-contents a {
+.guides .guide-contents a {
   display: block;
   padding: 0.45rem 1rem;
   line-height: 1.45;
@@ -298,26 +336,27 @@
   min-width: 0;
 }
 .guide-prose {
-  min-width: 0;
   color: var(--text);
   font-size: clamp(1rem, 1.4vw, 1.125rem);
   line-height: 1.75;
 }
-.guide-prose :is(h2, h3, h4) {
+.guides .guide-prose :is(h2, h3, h4) {
+  scroll-margin-top: 1rem;
   margin-block: 1.5em 0.5em;
   font-weight: 700;
   line-height: 1.25;
 }
-.guide-prose h2 {
+.guides .guide-prose h2 {
   font-size: clamp(1.4rem, 2.2vw, 1.8rem);
+  letter-spacing: -0.025em;
 }
-.guide-prose h3 {
+.guides .guide-prose h3 {
   font-size: 1.25rem;
 }
 .guide-prose :is(p, figure, blockquote, pre, table) {
   margin-block: 1em;
 }
-.guide-prose:where(:first-child, .guide-reading > *) > :first-child,
+.guide-prose > :first-child,
 .guide-prose :is(td, th, li) > p {
   margin: 0;
 }
@@ -348,6 +387,26 @@
   .guide-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .guide-card:first-child {
+    grid-column: auto;
+    flex-direction: column;
+    gap: 0;
+    border: 0;
+    padding: 0;
+  }
+  .guide-card:first-child img {
+    width: 100%;
+  }
+  .guide-card:first-child .guide-card-copy {
+    padding-top: 1.5rem;
+    justify-content: flex-start;
+  }
+  .guide-card:first-child .guide-card-footer {
+    margin-top: auto;
+  }
+  .guide-card:first-child h2 {
+    font-size: 1.375rem;
+  }
   .guide-reading {
     grid-template-columns: minmax(0, 1fr);
     gap: 1.5rem;
@@ -364,7 +423,7 @@
   .guide-contents ul:not(.expanded) {
     display: none;
   }
-  .guide-contents button {
+  .guides .guide-contents button {
     display: flex;
     align-items: center;
     gap: 0.6rem;
@@ -392,21 +451,16 @@
   }
 }
 @media (max-width: 48rem) {
-  .guide-list,
+  .guide-banner .guides-intro,
   .guide-lead:has(.guide-hero) {
     grid-template-columns: minmax(0, 1fr);
     gap: 1.25rem;
   }
-  .guide-card:first-child {
-    flex-direction: column;
+  .guides .guide-banner h1 {
+    font-size: clamp(2.125rem, 9vw, 3rem);
   }
-  .guide-card:first-child img {
-    width: 100%;
-    min-height: 0;
-  }
-  .guide-card .guide-card-copy,
-  .guide-card:first-child .guide-card-copy {
-    padding: 1.25rem;
+  .guides .guide-lead h1 {
+    font-size: clamp(1.875rem, 7.6vw, 2.5rem);
   }
   .guide-card-footer {
     padding-top: 1.25rem;
@@ -417,5 +471,14 @@
   }
   .guide-prose :is(th, td) {
     padding: 0.6rem;
+  }
+}
+@media (max-width: 40rem) {
+  .guide-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .guide-card + .guide-card {
+    border-top: 1px solid var(--rule);
+    padding-top: 2.5rem;
   }
 }

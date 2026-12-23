@@ -12,6 +12,7 @@ export function useFeatureTour(count: number) {
   const direction = ref(0)
   let tabs: HTMLButtonElement[] = []
   let layout: { start: number; step: number; height: number } | undefined
+  let panel: { excess: number; fill: number; shift?: number } | undefined
   let tick = 0
 
   // CSS defines the pin offset and adds one interval of page height per feature.
@@ -29,13 +30,15 @@ export function useFeatureTour(count: number) {
 
   function positionMeter() {
     const tab = tabs[current.value]
-    if (!tab || !bar.value?.clientWidth || !meter.value) return
-    const width = tab.offsetWidth / bar.value.clientWidth
+    const barWidth = bar.value?.clientWidth
+    if (!tab || !barWidth || !meter.value) return
+    const width = tab.offsetWidth / barWidth
     meter.value.style.transform = `translateX(${tab.offsetLeft}px) scaleX(${width})`
   }
 
   function select(index: number, focus = false) {
     if (index !== current.value) {
+      panel = undefined
       direction.value = Math.sign(index - current.value)
       current.value = index
       // Keep keyboard focus in step only when it is already in the tab list.
@@ -54,13 +57,22 @@ export function useFeatureTour(count: number) {
     if (!layout?.step) return
     const position = (window.scrollY - layout.start) / layout.step
     const { index, revealed, fill } = tourProgress(position, count)
+    // Progress is clamped before and after the tour. Leave the DOM alone there.
+    if (current.value === index && panel?.fill === fill) return
     select(index)
-    // Measure the selected panel after Vue has swapped its hidden attributes.
+    // Measure after Vue swaps the panels, then reuse the geometry until a resize.
     nextTick(() => {
-      const shift = -Math.round(overflow() * revealed)
-      positionMeter()
+      if (current.value !== index) return
+      if (!panel || !observer) {
+        panel = { excess: overflow(), fill }
+        positionMeter()
+      } else panel.fill = fill
       meter.value?.style.setProperty('--fill', fill.toFixed(4))
-      tour.value?.style.setProperty('--shift', shift + 'px')
+      const shift = -Math.round(panel.excess * revealed)
+      if (shift !== panel.shift) {
+        panel.shift = shift
+        tour.value?.style.setProperty('--shift', shift + 'px')
+      }
     })
   }
 
@@ -77,6 +89,7 @@ export function useFeatureTour(count: number) {
 
   function measure() {
     const old = layout
+    panel = undefined
     layout = readLayout()
     if (old?.step && layout?.step && Math.abs(old.step - layout.step) > 1) {
       const position = (window.scrollY - old.start) / old.step
@@ -138,6 +151,7 @@ export function useFeatureTour(count: number) {
       for (const element of [
         track.value,
         frame.value,
+        bar.value,
         tour.value,
         document.querySelector('.mast'),
         document.querySelector('.hero'),

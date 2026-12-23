@@ -16,17 +16,17 @@ defineProps<{
       <p class="feature-kicker" data-reveal-item>{{ topic }}</p>
       <h2 data-reveal-item>{{ title }}</h2>
       <p class="section-description" data-reveal-item>{{ description }}</p>
-      <a
+      <NuxtLink
         v-if="link && linkLabel"
-        :href="link"
-        data-public-feature-link
+        :to="link"
+        no-prefetch
         class="ui-action-link feature-link feature-transition"
         :style="{ '--feature-name': 'feature-' + link.split('/')[1] }"
         data-reveal-item
       >
         {{ linkLabel }}
         <ArrowRight :size="16" aria-hidden="true" data-draw />
-      </a>
+      </NuxtLink>
     </div>
     <template v-else>
       <h2>{{ title }}</h2>

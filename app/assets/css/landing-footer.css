@@ -1,0 +1,236 @@
+.casepacket-footer {
+  background: var(--surface);
+  border-top: 1px solid var(--rule-soft);
+  padding: 48px 0;
+}
+
+.footer-privacy-note {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: var(--positive-bg);
+  color: var(--positive);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.footer-survey .survey-link {
+  padding: 8px 12px;
+  border: 1px solid var(--rule-soft);
+  border-radius: 8px;
+  background: var(--tint);
+}
+
+.footer-survey .survey-link:hover {
+  border-color: var(--accent);
+}
+
+.footer-survey svg {
+  flex: none;
+}
+
+html[data-theme='dark'] .casepacket-footer {
+  background: var(--hero-surface);
+}
+
+.footer-columns {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 1fr 1fr;
+  gap: 24px;
+}
+
+.footer-columns p {
+  max-width: 465px;
+  font-size: 13px;
+  line-height: 21px;
+  margin: 12px 0;
+}
+
+.footer-toggle {
+  display: none;
+}
+
+.footer-columns nav,
+.footer-links {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+}
+
+.footer-columns nav {
+  font-size: 13px;
+}
+
+.footer-columns nav a {
+  color: var(--text-muted);
+}
+
+.footer-columns nav a:hover {
+  color: var(--text);
+}
+
+.footer-columns nav strong {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.footer-baseline {
+  margin-top: 32px;
+  padding-top: 13px;
+  border-top: 1px solid var(--rule-soft);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+}
+
+.footer-attribution {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.footer-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.footer-attribution a {
+  color: var(--brand);
+  font-weight: 600;
+}
+
+.footer-attribution a:hover {
+  color: var(--brand-hover);
+}
+
+@media (max-width: 767px) {
+  .footer-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .footer-brand {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) fit-content(50%);
+    align-items: center;
+    gap: 8px 12px;
+    margin-bottom: 20px;
+  }
+
+  .footer-brand > a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    max-width: 156px;
+  }
+
+  .footer-brand .brand-logo-wrap {
+    min-width: 0;
+  }
+
+  .footer-privacy-note {
+    grid-area: 1 / 2;
+    text-align: center;
+  }
+
+  .footer-brand p {
+    grid-column: 1 / -1;
+    margin: 0;
+    font-size: 14px;
+    text-wrap: pretty;
+  }
+
+  .footer-survey .survey-link {
+    min-height: 44px;
+    text-align: start;
+  }
+
+  .footer-columns nav {
+    border-top: 1px solid var(--rule-soft);
+    gap: 0;
+    font-size: 14px;
+  }
+
+  /* Keep the mobile footer stable through hydration. Without scripting, show
+     the section headings and all links instead of inert disclosure buttons. */
+  @media (scripting: enabled) {
+    .footer-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 52px;
+      color: var(--heading);
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .footer-toggle[aria-expanded='true'] svg {
+      rotate: 180deg;
+    }
+
+    .footer-toggle + strong,
+    .footer-toggle[aria-expanded='false'] ~ .footer-links {
+      display: none;
+    }
+  }
+
+  .footer-columns nav strong {
+    padding-block: 16px 4px;
+  }
+
+  .footer-links {
+    gap: 0;
+    padding-bottom: 12px;
+  }
+
+  .footer-links a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .footer-baseline,
+  .footer-attribution {
+    flex-direction: column;
+    gap: 6px;
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  .footer-baseline {
+    margin-top: 0;
+    padding-top: 20px;
+  }
+
+  .footer-dot {
+    display: none;
+  }
+}
+
+@keyframes landing-icon-tilt {
+  45% {
+    rotate: var(--icon-twist, -9deg);
+    scale: 1.08;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .motion-ready .footer-columns [data-reveal-item] {
+    --reveal-y: 6px;
+  }
+
+  .motion-ready .footer-columns a:hover .brand-logo {
+    animation: landing-icon-tilt var(--dur-3) var(--ease-out);
+  }
+}
+
+@media (max-width: 640px) {
+  .casepacket-footer {
+    padding-block: 32px;
+  }
+}

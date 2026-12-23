@@ -50,7 +50,7 @@ test('production homepage metadata targets advocates and law firms with one bran
   assert.equal(homepage.title, 'Court Bundle Software for Advocates & Law Firms | CasePacket')
   assert.equal(
     homepage.description,
-    'Turn PDFs and scans into searchable court bundles with page numbers, linked indexes and bookmarks. Try CasePacket free for 7 days on Windows, macOS or Linux.',
+    'Build searchable court bundles from PDFs and scans on your computer. Add page numbers, a linked index and bookmarks. Try CasePacket free for 7 days.',
   )
   assert.equal(
     canonicalUrl(socialImage.path, config.siteUrl),
@@ -95,6 +95,15 @@ test('homepage answers match the sample index, filing responsibility and trial c
   const trial = faq.find((item) => item.link?.path === '/sign-up')
   assert.match(trial.answer, /Sign in and activate the desktop app/)
   assert.match(trial.answer, /free 7-day trial without payment details/)
+})
+
+test('homepage answers connect practical questions to the relevant feature guides', () => {
+  const { faq } = resolveSiteConfig({}).facts
+  const answerFor = (path) => faq.find((item) => item.link?.path === path)?.answer
+  assert.match(answerFor('/legal-document-ocr/'), /English, Hindi or both/)
+  assert.match(answerFor('/legal-document-management/'), /DOCX and PPTX.*working copies/)
+  assert.match(answerFor('/legal-chronology-software/'), /supporting page.*List of Dates/)
+  assert.match(answerFor('/pdf-compression/'), /working copy.*original.*final PDF/)
 })
 
 test('site origins normalize once and reject deployment mistakes', () => {

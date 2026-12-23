@@ -28,10 +28,15 @@ useHead({
     />
     <div class="wrap">
       <div class="hero-text">
-        <h1 id="intro"><span id="hero-title">From case files to</span> <em>court bundles.</em></h1>
+        <h1 id="intro">
+          <span id="hero-title">Court Bundle Preparation Software </span>
+          <em>for Advocates &amp; Law Firms</em>
+        </h1>
         <p>
-          CasePacket helps advocates and law firms turn PDFs and scans into a searchable court
-          bundle with numbered pages, a linked index and bookmarks.
+          CasePacket turns your PDFs and scans into a court bundle with numbered pages, a linked
+          index and bookmarks. On supported devices, use
+          <a class="ui-prose-link" href="/local-ai-legal-document-review/">local AI</a> to find key
+          facts and check suggested chronology events against the original pages.
         </p>
         <div class="actions">
           <LandingTrialLink placement="hero" class="button solid"

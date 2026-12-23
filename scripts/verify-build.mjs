@@ -153,7 +153,12 @@ for (const { path: route, slug, title, description, markdownPath } of pages) {
   if (feature) {
     const copy = featureCopy[route]
     assert(homepageHtml.includes(`href="${route}"`), `Homepage link missing for ${route}`)
-    assert(html.includes(escapeXml(copy.heading)), `Missing SSR feature heading on ${route}`)
+    const heading = html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)?.[1]
+    assert.equal(
+      heading?.replace(/<[^>]+>/g, ''),
+      escapeXml(copy.heading),
+      `Incorrect SSR heading on ${route}`,
+    )
     assert(html.includes('aria-label="Breadcrumb"') && html.includes('aria-current="page"'))
     const breadcrumbs = readStructuredData(head, route)
     assert.equal(breadcrumbs['@type'], 'BreadcrumbList')
@@ -281,6 +286,11 @@ for (const href of internalLinks) {
   }
 }
 const home = homepageHtml
+const main = home.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1]
+assert(main)
+for (const { path } of settings.features) {
+  assert(main.includes(`href="${path}"`), `Missing contextual homepage link to ${path}`)
+}
 const sections = [...home.matchAll(/<section\b[^>]*\bid="([^"]+)"/g)].map((match) => match[1])
 assert.deepEqual(sections, [
   'landing-hero',
@@ -296,19 +306,39 @@ for (const [, hash] of home.matchAll(/<a\b[^>]*\bhref="\/?#([^"]+)"/g)) {
 }
 const header = home.match(/<header\b[\s\S]*?<\/header>/)?.[0]
 assert(header?.includes('href="/sign-up"') && header.includes('href="/sign-in"'))
+assert.match(
+  header,
+  /<button\b[^>]*aria-label="Switch color theme"/,
+  'Missing homepage theme switcher',
+)
 assert(home.includes('href="/portal"') && home.includes('href="#main"'))
 const features = ['bundles', 'pdf-tools', 'ocr', 'local-ai', 'security']
 const practices = ['advocates', 'chambers', 'firms']
+// Published navigation fragments can point inside a tab rather than to its button.
 for (const id of [
-  ...features,
+  'bundles',
+  'pdf-engine',
+  'ocr',
+  'local-ai',
+  'local-processing',
   ...practices,
-  'pagination',
+  'automation',
   'bookmarks',
   'workflow',
   'resources',
   'faq',
 ]) {
   assert(header.includes(`href="#${id}"`), `Missing navigation link to #${id}`)
+}
+const workflow = home.match(/<section id="workflow"[\s\S]*?<\/section>/)?.[0]
+assert(workflow)
+assert.deepEqual(
+  [...workflow.matchAll(/<a\b[^>]*href="([^"]+)"/g)].map((match) => match[1]),
+  ['#matter-workspace', '#ocr', '#automation', '#bookmarks', '#export'],
+)
+const footer = home.match(/<footer\b[\s\S]*?<\/footer>/)?.[0]
+for (const href of ['/#top', '/#workflow', '/#faq', '#local-processing']) {
+  assert(footer?.includes(`href="${href}"`), `Missing homepage footer link to ${href}`)
 }
 for (const id of [...features, ...practices]) {
   const button = home.match(new RegExp(`<button\\b[^>]*id="${id}"[^>]*>`))?.[0]
@@ -369,12 +399,21 @@ for (const [image] of home.matchAll(/<img\b[^>]*>/g)) {
     assert.match(image, /loading="lazy"/, image)
   }
 }
-assert.match(hero, /<h1[^>]*><span[^>]*>From case files to<\/span> <em>court bundles\.<\/em><\/h1>/)
-assert(
-  hero.includes(
-    'CasePacket helps advocates and law firms turn PDFs and scans into a searchable court bundle with numbered pages, a linked index and bookmarks.',
-  ),
+assert.equal(
+  hero
+    .match(/<h1\b[^>]*>(.*?)<\/h1>/)?.[1]
+    .replace(/<[^>]+>/g, '')
+    .trim(),
+  'Court Bundle Preparation Software for Advocates &amp; Law Firms',
 )
+assert.equal(
+  hero
+    .match(/<p>(.*?)<\/p>/)?.[1]
+    .replace(/<[^>]+>/g, '')
+    .trim(),
+  'CasePacket turns your PDFs and scans into a court bundle with numbered pages, a linked index and bookmarks. On supported devices, use local AI to find key facts and check suggested chronology events against the original pages.',
+)
+assert.match(hero, /<a\b[^>]*href="\/local-ai-legal-document-review\/"[^>]*>local AI<\/a>/)
 assert.match(
   hero,
   /<img [^>]*src="\/home\/court-team.webp"[^>]*alt="[^"]+"[^>]*fetchpriority="high"/,
@@ -384,15 +423,18 @@ assert(hero.includes('Windows, macOS &amp; Linux') && hero.includes('href="#linu
 assert.doesNotMatch(home, /No card required|class="runtime"/i)
 assert.equal(home.match(/Watch Demo/g)?.length, 2)
 const closing = home.match(/<section id="early-access"[\s\S]*?<\/section>/)?.[0]
-assert(closing?.includes('Get early access to CasePacket'))
+assert(closing)
 assert.equal(closing.includes('<form'), settings.earlyAccessEnabled)
 if (settings.earlyAccessEnabled) {
+  assert(closing.includes('Get early access to CasePacket'))
   for (const field of ['name', 'email', 'role', 'platform', 'consent']) {
     assert(closing.includes(`id="early-access-${field}"`))
   }
   assert(closing.includes('Join early access') && closing.includes('href="/privacy/"'))
 } else {
-  assert(closing.includes('Registration isn’t open yet.'))
+  assert(closing.includes(settings.facts.trialStart))
+  assert(closing.includes('No payment details needed.'))
+  assert.doesNotMatch(closing, /Registration isn’t open|Join the list/)
   assert(
     closing.includes('href="/sign-up"') &&
       closing.includes(`href="mailto:${settings.supportEmail}"`),
@@ -457,6 +499,18 @@ const website = schema['@graph'].find((node) => node['@type'] === 'WebSite')
 const publisherNode = schema['@graph'].find((node) => node['@type'] === 'Organization')
 assert.equal(software?.name, name)
 assert.equal(software.url, canonical)
+assert.equal(software.applicationCategory, 'BusinessApplication')
+assert.equal(software.applicationSubCategory, 'Court bundle software')
+assert.deepEqual(software.audience, {
+  '@type': 'Audience',
+  audienceType: 'Advocates, chambers and law firms',
+})
+for (const fact of [software.applicationSubCategory, software.audience.audienceType]) {
+  assert(
+    main.toLowerCase().includes(fact.toLowerCase()),
+    `Missing visible software detail: ${fact}`,
+  )
+}
 assert.equal(software.operatingSystem, settings.facts.platforms.join(', '))
 assert.equal(software.description, settings.facts.summary)
 assert.deepEqual(

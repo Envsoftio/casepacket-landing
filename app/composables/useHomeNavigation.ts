@@ -17,21 +17,14 @@ export function useHomeNavigation(
     frame = requestAnimationFrame(() => {
       const focus = clicked === hash
       clicked = ''
-      if (features.value?.navigate(hash, focus)) return
-      // A direct panel link may point into a hidden practice. Its tab is visible
-      // before the selection changes, so it is the reliable scroll target.
-      const destination = document.getElementById(hash.slice(1))
-      const tabId = destination?.matches('[role="tabpanel"]')
-        ? destination.getAttribute('aria-labelledby')
-        : null
-      const target = tabId ? document.getElementById(tabId) : destination
+      if (features.value?.navigate(hash, focus) || practice.value?.navigate(hash, focus)) return
+      const target = document.getElementById(hash.slice(1))
       if (!target) return
-      const tab = practice.value?.navigate('#' + target.id, focus)
-      if (!tab && focus) {
+      if (focus) {
         if (target.tabIndex < 0) target.tabIndex = -1
         target.focus({ preventScroll: true })
       }
-      if (initial || tabId) target.scrollIntoView({ behavior: 'instant' })
+      if (initial) target.scrollIntoView({ behavior: 'instant' })
     })
   }
 

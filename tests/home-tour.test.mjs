@@ -13,6 +13,16 @@ test('the page can enter, reverse and leave the five scroll intervals', () => {
   assert.equal(tourProgress(2, 5).fill, 0.18)
 })
 
+test('the practice tour advances and reverses independently across three panels', () => {
+  const positions = [-1, 0.99, 1, 1.99, 2, 3, 5, 2.1, 1.5, 0.5]
+  assert.deepEqual(
+    positions.map((position) => tourProgress(position, 3).index),
+    [0, 0, 1, 1, 2, 2, 2, 2, 1, 0],
+  )
+  assert.equal(tourProgress(3, 3).fill, 1)
+  assert.equal(tourProgress(2, 3).fill, 0.18)
+})
+
 test('keyboard focus can reveal the full preview without entering another tab', () => {
   for (let index = 0; index < 5; index++) {
     assert.equal(tourProgress(index + 0.12, 5).revealed, 0)

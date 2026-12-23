@@ -135,7 +135,7 @@ function openFeature() {
           </g>
         </g>
       </svg>
-      <div v-if="item.papers.length" class="labels">
+      <div v-if="item.papers?.length" class="labels">
         <span v-for="paper in item.papers" :key="paper">{{ paper }}</span>
       </div>
     </div>
@@ -143,7 +143,7 @@ function openFeature() {
       <div>
         <strong>{{ guideOffer.label }}</strong><small>{{ guideOffer.note }}</small>
       </div>
-      <LandingTrialLink placement="guide_banner" content-type="guide_banner" class="action primary"
+      <LandingTrialLink placement="guide_banner" content-type="guide_banner" class="button solid"
         >{{ guideOffer.button }} <ArrowRight aria-hidden="true"
       /></LandingTrialLink>
     </div>
@@ -155,11 +155,10 @@ function openFeature() {
   grid-template-columns: minmax(0, 1fr) 31%;
   align-items: center;
   gap: 0.75rem 1.4rem;
-  background: var(--bg-subtle);
-  border: 1px solid var(--border);
+  background: var(--cool);
   border-radius: var(--radius-lg);
   padding: 1.125rem 1.35rem;
-  margin-top: 2rem;
+  margin-block: 2rem;
   overflow-wrap: anywhere;
   color: var(--text);
 }
@@ -180,16 +179,17 @@ function openFeature() {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  color: var(--brand);
+  color: var(--link);
   font-size: var(--type-14);
   font-weight: 700;
 }
 .sketch {
-  color: var(--brand);
+  color: var(--link);
 }
 .sketch svg {
   width: 100%;
   height: 116px;
+  stroke: none;
 }
 .sheet {
   fill: var(--surface-raised);
@@ -211,7 +211,7 @@ text {
 }
 .labels span {
   display: block;
-  border-left: 3px solid var(--brand);
+  border-left: 3px solid var(--link);
   padding-left: 6px;
   margin-top: 3px;
 }
@@ -226,7 +226,7 @@ text {
 }
 .terms strong {
   font-size: var(--type-24);
-  color: var(--brand);
+  color: var(--link);
 }
 .terms small {
   font-size: var(--type-13);
@@ -234,12 +234,12 @@ text {
 }
 .terms a {
   font-size: var(--type-16);
-  font-weight: 700;
-  transform: none;
-  transition: none;
+  min-height: 46px;
+  text-align: center;
 }
 .terms a:hover {
-  background: var(--brand-hover);
+  background: #1147c8;
+  color: white;
 }
 .guide-trial a:focus-visible {
   outline: 3px solid var(--ring);

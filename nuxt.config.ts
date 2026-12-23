@@ -43,15 +43,10 @@ export default defineNuxtConfig({
         build: {
           rolldownOptions: {
             output: {
-              // Consolidate shared code while leaving account and staff pages lazy.
+              // Let Vite split form, menu and dialog code by the routes that use it.
               codeSplitting: {
                 groups: [
                   { name: 'app-entry', tags: ['$initial'], priority: 10 },
-                  {
-                    name: 'reka-ui',
-                    test: /[\\/]node_modules[\\/]reka-ui[\\/]/,
-                    includeDependenciesRecursively: false,
-                  },
                   {
                     name: 'icons',
                     test: /[\\/]node_modules[\\/]@lucide[\\/]vue[\\/]/,
@@ -119,7 +114,7 @@ export default defineNuxtConfig({
       ],
       script: [
         { key: 'casepacket-theme-init', src: '/theme-init.js' },
-        { key: 'casepacket-motion-init', src: '/motion-init.js' },
+        { key: 'casepacket-motion-init', src: '/motion-init.js', defer: true },
       ],
     },
     pageTransition: false,
@@ -129,7 +124,16 @@ export default defineNuxtConfig({
   features: { inlineStyles: false, devLogs: false },
   experimental: { payloadExtraction: true, viewTransition: true },
   hooks: {
+    'build:manifest'(manifest) {
+      // Nuxt otherwise speculates on every layout, even fetching the background
+      // MP4 a second time. Keep active module preloads and NuxtLink navigation.
+      for (const asset of Object.values(manifest)) asset.prefetch = false
+    },
     'nitro:init'(nitro) {
+      // The export script and Netlify handle compression for their own targets.
+      if (nitro.options.preset === 'node-server' && !nitro.options.dev) {
+        nitro.options.compressPublicAssets = true
+      }
       nitro.hooks.hook('prerender:config', (config) => {
         // Render from the current build, even when a prior context left HTML in .output.
         config.serveStatic = false
@@ -149,10 +153,6 @@ export default defineNuxtConfig({
         const homepage = route === settings.facts.homepage.path
         if (!homepage && !settings.features.some(({ path }: { path: string }) => path === route))
           return
-
-        // Route discovery can prefetch other pages after hydration. The static
-        // response should leave the initial connection to the current document.
-        page.contents = page.contents.replace(/<link rel="prefetch"[^>]*>/g, '')
 
         const assets = nitro.options.publicAssets.find(
           ({ baseURL }) => baseURL?.replace(/\/$/, '') === '/_nuxt',

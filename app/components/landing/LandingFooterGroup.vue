@@ -4,18 +4,11 @@ import { ChevronDown } from '@lucide/vue'
 defineProps<{ title: string }>()
 const id = useId()
 const expanded = ref(false)
-const ready = ref(false)
-
-// Leave all links visible until the disclosure button can respond.
-onMounted(() => {
-  ready.value = true
-})
 </script>
 
 <template>
   <nav data-reveal-item>
     <button
-      v-if="ready"
       type="button"
       class="footer-toggle"
       :aria-controls="id"

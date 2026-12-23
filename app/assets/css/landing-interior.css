@@ -1,0 +1,16 @@
+.inner-crumb {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: clamp(20px, 2.2vw, 36px);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: #d5dcea;
+}
+.inner-crumb a {
+  color: var(--aqua);
+  font-weight: 600;
+}
+.inner-crumb a:hover {
+  color: white;
+}

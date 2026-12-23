@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowRight, ChevronRight, FileText, FolderOpen, ListChecks } from '@lucide/vue'
+import { ArrowRight, FileText, FolderOpen, ListChecks } from '@lucide/vue'
 import '~/assets/css/feature-page.css'
 import { guidePath } from '~~/shared/guides'
 import site from '~~/content/site.json'
@@ -15,67 +15,73 @@ const copy = featureCopy[page.path as keyof typeof featureCopy]
 const workedExample = 'workedExample' in copy ? copy.workedExample : undefined
 const guide = 'guide' in copy ? copy.guide : undefined
 const related = features.filter(({ path }) => copy.related.includes(path))
+// Only split off a complete closing phrase. New headings render intact by default.
+const artwork: Record<string, [photo: string, emphasis: string]> = {
+  '/court-bundle-software/': ['court-team', 'for legal teams'],
+  '/pdf-pagination-software/': ['advocate', 'for court bundles'],
+  '/legal-document-ocr/': ['chambers', 'legal documents'],
+  '/pdf-indexing-bookmarks/': ['chambers', 'for court bundles'],
+  '/legal-document-management/': ['firm', 'for case files'],
+  '/local-ai-legal-document-review/': ['advocate', 'legal document review'],
+  '/legal-chronology-software/': ['chambers', 'from case papers'],
+  '/pdf-compression/': ['advocate', 'and scanned annexures'],
+}
+const [photo, ending] = artwork[page.path] ?? ['court-team', '']
+const emphasis = copy.heading.endsWith(ending) ? ending : ''
+const title = copy.heading.slice(0, copy.heading.length - emphasis.length)
 const sectionIcons = [FolderOpen, FileText, ListChecks]
 const transitionName = (path: string) => 'feature-' + path.split('/')[1]
 useSiteSeo(page, { marketing: true })
 </script>
 
 <template>
-  <div class="casepacket-landing feature-page">
-    <LandingHeader feature />
-    <main id="main">
-      <nav class="frame feature-breadcrumb" aria-label="Breadcrumb">
-        <ol>
-          <li><NuxtLink to="/" class="ui-nav-link">Home</NuxtLink></li>
-          <li aria-hidden="true"><ChevronRight :size="14" /></li>
-          <li aria-current="page">{{ page.breadcrumbName }}</li>
-        </ol>
-      </nav>
+  <LandingInterior>
+    <main id="main" class="feature-page" tabindex="-1">
       <article>
         <header
-          class="feature-page-hero feature-transition"
+          class="hero navy feature-transition"
           :style="{ '--feature-name': transitionName(page.path) }"
         >
-          <div class="frame feature-hero-grid">
-            <div class="feature-hero-copy">
-              <p class="feature-eyebrow">{{ page.breadcrumbName }}</p>
-              <h1>{{ copy.heading }}</h1>
-              <p class="feature-intro">{{ copy.intro }}</p>
-              <LandingTrialLink placement="feature_hero" class="action primary"
-                >Start free 7-day trial</LandingTrialLink
-              >
+          <img class="hero-photo" :src="'/home/' + photo + '.webp'" alt="" fetchpriority="high" />
+          <div class="wrap">
+            <div class="hero-text">
+              <nav class="inner-crumb" aria-label="Breadcrumb">
+                <NuxtLink to="/" prefetch-on="interaction">Home</NuxtLink>
+                <span aria-hidden="true">/</span>
+                <span aria-current="page">{{ page.breadcrumbName }}</span>
+              </nav>
+              <h1>
+                <span>{{ title }}</span><em v-if="emphasis">{{ emphasis }}</em>
+              </h1>
+              <p>{{ copy.intro }}</p>
+              <div class="actions">
+                <LandingTrialLink placement="feature_hero" class="button solid">
+                  Start free 7-day trial <ArrowRight aria-hidden="true" />
+                </LandingTrialLink>
+                <NuxtLink
+                  :to="workedExample ? '#worked-example' : '/#' + copy.exampleAnchor"
+                  prefetch-on="interaction"
+                  class="feature-action"
+                >
+                  {{ workedExample ? 'See the worked example' : copy.exampleLabel }}
+                  <ArrowRight aria-hidden="true" />
+                </NuxtLink>
+              </div>
             </div>
-            <figure class="feature-preview">
-              <figcaption>
-                <span class="icon-tile"><ListChecks :size="22" aria-hidden="true" /></span>
-                At a glance
-              </figcaption>
-              <ul class="feature-preview-facts">
-                <li v-for="[heading] in copy.sections" :key="heading">{{ heading }}</li>
-              </ul>
-              <NuxtLink
-                :to="workedExample ? '#worked-example' : '/#' + copy.exampleAnchor"
-                class="feature-example-link ui-action-link"
-              >
-                {{ workedExample ? 'See the worked example' : copy.exampleLabel }}
-                <ArrowRight :size="16" aria-hidden="true" />
-              </NuxtLink>
-            </figure>
           </div>
         </header>
 
         <section aria-labelledby="feature-workflow" class="feature-band">
-          <div class="frame">
+          <div class="wrap">
             <h2 id="feature-workflow">How it works</h2>
-            <div class="feature-card-grid" data-reveal="scale">
+            <div class="feature-steps" data-reveal>
               <section
                 v-for="([heading, body], index) in copy.sections"
                 :key="heading"
-                class="ui-card feature-step"
+                class="feature-step"
                 data-reveal-item
-                data-spotlight
               >
-                <span class="icon-tile"
+                <span class="step-icon"
                   ><component :is="sectionIcons[index]" aria-hidden="true"
                 /></span>
                 <h3>{{ heading }}</h3>
@@ -91,19 +97,23 @@ useSiteSeo(page, { marketing: true })
           aria-labelledby="worked-example-heading"
           class="feature-band feature-example"
         >
-          <div class="frame feature-example-grid">
+          <div class="wrap feature-example-grid">
             <div>
               <h2 id="worked-example-heading">{{ workedExample.heading }}</h2>
               <p>{{ workedExample.intro }}</p>
               <ol class="feature-example-steps">
                 <li v-for="step in workedExample.steps" :key="step">{{ step }}</li>
               </ol>
-              <NuxtLink :to="'/#' + copy.exampleAnchor" class="ui-action-link feature-action">
+              <NuxtLink
+                :to="'/#' + copy.exampleAnchor"
+                class="feature-action"
+                prefetch-on="interaction"
+              >
                 {{ copy.exampleLabel }}
                 <ArrowRight :size="16" aria-hidden="true" />
               </NuxtLink>
             </div>
-            <div class="feature-example-paper ui-card" data-reveal>
+            <div class="feature-example-paper" data-reveal>
               <table class="ui-table">
                 <caption>
                   {{
@@ -129,7 +139,7 @@ useSiteSeo(page, { marketing: true })
         </section>
 
         <section aria-labelledby="feature-faq" class="feature-band">
-          <div class="frame feature-faq-grid">
+          <div class="wrap feature-faq-grid">
             <h2 id="feature-faq">Frequently asked questions</h2>
             <div>
               <div v-for="[question, answer] in copy.faq" :key="question" class="feature-answer">
@@ -141,14 +151,14 @@ useSiteSeo(page, { marketing: true })
         </section>
 
         <nav aria-labelledby="related-features" class="feature-band feature-related">
-          <div class="frame">
+          <div class="wrap feature-related-grid">
             <h2 id="related-features">Related features</h2>
-            <ul class="feature-card-grid">
+            <ul class="feature-links">
               <li v-for="feature in related" :key="feature.path">
                 <NuxtLink
                   :to="feature.path"
                   no-prefetch
-                  class="ui-card ui-action-link feature-related-card feature-transition"
+                  class="feature-related-link feature-transition"
                   :style="{ '--feature-name': transitionName(feature.path) }"
                 >
                   {{ feature.breadcrumbName }}
@@ -159,7 +169,7 @@ useSiteSeo(page, { marketing: true })
             <NuxtLink
               v-if="guidesEnabled"
               :to="guide ? guidePath(guide.slug) : '/guides/'"
-              class="feature-action ui-action-link"
+              class="feature-action"
               no-prefetch
             >
               {{ guide ? guide.label : 'Browse practical guides for advocates' }}
@@ -167,7 +177,7 @@ useSiteSeo(page, { marketing: true })
             </NuxtLink>
           </div>
         </nav>
-        <div class="frame feature-close-frame">
+        <div class="wrap">
           <section class="feature-close" aria-labelledby="feature-close-title">
             <h2 id="feature-close-title">
               {{
@@ -177,13 +187,12 @@ useSiteSeo(page, { marketing: true })
               }}
             </h2>
             <p>{{ site.trialStart }}</p>
-            <LandingTrialLink placement="feature_closing" class="action primary">
+            <LandingTrialLink placement="feature_closing" class="button solid">
               Start free 7-day trial <ArrowRight :size="16" aria-hidden="true" />
             </LandingTrialLink>
           </section>
         </div>
       </article>
     </main>
-    <LandingFooter />
-  </div>
+  </LandingInterior>
 </template>

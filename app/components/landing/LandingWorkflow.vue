@@ -7,34 +7,35 @@ const steps = [
     description:
       'Import PDFs and scans. Choose the documents for your bundle and group them into parts.',
     icon: 'folder',
-    href: '/legal-document-management/',
+    href: '#matter-workspace',
   },
   {
     title: 'Prepare the pages',
-    description: 'Run OCR on scans, reorder pages and mark any details you need to redact.',
+    description: 'Run OCR on scans, reorder pages and mark sensitive details for redaction.',
     icon: 'scan',
     href: '#ocr',
   },
   {
-    title: 'Build the bundle',
+    title: 'Paginate and index',
     description:
-      'Set the page numbering, then generate a linked index and bookmarks for the documents.',
+      'Choose the starting page number. Generate a linked index and bookmarks for the bundle.',
     icon: 'index',
-    href: '#bundles',
+    href: '#automation',
   },
   {
     id: 'validation',
-    title: 'Check the references',
-    description: 'Review flagged issues and open the index links to check where they lead.',
+    title: 'Check the bundle',
+    description:
+      'Review pages flagged as blank or hard to read. Check the numbering and test the index links.',
     icon: 'verify',
     href: '#bookmarks',
   },
   {
     title: 'Export the PDF',
     description:
-      'Save one document or split it into volumes. Review the finished files before filing separately.',
+      'Save one PDF or separate volumes. Check the final files against the court’s filing requirements.',
     icon: 'download',
-    href: '#resources',
+    href: '#export',
   },
 ]
 </script>
@@ -43,7 +44,7 @@ const steps = [
   <section id="workflow" class="workflow" aria-labelledby="workflow-title">
     <div class="wrap">
       <div class="walkthrough">
-        <h2 id="workflow-title">How a court bundle comes together</h2>
+        <h2 id="workflow-title">How to prepare a court bundle</h2>
         <button
           type="button"
           class="demo-preview"

@@ -1,6 +1,29 @@
 # CasePacket homepage SEO, AEO and GEO audit
 
-## Current audit · 18 December 2026
+## Homepage content review · 22 December 2026
+
+Compared the [live homepage](https://casepacket.legal/) with the local redesign at `139b109`. The live page describes court bundle preparation for advocates and law firms, then demonstrates the workflow with a fictional matter. The redesign presents the same product through a shorter tour, practice examples, a video and a downloadable bundle. The search themes below come from that comparison and the product guides. They carry no search volume or ranking estimates.
+
+| Reader intent | Valuable live content | Treatment in the redesign |
+| --- | --- | --- |
+| Evaluate court bundle software for advocates and law firms | Desktop preparation, searchable scans and document privacy | Restored “Court Bundle Preparation Software for Advocates & Law Firms” as the single H1. The introduction describes pagination, the linked index and bookmarks, then links to local AI review on supported devices. |
+| Make a court bundle from PDFs and scanned annexures | Organising a matter, preserving originals, OCR and review before filing | The five steps explain preparation and checks. The FAQs cover English and Hindi OCR, paper books and local conversion of DOCX and PPTX files in a protected workspace. |
+| Renumber a bundle after adding a late annexure | Automatic PDF pagination, index destinations, bookmarks and volumes | The FAQ links to the interactive index. Adding two pages to the affidavit moves the agreement from page 43 to page 45. The law firm example explains volume targets and spreadsheet references. |
+| Review evidence and prepare a List of Dates | Local AI, source pages and legal chronology | Separate answers explain optional model setup and how to record events by hand with supporting page references. |
+| Reduce a PDF for filing | File size, legibility and separate submission through the court | A new answer explains checking stamps, signatures and small print after compression. The homepage links to all eight feature guides within the main content. |
+| Decide when to start the trial | Eligibility, desktop activation and no payment details | When the mailing list is unavailable, the closing section explains the seven-day trial. The enabled form distinguishes joining the list from activation. The unsupported free-month claim was removed. |
+
+The revised description covers local processing and the trial. The canonical URL, social image, public routes and four linked JSON-LD entities are unchanged. The SoftwareApplication now identifies its category more precisely and names the audience shown on the page. All 11 original FAQ topics remain, with three additions. The answers also appear in the generated Markdown and full text overview.
+
+### Local validation
+
+- Node 26.14.0 and Nuxt 4.7.0 passed type checking, 186 automated tests and the production server build. Nuxt reported the existing Vue package metadata warning (`NUXT_B7028`). The built server returned 200 for all 12 public page entries, 301 for 23 aliases with query parameters intact and 404 for three missing paths. Every linked destination and section fragment from the live homepage was accounted for in the server build.
+- The normal static export passed `npm run generate && npm run verify` and the same 12 canonical, 23 redirect and three missing URL checks. Initial compressed JavaScript was 165,346 bytes and CSS was 24,210 bytes, both within the configured budgets. A deploy-preview export with a test early-access configuration passed verification, included noindex markup and generated an empty sitemap. The form tests intercepted submissions locally.
+- Headless Chrome 155 on Linux at device scale factor 1 covered 320 × 640, 390 × 844, 768 × 1024, 901 × 700, 1024 × 768, 1061 × 760, 1280 × 800 and 1440 × 900. The full hero heading fit on three lines at 20 widths from 320 to 1920 pixels without horizontal scrolling. Short phone screens use a shallower photo crop to keep the trial button in view. Keyboard navigation, the tour, practice tabs, sample index and PDF, demo playback, motion preferences and all 14 FAQ disclosures passed. The initial HTML includes the questions and answers without JavaScript.
+
+After release, check the deployed canonical and links, then compare Search Console queries, click-through rates and trial starts over comparable periods. These local checks cannot establish indexing, search traffic, conversions or field Core Web Vitals.
+
+## Previous audit · 18 December 2026
 
 The baseline for this pass is the uncommitted redesign and its verified static export at the start of the review. The requested metadata and most of the discovery work were already present. The earlier review at the end of this file uses a different baseline. All measurements here are local. No commit, push or deployment was made.
 
