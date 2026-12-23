@@ -4,6 +4,8 @@ import '~/assets/css/customer-dashboard.css'
 import '~/assets/css/customer-pages.css'
 import '~/assets/css/portal-page-header.css'
 import '~/assets/css/staff.css'
+import '~/assets/css/dashboard-motion.css'
+import '~/assets/css/workspace.css'
 import { parseApiError } from '~/utils/api-error'
 import { playMotion } from '~/composables/useMotion'
 import {
@@ -27,6 +29,8 @@ import {
   Globe,
   LayoutDashboard,
   ChartNoAxesCombined,
+  ChartColumn,
+  Monitor,
   MonitorCheck,
   LogOut,
   Menu,
@@ -42,6 +46,7 @@ import {
   ScrollText,
   Settings2,
 } from '@lucide/vue'
+import { detectDesktopOs } from '~/utils/detect-desktop-platform'
 import { authClient } from '~~/lib/auth-client'
 
 withDefaults(
@@ -54,6 +59,7 @@ withDefaults(
   }>(),
   { title: 'Workspace' },
 )
+useHead({ htmlAttrs: { 'data-workspace': 'true' } })
 const nuxtApp = useNuxtApp()
 const slots = useSlots()
 const route = useRoute()
@@ -78,7 +84,8 @@ async function checkAccess() {
     context.value?.isStaff &&
     route.path !== '/portal' &&
     (!isInternal.value ||
-      (context.value.staffRole === 'product_analyst' && route.path === '/internal/overview'))
+      (context.value.staffRole === 'product_analyst' &&
+        ['/internal/overview', '/internal/analytics'].includes(route.path)))
   ) {
     await navigateTo(staffHome(context.value.staffRole), { replace: true })
   }
@@ -88,6 +95,13 @@ if (import.meta.server) {
   await checkAccess()
 } else watch([context, error, () => route.path], checkAccess, { immediate: true })
 const mobileOpen = ref(false)
+// A narrower viewport should not animate the old desktop rail over the page.
+const drawerUsed = ref(false)
+const desktopBrowser = ref(false)
+const launchRequested = ref(false)
+watch(currentPath, () => {
+  launchRequested.value = false
+})
 const desktopNavigation = ref(false)
 const sidebarCollapsed = useState('portal-sidebar-collapsed', () => false)
 const navigationTrigger = ref<HTMLButtonElement | null>(null)
@@ -98,7 +112,9 @@ let collapseAnimation: Animation | undefined
 let sidebarAnimation: Animation | undefined
 
 async function toggleSidebar() {
-  const previousLeft = shellMain.value?.getBoundingClientRect().left
+  const previousLeft = document.documentElement.classList.contains('motion-ready')
+    ? shellMain.value?.getBoundingClientRect().left
+    : undefined
   collapseAnimation?.cancel()
   sidebarAnimation?.cancel()
   sidebarCollapsed.value = !sidebarCollapsed.value
@@ -124,15 +140,59 @@ onBeforeUnmount(() => {
   sidebarAnimation?.cancel()
 })
 onMounted(() => {
+  desktopBrowser.value = Boolean(detectDesktopOs(navigator))
   const media = window.matchMedia('(min-width: 1024px)')
+  // The browser may blur a newly hidden control before dispatching the media change.
+  let blurred: Element | null = null
+  const rememberBlur = (event: FocusEvent) => {
+    if (
+      !event.relatedTarget &&
+      media.matches !== desktopNavigation.value &&
+      event.target instanceof Element
+    )
+      blurred = event.target
+  }
   const update = () => {
+    // A breakpoint change can hide the focused trigger or the entire rail.
+    // Cancel desktop transforms before the narrow layout takes over.
+    collapseAnimation?.cancel()
+    sidebarAnimation?.cancel()
+    const focused = document.activeElement === document.body ? blurred : document.activeElement
+    blurred = null
+    const restore = media.matches
+      ? focused === navigationTrigger.value ||
+        focused?.classList.contains('portal-close-navigation')
+      : desktopNavigation.value && sidebar.value?.contains(focused)
     desktopNavigation.value = media.matches
-    if (media.matches) mobileOpen.value = false
+    if (media.matches) {
+      mobileOpen.value = false
+      drawerUsed.value = false
+    }
+    if (restore)
+      void nextTick(() => {
+        const target = media.matches
+          ? sidebar.value?.querySelector<HTMLButtonElement>('.portal-rail-toggle')
+          : navigationTrigger.value
+        target?.focus({ preventScroll: true })
+      })
   }
   update()
   media.addEventListener('change', update)
-  onBeforeUnmount(() => media.removeEventListener('change', update))
+  document.addEventListener('focusout', rememberBlur)
+  onBeforeUnmount(() => {
+    media.removeEventListener('change', update)
+    document.removeEventListener('focusout', rememberBlur)
+  })
 })
+async function openNavigation() {
+  drawerUsed.value = true
+  mobileOpen.value = true
+  await nextTick()
+  if (mobileOpen.value)
+    sidebar.value
+      ?.querySelector<HTMLButtonElement>('.portal-close-navigation')
+      ?.focus({ preventScroll: true })
+}
 async function closeNavigation() {
   if (!mobileOpen.value) return
   mobileOpen.value = false
@@ -155,7 +215,6 @@ const customerLinks = computed(() => {
     { path: 'overview', label: 'Home', icon: House },
     { path: 'download', label: 'Download app', icon: Download },
     { path: 'computers', label: 'Computers', icon: Cpu },
-    { path: 'ai-reporting', label: 'Usage reporting', icon: ChartNoAxesCombined },
     ...(['owner', 'billing_manager'].includes(currentAccount.value.role)
       ? [{ path: 'billing', label: 'Plans & billing', icon: CreditCard }]
       : []),
@@ -191,6 +250,7 @@ const staffGroups = computed(() => {
     {
       label: 'Business',
       links: [
+        { path: 'analytics', label: 'Analytics', icon: ChartColumn, allowed: superAdmin },
         { path: 'plans', label: 'Licence plans', icon: CreditCard, allowed: superAdmin },
         { path: 'email-domains', label: 'Email domains', icon: Globe, allowed: superAdmin },
       ],
@@ -279,7 +339,8 @@ async function signOut() {
     </div>
     <div v-else class="portal-shell" :data-collapsed="sidebarCollapsed">
       <div
-        v-if="mobileOpen"
+        aria-hidden="true"
+        :data-open="mobileOpen"
         class="portal-mobile-scrim fixed inset-0 z-30 bg-[var(--scrim)] lg:hidden"
         @click="closeNavigation"
       />
@@ -299,6 +360,7 @@ async function signOut() {
           aria-label="Navigation"
           @keydown.esc="closeNavigation"
           class="portal-sidebar"
+          :data-drawer-used="drawerUsed || undefined"
           :data-open="mobileOpen"
         >
           <div class="portal-sidebar-brand">
@@ -389,7 +451,6 @@ async function signOut() {
             </template>
             <nav v-else class="portal-sidebar-nav" aria-label="Workspace">
               <div class="portal-nav-group">
-                <p class="portal-nav-label">Workspace</p>
                 <TooltipProvider :delay-duration="250"
                   ><TooltipRoot
                     v-for="link in customerLinks"
@@ -419,6 +480,30 @@ async function signOut() {
             </nav>
           </div>
           <div class="portal-sidebar-end">
+            <template v-if="desktopBrowser && !isInternal && accountPath">
+              <a
+                href="legal.casepacket.studio:/open"
+                class="portal-nav-link portal-launch"
+                aria-label="Open desktop app"
+                title="Open desktop app"
+                @click="launchRequested = true"
+              >
+                <Monitor :size="18" aria-hidden="true" />
+                <span class="portal-nav-text">Open desktop app</span>
+              </a>
+              <div v-if="launchRequested" role="status">
+                <NuxtLink
+                  :to="accountPath + '/download'"
+                  class="portal-nav-link"
+                  title="Install on this computer"
+                  aria-label="Install on this computer"
+                  @click="closeNavigation"
+                >
+                  <Download :size="18" aria-hidden="true" />
+                  <span class="portal-nav-text">Didn’t open? <u>Install here</u></span>
+                </NuxtLink>
+              </div>
+            </template>
             <NuxtLink
               v-if="!isInternal"
               to="/portal/accounts"
@@ -461,7 +546,7 @@ async function signOut() {
             aria-label="Open navigation"
             aria-controls="portal-navigation"
             :aria-expanded="mobileOpen"
-            @click="mobileOpen = true"
+            @click="openNavigation"
           >
             <Menu :size="20" aria-hidden="true" />
           </button>

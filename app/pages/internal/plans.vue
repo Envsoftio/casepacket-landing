@@ -150,7 +150,7 @@ function save() {
                       {{ plan.status }}
                     </span>
                   </header>
-                  <div class="mt-4 rounded-lg bg-casepacket-tint p-3">
+                  <div class="mt-4 border-t border-casepacket-rule pt-3">
                     <p class="flex flex-wrap items-baseline gap-x-2">
                       <span class="text-2xl font-semibold wrap-anywhere tabular-nums">{{
                         licencePrice(plan.monthlyPrice)

@@ -39,7 +39,7 @@ useHead({
           facts and check suggested chronology events against the original pages.
         </p>
         <div class="actions">
-          <LandingTrialLink class="button solid"
+          <LandingTrialLink placement="hero" class="button solid"
             >Start free 7-day trial <svg aria-hidden="true"><use href="#arrow" /></svg
           ></LandingTrialLink>
           <button

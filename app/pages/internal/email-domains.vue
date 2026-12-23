@@ -81,7 +81,7 @@ async function submit() {
           }}
         </ActionReview>
         <div class="staff-detail-main staff-stack">
-          <section class="ui-card space-y-3" aria-labelledby="domain-rules-heading">
+          <section class="space-y-3" aria-labelledby="domain-rules-heading">
             <h2 id="domain-rules-heading" class="staff-title">Domain rules</h2>
             <p v-if="!data.rules.length" class="text-sm text-casepacket-muted">
               No staff rules yet.
@@ -111,7 +111,7 @@ async function submit() {
               </table>
             </div>
           </section>
-          <section class="ui-card space-y-3" aria-labelledby="domain-refusals-heading">
+          <section class="space-y-3" aria-labelledby="domain-refusals-heading">
             <h2 id="domain-refusals-heading" class="staff-title">Refusals in the last 30 days</h2>
             <p v-if="!data.refusals.length" class="text-sm text-casepacket-muted">
               No refusals recorded.

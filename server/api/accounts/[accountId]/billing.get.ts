@@ -3,7 +3,7 @@ import { applicationFailure, applicationRoute } from '../../../utils/application
 import { requireAccount } from '../../../utils/customer-account'
 import { canManageBilling } from '../../../utils/licence-access'
 import { listLicencePlans, publicPlan } from '../../../utils/licence-plans'
-import { getLicenceTrial, licenceTrialsEnabled } from '../../../utils/licence-trials'
+import { getLicenceTrial, workspaceTrialAccess } from '../../../utils/licence-trials'
 import { accountPurchases, maxDeviceQuantity } from '../../../utils/licence-purchases'
 import { checkoutEnabled } from '../../../utils/razorpay-payment-links'
 import { listPrepaidDiscounts, publicDiscount } from '../../../utils/prepaid-discounts'
@@ -15,17 +15,21 @@ import {
 
 export default applicationRoute('/api/accounts/[accountId]/billing', async (event) => {
   setHeader(event, 'Cache-Control', 'private, no-store')
-  const { account } = await requireAccount(event, getRouterParam(event, 'accountId') || '')
+  const { account, user } = await requireAccount(event, getRouterParam(event, 'accountId') || '')
   if (!canManageBilling(account.role)) applicationFailure(403)
+  const now = Date.now()
   const [plans, trial, purchases, discounts, term, assignedSeats] = await Promise.all([
     listLicencePlans(client, account.accountType),
-    getLicenceTrial(client, account.id),
+    getLicenceTrial(client, account.id, now),
     accountPurchases(client, account.id),
     listPrepaidDiscounts(client),
-    currentLicenceTerm(client, account.id),
+    currentLicenceTerm(client, account.id, now),
     assignedLicenceSeats(client, account.id),
   ])
-  const trialsEnabled = licenceTrialsEnabled()
+  const showTrial =
+    !term &&
+    (trial.status !== 'available' ||
+      (await workspaceTrialAccess(client, account.id, user.id, now)).canStart)
   const canCheckout = checkoutEnabled()
   const staffTermEnded =
     term?.source === 'purchase' &&
@@ -47,7 +51,6 @@ export default applicationRoute('/api/accounts/[accountId]/billing', async (even
     maxDeviceQuantity,
     plans: plans.map(publicPlan),
     discounts: discounts.map(publicDiscount),
-    trial:
-      trial.status !== 'available' || (trialsEnabled && account.role === 'owner') ? trial : null,
+    trial: showTrial ? trial : null,
   }
 })

@@ -176,6 +176,13 @@ export default defineNuxtConfig({
       })
     },
     'pages:extend'(pages) {
+      // The public static export cannot serve the guide API or authenticated
+      // staff reports. Keep both sets of routes in the normal server build.
+      if (staticExport) {
+        for (const page of [...pages]) {
+          if (/^\/(?:guides|internal)(?:\/|$)/.test(page.path)) pages.splice(pages.indexOf(page), 1)
+        }
+      }
       for (const { path } of settings.features) {
         pages.push({
           name: path.slice(1, -1),

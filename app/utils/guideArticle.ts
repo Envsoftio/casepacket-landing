@@ -1,11 +1,4 @@
-export interface GuideInsert {
-  title: string
-  body: string
-  href: string
-  link: string
-  papers: string[]
-  position: number
-}
+import type { GuideInsert } from '~~/shared/guides'
 
 // The published feed can include an example between two sections. Its offset
 // refers to the original HTML, before resolving local-preview image URLs.
@@ -22,8 +15,9 @@ export function guideArticleParts(
   if (
     !banner ||
     !Number.isInteger(banner.position) ||
-    banner.position <= 0 ||
-    !/^<h2\b/i.test(html.slice(banner.position)) ||
+    banner.position < 0 ||
+    banner.position > html.length ||
+    (!banner.inline && (banner.position === 0 || !/^<h2\b/i.test(html.slice(banner.position)))) ||
     !/^\/[a-z0-9-]+\/$/.test(banner.href)
   ) {
     return { before: resolveMedia(html) }

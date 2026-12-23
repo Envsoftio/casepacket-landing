@@ -35,7 +35,7 @@ export function useMotion() {
     let fallbackFade = false
     const stopTrackingRoute = router.beforeEach((to, from) => {
       fallbackFade = !nativeTransitions && to.path !== from.path && to.meta.viewTransition !== false
-      const link = currentNav()
+      const link = !preference.matches && to.path !== from.path ? currentNav() : null
       previousNav =
         link && link.offsetWidth
           ? { top: link.getBoundingClientRect().top, path: link.pathname }
@@ -47,7 +47,7 @@ export function useMotion() {
         const content = app?.querySelector('main:not(.portal-shell-content)')
         if (content) playMotion(content, [{ opacity: 0.83 }, { opacity: 1 }])
       }
-      const link = currentNav()
+      const link = previousNav && currentNav()
       const previous = previousNav
       previousNav = undefined
       if (

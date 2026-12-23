@@ -114,7 +114,7 @@ function refreshList(nextPage = 1) {
         <button type="button" class="ui-action-link" @click="execute()">Try again</button>
       </p>
       <template v-else-if="data">
-        <section class="ui-card" aria-labelledby="gpu-report-list">
+        <section class="gpu-reports" aria-labelledby="gpu-report-list">
           <h2 id="gpu-report-list" class="text-xl font-semibold">Reports</h2>
           <details class="mt-1" ref="filterPanel">
             <summary class="ui-action-link min-h-10 cursor-pointer">Filter reports</summary>
@@ -201,7 +201,7 @@ function refreshList(nextPage = 1) {
               </thead>
               <tbody>
                 <tr v-for="entry in data.rows" :key="`${entry.installation}:${entry.id}`">
-                  <td>
+                  <td data-label="Time (UTC)">
                     <NuxtTime
                       :datetime="entry.at"
                       locale="en-IN"
@@ -210,22 +210,26 @@ function refreshList(nextPage = 1) {
                       time-zone="UTC"
                     />
                   </td>
-                  <td>
+                  <td data-label="Account">
                     <NuxtLink :to="entry.accountHref" class="ui-action-link">{{
                       entry.account
                     }}</NuxtLink>
                   </td>
-                  <td>{{ entry.report.adapterNames.join(', ') || 'No adapter' }}</td>
-                  <td>
+                  <td data-label="GPU">
+                    {{ entry.report.adapterNames.join(', ') || 'No adapter' }}
+                  </td>
+                  <td data-label="Outcome">
                     {{
                       entry.report.failure
                         ? label(entry.report.failure)
                         : label(entry.report.outcome)
                     }}
                   </td>
-                  <td>{{ entry.report.selectedBackend.toUpperCase() }}</td>
-                  <td>{{ entry.report.appVersion }} / {{ show(entry.report.osBuild) }}</td>
-                  <td>
+                  <td data-label="Backend">{{ entry.report.selectedBackend.toUpperCase() }}</td>
+                  <td data-label="App / OS build">
+                    {{ entry.report.appVersion }} / {{ show(entry.report.osBuild) }}
+                  </td>
+                  <td data-label="Report">
                     <button
                       class="ui-action-link"
                       type="button"
@@ -314,7 +318,7 @@ function refreshList(nextPage = 1) {
             }}
           </p>
         </section>
-        <section v-if="data.groups.length" class="ui-card mt-5">
+        <section v-if="data.groups.length" class="gpu-reports mt-6">
           <h2 class="text-xl font-semibold">Counts by GPU, driver and outcome</h2>
           <div tabindex="0" class="mt-3 ui-table-scroll border-0! rounded-none!">
             <table class="ui-table text-sm">
@@ -329,11 +333,13 @@ function refreshList(nextPage = 1) {
               </thead>
               <tbody>
                 <tr v-for="(group, index) in data.groups" :key="index">
-                  <td>{{ group.model || 'Unspecified' }}</td>
-                  <td>{{ hex(group.vendor) }} / {{ hex(group.device) }}</td>
-                  <td>{{ show(group.driver) }}</td>
-                  <td>{{ label(group.outcome) }}</td>
-                  <td>{{ group.count }}</td>
+                  <td data-label="GPU model">{{ group.model || 'Unspecified' }}</td>
+                  <td data-label="Vendor / device">
+                    {{ hex(group.vendor) }} / {{ hex(group.device) }}
+                  </td>
+                  <td data-label="Driver">{{ show(group.driver) }}</td>
+                  <td data-label="Outcome">{{ label(group.outcome) }}</td>
+                  <td data-label="Reports">{{ group.count }}</td>
                 </tr>
               </tbody>
             </table>
@@ -344,3 +350,58 @@ function refreshList(nextPage = 1) {
     </div>
   </NuxtLayout>
 </template>
+
+<style scoped>
+.gpu-reports {
+  container: gpu / inline-size;
+}
+.gpu-reports td {
+  overflow-wrap: anywhere;
+}
+@container gpu (max-width: 860px) {
+  .ui-table {
+    min-width: 0;
+  }
+  .ui-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .ui-table,
+  .ui-table tbody {
+    display: block;
+  }
+  .ui-table tr {
+    display: grid;
+    gap: 6px 16px;
+    padding: 14px 0;
+    border-top: 1px solid var(--border);
+  }
+  .ui-table tr td {
+    display: grid;
+    grid-template-columns: minmax(100px, 32%) minmax(0, 1fr);
+    gap: 12px;
+    align-items: baseline;
+    padding: 0;
+    block-size: auto;
+    border: none;
+    white-space: normal;
+  }
+  .ui-table tr td::before {
+    content: attr(data-label);
+    font-size: var(--type-13);
+    color: var(--text-muted);
+  }
+  .ui-table td .ui-action-link {
+    justify-self: start;
+    min-height: 36px;
+  }
+}
+@container gpu (min-width:580px) and (max-width:860px) {
+  .ui-table tr {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+</style>

@@ -55,7 +55,7 @@ useSiteSeo(page, { marketing: true })
               </h1>
               <p>{{ copy.intro }}</p>
               <div class="actions">
-                <LandingTrialLink class="button solid">
+                <LandingTrialLink placement="feature_hero" class="button solid">
                   Start free 7-day trial <ArrowRight aria-hidden="true" />
                 </LandingTrialLink>
                 <NuxtLink
@@ -187,7 +187,7 @@ useSiteSeo(page, { marketing: true })
               }}
             </h2>
             <p>{{ site.trialStart }}</p>
-            <LandingTrialLink class="button solid">
+            <LandingTrialLink placement="feature_closing" class="button solid">
               Start free 7-day trial <ArrowRight :size="16" aria-hidden="true" />
             </LandingTrialLink>
           </section>

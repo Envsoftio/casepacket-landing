@@ -25,3 +25,9 @@ test('missing or invalid inserts leave all the article HTML intact', () => {
     assert.deepEqual(guideArticleParts({ html, banner }), { before: html })
   }
 })
+
+test('inline editorial banners can sit between paragraphs without a heading', () => {
+  const banner = { position: first.length, href: '/legal-document-ocr/', inline: true }
+  const after = '<p>Continue reading</p>'
+  assert.deepEqual(guideArticleParts({ html: first + after, banner }), { before: first, banner, after })
+})

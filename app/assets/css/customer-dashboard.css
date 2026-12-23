@@ -1,5 +1,3 @@
-/* Use the existing Studio palette, including its navy dark theme and brand actions.
-   Customer-only layout rules must not redefine colours used by the admin portal. */
 .customer-portal,
 .customer-menu {
   font-family: var(--font-sans);
@@ -75,8 +73,14 @@
 }
 .dashboard-install {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: start;
-  gap: 16px;
+  gap: 8px;
+}
+.dashboard-actions,
+.dashboard-install {
+  min-width: 0;
+  max-width: 100%;
 }
 .dashboard-download {
   display: inline-flex;
@@ -93,133 +97,105 @@
 .dashboard-download.ui-button--secondary:hover {
   background: var(--bg-subtle);
 }
-.dashboard-overview {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(224px, 288px);
-  align-items: start;
-  gap: 24px;
+
+.workspace-home {
+  container: workspace / inline-size;
 }
+.dashboard-overview,
 .dashboard-main {
   display: grid;
-  min-width: 0;
   grid-template-columns: minmax(0, 1fr);
-  gap: 20px;
+  align-items: start;
+  gap: 28px;
 }
-
+.dashboard-main {
+  min-width: 0;
+}
+.dashboard-access {
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg) 62%, var(--surface));
+  padding: 20px;
+}
+.dashboard-access-body,
+.dashboard-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 16px;
+}
+.dashboard-actions:empty {
+  display: none;
+}
+.dashboard-access .heading-5 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--type-20);
+  line-height: 1.3;
+  letter-spacing: var(--heading-tracking);
+}
+.dashboard-check {
+  color: var(--success);
+  flex: none;
+}
+.dashboard-access-body .body-3 {
+  max-width: 58ch;
+  margin-top: 8px;
+  font-size: var(--type-14);
+  line-height: var(--leading-dashboard);
+  color: var(--text-muted);
+}
+.dashboard-computers header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.dashboard-computers .ui-action-link {
+  gap: 4px;
+  min-height: 32px;
+  font-size: var(--type-13);
+}
+.dashboard-computers .body-6,
+.dashboard-device > span {
+  color: var(--text-muted);
+}
+.dashboard-device {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 12px;
+  border-top: 1px solid var(--border);
+  padding-block: 16px;
+  overflow-wrap: anywhere;
+}
+.dashboard-device > svg {
+  color: var(--text-subtle);
+}
+.dashboard-device > span {
+  grid-column: 2;
+  font-size: var(--type-13);
+}
+.dashboard-management {
+  margin-top: 28px;
+}
 .dashboard-main .dashboard-management,
 .ui-card > .dashboard-management:first-child {
   margin-top: 0;
 }
-.dashboard-access {
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-}
-
-.dashboard-access[data-trial='active'] {
-  border-color: color-mix(in srgb, var(--success) 28%, var(--border));
-}
-
-.dashboard-access-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-  border-bottom: 1px solid var(--border);
-  padding: 16px 24px;
-}
-
-.dashboard-access-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--brand);
-  font-size: var(--type-16);
-  font-weight: 650;
-}
-
-.dashboard-access-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  border-radius: var(--radius-full);
-  padding: 4px 8px;
-  color: var(--body-text);
-  background: var(--tint);
-}
-.dashboard-access-status.active {
-  background: var(--positive-bg);
-  color: var(--positive);
-}
-.dashboard-access-status.ended {
-  background: var(--warning-bg);
-  color: var(--warning);
-}
-.dashboard-access-body {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 20px;
-  padding: 24px;
-}
-.dashboard-access-body .body-3 {
-  max-width: 62ch;
-  margin-top: 12px;
-  color: var(--body-text);
-}
-.dashboard-management {
-  margin-top: 32px;
-}
 .dashboard-management > h2 {
-  margin-bottom: 16px;
-}
-.dashboard-links {
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  overflow: hidden;
-}
-.dashboard-links li + li {
-  border-top: 1px solid var(--border);
-}
-.dashboard-link {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 16px 24px;
-}
-.dashboard-link-icon,
-.dashboard-link-chevron {
-  flex: 0 0 auto;
-  color: var(--body-text);
-}
-.dashboard-link-copy {
-  display: grid;
-  flex: 1;
-  min-width: 0;
-  gap: 4px;
-}
-.dashboard-link-copy .body-6 {
-  color: var(--body-text);
-}
-.dashboard-link:hover {
-  background: var(--tint);
-}
-.dashboard-link:hover :is(.title-4, .dashboard-link-icon, .dashboard-link-chevron) {
-  color: var(--accent);
-}
-.dashboard-link:focus-visible {
-  outline-offset: -3px;
+  margin-bottom: 8px;
 }
 .dashboard-details {
   min-width: 0;
 }
 .dashboard-facts {
   display: grid;
-  gap: 16px;
-  margin-top: 24px;
+  gap: 12px;
+  margin-top: 16px;
 }
 .dashboard-facts > div {
   display: flex;
@@ -227,20 +203,57 @@
   gap: 16px;
 }
 .dashboard-facts dt {
-  color: var(--body-text);
+  color: var(--text-muted);
 }
 .dashboard-facts dd {
   font-weight: 600;
-  text-align: right;
+  text-align: end;
 }
-.dashboard-desktop-note {
-  margin-top: 16px;
-  padding-top: 16px;
-  border-top: 1px solid var(--border);
+@container workspace (min-width: 480px) {
+  .dashboard-device {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .dashboard-device > span {
+    grid-column: 3;
+  }
 }
-.dashboard-desktop-note p {
-  margin-top: 8px;
-  color: var(--body-text);
+@container workspace (min-width: 720px) {
+  .dashboard-overview {
+    grid-template-columns: minmax(0, 1fr) clamp(248px, 32cqi, 384px);
+    column-gap: clamp(24px, 3cqi, 44px);
+  }
+  .dashboard-details {
+    border-inline-start: 1px solid var(--border);
+    padding-inline-start: clamp(20px, 2.4cqi, 36px);
+  }
+}
+@container workspace (min-width: 1060px) {
+  .dashboard-access {
+    padding: 24px;
+  }
+  .dashboard-access-body {
+    flex-direction: row;
+    justify-content: space-between;
+    gap: 24px;
+  }
+  .dashboard-actions {
+    flex: none;
+    max-width: 18rem;
+  }
+  .dashboard-access .heading-5 {
+    font-size: var(--type-24);
+  }
+}
+@container workspace (max-width: 479px) {
+  .dashboard-access {
+    padding: 16px;
+  }
+  .dashboard-computers .ui-action-link {
+    min-height: 40px;
+  }
+  .dashboard-install .portal-link {
+    min-height: 44px;
+  }
 }
 .dashboard-loading {
   display: grid;
@@ -266,38 +279,14 @@
 }
 .customer-portal :is(.dashboard-download, .workspace-primary, .theme-toggle) {
   transition:
-    transform 500ms var(--dashboard-ease),
-    opacity 300ms var(--dashboard-ease);
+    transform var(--motion-micro) var(--motion-out),
+    opacity var(--motion-micro) var(--motion-out);
 }
 .customer-portal :is(.dashboard-download, .workspace-primary):active:not(:disabled) {
   transform: translateY(1px);
 }
-@media (min-width: 1024px) and (max-width: 1279px) {
-  .dashboard-overview {
-    grid-template-columns: minmax(0, 1fr) 238px;
-    gap: 24px;
-  }
-}
-@media (max-width: 767px) {
-  .customer-footer {
-    padding: 16px 16px 24px;
-  }
-
-  .dashboard-overview {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 20px;
-  }
-  .dashboard-access-header,
-  .dashboard-access-body,
-  .dashboard-link {
-    padding: 16px;
-  }
-  .dashboard-facts {
-    margin-top: 16px;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  .customer-portal :is(.dashboard-link, .dashboard-download, .workspace-primary, .theme-toggle) {
+  .customer-portal :is(.dashboard-download, .workspace-primary, .theme-toggle) {
     transition: none;
   }
   .customer-portal :is(.dashboard-download, .workspace-primary, .theme-toggle):is(:hover, :active) {
@@ -308,15 +297,28 @@
 .dashboard-setup-steps {
   display: grid;
   gap: 12px;
-  padding-inline-start: 24px;
-  list-style: decimal;
+  list-style: none;
 }
 
 .dashboard-setup-steps > li {
-  padding-inline-start: 4px;
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 10px;
+  align-items: baseline;
 }
 
-.dashboard-setup-steps > li::marker {
-  color: var(--brand);
-  font-weight: 650;
+.dashboard-setup-steps > li > svg {
+  align-self: start;
+  margin-top: 3px;
+}
+
+.workspace-home .ui-action-link {
+  min-height: 44px;
+}
+.dashboard-setup-steps > li:has(.ui-action-link) > span {
+  align-self: center;
+}
+.dashboard-download.ui-button--secondary:disabled {
+  cursor: not-allowed;
+  color: var(--text-muted);
 }

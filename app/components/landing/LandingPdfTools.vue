@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sampleTracker } from '~/utils/public-events'
 import { ToolbarRoot, ToolbarButton } from 'reka-ui'
 import { agreementRecordsClause } from '~/data/example-matter'
 import { featureHeadings } from '~/data/feature-headings'
@@ -28,7 +29,9 @@ function focusTool(event: MouseEvent) {
 function apply(tool: string) {
   selection.value = tool
   changed.value = true
+  sampleChanged()
 }
+const sampleChanged = sampleTracker('pdf-engine')
 </script>
 <template>
   <section id="pdf-engine" class="casepacket-section">

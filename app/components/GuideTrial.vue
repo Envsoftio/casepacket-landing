@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ArrowRight } from '@lucide/vue'
-import type { GuideInsert } from '~/utils/guideArticle'
+import { guideOffer } from '~~/content/site.json'
+import type { GuideInsert } from '~~/shared/guides'
 
 const props = defineProps<{ item: GuideInsert }>()
 
@@ -139,9 +140,11 @@ function openFeature() {
       </div>
     </div>
     <div class="terms">
-      <div><strong>Free for 7 days</strong><small>No payment details needed</small></div>
-      <LandingTrialLink class="button solid"
-        >Start free 7-day trial <ArrowRight aria-hidden="true"
+      <div>
+        <strong>{{ guideOffer.label }}</strong><small>{{ guideOffer.note }}</small>
+      </div>
+      <LandingTrialLink placement="guide_banner" content-type="guide_banner" class="button solid"
+        >{{ guideOffer.button }} <ArrowRight aria-hidden="true"
       /></LandingTrialLink>
     </div>
   </aside>

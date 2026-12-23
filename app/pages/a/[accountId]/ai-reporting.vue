@@ -49,7 +49,7 @@ async function deleteReports() {
       </p>
       <section
         v-else-if="data"
-        class="ui-card usage-reporting-panel"
+        class="usage-reporting-panel"
         aria-labelledby="reporting-installations"
       >
         <h2 id="reporting-installations" class="title-3">Your desktop installations</h2>
@@ -67,11 +67,11 @@ async function deleteReports() {
               </thead>
               <tbody>
                 <tr v-for="installation in data.installations" :key="installation.id">
-                  <td class="font-semibold">Installation {{ installation.id.slice(0, 8) }}</td>
+                  <td class="font-semibold">{{ installation.id.slice(0, 8) }}</td>
                   <td>
                     {{
                       installation.lastReport
-                        ? `Last reported ${formatDateTime(installation.lastReport)} IST`
+                        ? `${formatDateTime(installation.lastReport)} IST`
                         : 'No report on record'
                     }}
                   </td>
@@ -80,7 +80,7 @@ async function deleteReports() {
             </table>
           </div>
         </template>
-        <div class="usage-reporting-note">
+        <section class="usage-reporting-note">
           <h3 class="title-4">What the desktop app reports</h3>
           <p>
             Signed-in desktops report when the app is in use, selected actions such as document
@@ -101,6 +101,8 @@ async function deleteReports() {
             We keep daily activity for up to 365 days and all-time counts and first and last dates
             until you delete your reports or the account is deleted.
           </p>
+        </section>
+        <div class="reporting-delete">
           <h3 class="title-4">Deleting reports</h3>
           <p>
             Deleting clears the usage reports, counts and daily summaries held by CasePacket. Future

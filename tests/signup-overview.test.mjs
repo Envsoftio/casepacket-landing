@@ -40,13 +40,20 @@ test('signup overview counts distinct customers by period, records funnel progre
     ],
     'write',
   )
+  await db.execute(
+    "UPDATE user SET signup_source='cp_1_linkedin', signup_entry='guide', signup_cta='hero' WHERE id IN ('unpaid','paid','staff','pending','future','old')",
+  )
   const overview = await signupOverview(db, 50, 200)
+  assert.deepEqual(overview.origins, [
+    { source: 'cp_1_linkedin', entry: 'guide', cta: 'hero', verified: 2, activated: 1, paid: 1 },
+    { source: 'unknown', entry: 'unknown', cta: 'unknown', verified: 1, activated: 1, paid: 0 },
+  ])
   assert.deepEqual(overview.signups, { personal: 1, organisation: 2, unrecorded: 2 })
   assert.deepEqual(overview.funnel, {
     signedUp: 5,
     verified: 4,
     desktopSignIn: 2,
-    trialStarted: 3,
+    trialStarted: 2,
     paid: 1,
   })
   assert.deepEqual(overview.firmsToContact, [{ id: 'unpaid-account', name: 'Unpaid Chambers' }])

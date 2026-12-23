@@ -32,7 +32,7 @@ const enabled = computed(() => availability.value?.enabled ?? initiallyEnabled)
             <p>Create an account and confirm your email. No payment details needed.</p>
           </header>
           <div class="actions">
-            <LandingTrialLink class="button solid"
+            <LandingTrialLink placement="closing" class="button solid"
               >Start free 7-day trial <svg aria-hidden="true"><use href="#arrow" /></svg
             ></LandingTrialLink>
             <a class="button outline" :href="`mailto:${supportEmail}`"

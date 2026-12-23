@@ -132,7 +132,7 @@ onBeforeUnmount(() => listeners?.abort())
         </div>
         <div class="account">
           <a href="/sign-in" rel="noreferrer">Sign in</a>
-          <LandingTrialLink class="button solid">
+          <LandingTrialLink placement="header" class="button solid">
             Start free trial <svg aria-hidden="true"><use href="#arrow" /></svg>
           </LandingTrialLink>
         </div>

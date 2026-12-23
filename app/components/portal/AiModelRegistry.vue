@@ -185,7 +185,7 @@ function toggleDownloads(model: AdminAiModel) {
 </script>
 
 <template>
-  <section aria-labelledby="model-list-heading" class="ui-card staff-model-registry">
+  <section aria-labelledby="model-list-heading" class="staff-model-registry">
     <header class="staff-section-header">
       <div class="min-w-0 flex-1 basis-64">
         <h2 id="model-list-heading" class="text-xl font-semibold">Models</h2>

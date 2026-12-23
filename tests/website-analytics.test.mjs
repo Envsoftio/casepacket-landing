@@ -59,6 +59,18 @@ test('public NuxtLinks to account routes use document navigation', async () => {
   }
 })
 
+test('website events use gtag, because the tag ignores plain dataLayer objects', async () => {
+  const app = join(PROJECT_ROOT, 'app')
+  let events = 0
+  for (const name of await readdir(app, { recursive: true })) {
+    if (!/\.(?:vue|ts)$/.test(name)) continue
+    const source = await readFile(join(app, name), 'utf8')
+    assert.doesNotMatch(source, /dataLayer\??\.push/, name)
+    events += source.split("'start_trial_click'").length - 1
+  }
+  assert.ok(events, 'The trial button sends no event')
+})
+
 test('the checked-in privacy page matches the policy generator', async (t) => {
   const projectRoot = await mkdtemp(join(tmpdir(), 'casepacket-policy-'))
   t.after(() => rm(projectRoot, { recursive: true, force: true }))

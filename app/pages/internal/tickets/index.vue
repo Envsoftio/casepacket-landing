@@ -48,7 +48,7 @@ function goToPage(next: number) {
               class="ui-input"
               type="search"
               maxlength="100"
-              placeholder="Subject, account or customer email"
+              placeholder="Search tickets"
           /></CasePacketField>
         </div>
         <button class="ui-button ui-button--primary">Search</button>
@@ -62,7 +62,7 @@ function goToPage(next: number) {
       </div>
       <div v-else class="mt-5" aria-live="polite">
         <p v-if="pending && !data" role="status">Loading tickets…</p>
-        <p v-else-if="!data?.tickets.length" class="text-sm text-casepacket-muted">
+        <p v-else-if="!data?.tickets.length" class="staff-list-empty">
           {{ search ? 'No tickets match this search.' : 'No tickets yet.' }}
         </p>
         <div v-else class="ui-table-scroll staff-table-wrap" tabindex="0">
@@ -74,7 +74,7 @@ function goToPage(next: number) {
                 <th scope="col">Updated</th>
               </tr>
             </thead>
-            <TransitionGroup tag="tbody" name="motion-row" appear>
+            <TransitionGroup tag="tbody" name="motion-row">
               <tr v-for="ticket in data.tickets" :key="ticket.id">
                 <td>
                   <NuxtLink class="ui-data-link" :to="`/internal/tickets/${ticket.id}`">{{
@@ -147,15 +147,18 @@ function goToPage(next: number) {
   .staff-ticket-list tr {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
+    padding: 16px;
+    gap: 8px;
   }
-  .staff-ticket-list td {
+  .staff-ticket-list tr + tr {
+    border-top: 1px solid var(--border);
+  }
+  .staff-table-wrap .staff-ticket-list td {
+    padding: 0;
+    border: 0;
     block-size: auto;
     min-width: 0;
     white-space: normal;
-  }
-  .staff-ticket-list td:not(:last-child) {
-    padding-bottom: 0;
-    border-bottom: none;
   }
 }
 </style>

@@ -343,18 +343,8 @@ onMounted(() => {
           aria-labelledby="trial-heading"
         >
           <div>
-            <h2 id="trial-heading" class="title-3">Seven day free trial</h2>
-            <p v-if="trial.status === 'active'" class="body-6">
-              Full access ends
-              <NuxtTime
-                time-zone="Asia/Kolkata"
-                locale="en-IN"
-                :datetime="trial.expiresAt"
-                date-style="medium"
-                time-style="short"
-              />.
-            </p>
-            <p v-else-if="trial.status === 'ended'" class="body-6">
+            <h2 id="trial-heading" class="title-3">Seven-day free trial</h2>
+            <p v-if="trial.status === 'ended'" class="body-6">
               Trial ended
               <NuxtTime
                 time-zone="Asia/Kolkata"
@@ -364,7 +354,7 @@ onMounted(() => {
                 time-style="short"
               />.
             </p>
-            <p v-else class="body-6">
+            <p v-else-if="trial.status === 'available'" class="body-6">
               Activate your trial in CasePacket on your computer. No payment details required.
             </p>
           </div>
@@ -379,6 +369,12 @@ onMounted(() => {
                   : 'Not started'
             }}</span
           >
+          <PortalTrialPeriod
+            v-if="trial.status === 'active'"
+            :start="trial.startedAt"
+            :end="trial.expiresAt"
+            @expired="refresh()"
+          />
         </section>
         <section class="customer-section" aria-labelledby="available-plans">
           <div class="customer-section-heading">
@@ -395,20 +391,23 @@ onMounted(() => {
               <div class="billing-plan-description">
                 <h3 :id="`plan-${plan.id}`" class="heading-5">{{ plan.name }}</h3>
                 <p class="body-6 billing-description">{{ plan.description }}</p>
-                <p class="billing-rate">
-                  <strong>{{ licencePrice(plan.monthlyPrice) }}</strong><span class="body-6">{{
-                    plan.accountType === 'personal' ? '/ month' : '/ device / month'
-                  }}</span>
-                </p>
-                <p class="customer-muted body-6">Including GST</p>
-                <p v-if="plan.accountType === 'personal'" class="billing-device-note body-6">
-                  {{ plan.minimumDevices }}
-                  {{ plan.minimumDevices === 1 ? 'device' : 'devices' }} included
-                </p>
-                <p v-else class="billing-device-note body-6">
-                  {{ plan.minimumDevices }} device minimum ·
-                  {{ licencePrice(plan.monthlyPrice * plan.minimumDevices) }} / month including GST
-                </p>
+                <div class="billing-price">
+                  <p class="billing-rate">
+                    <strong>{{ licencePrice(plan.monthlyPrice) }}</strong><span class="body-6">{{
+                      plan.accountType === 'personal' ? '/ month' : '/ device / month'
+                    }}</span>
+                  </p>
+                  <p class="customer-muted body-6">Including GST</p>
+                  <p v-if="plan.accountType === 'personal'" class="billing-device-note body-6">
+                    {{ plan.minimumDevices }}
+                    {{ plan.minimumDevices === 1 ? 'device' : 'devices' }} included
+                  </p>
+                  <p v-else class="billing-device-note body-6">
+                    {{ plan.minimumDevices }} device minimum ·
+                    {{ licencePrice(plan.monthlyPrice * plan.minimumDevices) }} / month including
+                    GST
+                  </p>
+                </div>
               </div>
               <form
                 v-if="data.canPurchase && !data.pendingPurchase"

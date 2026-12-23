@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChevronDown, ChevronRight } from '@lucide/vue'
+import { Building2, UserRound, ChevronDown, ChevronRight } from '@lucide/vue'
 import { parseApiError } from '~/utils/api-error'
 definePageMeta({ layout: false, pageTransition: false })
 usePrivatePageSeo(
@@ -86,9 +86,13 @@ async function createOrganisation() {
             v-for="account in data.accounts"
             :key="account.id"
             :to="`/a/${account.id}/overview`"
-            class="workspace-row ui-card"
+            class="workspace-row"
           >
-            <span class="workspace-row-label">
+            <component
+              :is="account.accountType === 'personal' ? UserRound : Building2"
+              :size="18"
+              aria-hidden="true"
+            /><span class="workspace-row-label">
               <strong>
                 {{ account.accountType === 'personal' ? 'Personal workspace' : account.name }}
               </strong>

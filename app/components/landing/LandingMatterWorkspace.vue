@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sampleTracker } from '~/utils/public-events'
 import {
   DialogRoot,
   DialogPortal,
@@ -23,6 +24,7 @@ let inspectButton: HTMLButtonElement | undefined
 function inspect(document: (typeof numberedDocuments)[number], event: MouseEvent) {
   inspectButton = event.currentTarget as HTMLButtonElement
   inspected.value = document
+  sampleChanged()
 }
 
 function restoreFocus(event: Event) {
@@ -30,6 +32,7 @@ function restoreFocus(event: Event) {
   event.preventDefault()
   inspectButton.focus({ preventScroll: true })
 }
+const sampleChanged = sampleTracker('matter-workspace')
 </script>
 <template>
   <section id="matter-workspace" class="casepacket-section alt">

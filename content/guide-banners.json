@@ -1,0 +1,68 @@
+{
+  "add-bookmarks-pdf-court-bundle": {
+    "before": "section-match-the-outline-to-the-filing-instructions",
+    "does": "CasePacket lets you add a manual bookmark to jump to a specific working page.",
+    "href": "/pdf-indexing-bookmarks/",
+    "link": "PDF indexing and bookmarks",
+    "papers": ["petition", "affidavit", "sale deed"],
+    "reader": "Open the file and test the notice bookmark.",
+    "section": "Match the outline to the filing instructions",
+    "source": "Add a manual bookmark to a specific working page when readers also need to jump to a clause or schedule inside a long document.",
+    "title": "A bookmark opens the wrong page"
+  },
+  "generate-case-bundles-with-ai-without-internet": {
+    "before": "section-give-the-local-model-a-specific-question",
+    "does": "CasePacket has a Preflight view where you can look for low OCR confidence on pages.",
+    "href": "/court-bundle-software/",
+    "link": "Court bundle software",
+    "papers": ["notice", "delivery receipt"],
+    "reader": "Open the scanned page and compare each date against the original document.",
+    "section": "Give the local model a specific question",
+    "source": "In Preflight, use Screen pages to look for possible blanks and low OCR confidence.",
+    "title": "Skewed scan turns a date digit into a letter"
+  },
+  "legal-document-ocr-seals-signatures": {
+    "before": "section-check-the-filing-copy",
+    "does": "CasePacket adds a text layer to your working PDF so you can search and compare with the page image.",
+    "href": "/legal-document-ocr/",
+    "link": "Legal document OCR",
+    "papers": [],
+    "reader": "Search for the reference and check every character against the scan.",
+    "section": "Check the filing copy",
+    "source": "CasePacket adds a text layer to a PDF working copy so you can find a reference and compare it with the original page image.",
+    "title": "A zero misread as the letter O"
+  },
+  "local-court-bundle-software": {
+    "before": "section-fit-the-export-to-the-filing",
+    "does": "CasePacket numbers pages in bundle order and rebuilds page ranges after document changes.",
+    "href": "/pdf-pagination-software/",
+    "link": "PDF pagination",
+    "papers": [],
+    "reader": "Open the export and check the index range for the first annexure.",
+    "section": "Fit the export to the filing",
+    "source": "Number legal PDF pages in bundle order, rebuild page ranges after document changes and review the numbered output before export.",
+    "title": "A late reply shifts the annexure ranges"
+  },
+  "prepare-paper-book-high-court": {
+    "before": "section-assemble-number-and-index",
+    "does": "CasePacket lets you arrange documents and build a linked PDF index.",
+    "href": "/court-bundle-software/",
+    "link": "Court bundle software",
+    "papers": ["order under challenge", "Annexure B", "notice"],
+    "reader": "Open the bundle and check which copy is indexed.",
+    "section": "Assemble, number and index",
+    "source": "Arrange the petition, orders and annexures, choose how to number them and build a PDF with a linked index and bookmarks.",
+    "title": "Two copies of Annexure B with different dates"
+  },
+  "supreme-court-efiling-pdf-requirements": {
+    "before": "section-use-an-unencrypted-pdf-a-filing-copy",
+    "does": "CasePacket runs on-device OCR so you can search the text layer of a scanned annexure.",
+    "href": "/legal-document-ocr/",
+    "link": "Legal document OCR",
+    "papers": ["annexures", "petition"],
+    "reader": "Search for a distinctive reference and compare it with the page image.",
+    "section": "Use an unencrypted PDF/A filing copy",
+    "source": "Make scanned legal PDFs searchable with on-device OCR.",
+    "title": "Searching for a reference in an exported scan"
+  }
+}

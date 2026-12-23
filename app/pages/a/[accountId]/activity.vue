@@ -61,11 +61,7 @@ const eventLabels: Record<string, string> = {
         {{ parseApiError(error).text }}
         <button class="portal-link ml-2" :disabled="pending" @click="refresh()">Try again</button>
       </p>
-      <section
-        v-else
-        class="ui-card customer-activity-panel mt-4"
-        aria-labelledby="customer-activity-heading"
-      >
+      <section v-else class="customer-activity-panel" aria-labelledby="customer-activity-heading">
         <h2 id="customer-activity-heading" class="title-3">Activity log</h2>
         <ol v-if="data?.events.length" class="customer-activity-list mt-4">
           <li

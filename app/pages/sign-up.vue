@@ -3,6 +3,7 @@ import { ArrowRight, ChevronDown } from '@lucide/vue'
 import { FormRoot } from 'reka-ui'
 import { authClient, emailVerificationStorageKey } from '~~/lib/auth-client'
 import { emailTypo } from '~/utils/email-typo'
+import { signupOrigin, clearAcquisition } from '~/utils/acquisition'
 import { authReturnTo, authSwitchQuery } from '~/utils/auth-return-to'
 
 definePageMeta({
@@ -73,6 +74,7 @@ async function submit() {
   accountExists.value = false
   try {
     const signupBody = {
+      ...(invited.value ? {} : signupOrigin()),
       invitationToken: inviteToken.value,
       signupAccountType: invited.value ? undefined : accountType.value,
       signupOrganisationName: accountType.value === 'organisation' ? firmName.value : undefined,
@@ -84,6 +86,7 @@ async function submit() {
       callbackURL: router.resolve(signIn.value).href,
     }
     const result = await authClient.signUp.email(signupBody)
+    if (!result.error) clearAcquisition()
     if (result.error) {
       accountExists.value = result.error.code === 'ACCOUNT_ALREADY_EXISTS'
       if (
@@ -133,7 +136,7 @@ async function submit() {
           : 'Start your free 7-day trial. No payment details needed.'
       }}
     </p>
-    <p v-if="checkingInvitation" class="mt-6" role="status">Checking invitation…</p>
+    <p v-if="checkingInvitation" class="mt-6" role="status">Checking invitationâ€¦</p>
     <p
       v-if="invited && !checkingInvitation && !activeInvitation"
       class="portal-error mt-6"
@@ -205,8 +208,8 @@ async function submit() {
           <div class="auth-field-control">
             <select id="signup-team-size" v-model="teamSize" class="portal-input" required>
               <option value="" disabled>Choose a team size</option>
-              <option value="2-3">2–3</option>
-              <option value="4-10">4–10</option>
+              <option value="2-3">2â€“3</option>
+              <option value="4-10">4â€“10</option>
               <option value="11+">More than 10</option>
             </select>
             <ChevronDown class="chevron" aria-hidden="true" />
@@ -273,7 +276,7 @@ async function submit() {
       >
         {{
           busy
-            ? 'Creating account…'
+            ? 'Creating accountâ€¦'
             : invited
               ? `Create account and join ${invitation?.firmName}`
               : 'Create account'

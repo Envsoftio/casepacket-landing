@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sampleTracker } from '~/utils/public-events'
 import { Label } from 'reka-ui'
 import { RefreshCw } from '@lucide/vue'
 import { featureHeadings } from '~/data/feature-headings'
@@ -25,7 +26,9 @@ const generated = ref(false)
 function generate() {
   preview.value = { ...draft }
   generated.value = true
+  sampleChanged()
 }
+const sampleChanged = sampleTracker('document-generation')
 </script>
 <template>
   <section id="document-generation" class="casepacket-section">

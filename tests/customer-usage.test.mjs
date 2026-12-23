@@ -7,7 +7,13 @@ import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { readUsage, timeline, overviewUsage, stages } from '../server/utils/customer-usage.ts'
+import {
+  personalUsage,
+  readUsage,
+  timeline,
+  overviewUsage,
+  stages,
+} from '../server/utils/customer-usage.ts'
 import { listCustomers } from '../server/utils/customer-directory.ts'
 import { updateAiReporting } from '../server/utils/ai-reporting.ts'
 const day = 86400000
@@ -286,4 +292,92 @@ test('later snapshots do not restart the one-week reminder, and AI recovery is f
   await check(/AI feature/)
   await terminal('AI-01', 'completed', 0)
   await check(/week without/)
+})
+
+test('a success in the same hour clears failures, and a crash is an accepted reason', async (t) => {
+  const { computer, read } = await fixture(t)
+  const a = await computer('a')
+  for (let n = 0; n < 3; n++) await a.action('import_failed', 0, { reason: 'password_protected' })
+  assert.match((await read()).attention, /Document import failed/)
+  await a.action('document_imported', 0)
+  assert.equal((await read()).attention, null)
+  for (let n = 0; n < 3; n++) await a.action('bundle_failed', 0, { reason: 'crashed' })
+  assert.match((await read()).attention, /Bundle building failed/)
+  await assert.rejects(a.action('bundle_failed', 0, { reason: 'Synthetic v Example.pdf' }))
+})
+
+test('an installer request is never shown as still to come once the app is in use', async (t) => {
+  const { computer, read } = await fixture(t)
+  const installer = async () =>
+    (await read()).journey.find((step) => step.label === 'Asked for the installer').missing
+  assert.equal(await installer(), 'Not yet')
+  const a = await computer('a')
+  await a.action('app_started', 0)
+  assert.equal(await installer(), 'Not recorded')
+})
+
+test('foreground time displays complete minutes without inflating short sessions', async () => {
+  const { foregroundTime } = await import('../app/utils/foreground-time.ts')
+  assert.equal(foregroundTime(0), 'Not recorded')
+  assert.equal(foregroundTime(59), 'Less than 1 min')
+  assert.equal(foregroundTime(60), '1 min')
+  assert.equal(foregroundTime(3599), '59 min')
+  assert.equal(foregroundTime(3600), '1 hr 0 min')
+  assert.equal(foregroundTime(4981), '1 hr 23 min')
+})
+
+test('paid users never fill missing milestones and every milestone opens its own cohort', async (t) => {
+  const { db, now, sql, computer } = await fixture(t)
+  await sql("UPDATE user SET created_at=?,email_verified=1 WHERE id='u'", now - day)
+  await sql(
+    `INSERT INTO licence_purchase (id,account_id,buyer_id,plan_id,plan_revision,plan_name,unit_price,quantity,status,created_at,expires_at)
+    SELECT 'purchase','a','u',id,1,name,100,1,'paid',?,? FROM licence_plan LIMIT 1`,
+    now - day,
+    now + day,
+  )
+  const overview = () => overviewUsage(db, now, now - 7 * day)
+  assert.deepEqual(
+    (await overview()).funnel.filter((step) => step.count).map((step) => step.stage),
+    ['Signed up', 'Email confirmed', 'Paid'],
+  )
+  await sql(
+    "INSERT INTO licence_trial(account_id,started_by_user_id,started_at,expires_at) VALUES ('a','u',?,?),('b','u',?,?)",
+    now - day,
+    now + day,
+    now - day,
+    now + day,
+  )
+  const device = await computer('a')
+  await device.action('bundle_saved', 0)
+  const { funnel } = await overview()
+  assert.deepEqual(
+    funnel.filter((step) => step.count).map((step) => step.stage),
+    ['Signed up', 'Email confirmed', 'Started a trial', 'Saved a bundle', 'Paid'],
+  )
+  for (const { stage, count } of funnel) {
+    const list = await listCustomers(db, '', 1, undefined, now, undefined, { stage, days: '7' })
+    assert.equal(list.customers.length, count, stage)
+  }
+})
+
+test('personal activity isolates viewers and workspaces and counts each IST day once', async (t) => {
+  const { db, now, computer } = await fixture(t)
+  const a = await computer('a')
+  await a.action('matter_created', 30)
+  await a.action('matter_created', 29)
+  await a.action('document_imported', 0)
+  await (await computer('a')).action('bundle_completed', 0)
+  await (await computer('b')).action('bundle_completed', 1)
+  assert.deepEqual(await personalUsage(db, 'a', 'u', now), {
+    activeDays: 2,
+    matters: 1,
+    documents: 1,
+    bundles: 1,
+  })
+  assert.deepEqual(await personalUsage(db, 'a', 'other', now), {
+    activeDays: 0,
+    matters: 0,
+    documents: 0,
+    bundles: 0,
+  })
 })

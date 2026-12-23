@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ChevronRight, RefreshCw } from '@lucide/vue'
 import { parseApiError } from '~/utils/api-error'
 
 definePageMeta({ layout: false, pageTransition: false })
@@ -26,16 +27,24 @@ async function refreshDashboard() {
     title="Administration"
     inline-actions
   >
-    <template v-if="data" #actions>
+    <template v-if="data || !error" #actions>
       <button
-        class="ui-button ui-button--secondary"
-        :disabled="pending || desktopPending"
+        class="ui-button ui-button--secondary staff-refresh"
+        aria-label="Refresh dashboard"
+        title="Refresh dashboard"
+        :disabled="!data || pending || desktopPending"
+        :aria-busy="pending || desktopPending"
         @click="refreshDashboard"
       >
-        {{ pending || desktopPending ? 'Refreshing…' : 'Refresh dashboard' }}
+        <RefreshCw :size="16" aria-hidden="true" />
+        <PortalPendingLabel
+          :pending="pending || desktopPending"
+          label="Refresh"
+          busy-label="Refreshing…"
+        />
       </button>
     </template>
-    <div class="portal-content staff-page">
+    <div class="portal-content staff-page staff-home">
       <div v-if="error" class="portal-error" role="alert">
         {{ parseApiError(error).text }}
         <button class="ui-action-link ml-2" @click="refreshDashboard">Try again</button>
@@ -43,76 +52,85 @@ async function refreshDashboard() {
       <template v-else-if="data">
         <div class="staff-overview-columns">
           <div class="staff-stack">
-            <section aria-labelledby="attention" class="ui-card">
+            <section aria-labelledby="attention" class="staff-section">
               <header class="flex flex-wrap items-center justify-between gap-3">
-                <h2 class="font-heading text-xl font-semibold" id="attention">Needs attention</h2>
+                <h2 class="font-heading text-lg font-semibold" id="attention">Needs attention</h2>
                 <NuxtLink class="ui-action-link text-sm" to="/internal/customers?attention=1"
-                  >See all<span class="sr-only"> customers who need attention</span></NuxtLink
+                  >View all<span class="sr-only"> customers who need attention</span></NuxtLink
                 >
               </header>
               <p v-if="!data.usage.attention.length" class="mt-3 text-sm text-casepacket-muted">
                 Nobody needs attention right now.
               </p>
               <ul v-else class="divide-y divide-casepacket-rule mt-3">
-                <li
-                  v-for="person in data.usage.attention"
-                  :key="person.id"
-                  class="staff-attention-row"
-                >
-                  <NuxtLink
-                    class="ui-action-link wrap-anywhere min-h-10 sm:min-h-6"
-                    :to="'/internal/customers/' + person.id"
-                    >{{ person.name }}</NuxtLink
-                  >
-                  <span>{{ person.attention }}</span>
-                  <span class="text-casepacket-muted"
-                    >Last used
-                    <NuxtTime
-                      v-if="person.lastUsed"
-                      :datetime="person.lastUsed"
-                      date-style="medium"
-                      time-zone="Asia/Kolkata"
-                      locale="en-IN"
-                    /><template v-else> · Not reported yet</template></span
-                  >
+                <li v-for="person in data.usage.attention" :key="person.id">
+                  <NuxtLink class="staff-attention-row" :to="'/internal/customers/' + person.id">
+                    <span class="staff-customer">
+                      <span class="wrap-anywhere font-semibold">{{ person.name }}</span>
+                      <span class="text-casepacket-muted text-xs">
+                        <template v-if="person.lastUsed"
+                          >Last used
+                          <NuxtTime
+                            :datetime="person.lastUsed"
+                            date-style="medium"
+                            time-zone="Asia/Kolkata"
+                            locale="en-IN"
+                        /></template>
+                        <template v-else>Last use not reported</template>
+                      </span>
+                    </span>
+                    <span class="staff-reason">{{ person.attention }}</span>
+                    <ChevronRight :size="16" aria-hidden="true" />
+                  </NuxtLink>
                 </li>
               </ul>
             </section>
-            <section aria-labelledby="people" class="ui-card">
-              <h2 id="people" class="font-heading text-xl font-semibold">People using the app</h2>
+            <section aria-labelledby="people" class="staff-section">
+              <h2 id="people" class="font-heading text-lg font-semibold">People using the app</h2>
               <p class="text-sm text-casepacket-muted mt-1">
                 Compared with the previous period. Days are in India time.
               </p>
-              <dl class="staff-periods">
-                <div v-for="period in data.usage.periods" :key="period.days">
-                  <dt class="text-sm">
-                    {{ period.days === 1 ? 'Today' : 'Last ' + period.days + ' days' }}
-                  </dt>
-                  <dd class="staff-period-value">{{ period.current }}</dd>
-                  <dd
-                    class="text-sm text-casepacket-muted"
-                    :class="{ 'staff-growth': period.current > period.previous }"
-                  >
-                    {{
-                      period.current === period.previous
-                        ? 'No change'
-                        : Math.abs(period.current - period.previous) +
-                          (period.current > period.previous ? ' more' : ' fewer')
-                    }}
-                  </dd>
-                </div>
-              </dl>
+
+              <table class="staff-periods" aria-labelledby="people">
+                <thead>
+                  <tr>
+                    <th scope="col">Period</th>
+                    <th scope="col">Users</th>
+                    <th scope="col">Previous</th>
+                    <th scope="col">Change</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="period in data.usage.periods" :key="period.days">
+                    <th scope="row">
+                      {{ period.days === 1 ? 'Today' : 'Last ' + period.days + ' days' }}
+                    </th>
+                    <td>
+                      <strong><MetricCount :value="period.current" /></strong>
+                    </td>
+                    <td>{{ period.previous }}</td>
+                    <td :class="{ 'staff-growth': period.current > period.previous }">
+                      {{
+                        period.current === period.previous
+                          ? 'No change'
+                          : Math.abs(period.current - period.previous) +
+                            (period.current > period.previous ? ' more' : ' fewer')
+                      }}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
             </section>
-            <section class="ui-card" aria-labelledby="signup-funnel">
-              <header class="flex flex-wrap justify-between gap-3 items-center">
-                <h2 id="signup-funnel" class="font-heading text-xl font-semibold">
-                  How far new customers get
+            <section class="staff-section" aria-labelledby="signup-funnel">
+              <header class="flex flex-wrap justify-between gap-y-3 gap-x-1 items-center">
+                <h2 id="signup-funnel" class="font-heading text-lg font-semibold">
+                  Sign-up progress
                 </h2>
                 <CasePacketSelect
                   id="signup-period"
                   v-model="days"
                   aria-label="Sign-up period"
-                  class="portal-input w-auto! normal-case!"
+                  class="portal-input w-auto! min-w-34! normal-case!"
                   :options="[
                     { value: '7', label: 'Last 7 days' },
                     { value: '30', label: 'Last 30 days' },
@@ -120,8 +138,9 @@ async function refreshDashboard() {
                 />
               </header>
               <p class="mt-2 text-sm text-casepacket-muted">
-                Each step includes everyone who got that far or further. Choose a step to see who
-                stopped there.
+                Each row counts people who signed up in this period and recorded that action. People
+                can skip steps. Missing activity reports leave gaps. Select a row to see the people
+                counted.
               </p>
               <PortalStaffSignupFunnel
                 class="mt-4"
@@ -130,30 +149,81 @@ async function refreshDashboard() {
                 :aria-busy="pending"
               />
             </section>
+            <section class="staff-section" aria-labelledby="signup-origins">
+              <h2 id="signup-origins" class="font-heading text-lg font-semibold">
+                Where verified sign-ups came from
+              </h2>
+              <p class="mt-2 text-sm text-casepacket-muted">
+                Last {{ days }} days. Trials and payments count the original workspace once, even if
+                a colleague took the action. Invited members are excluded.
+              </p>
+              <NuxtLink
+                :to="{ path: '/internal/analytics', query: { days } }"
+                class="ui-action-link mt-2 text-sm"
+                >Open business analytics</NuxtLink
+              >
+              <p v-if="!data.signupOverview.origins.length" class="mt-3 text-sm">
+                No verified sign-ups in this period.
+              </p>
+              <details v-else class="mt-3">
+                <summary class="cursor-pointer text-sm font-semibold">
+                  View sources and trial buttons
+                </summary>
+                <table class="mt-3 w-full text-right text-sm tabular-nums">
+                  <thead>
+                    <tr>
+                      <th scope="col" class="text-left">Source</th>
+                      <th scope="col">Verified</th>
+                      <th scope="col">Trials</th>
+                      <th scope="col">Paid</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-casepacket-rule">
+                    <tr
+                      v-for="row in data.signupOverview.origins"
+                      :key="[row.source, row.entry, row.cta].join(':')"
+                    >
+                      <th scope="row" class="py-2 text-left font-medium wrap-anywhere">
+                        {{ row.source }}
+                        <span class="block text-xs font-normal text-casepacket-muted"
+                          >{{ row.entry }} · {{ row.cta.replaceAll('_', ' ') }}</span
+                        >
+                      </th>
+                      <td>{{ row.verified }}</td>
+                      <td>{{ row.activated }}</td>
+                      <td>{{ row.paid }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </details>
+            </section>
             <NuxtLink to="/internal/customers?trial=used" class="ui-action-link text-sm min-h-10"
               >Customers who used a trial</NuxtLink
             >
           </div>
-          <div class="staff-stack">
-            <section class="ui-card" aria-labelledby="support-queue">
+          <div class="staff-stack staff-overview-side">
+            <section class="staff-section" aria-labelledby="support-queue">
               <header class="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <h2 id="support-queue" class="font-heading text-base font-semibold">
-                    Support waiting
+                    Support queue
                   </h2>
-                  <p class="mt-1 text-sm text-casepacket-muted">
+                  <p v-if="data.counts.needsSupport" class="mt-1 text-sm text-casepacket-muted">
                     {{ data.counts.needsSupport }} awaiting a response or open
                   </p>
                 </div>
                 <NuxtLink class="ui-action-link text-sm" to="/internal/tickets"
-                  >All support tickets</NuxtLink
+                  >View tickets</NuxtLink
                 >
               </header>
-              <p v-if="!data.issues.length" class="mt-5 text-sm text-casepacket-muted">
+              <p
+                v-if="!data.issues.length && !data.counts.needsSupport"
+                class="mt-3 text-sm text-casepacket-muted"
+              >
                 No tickets need a response.
               </p>
               <ul
-                v-else
+                v-else-if="data.issues.length"
                 class="mt-4 divide-y divide-casepacket-rule border-t border-casepacket-rule"
               >
                 <li v-for="issue in data.issues" :key="issue.id" class="py-3 last:pb-0">
@@ -178,7 +248,7 @@ async function refreshDashboard() {
 
             <section
               v-if="data.signupOverview.firmsToContact.length"
-              class="ui-card"
+              class="staff-section"
               aria-labelledby="firms-to-contact"
             >
               <h2 id="firms-to-contact" class="font-heading text-base font-semibold">
@@ -198,9 +268,9 @@ async function refreshDashboard() {
                 </li>
               </ul>
             </section>
-            <section class="ui-card" aria-labelledby="system-health">
+            <section class="staff-section" aria-labelledby="system-health">
               <h2 id="system-health" class="font-heading text-base font-semibold">System health</h2>
-              <dl class="mt-4 space-y-3 text-sm">
+              <dl class="staff-health">
                 <div class="flex items-baseline justify-between gap-3">
                   <dt>Database check</dt>
                   <dd class="font-semibold staff-growth">Passed</dd>
