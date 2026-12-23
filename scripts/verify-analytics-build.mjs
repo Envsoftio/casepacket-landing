@@ -33,6 +33,11 @@ for (const entry of await readdir(output, { recursive: true, withFileTypes: true
   assert.equal(html.includes(expectedTag), hasAnalytics, `Tag format or order in ${file}`)
   assert.equal(html.includes('window.dataLayer = window.dataLayer || [];'), hasAnalytics, file)
   if (!isPublic) continue
+  assert.doesNotMatch(
+    html,
+    /<link\b[^>]*rel="prefetch"[^>]*>|<(?:video|source|link)\b[^>]*(?:src|href)="[^"]*\.mp4"/,
+    `Unexpected speculative route or video download in ${file}`,
+  )
 
   const home = file === join(output, 'index.html')
   const footer = html.match(

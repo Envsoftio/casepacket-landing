@@ -11,7 +11,7 @@ const practices = [
     link: '#pdf-tools',
     action: 'Explore PDF tools',
     photo: '/home/advocate.webp',
-    alt: 'An advocate reviewing a case in his study',
+    alt: 'An advocate working on a laptop beside a stack of case files',
   },
   {
     id: 'chambers',
@@ -27,13 +27,13 @@ const practices = [
   {
     id: 'firms',
     label: 'Law firms',
-    title: 'Make a large matter easier to navigate',
+    title: 'Split a large bundle into volumes',
     description:
-      'Divide a long record into volumes, each with its own index. Check the page ranges and export a spreadsheet of references for the team reviewing the matter.',
+      'Set a page target and check where each volume ends. Export each volume with its own index and share the page references with your team in Excel or CSV.',
     link: '/court-bundle-software/',
     action: 'See export options',
     photo: '/home/firm.webp',
-    alt: 'Law firm partners discussing case papers at a meeting',
+    alt: 'Three members of a law firm discussing case papers at a meeting',
   },
 ]
 const current = ref(0)
@@ -71,7 +71,7 @@ defineExpose({ navigate })
     aria-labelledby="teams-heading"
     :style="{ '--direction': direction }"
   >
-    <h2 id="teams-heading">CasePacket for your practice</h2>
+    <h2 id="teams-heading">Court bundle software for your practice</h2>
     <div class="tabs team-tabs" role="tablist" aria-label="Type of practice">
       <button
         v-for="({ id, label }, index) in practices"

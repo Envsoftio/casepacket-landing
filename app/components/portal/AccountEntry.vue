@@ -67,7 +67,9 @@ onBeforeUnmount(() => stopViewportUpdates?.())
       :aria-labelledby="title ? 'account-entry-heading' : undefined"
     >
       <header class="account-entry-toolbar">
-        <NuxtLink to="/" class="account-entry-brand mobile-brand"><BrandLogo /></NuxtLink>
+        <NuxtLink to="/" class="account-entry-brand mobile-brand" prefetch-on="interaction"
+          ><BrandLogo
+        /></NuxtLink>
         <ThemeToggle />
       </header>
       <div id="account-entry-body" ref="body" class="account-entry-body">
@@ -90,7 +92,9 @@ onBeforeUnmount(() => stopViewportUpdates?.())
         aria-labelledby="account-entry-product-heading"
       >
         <div class="account-entry-intro-inner">
-          <NuxtLink to="/" class="account-entry-brand"><BrandLogo /></NuxtLink>
+          <NuxtLink to="/" class="account-entry-brand" prefetch-on="interaction"
+            ><BrandLogo
+          /></NuxtLink>
           <div>
             <p class="account-entry-eyebrow">
               <slot name="brand-eyebrow">The modern legal workspace</slot>

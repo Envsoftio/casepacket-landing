@@ -20,14 +20,14 @@ const features: Feature[] = [
     id: 'bundles',
     label: 'Court bundles',
     icon: 'index',
-    title: 'Keep every page reference in sync',
+    title: 'Number and index your court bundle',
     anchor: 'matter-workspace',
     description:
-      'Choose the order of your documents. CasePacket numbers the pages and builds an index that links to each one.',
+      'Arrange your case papers in order. CasePacket numbers the pages automatically and creates a linked index and bookmarks.',
     checks: [
       { id: 'collation', text: 'Group documents into parts' },
-      { text: 'Update the index when a file changes' },
-      { id: 'volumes', text: 'Export one PDF or separate volumes' },
+      { text: 'Rebuild the index after a late annexure' },
+      { id: 'volumes', text: 'Export one PDF or indexed volumes' },
     ],
     tip: 'Try adding two pages to the sample affidavit.',
     path: '/court-bundle-software/',
@@ -37,10 +37,10 @@ const features: Feature[] = [
     id: 'pdf-tools',
     label: 'PDF editing',
     icon: 'edit',
-    title: 'Edit a copy. Keep the original.',
+    title: 'Edit PDFs and keep the originals',
     anchor: 'pdf-engine',
     description:
-      'Prepare the papers you need for your bundle. Keep the imported file intact so you can check it at any point.',
+      'Edit a working copy of a petition or affidavit. The original stays in the matter so you can compare the two.',
     checks: [
       { text: 'Merge, split and reorder PDF pages' },
       { text: 'Highlight a clause or leave a note' },
@@ -53,25 +53,25 @@ const features: Feature[] = [
     id: 'ocr',
     label: 'OCR & search',
     icon: 'scan',
-    title: 'Find a phrase in a scanned page',
+    title: 'Make scanned PDFs searchable',
     description:
-      'Optical character recognition adds searchable text to a working copy. Check the results against the scan before including it in a bundle.',
+      'Run optical character recognition (OCR) on a working copy. Search for a name or date, then check it against the original scan.',
     checks: [
       { text: 'Search contracts and scanned annexures' },
       { text: 'Jump to a matching passage' },
-      { text: 'Keep the original scan for comparison' },
+      { text: 'Recognise English, Hindi or both' },
     ],
     path: '/legal-document-ocr/',
-    link: 'Explore document OCR',
+    link: 'Explore legal document OCR',
   },
   {
     id: 'local-ai',
     label: 'Local AI',
     icon: 'spark',
-    title: 'Trace a finding to its source',
+    title: 'Review case papers with local AI',
     anchor: 'ai-review',
     description:
-      'Install a compatible model on a supported computer to review documents locally. Open the cited pages before accepting a suggested event.',
+      'On a supported computer, install a compatible model to review documents locally. Check each finding against the cited PDF page.',
     checks: [
       { text: 'Search across the PDFs in a matter' },
       { text: 'Review a document summary' },

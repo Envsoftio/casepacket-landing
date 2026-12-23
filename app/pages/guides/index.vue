@@ -40,7 +40,7 @@ if (import.meta.client && !useNuxtApp().isHydrating && !route.hash) {
     <LandingHeader feature />
     <main id="main" class="frame guides">
       <nav class="guides-breadcrumb" aria-label="Breadcrumb">
-        <NuxtLink to="/">Home</NuxtLink>
+        <NuxtLink to="/" prefetch-on="interaction">Home</NuxtLink>
         <span aria-hidden="true">/</span>
         <NuxtLink v-if="filterName" to="/guides/">Guides</NuxtLink>
         <span v-else aria-current="page">Guides</span>

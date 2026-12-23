@@ -12,7 +12,7 @@
   "homepage": {
     "path": "/",
     "title": "Court Bundle Software for Advocates & Law Firms | CasePacket",
-    "description": "Turn PDFs and scans into searchable court bundles with page numbers, linked indexes and bookmarks. Try CasePacket free for 7 days on Windows, macOS or Linux.",
+    "description": "Build searchable court bundles from PDFs and scans on your computer. Add page numbers, a linked index and bookmarks. Try CasePacket free for 7 days.",
     "markdownPath": "/index.md"
   },
   "socialImage": {
@@ -29,20 +29,36 @@
   "faq": [
     {
       "question": "What is CasePacket?",
-      "answer": "CasePacket is a desktop app that helps advocates, chambers and law firms prepare court bundles. Use it to organise case papers, make scans searchable and export numbered PDFs with a linked index and bookmarks."
+      "answer": "CasePacket is desktop court bundle software for advocates, chambers and law firms. Its legal PDF tools help you organise case papers, make scans searchable and export a numbered PDF with a linked index and bookmarks."
     },
     {
       "question": "How do I make a court bundle from PDFs and scanned annexures?",
-      "answer": "Import your PDFs and scanned annexures into a matter, run OCR to make the scans searchable and arrange the documents in bundle order. Generate page numbers, a linked index and bookmarks. Open the exported PDF to check the page ranges and links.",
+      "answer": "Import your PDFs and run OCR on the scans. Arrange the petition, orders and annexures as they should appear in the paper book. Generate page numbers, a linked index and bookmarks. Check the page ranges and links in the exported PDF.",
       "link": {
         "label": "See the six-page worked example",
         "path": "/court-bundle-software/#worked-example"
       }
     },
     {
+      "question": "Can I include Word documents or PowerPoint slides in a bundle?",
+      "answer": "Yes. In a protected desktop workspace, CasePacket converts DOCX and PPTX files into PDF working copies on your computer. Compare fonts and page breaks with the originals before you number the pages.",
+      "link": {
+        "label": "See how to organise case papers",
+        "path": "/legal-document-management/"
+      }
+    },
+    {
       "question": "What does an exported court bundle include?",
-      "answer": "Choose page numbering, a linked index and bookmarks for your bundle. Export one combined PDF or separate volumes with their own indexes. From a completed build you can also save a CSV or Excel index.",
-      "link": { "label": "See the bundle export preview", "path": "/#export" }
+      "answer": "You can export one numbered PDF with a linked index and bookmarks, or split a large bundle into volumes with an index for each. You can also save the page references as a CSV or Excel index.",
+      "link": { "label": "See the five-page sample PDF", "path": "/#export" }
+    },
+    {
+      "question": "How can I reduce the size of a court PDF before filing?",
+      "answer": "Compress a working copy of the largest scanned annexure. Compare stamps, signatures and small print with the original. If you lose detail, try a higher quality setting. Rebuild the bundle and check the final PDF against the court’s file size limit.",
+      "link": {
+        "label": "Compare PDF compression settings",
+        "path": "/pdf-compression/"
+      }
     },
     {
       "question": "Does CasePacket file my documents with the court?",
@@ -54,7 +70,7 @@
     },
     {
       "question": "Can CasePacket make scanned PDFs searchable?",
-      "answer": "Yes, CasePacket uses optical character recognition (OCR) to add searchable text to a working copy of a scanned PDF. Check names, dates and references against the original scan because OCR can misread them.",
+      "answer": "Yes. Optical character recognition (OCR) adds searchable text to a working copy of a scanned PDF. Choose English, Hindi or both. Check names, dates and references against the original scan because OCR can misread them.",
       "link": {
         "label": "Explore the OCR workflow",
         "path": "/legal-document-ocr/"
@@ -62,15 +78,23 @@
     },
     {
       "question": "Where does AI document review run?",
-      "answer": "Optional AI review runs locally on a supported computer after you download a compatible model. You can search case papers, summarise PDFs and build a chronology. AI can miss details or misread dates. Compare each suggestion with the cited PDF page before using it.",
+      "answer": "Optional AI review runs locally on a supported computer after you download a compatible model. You can search case papers and summarise PDFs. AI can miss details or misread dates. Compare each suggestion with the cited PDF page before using it.",
       "link": {
         "label": "Explore AI document review",
         "path": "/local-ai-legal-document-review/"
       }
     },
     {
-      "question": "What happens when I add pages to a bundle?",
-      "answer": "When you rebuild the bundle, CasePacket updates the page numbers, linked index and bookmarks. In the fictional sample index, adding two pages to the affidavit moves the agreement from page 43 to page 45 and increases the bundle from 196 to 198 pages.",
+      "question": "Can I prepare a List of Dates without AI?",
+      "answer": "Yes. Record each event in the chronology, add the date and link it to the supporting page. Check the sequence and references, then copy or export the List of Dates. By default, the draft includes reviewed events with dates and sources.",
+      "link": {
+        "label": "Build a legal chronology with page references",
+        "path": "/legal-chronology-software/"
+      }
+    },
+    {
+      "question": "What happens to page numbers when I add a late annexure?",
+      "answer": "Insert the annexure in the right place and rebuild the bundle. CasePacket updates the page numbers, linked index and bookmarks. In the sample, adding two pages to the affidavit moves the agreement from page 43 to page 45 and takes the bundle from 196 to 198 pages.",
       "link": {
         "label": "Try the sample index",
         "path": "/#pagination"
@@ -78,7 +102,7 @@
     },
     {
       "question": "Are case files uploaded to CasePacket’s servers?",
-      "answer": "CasePacket processes documents locally without uploading them to its servers. Case files, recognised text and finished bundles stay on your computer. Account services and support need an internet connection.",
+      "answer": "No. Case files, recognised text and finished bundles stay on your computer. Account services and support need an internet connection.",
       "link": {
         "label": "Read the Privacy Policy",
         "path": "/privacy/"

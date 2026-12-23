@@ -65,6 +65,11 @@ const schema = {
       description: site.summary,
       creativeWorkStatus: site.status,
       applicationCategory: 'BusinessApplication',
+      applicationSubCategory: 'Court bundle software',
+      audience: {
+        '@type': 'Audience',
+        audienceType: 'Advocates, chambers and law firms',
+      },
       operatingSystem: site.platforms.join(', '),
       featureList: site.capabilities
         .filter(({ exampleOnly }) => !exampleOnly)

@@ -893,23 +893,27 @@ html[data-theme='dark'] .casepacket-footer {
     font-size: 14px;
   }
 
-  .footer-toggle {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    min-height: 52px;
-    color: var(--heading);
-    font-size: 15px;
-    font-weight: 600;
-  }
+  /* Keep the mobile footer stable through hydration. Without scripting, show
+     the section headings and all links instead of inert disclosure buttons. */
+  @media (scripting: enabled) {
+    .footer-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 52px;
+      color: var(--heading);
+      font-size: 15px;
+      font-weight: 600;
+    }
 
-  .footer-toggle[aria-expanded='true'] svg {
-    rotate: 180deg;
-  }
+    .footer-toggle[aria-expanded='true'] svg {
+      rotate: 180deg;
+    }
 
-  .footer-toggle + strong,
-  .footer-toggle[aria-expanded='false'] ~ .footer-links {
-    display: none;
+    .footer-toggle + strong,
+    .footer-toggle[aria-expanded='false'] ~ .footer-links {
+      display: none;
+    }
   }
 
   .footer-columns nav strong {

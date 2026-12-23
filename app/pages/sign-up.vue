@@ -170,7 +170,7 @@ async function submit() {
               type="radio"
               name="signup-account-type"
               value="organisation"
-              aria-controls="organisation"
+              :aria-controls="accountType === 'organisation' ? 'organisation' : undefined"
               aria-required="true"
               :aria-invalid="choiceError"
               @change="choiceError = false"

@@ -26,7 +26,7 @@ useSiteSeo(page, { marketing: true })
     <main id="main">
       <nav class="frame feature-breadcrumb" aria-label="Breadcrumb">
         <ol>
-          <li><NuxtLink to="/" class="ui-nav-link">Home</NuxtLink></li>
+          <li><NuxtLink to="/" class="ui-nav-link" prefetch-on="interaction">Home</NuxtLink></li>
           <li aria-hidden="true"><ChevronRight :size="14" /></li>
           <li aria-current="page">{{ page.breadcrumbName }}</li>
         </ol>
@@ -53,6 +53,7 @@ useSiteSeo(page, { marketing: true })
               </ul>
               <NuxtLink
                 :to="workedExample ? '#worked-example' : '/#' + copy.exampleAnchor"
+                prefetch-on="interaction"
                 class="feature-example-link ui-action-link"
               >
                 {{ workedExample ? 'See the worked example' : copy.exampleLabel }}
@@ -96,7 +97,11 @@ useSiteSeo(page, { marketing: true })
               <ol class="feature-example-steps">
                 <li v-for="step in workedExample.steps" :key="step">{{ step }}</li>
               </ol>
-              <NuxtLink :to="'/#' + copy.exampleAnchor" class="ui-action-link feature-action">
+              <NuxtLink
+                :to="'/#' + copy.exampleAnchor"
+                class="ui-action-link feature-action"
+                prefetch-on="interaction"
+              >
                 {{ copy.exampleLabel }}
                 <ArrowRight :size="16" aria-hidden="true" />
               </NuxtLink>

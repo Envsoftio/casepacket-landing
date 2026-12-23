@@ -281,6 +281,11 @@ for (const href of internalLinks) {
   }
 }
 const home = homepageHtml
+const main = home.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1]
+assert(main)
+for (const { path } of settings.features) {
+  assert(main.includes(`href="${path}"`), `Missing contextual homepage link to ${path}`)
+}
 const sections = [...home.matchAll(/<section\b[^>]*\bid="([^"]+)"/g)].map((match) => match[1])
 assert.deepEqual(sections, [
   'landing-hero',
@@ -369,12 +374,21 @@ for (const [image] of home.matchAll(/<img\b[^>]*>/g)) {
     assert.match(image, /loading="lazy"/, image)
   }
 }
-assert.match(hero, /<h1[^>]*><span[^>]*>From case files to<\/span> <em>court bundles\.<\/em><\/h1>/)
-assert(
-  hero.includes(
-    'CasePacket helps advocates and law firms turn PDFs and scans into a searchable court bundle with numbered pages, a linked index and bookmarks.',
-  ),
+assert.equal(
+  hero
+    .match(/<h1\b[^>]*>(.*?)<\/h1>/)?.[1]
+    .replace(/<[^>]+>/g, '')
+    .trim(),
+  'Court Bundle Preparation Software for Advocates &amp; Law Firms',
 )
+assert.equal(
+  hero
+    .match(/<p>(.*?)<\/p>/)?.[1]
+    .replace(/<[^>]+>/g, '')
+    .trim(),
+  'CasePacket turns your PDFs and scans into a court bundle with numbered pages, a linked index and bookmarks. On supported devices, use local AI to find key facts and check suggested chronology events against the original pages.',
+)
+assert.match(hero, /<a\b[^>]*href="\/local-ai-legal-document-review\/"[^>]*>local AI<\/a>/)
 assert.match(
   hero,
   /<img [^>]*src="\/home\/court-team.webp"[^>]*alt="[^"]+"[^>]*fetchpriority="high"/,
@@ -384,15 +398,18 @@ assert(hero.includes('Windows, macOS &amp; Linux') && hero.includes('href="#linu
 assert.doesNotMatch(home, /No card required|class="runtime"/i)
 assert.equal(home.match(/Watch Demo/g)?.length, 2)
 const closing = home.match(/<section id="early-access"[\s\S]*?<\/section>/)?.[0]
-assert(closing?.includes('Get early access to CasePacket'))
+assert(closing)
 assert.equal(closing.includes('<form'), settings.earlyAccessEnabled)
 if (settings.earlyAccessEnabled) {
+  assert(closing.includes('Get early access to CasePacket'))
   for (const field of ['name', 'email', 'role', 'platform', 'consent']) {
     assert(closing.includes(`id="early-access-${field}"`))
   }
   assert(closing.includes('Join early access') && closing.includes('href="/privacy/"'))
 } else {
-  assert(closing.includes('Registration isn’t open yet.'))
+  assert(closing.includes(settings.facts.trialStart))
+  assert(closing.includes('No payment details needed.'))
+  assert.doesNotMatch(closing, /Registration isn’t open|Join the list/)
   assert(
     closing.includes('href="/sign-up"') &&
       closing.includes(`href="mailto:${settings.supportEmail}"`),
@@ -457,6 +474,18 @@ const website = schema['@graph'].find((node) => node['@type'] === 'WebSite')
 const publisherNode = schema['@graph'].find((node) => node['@type'] === 'Organization')
 assert.equal(software?.name, name)
 assert.equal(software.url, canonical)
+assert.equal(software.applicationCategory, 'BusinessApplication')
+assert.equal(software.applicationSubCategory, 'Court bundle software')
+assert.deepEqual(software.audience, {
+  '@type': 'Audience',
+  audienceType: 'Advocates, chambers and law firms',
+})
+for (const fact of [software.applicationSubCategory, software.audience.audienceType]) {
+  assert(
+    main.toLowerCase().includes(fact.toLowerCase()),
+    `Missing visible software detail: ${fact}`,
+  )
+}
 assert.equal(software.operatingSystem, settings.facts.platforms.join(', '))
 assert.equal(software.description, settings.facts.summary)
 assert.deepEqual(

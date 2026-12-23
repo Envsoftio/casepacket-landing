@@ -1,7 +1,7 @@
 <template>
   <section class="resources" id="resources" aria-labelledby="resource-title">
     <div class="wrap">
-      <h2 id="resource-title">Guides and examples</h2>
+      <h2 id="resource-title">Court bundle guides and examples</h2>
       <div class="reference">
         <a
           id="export"
@@ -16,7 +16,13 @@
               ><svg aria-hidden="true"><use href="#download" /></svg>Download sample PDF</span
             >
           </div>
-          <img src="/home/sample-index.png" alt="" width="609" height="860" loading="lazy" />
+          <img
+            src="/home/sample-index.png"
+            alt="Index linking the agreement, invoice, delivery receipt and email to pages 2–5"
+            width="609"
+            height="860"
+            loading="lazy"
+          />
         </a>
         <div class="guide-links">
           <a href="/court-bundle-software/#worked-example"
@@ -24,11 +30,11 @@
             ><svg aria-hidden="true"><use href="#diagonal" /></svg
           ></a>
           <a href="/pdf-pagination-software/"
-            ><span>Numbering a PDF for court</span
+            ><span>Automatic PDF pagination for court bundles</span
             ><svg aria-hidden="true"><use href="#diagonal" /></svg
           ></a>
           <a href="/pdf-indexing-bookmarks/"
-            ><span>Building a linked index and bookmarks</span
+            ><span>Creating a linked PDF index and bookmarks</span
             ><svg aria-hidden="true"><use href="#diagonal" /></svg
           ></a>
         </div>

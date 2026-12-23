@@ -129,9 +129,9 @@ if (guide) {
     <LandingHeader feature />
     <main id="main" class="frame guides">
       <nav class="guides-breadcrumb" aria-label="Breadcrumb">
-        <NuxtLink to="/">Home</NuxtLink>
+        <NuxtLink to="/" prefetch-on="interaction">Home</NuxtLink>
         <span aria-hidden="true">/</span>
-        <NuxtLink to="/guides/">Guides</NuxtLink>
+        <NuxtLink to="/guides/" prefetch-on="interaction">Guides</NuxtLink>
         <span aria-hidden="true">/</span>
         <span aria-current="page">{{ guide.title }}</span>
       </nav>

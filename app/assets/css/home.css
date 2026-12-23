@@ -279,7 +279,7 @@ html:has(.home-page) {
   display: flex;
   align-items: center;
   min-height: clamp(530px, 41.6vw, 708px);
-  padding-block: 64px;
+  padding-block: clamp(44px, 3.8vw, 64px);
 }
 .home-page .hero-photo {
   position: absolute;
@@ -314,15 +314,15 @@ html:has(.home-page) {
   text-wrap: balance;
 }
 .home-page h1 {
-  font-size: clamp(50px, 4.9vw, 78px);
+  font-size: min(4.1vw, 62px);
   font-weight: 640;
-  line-height: 1.09;
+  line-height: 1.12;
   letter-spacing: -0.04em;
 }
 .home-page h1 em {
   display: block;
   font:
-    italic 400 1.25em/1.06 'Source Serif 4',
+    italic 400 1em/1.18 'Source Serif 4',
     Georgia,
     serif;
   color: var(--aqua);
@@ -330,12 +330,19 @@ html:has(.home-page) {
 }
 .home-page .hero-text p {
   margin-top: 24px;
-  max-width: 28em;
+  max-width: 30em;
   font-size: clamp(17px, 1.3vw, 20px);
   line-height: 1.62;
   letter-spacing: -0.01em;
   color: #edf3fa;
   text-wrap: pretty;
+}
+.home-page .hero-text p a {
+  color: var(--aqua);
+  white-space: nowrap;
+}
+.home-page .hero-text p a:hover {
+  color: white;
 }
 .home-page .hero-text .actions {
   margin-top: clamp(30px, 2.6vw, 42px);
@@ -1523,9 +1530,6 @@ html:has(.home-page #demo[open]) {
     max-width: min(25em, 41vw);
     margin-top: 19px;
   }
-  .home-page h1 {
-    font-size: 5.15vw;
-  }
   .home-page .hero-text .button {
     font-size: 14px;
     min-height: 49px;
@@ -1734,7 +1738,8 @@ html:has(.home-page #demo[open]) {
   }
   .home-page .hero {
     background: #071c33;
-    --portrait: min(79vw, 390px);
+    /* Leave room for the headline, copy and trial button on short screens. */
+    --portrait: min(79vw, 390px, max(54vw, 100svh - 440px));
     padding-top: var(--portrait);
   }
   .home-page .hero-photo {
@@ -1760,8 +1765,7 @@ html:has(.home-page #demo[open]) {
     margin-inline: auto;
   }
   .home-page h1 {
-    font-size: clamp(35px, 10.1vw, 54px);
-    line-height: 1.07;
+    font-size: min(8.15vw, 52px);
   }
   .home-page .hero-text p {
     width: 100%;
@@ -1984,7 +1988,7 @@ html:has(.home-page #demo[open]) {
 @media (max-width: 600px) {
   /* The three faces are centred about half an image height right of the midpoint. */
   .home-page .hero-photo {
-    object-position: calc(50% - (var(--portrait) + 24px) * 0.51) center;
+    object-position: max(100%, 50% - (var(--portrait) + 24px) * 0.51) center;
   }
 }
 @media (max-width: 525px) {
@@ -2039,9 +2043,6 @@ html:has(.home-page #demo[open]) {
   }
 }
 @media (max-width: 359px) {
-  .home-page h1 {
-    font-size: 10vw;
-  }
   .home-page .hero-text .button {
     flex: 1 0 100%;
   }

@@ -103,7 +103,9 @@ async function submit() {
         autocomplete="current-password"
         required
       >
-        <NuxtLink class="portal-link ui-data-link" to="/forgot-password">Forgot password?</NuxtLink>
+        <NuxtLink class="portal-link ui-data-link" to="/forgot-password" prefetch-on="interaction"
+          >Forgot password?</NuxtLink
+        >
         <template #icon><LockKeyhole :size="18" /></template>
       </PortalAuthField>
       <p v-if="error" role="alert" class="portal-error">{{ error }}</p>
