@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import '~/assets/css/landing-footer.css'
 import { ArrowUpRight } from '@lucide/vue'
 import LandingFooterGroup from './LandingFooterGroup.vue'
 import features from '~~/content/features.json'

@@ -7,7 +7,7 @@ const steps = [
     description:
       'Import PDFs and scans. Choose the documents for your bundle and group them into parts.',
     icon: 'folder',
-    href: '/legal-document-management/',
+    href: '#matter-workspace',
   },
   {
     title: 'Prepare the pages',
@@ -20,7 +20,7 @@ const steps = [
     description:
       'Choose the starting page number. Generate a linked index and bookmarks for the bundle.',
     icon: 'index',
-    href: '#bundles',
+    href: '#automation',
   },
   {
     id: 'validation',
@@ -35,7 +35,7 @@ const steps = [
     description:
       'Save one PDF or separate volumes. Check the final files against the court’s filing requirements.',
     icon: 'download',
-    href: '#resources',
+    href: '#export',
   },
 ]
 </script>

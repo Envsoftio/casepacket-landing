@@ -39,23 +39,25 @@ for (const entry of await readdir(output, { recursive: true, withFileTypes: true
     `Unexpected speculative route or video download in ${file}`,
   )
 
-  const home = file === join(output, 'index.html')
-  const footer = html.match(
-    home
-      ? /<footer class="navy">[\s\S]*?<\/footer>/
-      : /<footer class="casepacket-footer">[\s\S]*?<\/footer>/,
-  )?.[0]
-  assert(
-    footer?.includes(home ? 'aria-labelledby="footer-features"' : 'aria-label="Feature links"'),
-    `Missing feature links in ${file}`,
-  )
+  const footer = html.match(/<footer class="navy">[\s\S]*?<\/footer>/)?.[0]
+  assert(footer?.includes('aria-labelledby="footer-features"'), `Missing feature links in ${file}`)
+  for (const { path } of [...settings.features, ...settings.facts.legalDocuments]) {
+    assert(footer.includes(`href="${path}"`), `Missing footer link to ${path} in ${file}`)
+  }
+  if (file !== join(output, 'index.html')) {
+    for (const anchor of ['pdf-engine', 'ocr', 'automation', 'workflow', 'faq']) {
+      assert(
+        footer.includes(`href="/#${anchor}"`),
+        `Missing footer shortcut to #${anchor} in ${file}`,
+      )
+    }
+  }
   assert.equal(footer.includes('href="/guides/"'), !staticExport, `Footer Guides link in ${file}`)
   const navigation = html.match(
     /<nav [^>]*aria-label="Main(?: navigation)?"[^>]*>[\s\S]*?<\/nav>/,
   )?.[0]
-  if (navigation || home) {
-    assert.equal(navigation?.includes('href="/guides/"'), !staticExport, `Guides menu in ${file}`)
-  }
+  assert(navigation, `Missing main navigation in ${file}`)
+  assert.equal(navigation.includes('href="/guides/"'), !staticExport, `Guides menu in ${file}`)
 
   const policy = documentPolicy(inlineScriptHashes(html), hasAnalytics)
   assert(html.includes(policy.replace("; frame-ancestors 'none'", '')), `HTML CSP in ${file}`)

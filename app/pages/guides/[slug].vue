@@ -2,6 +2,7 @@
 import { ChevronDown, Download, List } from '@lucide/vue'
 import features from '~~/content/features.json'
 import site from '~~/content/site.json'
+import { isGuideDocument } from '~~/shared/public-document-path.mjs'
 import {
   guideMatchesFeature,
   guideMarkdownPath,
@@ -9,16 +10,24 @@ import {
   isGuideSlug,
   type GuideResult,
 } from '~~/shared/guides'
-import '~/assets/css/guides.css'
 
-definePageMeta({ key: (route) => route.path })
+definePageMeta({ layout: 'guides', key: (route) => route.path })
 const route = useRoute()
 const slug = route.params.slug
 if (!isGuideSlug(slug))
   throw createError({ statusCode: 404, statusMessage: 'Guide not found', fatal: true })
 
-const { data, error } = await useFetch<GuideResult>('/api/guides/' + slug)
-if (error.value || !data.value) {
+const baseURL = useGuideOrigin()
+const { data, error } = await useFetch<GuideResult>('/api/guides/' + slug, {
+  baseURL,
+  timeout: baseURL ? 15000 : undefined,
+})
+const result = typeof data.value === 'object' ? data.value : null
+const article = result && 'guide' in result ? result.guide : undefined
+const guide = article?.html?.trim() ? resolveGuideImage(article, baseURL) : undefined
+const redirect = result && 'redirect' in result ? result.redirect : undefined
+const validRedirect = redirect && isGuideDocument(redirect) && redirect !== route.path
+if (error.value || (!guide && !validRedirect)) {
   const status = error.value?.statusCode === 404 ? 404 : 503
   throw createError({
     statusCode: status,
@@ -26,8 +35,8 @@ if (error.value || !data.value) {
     fatal: true,
   })
 }
-const guide = 'guide' in data.value ? data.value.guide : undefined
-const canonicalPath = 'redirect' in data.value ? data.value.redirect : guidePath(slug)
+const content = guide && guideArticleParts(guide, baseURL)
+const canonicalPath = validRedirect ? redirect : guidePath(slug)
 if (canonicalPath !== route.path) {
   await navigateTo(
     { path: canonicalPath, query: route.query, hash: route.hash },
@@ -125,125 +134,127 @@ if (guide) {
 </script>
 
 <template>
-  <div v-if="guide" class="casepacket-landing">
-    <LandingHeader feature />
-    <main id="main" class="frame guides">
-      <nav class="guides-breadcrumb" aria-label="Breadcrumb">
-        <NuxtLink to="/" prefetch-on="interaction">Home</NuxtLink>
-        <span aria-hidden="true">/</span>
-        <NuxtLink to="/guides/" prefetch-on="interaction">Guides</NuxtLink>
-        <span aria-hidden="true">/</span>
-        <span aria-current="page">{{ guide.title }}</span>
-      </nav>
-      <article class="guide-article">
-        <header class="guide-lead">
-          <div class="guides-intro">
-            <GuideCategory :guide="guide" />
-            <h1>{{ guide.title }}</h1>
-            <p v-if="guide.shortAnswer || guide.excerpt" class="guide-answer">
-              {{ guide.shortAnswer || guide.excerpt }}
+  <main v-if="guide" id="main" class="wrap guides guide-detail" tabindex="-1">
+    <nav class="guides-breadcrumb" aria-label="Breadcrumb">
+      <NuxtLink to="/" prefetch-on="interaction">Home</NuxtLink>
+      <span aria-hidden="true">/</span>
+      <NuxtLink to="/guides/" :external="!!baseURL" prefetch-on="interaction">Guides</NuxtLink>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">{{ guide.title }}</span>
+    </nav>
+    <article class="guide-article">
+      <header class="guide-lead">
+        <div class="guides-intro">
+          <GuideCategory :guide="guide" />
+          <h1>{{ guide.title }}</h1>
+          <p v-if="guide.shortAnswer || guide.excerpt" class="guide-answer">
+            {{ guide.shortAnswer || guide.excerpt }}
+          </p>
+          <div class="guide-byline">
+            <p v-for="author in authors" :key="author.name" class="guide-author">
+              <img
+                v-if="author.name.trim().toLowerCase() === 'riya'"
+                src="/brand/riya-avatar.svg"
+                alt=""
+                width="36"
+                height="36"
+              />
+              {{ author.name }}
             </p>
-            <div class="guide-byline">
-              <p v-for="author in authors" :key="author.name" class="guide-author">
-                <img
-                  v-if="author.name.trim().toLowerCase() === 'riya'"
-                  src="/brand/riya-avatar.svg"
-                  alt=""
-                  width="36"
-                  height="36"
-                />
-                {{ author.name }}
-              </p>
-              <p v-for="reviewer in reviewers" :key="reviewer.name">
-                Reviewed by {{ reviewer.name
-                }}<span v-if="reviewer.credentials.length">
-                  · {{ reviewer.credentials.join(', ') }}</span
-                >
-              </p>
-              <p v-if="guide.publishedAt" class="guide-meta">
-                Published
-                <time :datetime="guide.publishedAt">{{ formatGuideDate(guide.publishedAt) }}</time>
-              </p>
-              <p
-                v-if="
-                  guide.modifiedAt &&
-                  formatGuideDate(guide.modifiedAt) !== formatGuideDate(guide.publishedAt || '')
-                "
-                class="guide-meta"
+            <p v-for="reviewer in reviewers" :key="reviewer.name">
+              Reviewed by {{ reviewer.name
+              }}<span v-if="reviewer.credentials.length">
+                · {{ reviewer.credentials.join(', ') }}</span
               >
-                Updated
-                <time :datetime="guide.modifiedAt">{{ formatGuideDate(guide.modifiedAt) }}</time>
-              </p>
-              <p>{{ minutes }} min read</p>
-            </div>
-            <GuideTags :tags="guide.tagTerms" />
+            </p>
+            <p v-if="guide.publishedAt" class="guide-meta">
+              Published
+              <time :datetime="guide.publishedAt">{{ formatGuideDate(guide.publishedAt) }}</time>
+            </p>
+            <p
+              v-if="
+                guide.modifiedAt &&
+                formatGuideDate(guide.modifiedAt) !== formatGuideDate(guide.publishedAt || '')
+              "
+              class="guide-meta"
+            >
+              Updated
+              <time :datetime="guide.modifiedAt">{{ formatGuideDate(guide.modifiedAt) }}</time>
+            </p>
+            <p>{{ minutes }} min read</p>
           </div>
-          <figure v-if="guide.image" class="guide-hero">
-            <img
-              :src="guide.image.url"
-              fetchpriority="high"
-              :alt="guide.image.altText || ''"
-              :width="guide.image.width"
-              :height="guide.image.height"
-            />
-            <figcaption v-if="guide.image.caption">{{ guide.image.caption }}</figcaption>
-          </figure>
-        </header>
-        <div class="guide-reading">
-          <aside v-if="contents.length || guide.download" class="guide-tools">
-            <nav v-if="contents.length" class="guide-contents" aria-label="On this page">
-              <strong>On this page</strong>
-              <button
-                type="button"
-                aria-controls="guide-sections"
-                :aria-expanded="expanded"
-                @click="expanded = !expanded"
-              >
-                <List :size="18" aria-hidden="true" /> On this page
-                <ChevronDown :size="18" aria-hidden="true" />
-              </button>
-              <ul id="guide-sections" :class="{ expanded }">
-                <li v-for="heading in contents" :key="heading.id">
-                  <a
-                    :href="'#' + heading.id"
-                    :aria-current="active === heading.id ? 'location' : undefined"
-                    >{{ heading.text }}</a
-                  >
-                </li>
-              </ul>
-            </nav>
-            <p v-if="guide.download" class="guide-download">
-              <a
-                :href="'data:text/plain;charset=utf-8,' + encodeURIComponent(guide.download.text)"
-                :download="guide.slug + '-' + guide.download.kind + '.txt'"
-              >
-                <Download :size="16" aria-hidden="true" /> Download
-                {{ guide.download.kind === 'checklist' ? 'the checklist' : 'the reference table' }}
-                (TXT)
-              </a>
-            </p>
-          </aside>
-          <!-- SEOblog sanitizes the published article HTML before returning it. -->
-          <div class="guide-prose" v-html="guide.html" />
+          <GuideTags :tags="guide.tagTerms" />
         </div>
-      </article>
-      <section v-if="guide.related.length" class="guide-related" aria-labelledby="related-guides">
-        <h2 id="related-guides">Related guides</h2>
-        <ul>
-          <li v-for="related in guide.related" :key="related.slug">
-            <NuxtLink :to="guidePath(related.slug)" no-prefetch>{{ related.title }}</NuxtLink>
-          </li>
-        </ul>
-      </section>
-      <section v-if="relatedFeatures.length" class="guide-related" aria-labelledby="related-tools">
-        <h2 id="related-tools">Related CasePacket tools</h2>
-        <ul>
-          <li v-for="feature in relatedFeatures" :key="feature.path">
-            <NuxtLink :to="feature.path">{{ feature.breadcrumbName }}</NuxtLink>
-          </li>
-        </ul>
-      </section>
-    </main>
-    <LandingFooter />
-  </div>
+        <figure v-if="guide.image" class="guide-hero">
+          <img
+            :src="guide.image.url"
+            fetchpriority="high"
+            :alt="guide.image.altText || ''"
+            :width="guide.image.width"
+            :height="guide.image.height"
+          />
+          <figcaption v-if="guide.image.caption">{{ guide.image.caption }}</figcaption>
+        </figure>
+      </header>
+      <div class="guide-reading">
+        <aside v-if="contents.length || guide.download" class="guide-tools">
+          <nav v-if="contents.length" class="guide-contents" aria-label="On this page">
+            <strong>On this page</strong>
+            <button
+              type="button"
+              aria-controls="guide-sections"
+              :aria-expanded="expanded"
+              @click="expanded = !expanded"
+            >
+              <List :size="18" aria-hidden="true" /> On this page
+              <ChevronDown :size="18" aria-hidden="true" />
+            </button>
+            <ul id="guide-sections" :class="{ expanded }">
+              <li v-for="heading in contents" :key="heading.id">
+                <a
+                  :href="'#' + heading.id"
+                  :aria-current="active === heading.id ? 'location' : undefined"
+                  >{{ heading.text }}</a
+                >
+              </li>
+            </ul>
+          </nav>
+          <p v-if="guide.download" class="guide-download">
+            <a
+              :href="'data:text/plain;charset=utf-8,' + encodeURIComponent(guide.download.text)"
+              :download="guide.slug + '-' + guide.download.kind + '.txt'"
+            >
+              <Download :size="16" aria-hidden="true" /> Download
+              {{ guide.download.kind === 'checklist' ? 'the checklist' : 'the reference table' }}
+              (TXT)
+            </a>
+          </p>
+        </aside>
+        <!-- SEOblog sanitizes the published article HTML before returning it. -->
+        <div v-if="content" class="guide-copy">
+          <div class="guide-prose" v-html="content.before" />
+          <GuideTrial v-if="content.banner" :item="content.banner" />
+          <div v-if="content.after" class="guide-prose" v-html="content.after" />
+        </div>
+      </div>
+    </article>
+    <section v-if="guide.related.length" class="guide-related" aria-labelledby="related-guides">
+      <h2 id="related-guides">Related guides</h2>
+      <ul>
+        <li v-for="related in guide.related" :key="related.slug">
+          <NuxtLink :to="guidePath(related.slug)" :external="!!baseURL" no-prefetch>{{
+            related.title
+          }}</NuxtLink>
+        </li>
+      </ul>
+    </section>
+    <section v-if="relatedFeatures.length" class="guide-related" aria-labelledby="related-tools">
+      <h2 id="related-tools">Related CasePacket tools</h2>
+      <ul>
+        <li v-for="feature in relatedFeatures" :key="feature.path">
+          <NuxtLink :to="feature.path">{{ feature.breadcrumbName }}</NuxtLink>
+        </li>
+      </ul>
+    </section>
+  </main>
 </template>

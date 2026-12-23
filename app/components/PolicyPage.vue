@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { ArrowLeft } from '@lucide/vue'
-import LandingFooter from '~/components/landing/LandingFooter.vue'
 import { playMotion } from '~/composables/useMotion'
 import '~/assets/css/policy-page.css'
 import site from '~~/content/site.json'
@@ -70,28 +69,19 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="policy-page">
-    <a class="skip-link" href="#policy-content">Skip to policy</a>
-    <header class="policy-header">
-      <div class="frame policy-toolbar">
-        <NuxtLink to="/" no-prefetch aria-label="CasePacket home"
-          ><BrandLogo class="policy-logo"
-        /></NuxtLink>
-        <div class="policy-actions">
-          <NuxtLink to="/" no-prefetch class="ui-action-link policy-back">
-            <ArrowLeft :size="16" aria-hidden="true" />
-            <span>Back to CasePacket</span>
-          </NuxtLink>
-          <ThemeToggle />
-        </div>
-      </div>
+  <LandingInterior policy>
+    <main id="policy-content" class="policy-reading" tabindex="-1">
       <div class="policy-progress" aria-hidden="true" />
-    </header>
-    <main id="policy-content" class="frame policy-reading">
-      <div class="policy-title">
-        <h1>{{ title }}</h1>
-      </div>
-      <div class="policy-reading-grid">
+      <header class="policy-title navy">
+        <div class="wrap">
+          <NuxtLink to="/" no-prefetch class="inner-crumb policy-back">
+            <ArrowLeft :size="16" aria-hidden="true" />
+            Back to CasePacket
+          </NuxtLink>
+          <h1>{{ title }}</h1>
+        </div>
+      </header>
+      <div class="wrap policy-reading-grid">
         <nav ref="contentsNav" class="policy-toc" aria-label="On this page">
           <p>On this page</p>
           <ol>
@@ -109,6 +99,5 @@ onBeforeUnmount(() => {
         <article class="policy-prose" v-html="html" />
       </div>
     </main>
-    <LandingFooter />
-  </div>
+  </LandingInterior>
 </template>

@@ -153,7 +153,12 @@ for (const { path: route, slug, title, description, markdownPath } of pages) {
   if (feature) {
     const copy = featureCopy[route]
     assert(homepageHtml.includes(`href="${route}"`), `Homepage link missing for ${route}`)
-    assert(html.includes(escapeXml(copy.heading)), `Missing SSR feature heading on ${route}`)
+    const heading = html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)?.[1]
+    assert.equal(
+      heading?.replace(/<[^>]+>/g, ''),
+      escapeXml(copy.heading),
+      `Incorrect SSR heading on ${route}`,
+    )
     assert(html.includes('aria-label="Breadcrumb"') && html.includes('aria-current="page"'))
     const breadcrumbs = readStructuredData(head, route)
     assert.equal(breadcrumbs['@type'], 'BreadcrumbList')
@@ -301,19 +306,39 @@ for (const [, hash] of home.matchAll(/<a\b[^>]*\bhref="\/?#([^"]+)"/g)) {
 }
 const header = home.match(/<header\b[\s\S]*?<\/header>/)?.[0]
 assert(header?.includes('href="/sign-up"') && header.includes('href="/sign-in"'))
+assert.match(
+  header,
+  /<button\b[^>]*aria-label="Switch color theme"/,
+  'Missing homepage theme switcher',
+)
 assert(home.includes('href="/portal"') && home.includes('href="#main"'))
 const features = ['bundles', 'pdf-tools', 'ocr', 'local-ai', 'security']
 const practices = ['advocates', 'chambers', 'firms']
+// Published navigation fragments can point inside a tab rather than to its button.
 for (const id of [
-  ...features,
+  'bundles',
+  'pdf-engine',
+  'ocr',
+  'local-ai',
+  'local-processing',
   ...practices,
-  'pagination',
+  'automation',
   'bookmarks',
   'workflow',
   'resources',
   'faq',
 ]) {
   assert(header.includes(`href="#${id}"`), `Missing navigation link to #${id}`)
+}
+const workflow = home.match(/<section id="workflow"[\s\S]*?<\/section>/)?.[0]
+assert(workflow)
+assert.deepEqual(
+  [...workflow.matchAll(/<a\b[^>]*href="([^"]+)"/g)].map((match) => match[1]),
+  ['#matter-workspace', '#ocr', '#automation', '#bookmarks', '#export'],
+)
+const footer = home.match(/<footer\b[\s\S]*?<\/footer>/)?.[0]
+for (const href of ['/#top', '/#workflow', '/#faq', '#local-processing']) {
+  assert(footer?.includes(`href="${href}"`), `Missing homepage footer link to ${href}`)
 }
 for (const id of [...features, ...practices]) {
   const button = home.match(new RegExp(`<button\\b[^>]*id="${id}"[^>]*>`))?.[0]

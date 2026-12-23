@@ -2,6 +2,8 @@
 import site from '~~/content/site.json'
 import supportEmail from '~/data/support-contact'
 
+const { innerPage } = defineProps<{ innerPage?: boolean }>()
+const home = computed(() => (innerPage ? '/' : ''))
 const { guidesEnabled } = useAppConfig()
 const pageMotionPaused = useState('home-motion-paused', () => false)
 const publisherLink = new URL(site.publisher.url)
@@ -15,7 +17,7 @@ publisherLink.searchParams.set('utm_campaign', 'brand_attribution')
     <div class="wrap">
       <div class="footer-cols">
         <div class="footer-intro">
-          <a class="brand" href="#top" aria-label="CasePacket home">
+          <a class="brand" href="/#top" aria-label="CasePacket home">
             <img
               src="/brand/casepacket-wordmark-dark.svg"
               width="1426"
@@ -45,9 +47,14 @@ publisherLink.searchParams.set('utm_campaign', 'brand_attribution')
           <NuxtLink class="ui-data-link" to="/legal-document-management/" no-prefetch
             >Matter management</NuxtLink
           >
-          <a class="ui-data-link" href="#workflow">How it works</a>
-          <a class="ui-data-link" href="#teams">Who it’s for</a>
-          <a class="ui-data-link" href="#security">Document security</a>
+          <template v-if="innerPage">
+            <a class="ui-data-link" href="/#pdf-engine">PDF tools</a>
+            <a class="ui-data-link" href="/#ocr">Scanned pages &amp; OCR</a>
+            <a class="ui-data-link" href="/#automation">Bundle indexing</a>
+          </template>
+          <a class="ui-data-link" href="/#workflow">How it works</a>
+          <a class="ui-data-link" :href="home + '#teams'">Who it’s for</a>
+          <a class="ui-data-link" :href="home + '#local-processing'">Document security</a>
         </div>
         <div role="navigation" aria-labelledby="footer-features">
           <h3 id="footer-features">Features</h3>
@@ -72,11 +79,11 @@ publisherLink.searchParams.set('utm_campaign', 'brand_attribution')
         </div>
         <div role="navigation" aria-labelledby="footer-resources">
           <h3 id="footer-resources">Resources</h3>
-          <a class="ui-data-link" href="#resources">Guides and examples</a>
+          <a class="ui-data-link" :href="home + '#resources'">Guides and examples</a>
           <NuxtLink class="ui-data-link" v-if="guidesEnabled" to="/guides/" no-prefetch
             >Guides</NuxtLink
           >
-          <a class="ui-data-link" href="#faq">FAQ</a>
+          <a class="ui-data-link" href="/#faq">FAQ</a>
           <a
             class="ui-data-link"
             href="/home/CasePacket-sample-bundle.pdf"
@@ -87,6 +94,7 @@ publisherLink.searchParams.set('utm_campaign', 'brand_attribution')
           <a class="ui-data-link" href="/portal" rel="noreferrer">Account portal</a>
           <a class="ui-data-link" :href="`mailto:${supportEmail}`">Contact support</a>
           <button
+            v-if="!innerPage"
             class="home-motion-control"
             type="button"
             @click="pageMotionPaused = !pageMotionPaused"

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import '~/assets/css/landing-shell.css'
 import '~/assets/css/home.css'
 import LandingFeatures from '~/components/landing/LandingFeatures.vue'
 import LandingPractice from '~/components/landing/LandingPractice.vue'

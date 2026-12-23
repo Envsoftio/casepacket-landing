@@ -2,6 +2,8 @@
 import LandingTrialLink from '~/components/landing/LandingTrialLink.vue'
 import supportEmail from '~/data/support-contact'
 
+const { innerPage } = defineProps<{ innerPage?: boolean }>()
+const home = computed(() => (innerPage ? '/' : ''))
 const { guidesEnabled } = useAppConfig()
 const mast = useTemplateRef('mast')
 const toggle = useTemplateRef('toggle')
@@ -67,14 +69,10 @@ onBeforeUnmount(() => listeners?.abort())
 <template>
   <header ref="mast" class="mast" :class="{ expanded }">
     <div class="wrap mast-inner">
-      <a class="brand" href="#top" aria-label="CasePacket home">
-        <img
-          src="/brand/casepacket-wordmark-light.svg"
-          width="1431"
-          height="307"
-          alt="CasePacket"
-        />
+      <a class="brand" :href="innerPage ? '/' : '#top'" aria-label="CasePacket home">
+        <BrandLogo />
       </a>
+      <ThemeToggle />
       <button
         ref="toggle"
         type="button"
@@ -96,37 +94,38 @@ onBeforeUnmount(() => listeners?.abort())
               Product <svg aria-hidden="true"><use href="#down" /></svg>
             </summary>
             <div class="dropdown">
-              <a href="#bundles">Court bundles</a>
-              <a href="#pdf-tools">PDF editing</a>
-              <a href="#ocr">OCR and search</a>
-              <a href="#local-ai">Local AI review</a>
-              <a href="#pagination">Automatic pagination</a>
-              <a href="#bookmarks">Indexing and bookmarks</a>
+              <a v-if="innerPage" href="/#product">Product overview</a>
+              <a :href="home + '#bundles'">Court bundles</a>
+              <a :href="home + '#pdf-engine'">PDF editing</a>
+              <a :href="home + '#ocr'">OCR and search</a>
+              <a :href="home + '#local-ai'">Local AI review</a>
+              <a :href="home + '#automation'">Automatic pagination</a>
+              <a :href="home + '#bookmarks'">Indexing and bookmarks</a>
             </div>
           </details>
-          <a href="#workflow">How it works</a>
+          <a :href="home + '#workflow'">How it works</a>
           <details class="drop" name="home-navigation">
             <summary>
               Who it’s for <svg aria-hidden="true"><use href="#down" /></svg>
             </summary>
             <div class="dropdown">
-              <a href="#advocates">Independent advocates</a>
-              <a href="#chambers">Chambers</a>
-              <a href="#firms">Law firms</a>
+              <a :href="home + '#advocates'">Independent advocates</a>
+              <a :href="home + '#chambers'">Chambers</a>
+              <a :href="home + '#firms'">Law firms</a>
             </div>
           </details>
-          <a href="#security">Security</a>
+          <a :href="home + '#local-processing'">Security</a>
           <details class="drop" name="home-navigation">
             <summary>
               Resources <svg aria-hidden="true"><use href="#down" /></svg>
             </summary>
             <div class="dropdown">
-              <a href="#resources">Guides and examples</a>
+              <a :href="home + '#resources'">Guides and examples</a>
               <NuxtLink v-if="guidesEnabled" to="/guides/" no-prefetch>Guides</NuxtLink>
               <a href="/home/CasePacket-sample-bundle.pdf" download="CasePacket-sample-bundle.pdf">
                 Sample bundle PDF <svg aria-hidden="true"><use href="#download" /></svg>
               </a>
-              <a href="#faq">Frequently asked questions</a>
+              <a :href="home + '#faq'">Frequently asked questions</a>
               <a :href="`mailto:${supportEmail}`">Contact support</a>
             </div>
           </details>

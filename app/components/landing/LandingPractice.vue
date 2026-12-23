@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tabDestination } from '~/utils/tabNavigation'
+import { useFeatureTour } from '~/composables/useFeatureTour'
 
 const practices = [
   {
@@ -36,29 +36,13 @@ const practices = [
     alt: 'Three members of a law firm discussing case papers at a meeting',
   },
 ]
-const current = ref(0)
-const direction = ref(1)
-const tabs = useTemplateRef('tabs')
-const interactive = ref(false)
-onMounted(() => {
-  interactive.value = true
-})
 
-function select(index: number, focus = false) {
-  if (index !== current.value) direction.value = Math.sign(index - current.value)
-  current.value = index
-  if (focus) tabs.value?.[index]?.focus({ preventScroll: true })
-}
-
-function move(event: KeyboardEvent, index: number) {
-  const next = tabDestination(event, index, practices.length)
-  if (next !== undefined) select(next, true)
-}
+const { live, current, direction, seek, onTabKey, revealControl } = useFeatureTour(practices.length)
 
 function navigate(hash: string, focus: boolean) {
-  const index = practices.findIndex(({ id }) => '#' + id === hash)
+  const index = practices.findIndex(({ id }) => hash === '#' + id || hash === '#' + id + '-panel')
   if (index < 0) return false
-  select(index, focus)
+  seek(index, focus)
   return true
 }
 defineExpose({ navigate })
@@ -72,41 +56,59 @@ defineExpose({ navigate })
     :style="{ '--direction': direction }"
   >
     <h2 id="teams-heading">Court bundle software for your practice</h2>
-    <div class="tabs team-tabs" role="tablist" aria-label="Type of practice">
-      <button
-        v-for="({ id, label }, index) in practices"
-        :id="id"
-        :key="id"
-        ref="tabs"
-        type="button"
-        role="tab"
-        :disabled="!interactive"
-        :aria-controls="id + '-panel'"
-        :aria-selected="index === current"
-        :tabindex="index === current ? 0 : -1"
-        @click="select(index)"
-        @keydown="move($event, index)"
-      >
-        {{ label }}
-      </button>
-    </div>
     <div
-      v-for="(practice, index) in practices"
-      :id="practice.id + '-panel'"
-      :key="practice.id"
-      class="team-panel navy"
-      role="tabpanel"
-      :aria-labelledby="practice.id"
-      :hidden="index !== current"
+      ref="track"
+      class="feature-track"
+      :class="{ 'is-live': live }"
+      :style="{ '--count': practices.length }"
     >
-      <div>
-        <h3>{{ practice.title }}</h3>
-        <p>{{ practice.description }}</p>
-        <a class="text-link ui-data-link" :href="practice.link">
-          {{ practice.action }} <svg aria-hidden="true"><use href="#arrow" /></svg>
-        </a>
+      <div ref="frame" class="feature-frame">
+        <a class="skip-tour" href="#resources">Skip practice tour</a>
+        <div ref="bar" class="tabs team-tabs" role="tablist" aria-label="Type of practice">
+          <button
+            v-for="({ id, label }, index) in practices"
+            :id="id"
+            :key="id"
+            type="button"
+            role="tab"
+            :disabled="!live"
+            :aria-controls="id + '-panel'"
+            :aria-selected="index === current"
+            :tabindex="index === current ? 0 : -1"
+            @click="seek(index)"
+            @keydown="onTabKey($event, index)"
+          >
+            {{ label }}
+          </button>
+          <span ref="meter" class="tab-meter" aria-hidden="true"></span>
+        </div>
+        <div ref="tour" class="team-panels" @focusin="revealControl">
+          <div
+            v-for="(practice, index) in practices"
+            :id="practice.id + '-panel'"
+            :key="practice.id"
+            class="team-panel navy"
+            role="tabpanel"
+            :aria-labelledby="practice.id"
+            :hidden="index !== current"
+          >
+            <div>
+              <h3>{{ practice.title }}</h3>
+              <p>{{ practice.description }}</p>
+              <a class="text-link ui-data-link" :href="practice.link">
+                {{ practice.action }} <svg aria-hidden="true"><use href="#arrow" /></svg>
+              </a>
+            </div>
+            <img
+              :src="practice.photo"
+              :alt="practice.alt"
+              width="1200"
+              height="900"
+              loading="lazy"
+            />
+          </div>
+        </div>
       </div>
-      <img :src="practice.photo" :alt="practice.alt" width="1200" height="900" loading="lazy" />
     </div>
   </section>
 </template>
