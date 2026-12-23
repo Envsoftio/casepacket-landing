@@ -5,7 +5,6 @@ import supportEmail from '~/data/support-contact'
 const { innerPage } = defineProps<{ innerPage?: boolean }>()
 const home = computed(() => (innerPage ? '/' : ''))
 const { guidesEnabled } = useAppConfig()
-const pageMotionPaused = useState('home-motion-paused', () => false)
 const publisherLink = new URL(site.publisher.url)
 publisherLink.searchParams.set('utm_source', 'casepacket')
 publisherLink.searchParams.set('utm_medium', 'footer')
@@ -84,23 +83,8 @@ publisherLink.searchParams.set('utm_campaign', 'brand_attribution')
             >Guides</NuxtLink
           >
           <a class="ui-data-link" href="/#faq">FAQ</a>
-          <a
-            class="ui-data-link"
-            href="/home/CasePacket-sample-bundle.pdf"
-            download="CasePacket-sample-bundle.pdf"
-          >
-            Sample PDF bundle
-          </a>
           <a class="ui-data-link" href="/portal" rel="noreferrer">Account portal</a>
           <a class="ui-data-link" :href="`mailto:${supportEmail}`">Contact support</a>
-          <button
-            v-if="!innerPage"
-            class="home-motion-control"
-            type="button"
-            @click="pageMotionPaused = !pageMotionPaused"
-          >
-            {{ pageMotionPaused ? 'Resume animations' : 'Pause animations' }}
-          </button>
         </div>
       </div>
       <div class="legal">

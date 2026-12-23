@@ -1,5 +1,4 @@
 export function useHomeMotion(page: Readonly<Ref<HTMLElement | null>>) {
-  const paused = useState('home-motion-paused', () => false)
   let arrivals: IntersectionObserver | undefined
 
   onMounted(() => {
@@ -11,7 +10,7 @@ export function useHomeMotion(page: Readonly<Ref<HTMLElement | null>>) {
         for (const { target, isIntersecting } of entries) {
           if (!isIntersecting) continue
           arrivals?.unobserve(target)
-          if (paused.value || reduced.matches || target.contains(document.activeElement)) continue
+          if (reduced.matches || target.contains(document.activeElement)) continue
           if (target instanceof HTMLLIElement) {
             target.style.setProperty('--delay', delay + 'ms')
             delay += 68
@@ -27,5 +26,4 @@ export function useHomeMotion(page: Readonly<Ref<HTMLElement | null>>) {
   })
 
   onBeforeUnmount(() => arrivals?.disconnect())
-  return paused
 }

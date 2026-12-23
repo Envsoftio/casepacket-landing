@@ -1644,21 +1644,9 @@ html:has(.home-page #demo[open]) {
   }
 }
 
-html:has(.home-page[data-motion-paused]) {
-  scroll-behavior: auto;
-}
-.home-page[data-motion-paused] *,
-.home-page[data-motion-paused] *::before,
-.home-page[data-motion-paused] *::after,
-.home-page[data-motion-paused] #demo::backdrop {
-  transition: none !important;
-  animation: none !important;
-}
-
 /* Static reading order for the same server-rendered panels without JavaScript. */
 @media (scripting: none) {
-  .home-page
-    :is(.hamburger, .watch, .demo-preview, .home-motion-control, #add-pages, #bundles-panel .tip) {
+  .home-page :is(.hamburger, .watch, .demo-preview, #add-pages, #bundles-panel .tip) {
     display: none;
   }
   .home-page .feature-frame,
@@ -1728,5 +1716,81 @@ html:has(.home-page[data-motion-paused]) {
   }
   .home-page :is(#security, #security-panel, .vault-stage) {
     order: 4;
+  }
+}
+/* Warm paper and copper for the homepage only. */
+html[data-theme='dark'] .home-page:not(.inner-page) {
+  --bg: #191715;
+  --bg-subtle: #211f1c;
+  --surface: #282521;
+  --surface-raised: #332e29;
+  --border: #48413a;
+  --border-strong: #77695c;
+  --text: #fff8ee;
+  --text-muted: #d6cbbf;
+  --text-subtle: #bdafa1;
+  --brand: #ffb780;
+  --brand-hover: #ffd1a8;
+  --brand-contrast: #26170e;
+  --brand-soft: #523323;
+  --brand-backdrop-light: #453125;
+  --info-soft: #3c3027;
+  --navy: #12100f;
+  --night-rule: #463c34;
+  --blue: #b64c21;
+  --aqua: #ffc08b;
+
+  & ::selection {
+    background: var(--aqua);
+  }
+  & .hero {
+    background: var(--navy);
+  }
+  & .hero-photo {
+    filter: grayscale(0.85) sepia(0.28);
+  }
+  & .hero::before {
+    background: linear-gradient(90deg, #12100ffa, #12100fe6 30%, #12100fb3 44%, transparent 68%);
+  }
+  @media (max-width: 760px) {
+    & .hero::before {
+      background: linear-gradient(0deg, var(--navy), #12100fd9 10%, transparent 52%);
+    }
+  }
+  & .hero-text,
+  & .hero-text p {
+    color: var(--text);
+  }
+  & :is(.availability, .availability svg, .team-panel p, .sample-link p) {
+    color: var(--text-muted);
+  }
+  & .solid,
+  & .demo-preview svg {
+    background: var(--brand);
+    color: var(--brand-contrast);
+  }
+  & .solid:hover,
+  & .demo-preview:hover svg {
+    background: var(--brand-hover);
+  }
+  & .feature-tabs button::after {
+    background: var(--brand);
+  }
+  & .file-title,
+  & .sample-link {
+    background: var(--brand-backdrop-light);
+  }
+}
+
+/* Keep the advocates in frame as the title settles. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .home-page .hero-photo {
+    transform-origin: 80% 25%;
+    animation: courthouse-arrival 1.35s var(--move);
+  }
+  @keyframes courthouse-arrival {
+    from {
+      transform: scale(1.065);
+    }
   }
 }

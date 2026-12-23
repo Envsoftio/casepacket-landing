@@ -14,7 +14,7 @@ const features = useTemplateRef('features')
 const practice = useTemplateRef('practice')
 const demo = useTemplateRef('demo')
 const followLink = useHomeNavigation(features, practice)
-const paused = useHomeMotion(page)
+useHomeMotion(page)
 
 const { homepage, name, language } = site
 useSiteSeo(homepage, { marketing: true })
@@ -107,13 +107,7 @@ useHead({
 </script>
 
 <template>
-  <div
-    id="top"
-    ref="page"
-    class="home-page"
-    :data-motion-paused="paused || undefined"
-    @click="followLink"
-  >
+  <div id="top" ref="page" class="home-page" @click="followLink">
     <a href="#main" class="skip">Skip to content</a>
     <LandingSymbols />
     <LandingHomeHeader />

@@ -273,13 +273,7 @@ html[data-theme='dark'] .home-page {
 .home-page .legal a {
   color: inherit;
 }
-.home-page .home-motion-control {
-  text-align: left;
-  color: #d5dcea;
-}
-.home-page .home-motion-control:hover {
-  color: white;
-} /* The courthouse photograph spans the opening, including the text area. */
+/* The courthouse photograph spans the opening, including the text area. */
 .home-page .hero {
   position: relative;
   isolation: isolate;
@@ -852,9 +846,6 @@ html[data-theme='dark'] .home-page {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .home-page .home-motion-control {
-    display: none;
-  }
   .home-page #demo::backdrop {
     transition: none !important;
   }
