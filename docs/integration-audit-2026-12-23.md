@@ -2,6 +2,18 @@
 
 23 December 2026 · Branch `feature/homepage-redesign`
 
+## Comparison with current main
+
+The earlier baseline below predates the merge of `main` at `c99a786`. This check used separate local Nuxt production builds of that commit and the combined redesign from `abd4b8c` and `603fca0`, including the link changes in this update. Both servers used temporary databases and the configured Guides CMS.
+
+- **Page destinations.** Compared the rendered links on the homepage, eight feature pages, three policies, the Guides listing, all six articles and six account entry pages. Each page retained every distinct destination from its counterpart on main after resolving relative URLs. All 156 internal destinations passed, including 116 with fragments and the signed-out portal redirect. All 23 public aliases returned 301 and preserved a test campaign query.
+- **Guides.** The six article bodies contain 24 CasePacket links across six feature pages. The renderer now keeps those links on the current deployment. All six article pages, detail API responses and Markdown versions returned 200. Each article included its feature banner, and the sitemap contained all six article URLs. All 11 distinct external citations returned HTTP 200 or 206 after one retry. This checks availability only. The standalone static export still excludes CMS routes and their navigation.
+- **Backend.** All 39 page files remain. All 67 API handler files are byte-identical to main. The compiled routes match for 38 GET handlers, 23 POST handlers, six dispatchers and the additional early-access function. Early access adds Linux support and a development preview. These checks cover registration of the routes. They do not exercise every authenticated operation.
+- **Browser.** Headless Chrome on loopback at 1440 × 850 and 390 × 850 with reduced motion followed a body link from every guide, exercised the product overview, grouping and bundle check shortcuts by keyboard and tested the early-access form with an intercepted response. Intercepted sign-in, personal signup and organisation signup requests matched main in URL, method, field names and applicable callback. The run created no real accounts or registrations.
+- **Build.** Type checking, all 215 tests, the production build, static generation, 13 heading checks and static verification passed. Static generation warns about the two conditional Guides links because that build omits the server routes.
+
+## Earlier audit
+
 **The local development site now displays the published Guides.** The initial audit below found no local CMS connection on either revision and restored ten homepage link targets. The subsequent Guides work changed the listing and article layouts at the user's request. The original screenshots, build measurements and Lighthouse results below predate that work.
 
 ## Guides follow-up

@@ -316,6 +316,9 @@ const features = ['bundles', 'pdf-tools', 'ocr', 'local-ai', 'security']
 const practices = ['advocates', 'chambers', 'firms']
 // Published navigation fragments can point inside a tab rather than to its button.
 for (const id of [
+  'product',
+  'collation',
+  'validation',
   'bundles',
   'pdf-engine',
   'ocr',

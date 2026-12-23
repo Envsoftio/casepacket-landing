@@ -136,7 +136,7 @@ async function submit() {
           : 'Start your free 7-day trial. No payment details needed.'
       }}
     </p>
-    <p v-if="checkingInvitation" class="mt-6" role="status">Checking invitationâ€¦</p>
+    <p v-if="checkingInvitation" class="mt-6" role="status">Checking invitation…</p>
     <p
       v-if="invited && !checkingInvitation && !activeInvitation"
       class="portal-error mt-6"
@@ -208,8 +208,8 @@ async function submit() {
           <div class="auth-field-control">
             <select id="signup-team-size" v-model="teamSize" class="portal-input" required>
               <option value="" disabled>Choose a team size</option>
-              <option value="2-3">2â€“3</option>
-              <option value="4-10">4â€“10</option>
+              <option value="2-3">2–3</option>
+              <option value="4-10">4–10</option>
               <option value="11+">More than 10</option>
             </select>
             <ChevronDown class="chevron" aria-hidden="true" />
@@ -276,7 +276,7 @@ async function submit() {
       >
         {{
           busy
-            ? 'Creating accountâ€¦'
+            ? 'Creating account…'
             : invited
               ? `Create account and join ${invitation?.firmName}`
               : 'Create account'

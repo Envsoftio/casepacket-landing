@@ -42,6 +42,18 @@ test('published guide tags lead to the relevant features with either tag spellin
   }
 })
 
+test('each saved guide banner points to a published feature page', async () => {
+  const { features } = resolveSiteConfig({})
+  const paths = new Set(features.map(({ path }) => path))
+  const banners = JSON.parse(
+    await readFile(join(PROJECT_ROOT, 'content/guide-banners.json'), 'utf8'),
+  )
+  for (const [slug, { href }] of Object.entries(banners)) {
+    assert.ok(isGuideSlug(slug), slug)
+    assert.ok(paths.has(href), `Missing feature page for ${slug}: ${href}`)
+  }
+})
+
 test('production homepage metadata targets advocates and law firms with one branded preview', () => {
   const config = resolveSiteConfig({ CONTEXT: 'production' })
   const { homepage, language, socialImage } = config.facts

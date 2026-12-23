@@ -94,8 +94,9 @@ onBeforeUnmount(() => listeners?.abort())
               Product <svg aria-hidden="true"><use href="#down" /></svg>
             </summary>
             <div class="dropdown">
-              <a v-if="innerPage" href="/#product">Product overview</a>
+              <a :href="home + '#product'">Product overview</a>
               <a :href="home + '#bundles'">Court bundles</a>
+              <a :href="home + '#collation'">Group documents</a>
               <a :href="home + '#pdf-engine'">PDF editing</a>
               <a :href="home + '#ocr'">OCR and search</a>
               <a :href="home + '#local-ai'">Local AI review</a>
@@ -120,6 +121,7 @@ onBeforeUnmount(() => listeners?.abort())
               Resources <svg aria-hidden="true"><use href="#down" /></svg>
             </summary>
             <div class="dropdown">
+              <a :href="home + '#validation'">Check the bundle</a>
               <a :href="home + '#resources'">Guides and examples</a>
               <NuxtLink v-if="guidesEnabled" to="/guides/" no-prefetch>Guides</NuxtLink>
               <a href="/home/CasePacket-sample-bundle.pdf" download="CasePacket-sample-bundle.pdf">
