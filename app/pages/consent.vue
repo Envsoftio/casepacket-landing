@@ -70,7 +70,7 @@ async function decide(accept: boolean) {
             <strong class="block wrap-anywhere">{{ request.accountEmail }}</strong>
             <button
               type="button"
-              class="portal-link mt-1 underline underline-offset-2 disabled:opacity-50"
+              class="portal-link mt-1 disabled:opacity-50"
               :disabled="busy"
               @click="switchAccount"
             >
