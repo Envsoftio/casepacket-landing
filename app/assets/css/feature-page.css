@@ -20,6 +20,79 @@
 .inner-page .feature-page .hero::before {
   background: linear-gradient(90deg, var(--navy) 46%, #071d38eb 50%, transparent 68%);
 }
+/* Keep the index clear of the fade and page 7 in frame on wide displays. */
+.feature-page .pagination-hero .hero-photo {
+  width: 53%;
+  object-position: 18% top;
+}
+.inner-page .feature-page .hero.pagination-hero::before {
+  background: linear-gradient(90deg, var(--navy) 47%, #071d38b3 49%, transparent 52%);
+}
+/* Keep the PDF search field inside the frame as the hero changes height. */
+.feature-page .hero.ocr-hero .hero-photo {
+  object-position: right top;
+}
+.inner-page .feature-page .hero.ocr-hero::before {
+  background: linear-gradient(90deg, var(--navy) 46%, #071d38cc 49%, transparent 57%);
+}
+/* Keep the printed index at the bottom and the bookmark panel clear of the fade. */
+.feature-page .hero.indexing-hero .hero-photo {
+  top: auto;
+  max-width: 990px;
+  max-height: 42vw;
+  object-position: 90% center;
+}
+.inner-page .feature-page .hero.indexing-hero::before {
+  left: auto;
+  width: min(54%, 990px);
+  background: linear-gradient(90deg, #061c34, #061c34b3 5%, transparent 16%);
+}
+.feature-page .hero.chronology-hero .hero-photo,
+.feature-page .hero.compression-hero .hero-photo {
+  max-width: 960px;
+  object-position: 62% 35%;
+}
+@media (min-width: 761px) {
+  .feature-page .review-hero .hero-photo {
+    max-width: 960px;
+    max-height: 41vw;
+    object-position: 24% 60%;
+  }
+  .inner-page .feature-page .hero.review-hero::before,
+  .inner-page .feature-page .hero.compression-hero::before {
+    left: auto;
+    width: min(54%, 960px);
+    background: linear-gradient(90deg, #061c34, #071d38cc 6%, transparent 20%);
+  }
+  .inner-page .feature-page .hero.chronology-hero::before {
+    left: auto;
+    width: min(54%, 960px);
+    background: linear-gradient(90deg, #061c34, #071d38eb 7%, transparent 27%);
+  }
+}
+@media (max-width: 1280px) {
+  .feature-page .indexing-hero .hero-photo {
+    mask-image: linear-gradient(transparent, black 10%);
+  }
+}
+@media (min-width: 761px) and (max-width: 1190px) {
+  .feature-page .review-hero .hero-photo {
+    mask-image: linear-gradient(black 90%, transparent);
+  }
+  .feature-page .hero.compression-hero .hero-photo {
+    max-height: 39vw;
+    object-position: 78% 35%;
+  }
+  .feature-page .chronology-hero .hero-photo {
+    max-height: 42vw;
+  }
+  .feature-page .ocr-hero .hero-photo {
+    max-height: 36vw;
+  }
+  .feature-page .pagination-hero .hero-photo {
+    max-height: 39vw;
+  }
+}
 .feature-page .feature-action,
 .feature-related-link {
   display: inline-flex;
@@ -222,6 +295,44 @@
   }
   .inner-page .feature-page .hero::before {
     background: linear-gradient(0deg, #071c33, #071c33cc 10%, transparent 48%);
+  }
+  .feature-page .pagination-hero .hero-photo {
+    object-position: 45% 12%;
+  }
+  .inner-page .feature-page .hero.pagination-hero::before {
+    background: linear-gradient(0deg, #071c33 9%, transparent 28%);
+  }
+  .inner-page .feature-page .hero.ocr-hero::before {
+    background: linear-gradient(0deg, #071c33 9%, transparent 34%);
+  }
+  .inner-page .feature-page .hero.review-hero {
+    --portrait: 66vw;
+    padding-top: 72vw;
+  }
+  .inner-page .feature-page .hero.review-hero::before {
+    background: linear-gradient(0deg, #071c33, transparent 13%);
+  }
+  .inner-page .feature-page .hero.chronology-hero::before {
+    background: linear-gradient(0deg, #071c33 9%, transparent 26%);
+  }
+  .feature-page .hero.compression-hero .hero-photo {
+    object-position: 78% 16%;
+  }
+  .inner-page .feature-page .hero.compression-hero::before {
+    background: linear-gradient(0deg, #071c33 9%, transparent 29%);
+  }
+  .inner-page .feature-page .hero.indexing-hero {
+    display: flex;
+    flex-direction: column-reverse;
+    padding-top: 32px;
+  }
+  .feature-page .hero.indexing-hero .hero-photo {
+    position: static;
+    height: 78vw;
+    max-height: none;
+  }
+  .inner-page .feature-page .hero.indexing-hero::before {
+    content: none;
   }
   .feature-page .hero h1 {
     font-size: clamp(30px, 8.5vw, 46px);
