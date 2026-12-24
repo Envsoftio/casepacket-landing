@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { ArrowRight, LockKeyhole } from '@lucide/vue'
 import { FormRoot } from 'reka-ui'
 import { authClient } from '~~/lib/auth-client'
-definePageMeta({ layout: false })
+definePageMeta({ layout: 'account-access', viewTransition: false })
 usePrivatePageSeo('Choose password', 'Set a new password for your CasePacket account.')
 const token = String(useRoute().query.token || '')
 const password = ref('')
@@ -25,17 +26,16 @@ async function submit() {
 }
 </script>
 <template>
-  <PortalAuthShell>
-    <p class="portal-eyebrow">Account recovery</p>
-    <h1 class="portal-auth-title">Choose a new password</h1>
+  <div class="panel-content">
+    <h1 id="account-heading" tabindex="-1">Choose a new password</h1>
     <p v-if="!token" role="alert" class="portal-error mt-7">
       This reset link is incomplete. Request a new link.
     </p>
-    <p v-else-if="done" role="status" class="portal-notice mt-7">
+    <p v-else-if="done" role="status" class="account-message mt-7">
       Your password has been changed.
       <NuxtLink class="ui-prose-link" to="/sign-in">Sign in</NuxtLink>.
     </p>
-    <FormRoot v-else class="auth-form" method="post" @submit.prevent="submit">
+    <FormRoot v-else class="signin-form" method="post" @submit.prevent="submit">
       <PortalAuthField
         id="password"
         v-model="password"
@@ -44,12 +44,17 @@ async function submit() {
         autocomplete="new-password"
         minlength="8"
         required
-      />
+      >
+        <template #icon><LockKeyhole :size="18" /></template>
+      </PortalAuthField>
       <p v-if="error" role="alert" class="portal-error">{{ error }}</p>
-      <button class="ui-button ui-button--primary auth-submit" type="submit" :disabled="busy">
-        Save new password
+      <button class="primary" type="submit" :disabled="busy">
+        {{ busy ? 'Saving…' : 'Save new password' }}
+        <ArrowRight v-if="!busy" aria-hidden="true" />
       </button>
     </FormRoot>
-    <NuxtLink class="ui-action-link mt-6" to="/forgot-password">Request another link</NuxtLink>
-  </PortalAuthShell>
+    <NuxtLink class="portal-link ui-data-link mt-6 inline-block text-sm" to="/forgot-password"
+      >Request another link</NuxtLink
+    >
+  </div>
 </template>

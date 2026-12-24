@@ -6,6 +6,7 @@ export function useAccountTransition(
   signup: Ref<boolean>,
 ) {
   const router = useRouter()
+  const route = useRoute()
 
   onMounted(() => {
     const root = entry.value!
@@ -39,7 +40,12 @@ export function useAccountTransition(
     const removeGuard = router.beforeResolve(async (to, from) => {
       // Cancel a superseded exit, but freeze a partial entrance for a smooth reversal.
       if (leavingFor) stop()
-      if (to.meta.layout !== 'account-access' || from.name === to.name) return
+      // Only signup changes the panel width and welcome caption.
+      if (
+        to.meta.layout !== 'account-access' ||
+        (from.name === 'sign-up') === (to.name === 'sign-up')
+      )
+        return
       const content = root.querySelector('.panel-content')
       if (reduced.matches || document.hidden || !content?.animate) return
 
@@ -70,8 +76,8 @@ export function useAccountTransition(
     })
 
     watch(
-      signup,
-      (creating) => {
+      () => route.name,
+      () => {
         const before = previous
         stop()
         window.scrollTo({ top: 0, behavior: 'instant' })
@@ -108,7 +114,7 @@ export function useAccountTransition(
           content,
           {
             opacity: [0, 1],
-            transform: [`translateX(${dx / 2 + (creating ? 14 : -14)}px)`, 'none'],
+            transform: [`translateX(${dx / 2 + (signup.value ? 14 : -14)}px)`, 'none'],
           },
           { duration: 245, delay: sy < 1 ? 55 : 0, easing: 'ease-out', fill: 'backwards' },
         )

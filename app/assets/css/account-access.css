@@ -1,4 +1,4 @@
-/* Shared by the two account access routes. Keep the scene dark in either theme. */
+/* Shared by all account access routes. Keep the scene dark in either theme. */
 .account-access {
   isolation: isolate;
   display: grid;
@@ -283,14 +283,14 @@
     min-width: 0;
     flex: none;
     width: clamp(418px, 31vw, 498px);
-    --spacing: 15px;
+    --account-spacing: 15px;
     --field-height: 46px;
     --panel-y: 29px;
     --panel-x: clamp(25px, 2.25vw, 38px);
   }
   &[data-mode='signin'] .account {
     width: clamp(382px, 28.5vw, 426px);
-    --spacing: 23px;
+    --account-spacing: 23px;
     --field-height: 50px;
     --panel-y: 36px;
   }
@@ -315,6 +315,7 @@
   .panel-content {
     position: relative;
     display: flow-root;
+    overflow-wrap: anywhere;
   }
   h1 {
     font-size: 24px;
@@ -323,10 +324,13 @@
     line-height: 1.25;
     outline: none;
   }
+  .account-message,
   .subtitle {
     font-size: 13px;
     color: var(--soft);
     line-height: 1.5;
+  }
+  .subtitle {
     margin-top: 7px;
     text-wrap: balance;
   }
@@ -334,11 +338,11 @@
   #organisation {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--spacing);
+    gap: var(--account-spacing);
     text-align: start;
   }
   form {
-    margin-top: calc(var(--spacing) + 5px);
+    margin-top: calc(var(--account-spacing) + 5px);
   }
 
   fieldset,
@@ -516,7 +520,7 @@
     display: none;
   }
   .legal {
-    padding-top: var(--spacing);
+    padding-top: var(--account-spacing);
     border-top: 1px solid var(--edge);
     text-wrap: pretty;
   }
@@ -548,17 +552,17 @@
     height: 17px;
     stroke-width: 2;
   }
-  .primary:hover:enabled {
+  .primary:hover:not(:disabled) {
     background: var(--action-hover);
   }
-  .primary:active:enabled {
+  .primary:active:not(:disabled) {
     transform: scale(0.989);
   }
   .signin-form .primary {
     margin-top: 6px;
   }
   .switch {
-    margin-top: calc(var(--spacing) + 1px);
+    margin-top: calc(var(--account-spacing) + 1px);
     font-size: 13px;
     color: var(--soft);
     line-height: 1.55;
@@ -570,6 +574,10 @@
     display: inline-block;
   }
 
+  .panel-content .portal-link:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
   .primary:disabled {
     opacity: 0.65;
     cursor: wait;
@@ -614,7 +622,7 @@
   @media (min-width: 901px) {
     .account:has(#organisation) {
       --panel-y: clamp(16px, 6svh - 38px, 24px);
-      --spacing: clamp(9px, 3svh - 18px, 13px);
+      --account-spacing: clamp(9px, 3svh - 18px, 13px);
       --field-height: clamp(40px, 5svh - 5px, 46px);
     }
     .signup-form:has(#organisation) .auth-field-control {
@@ -674,7 +682,7 @@
   }
   @media (min-width: 901px) and (max-height: 934px) {
     .account {
-      --spacing: 13px;
+      --account-spacing: 13px;
       --field-height: 44px;
       --panel-y: 24px;
     }
@@ -690,7 +698,7 @@
       padding-block: 8px 12px;
     }
     .account {
-      --spacing: 10px;
+      --account-spacing: 10px;
       --field-height: 42px;
       --panel-y: 20px;
       --panel-x: 25px;
@@ -729,7 +737,7 @@
     }
     padding-bottom: 8.6px;
     .account {
-      --spacing: 9px;
+      --account-spacing: 9px;
       --field-height: 40px;
       --panel-y: 16px;
       --panel-x: 22px;
@@ -759,7 +767,7 @@
       gap: 11px;
     }
     &[data-mode='signin'] .account {
-      --spacing: 20px;
+      --account-spacing: 20px;
       --panel-y: 27px;
     }
   }
@@ -797,7 +805,7 @@
       width: min(100%, 466px);
       --panel-x: clamp(16px, 5vw, 30px);
       --panel-y: 24px;
-      --spacing: 13px;
+      --account-spacing: 13px;
     }
     &[data-mode='signin'] .account {
       width: min(100%, 420px);
@@ -807,7 +815,7 @@
       font-size: 16px;
     }
     #firm-note {
-      margin-block: calc(5px - var(--spacing)) 0;
+      margin-block: calc(5px - var(--account-spacing)) 0;
     }
   }
   @media (min-width: 601px) and (max-width: 900px) and (min-aspect-ratio: 11/10) {
@@ -855,7 +863,7 @@
   }
   @media (max-width: 520px) {
     .account {
-      --spacing: 10px;
+      --account-spacing: 10px;
       --field-height: 44px;
       --panel-y: 20px;
     }

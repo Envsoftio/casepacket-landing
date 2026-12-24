@@ -2,7 +2,7 @@
 import { authClient } from '~~/lib/auth-client'
 import { parseApiError } from '~/utils/api-error'
 
-definePageMeta({ layout: false, pageTransition: false })
+definePageMeta({ layout: 'account-access', viewTransition: false, pageTransition: false })
 usePrivatePageSeo('CasePacket invitation', 'Review your invitation to a CasePacket workspace.')
 const route = useRoute()
 const token = computed(() => String(route.params.token))
@@ -67,8 +67,8 @@ async function openWorkspace() {
 </script>
 
 <template>
-  <PortalAuthShell>
-    <h1 class="portal-auth-title">
+  <div class="panel-content">
+    <h1 id="account-heading" tabindex="-1">
       {{
         data && data.status !== 'pending'
           ? 'Workspace invitation'
@@ -86,11 +86,11 @@ async function openWorkspace() {
       }}
     </p>
     <template v-else>
-      <p v-if="data.status === 'accepted'" class="portal-auth-intro">
+      <p v-if="data.status === 'accepted'" class="subtitle">
         This invitation has already been accepted. Use the account that accepted it to open the
         workspace.
       </p>
-      <p v-else-if="data.status === 'pending'" class="portal-auth-intro">
+      <p v-else-if="data.status === 'pending'" class="subtitle">
         <template v-if="data.type === 'transfer'">
           {{ data.inviterName }} invited you to become the owner of {{ data.firmName }} on
           CasePacket.
@@ -108,31 +108,29 @@ async function openWorkspace() {
         This invitation is {{ data.status === 'expired' ? 'expired' : 'no longer available' }}. Ask
         the sender for a new invitation.
       </p>
-      <div v-else-if="mismatch" class="mt-6 space-y-4">
+      <div v-else-if="mismatch" class="mt-6 space-y-4 text-sm">
         <p>This invitation was sent to {{ maskedEmail }}.</p>
-        <button
-          class="ui-button ui-button--primary auth-submit"
-          :disabled="busy"
-          @click="switchAccount"
-        >
+        <button class="primary" :disabled="busy" @click="switchAccount">
           Sign out and use that email
         </button>
       </div>
       <div
         v-else-if="!session?.user.emailVerified"
         ref="signedOutActions"
-        class="mt-6 flex flex-wrap items-center gap-4"
+        class="mt-6 flex flex-wrap items-center justify-center gap-4 text-sm"
       >
         <NuxtLink
           v-if="data.type === 'member' && data.status === 'pending'"
-          class="ui-button ui-button--primary auth-submit"
+          class="primary"
           :to="{ path: '/sign-up', query: returnQuery }"
         >
           Create account and join
         </NuxtLink>
         <NuxtLink
           :class="
-            data.type === 'transfer' ? 'ui-button ui-button--primary auth-submit' : 'ui-action-link'
+            data.type === 'transfer' || data.status === 'accepted'
+              ? 'primary'
+              : 'portal-link ui-data-link'
           "
           :to="{ path: '/sign-in', query: returnQuery }"
         >
@@ -143,15 +141,11 @@ async function openWorkspace() {
           }}
         </NuxtLink>
       </div>
-      <div v-else class="mt-6 space-y-4">
+      <div v-else class="mt-6 space-y-4 text-sm">
         <p v-if="data.type === 'transfer' && data.status === 'pending'">
           You become owner when you accept. The current owner becomes an admin.
         </p>
-        <button
-          class="ui-button ui-button--primary auth-submit"
-          :disabled="busy"
-          @click="openWorkspace"
-        >
+        <button class="primary" :disabled="busy" @click="openWorkspace">
           {{
             busy
               ? 'Opening workspace…'
@@ -162,7 +156,7 @@ async function openWorkspace() {
         </button>
         <button
           v-if="data.status === 'accepted'"
-          class="ui-action-link"
+          class="portal-link ui-data-link"
           :disabled="busy"
           @click="switchAccount"
         >
@@ -170,5 +164,5 @@ async function openWorkspace() {
         </button>
       </div>
     </template>
-  </PortalAuthShell>
+  </div>
 </template>

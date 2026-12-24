@@ -1,197 +1,5 @@
-/* Layout and type from the 1280px light and dark OpenPencil frames. */
-.casepacket-landing,
-.casepacket-footer {
-  font-family: var(--font-sans);
-  color: var(--body-text);
-  background: var(--canvas);
-  font-size: var(--type-14);
-  line-height: var(--leading-dashboard);
-}
-
-.casepacket-landing {
-  font-size: var(--type-16);
-  line-height: var(--leading-marketing);
-}
-
-.frame {
-  width: min(100%, 1280px);
-  padding-inline: clamp(20px, 3.75vw, 48px);
-  margin-inline: auto;
-}
-
-.casepacket-landing :is(h1, h2, h3, h4),
-.casepacket-footer strong {
-  color: var(--heading);
-}
-
-.casepacket-section {
-  padding-block: 96px;
-  background: var(--surface);
-  border-top: 1px solid var(--rule-soft);
-}
-
-.casepacket-section.alt {
-  background: var(--canvas);
-}
-
-.section-heading {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  align-items: end;
-  gap: 32px;
-  margin-bottom: 48px;
-}
-
-.section-heading h2 {
-  white-space: pre-line;
-}
-
-.section-description {
-  max-width: 56ch;
-  font-size: 16px;
-  line-height: 24px;
-  text-wrap: pretty;
-}
-
-.section-heading.stack,
-.section-heading.center {
-  display: block;
-  max-width: 768px;
-  margin-bottom: 32px;
-}
-
-.section-heading.stack .section-description,
-.section-heading.center .section-description {
-  margin-top: 8px;
-}
-
-.section-heading.center {
-  text-align: center;
-  margin: 0 auto 48px;
-}
-
-.casepacket-landing .panel {
-  border: 1px solid var(--rule);
-  border-radius: 16px;
-  background: var(--surface);
-}
-
-.two-col {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px;
-}
-
-.positive {
-  color: var(--positive);
-}
-
-.icon-tile {
-  width: 40px;
-  height: 40px;
-  border-radius: 8px;
-  display: inline-grid;
-  place-items: center;
-  background: var(--chip);
-  color: var(--accent);
-}
-
-.icon-tile svg {
-  width: 20px;
-  height: 20px;
-}
-
-.action,
-.mini-action {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  font: inherit;
-  line-height: 1.4;
-  border-radius: 8px;
-  min-height: 48px;
-  padding: 0 24px;
-  transition:
-    transform 0.18s,
-    box-shadow 0.18s;
-}
-
-.action svg {
-  width: 18px;
-  height: 18px;
-}
-
-.action.primary {
-  color: var(--brand-contrast);
-  background: var(--primary-fill);
-  box-shadow: var(--shadow-sm);
-}
-
-.action.secondary {
-  background: var(--surface);
-  color: var(--heading);
-  border: 1px solid var(--rule);
-  box-shadow: var(--shadow-sm);
-}
-
-.action:where(:not(.trial-link)):hover,
-.mini-action:hover {
-  transform: translateY(-2px);
-}
-
-.action:active,
-.mini-action:active {
-  transform: translateY(1px);
-}
-
-.action:disabled {
-  opacity: 0.7;
-  transform: none;
-}
-
-.mini-action {
-  min-height: 36px;
-  border-radius: 6px;
-  color: var(--brand-contrast);
-  background: var(--action);
-  font-size: 12px;
-  font-weight: 600;
-  padding-inline: 16px;
-}
-
-.landing-page .action.primary {
-  padding: 8px 12px;
-  min-height: 44px;
-  font-weight: 600;
-  box-shadow: var(--primary-shadow);
-}
-
-.landing-page :is(.mini-action, .export-example) {
-  background: var(--primary-fill);
-}
-
-@media (hover: hover) {
-  .landing-page :is(.action.primary, .mini-action, .export-example):hover:where(:not(:disabled)) {
-    background: var(--primary-hover-fill);
-  }
-}
-
-.landing-page :is(.action.primary, .mini-action):disabled {
-  background: var(--chip);
-  color: var(--body-text);
-  box-shadow: none;
-  opacity: 1;
-  transform: none;
-}
-
-.text-action {
-  color: var(--accent);
-}
-
-.casepacket-options,
-.casepacket-popover,
-.casepacket-dialog {
+/* Shared select controls */
+.casepacket-options {
   z-index: 80;
   font-family: var(--font-sans);
   background: var(--surface);
@@ -199,34 +7,10 @@
   border: 1px solid var(--rule);
   border-radius: 10px;
   box-shadow: var(--elevation);
-}
-
-.casepacket-options {
   min-width: max(175px, var(--reka-select-trigger-width, 0px));
   max-height: var(--reka-select-content-available-height, 60vh);
   overflow-y: auto;
   padding: 4px;
-}
-
-.landing-mobile-nav {
-  width: min(28rem, calc(100vw - 32px));
-  height: min(calc(100dvh - 96px), var(--reka-dropdown-menu-content-available-height, 100dvh));
-  max-height: none;
-  padding: 16px;
-  background: color-mix(in srgb, var(--surface) 94%, transparent);
-  backdrop-filter: blur(16px);
-}
-
-.landing-mobile-nav .casepacket-option {
-  min-height: 48px;
-  padding-inline: 12px;
-  font-size: 16px;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .motion-ready .landing-mobile-nav[data-state='open'] .casepacket-option {
-    animation: casepacket-feedback-in 240ms var(--landing-ease) var(--nav-delay, 180ms) both;
-  }
 }
 
 .casepacket-option {
@@ -247,76 +31,12 @@
   outline: none;
 }
 
-.landing-mobile-nav .casepacket-option[aria-current='location'] {
-  background: var(--brand-soft);
-  color: var(--brand);
-}
-
-.menu-divider {
-  height: 1px;
-  background: var(--rule-soft);
-  margin: 3px;
-}
-
 .casepacket-select {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   text-align: start;
-}
-
-.casepacket-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  background: var(--scrim);
-}
-
-.casepacket-dialog {
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: min(440px, calc(100vw - 32px));
-  max-height: 85dvh;
-  overflow: auto;
-  padding: 28px;
-}
-
-.casepacket-dialog h2 {
-  font-weight: 700;
-  font-size: 22px;
-}
-
-.casepacket-dialog p {
-  color: var(--body-text);
-  margin: 10px 0 18px;
-  font-size: 14px;
-}
-
-.casepacket-dialog .action {
-  min-height: 38px;
-  font-size: 13px;
-}
-
-.export-checks {
-  display: grid;
-  gap: 8px;
-  margin: 18px 0;
-  font-size: 13px;
-}
-
-.export-checks li,
-.dialog-actions {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-}
-
-.dialog-actions {
-  justify-content: flex-end;
-  margin-top: 18px;
 }
 
 .survey-link {
@@ -326,7 +46,7 @@
   font-weight: 600;
 }
 
-/* Registration and product demonstrations */
+/* Early access registration */
 .signup-inner {
   width: min(560px, calc(100% - 40px));
   margin-inline: auto;
@@ -355,15 +75,6 @@
   margin-top: 24px;
 }
 
-.signup-benefit .icon-tile {
-  flex: none;
-}
-
-.signup-status .icon-tile {
-  background: var(--positive-bg);
-  color: var(--positive);
-}
-
 .signup-card {
   min-width: 0;
   border: 1px solid var(--rule);
@@ -373,16 +84,14 @@
   box-shadow: var(--elevation);
 }
 
-.signup-card header:has(+ form),
-.template-form header {
+.signup-card header:has(+ form) {
   border-bottom: 1px solid var(--rule-soft);
   padding-bottom: 16px;
   margin-bottom: 20px;
 }
 
 .signup-card header h3,
-.signup-status h3,
-.court-paper header h3 {
+.signup-status h3 {
   font-size: 22px;
   line-height: 28px;
   letter-spacing: -0.33px;
@@ -397,27 +106,15 @@
   margin-top: 12px;
 }
 
-.signup-fields,
-.template-fields {
+.signup-fields {
   display: grid;
   gap: 16px;
 }
 
-.template-fields {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.signup-fields label,
-.template-fields label,
-.casepacket-dialog label {
-  display: block;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--heading);
-  margin-bottom: 4px;
-}
-
 .signup-fields label {
+  display: block;
+  color: var(--heading);
+  font-weight: 600;
   font-size: 13px;
   margin-bottom: 6px;
 }
@@ -429,9 +126,7 @@
 }
 
 .signup-fields input,
-.template-fields input,
-.casepacket-select,
-.casepacket-dialog input {
+.casepacket-select {
   min-width: 0;
   width: 100%;
   background: var(--surface);
@@ -529,11 +224,6 @@
   color: var(--danger);
 }
 
-.signup-card .action {
-  width: 100%;
-  font-weight: 600;
-}
-
 @media (min-width: 520px) {
   .signup-fields {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -555,26 +245,8 @@
   }
 }
 
-.casepacket-popover {
-  max-width: 260px;
-  padding: 16px 30px 16px 16px;
-  font-size: 13px;
-}
-
-.casepacket-popover p {
-  margin-top: 4px;
-  color: var(--body-text);
-}
-
-.casepacket-popover button {
-  position: absolute;
-  top: 10px;
-  right: 8px;
-}
-
 @media (prefers-reduced-motion: no-preference) {
-  :where(.casepacket-landing, .casepacket-dialog, .casepacket-options, .casepacket-popover)
-    :is(button:enabled, a[href], [role='option'], [role='menuitem']) {
+  :where(.casepacket-options) :is(button:enabled, a[href], [role='option'], [role='menuitem']) {
     transition:
       background-color 160ms ease,
       border-color 160ms ease,
@@ -585,31 +257,20 @@
       opacity 120ms ease-out;
   }
 
-  :where(.casepacket-landing, .casepacket-dialog, .casepacket-options, .casepacket-popover)
+  :where(.casepacket-options)
     :is(button:enabled, a[href], [role='option'], [role='menuitem']):active {
     filter: brightness(0.92);
   }
 
-  .motion-ready
-    :is(.casepacket-options, .casepacket-popover, .casepacket-dialog)[data-state='open'],
-  .motion-ready .matter-table [role='tabpanel'][data-state='active'],
-  .motion-ready .casepacket-landing :is(.signup-status, .signup-error, .signup-field-error),
-  .motion-ready .casepacket-volume-enter-active {
+  .motion-ready .casepacket-options[data-state='open'] {
     animation: casepacket-feedback-in 180ms ease-out;
   }
 
-  .motion-ready .casepacket-overlay[data-state='open'],
   .motion-ready .signup-consent [role='checkbox'][data-state='checked'] > span {
     animation: document-appear 160ms ease-out;
   }
 
-  .motion-ready
-    :is(
-      .casepacket-options,
-      .casepacket-popover,
-      .casepacket-dialog,
-      .casepacket-overlay
-    )[data-state='closed'] {
+  .motion-ready .casepacket-options[data-state='closed'] {
     animation: casepacket-feedback-out 120ms ease-in;
   }
 
@@ -639,42 +300,11 @@
   }
 }
 
-@media (max-width: 640px) {
-  .casepacket-section {
-    padding-block: 48px;
-  }
-
-  .section-heading,
-  .section-heading.center,
-  .section-heading.stack {
-    display: block;
-    margin-bottom: 24px;
-  }
-
-  .section-heading .section-description {
-    margin-top: 12px;
-  }
-
-  .section-heading.center {
-    text-align: left;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .casepacket-landing *,
   .casepacket-options,
-  .casepacket-popover,
-  .portal *,
-  .portal-auth *,
-  .casepacket-footer * {
+  .portal * {
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
-  }
-
-  .action:hover,
-  .mini-action:hover,
-  .utility-card:hover {
-    transform: none;
   }
 }

@@ -5,8 +5,6 @@ const observed = [
   '[data-draw]',
   '[data-marquee]',
   '[data-motion-loop]',
-  '.casepacket-landing .section-heading',
-  '.casepacket-landing [data-enter]',
 ].join(',')
 const pointerEffects = '[data-spotlight],[data-tilt],[data-magnetic]'
 const easing = 'cubic-bezier(.22,1,.36,1)'

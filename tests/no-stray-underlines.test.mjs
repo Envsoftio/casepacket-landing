@@ -13,13 +13,6 @@ const underlineRules = new Map([
     'app/assets/css/ui.css',
     new Set(['.ui-prose-link, .policy-prose a', '.ui-data-link:is(:hover, :focus-visible)']),
   ],
-  [
-    'app/assets/css/account-entry.css',
-    new Set([
-      '.account-entry :deep(.portal-link:hover)',
-      '.account-entry-footer :deep(a:hover), .account-entry-footer :deep(a:focus-visible)',
-    ]),
-  ],
 ])
 
 const underlineUtility = /(?:^|[\s'":!\x60])underline(?=$|[\s'"!\x60])/u

@@ -10,17 +10,6 @@
     scroll-behavior: smooth;
   }
 
-  .casepacket-header {
-    view-transition-name: public-header;
-  }
-  .casepacket-header [aria-label='CasePacket home'] {
-    view-transition-name: public-logo;
-  }
-
-  ::view-transition-group(public-header),
-  ::view-transition-group(public-logo) {
-    animation-duration: var(--dur-2);
-  }
   ::view-transition-old(root) {
     animation: motion-fade-out var(--dur-2) var(--ease-out) both;
   }
@@ -41,13 +30,7 @@
   html[data-theme-reveal]::view-transition-new(root) {
     animation: motion-theme-reveal var(--dur-3) var(--ease-out) both;
   }
-  html[data-theme-reveal] .casepacket-header,
-  html[data-theme-reveal] .casepacket-header [aria-label='CasePacket home'] {
-    view-transition-name: none;
-  }
-
   .motion-ready [data-reveal][data-motion-entered],
-  .motion-ready .casepacket-landing :is(.section-heading, [data-enter])[data-motion-entered],
   .motion-ready [data-reveal][data-motion-entered] [data-reveal-item] {
     animation: motion-reveal var(--dur-4) var(--ease-out) both;
     animation-delay: calc(var(--motion-index, 0) * var(--stagger));

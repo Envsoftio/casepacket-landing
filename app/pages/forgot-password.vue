@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { ArrowRight, Mail } from '@lucide/vue'
 import { FormRoot } from 'reka-ui'
 import { authClient } from '~~/lib/auth-client'
-definePageMeta({ layout: false })
+definePageMeta({ layout: 'account-access', viewTransition: false })
 usePrivatePageSeo('Reset password', 'Request a password reset email for your CasePacket account.')
 const email = ref('')
 const busy = ref(false)
@@ -26,16 +27,13 @@ async function submit() {
 }
 </script>
 <template>
-  <PortalAuthShell>
-    <p class="portal-eyebrow">Account recovery</p>
-    <h1 class="portal-auth-title">Reset your password</h1>
-    <p class="portal-auth-intro">
-      Enter your email and we’ll send a reset link if an account exists.
-    </p>
-    <p v-if="sent" role="status" class="portal-notice mt-8">
+  <div class="panel-content">
+    <h1 id="account-heading" tabindex="-1">Reset your password</h1>
+    <p class="subtitle">Enter your email and we’ll send a reset link if an account exists.</p>
+    <p v-if="sent" role="status" class="account-message mt-8">
       If this address has an account, a reset link has been sent.
     </p>
-    <FormRoot v-else class="auth-form" method="post" @submit.prevent="submit">
+    <FormRoot v-else class="signin-form" method="post" @submit.prevent="submit">
       <PortalAuthField
         id="email"
         v-model="email"
@@ -43,12 +41,17 @@ async function submit() {
         type="email"
         autocomplete="email"
         required
-      />
+      >
+        <template #icon><Mail :size="18" /></template>
+      </PortalAuthField>
       <p v-if="error" role="alert" class="portal-error">{{ error }}</p>
-      <button class="ui-button ui-button--primary auth-submit" type="submit" :disabled="busy">
+      <button class="primary" type="submit" :disabled="busy">
         {{ busy ? 'Requesting…' : 'Send reset link' }}
+        <ArrowRight v-if="!busy" aria-hidden="true" />
       </button>
     </FormRoot>
-    <NuxtLink class="ui-action-link mt-6" to="/sign-in">Return to sign in</NuxtLink>
-  </PortalAuthShell>
+    <NuxtLink class="portal-link ui-data-link mt-6 inline-block text-sm" to="/sign-in"
+      >Return to sign in</NuxtLink
+    >
+  </div>
 </template>

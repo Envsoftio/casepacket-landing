@@ -103,7 +103,7 @@ async function screen(person, path, name, width = 390, height = 844) {
   await person.page.setViewportSize({ width, height })
   await person.page.goto(`${origin}${path}`)
   await hydrated(person.page)
-  await person.page.locator('.portal, .portal-auth, main.sign-in, main.account-entry').waitFor()
+  await person.page.locator('.portal, main.account-entry').waitFor()
   await person.page.evaluate(() => document.fonts.ready)
   await person.page.screenshot({
     path: `${directory}/${name}-${width}.png`,
@@ -131,9 +131,13 @@ async function assertDashboardNavigation(page) {
     await page.waitForSelector('html.motion-ready')
     await page.setViewportSize({ width: 1280, height: 844 })
     await rail.focus()
-    await rail.press('Enter')
-    await rail.press('Enter')
-    assert.equal(await rail.getAttribute('aria-expanded'), 'true')
+    for (const expanded of ['false', 'true']) {
+      await rail.press('Enter')
+      await expect(
+        async () => (await rail.getAttribute('aria-expanded')) === expanded,
+        `Navigation rail expanded = ${expanded}`,
+      )
+    }
     await page.setViewportSize({ width: 768, height: 844 })
     await focused(trigger)
     assert.equal(
@@ -640,15 +644,23 @@ async function desktopSignIn(
     await person.context.clearCookies()
     await api(person, '/api/auth/sign-in/email', 'POST', { email: switchFrom.email, password })
   }
-  const response = await person.context.request.get(
-    `${origin}/api/auth/oauth2/authorize?${query}`,
-    {
+  const authorize = () =>
+    person.context.request.get(`${origin}/api/auth/oauth2/authorize?${query}`, {
       headers: { Accept: 'text/html' },
       maxRedirects: 0,
-    },
-  )
+    })
+  const response = await authorize()
   if (staffOnly) {
-    assert.equal(response.status(), 403)
+    // Forced consent redirects before the provider checks the customer role.
+    // Staff must be denied both the consent details and direct authorization.
+    assert.equal(response.status(), 302)
+    const consent = new URL(response.headers().location, origin)
+    assert.equal(consent.origin, origin)
+    assert.equal(consent.pathname, '/consent')
+    assert.equal(consent.searchParams.has('code'), false)
+    await api(person, '/api/portal/oauth-request' + consent.search, 'GET', undefined, 403)
+    query.delete('prompt')
+    assert.equal((await authorize()).status(), 403)
     return
   }
   assert.equal(response.status(), 302, 'Desktop authorization opens the sign-in flow')
@@ -690,8 +702,16 @@ async function desktopSignIn(
       assert.equal(next.pathname, '/consent')
       await page.goto(next.href)
       await hydrated(page)
+      await page.locator('.account-access .glass #account-heading').waitFor()
+      assert.equal(await page.locator('input[type=password]').count(), 0)
       await page.getByText(switchFrom.email, { exact: true }).waitFor()
-      await page.getByRole('button', { name: 'Switch account' }).click()
+      const switchAccount = page.getByRole('button', { name: 'Switch account' })
+      assert.equal(
+        await switchAccount.evaluate((el) => getComputedStyle(el).textDecorationLine),
+        'none',
+      )
+      await switchAccount.focus()
+      await switchAccount.press('Enter')
       await page.waitForURL((url) => url.pathname === '/sign-in')
       await hydrated(page)
       assert.equal(await api(person, '/api/auth/get-session'), null)
@@ -2467,7 +2487,7 @@ try {
   assert.ok(!JSON.stringify(activity).includes(marker), 'Activity excludes ticket message bodies')
   await api(staff, `/api/internal/account-activity/${staff.accounts[0].id}`, 'GET', undefined, 404)
   await screen(staff, '/internal/overview', 'super-admin-dashboard', 1280)
-  await staff.page.getByRole('heading', { name: 'Home', level: 1, exact: true }).waitFor()
+  await staff.page.getByRole('heading', { name: 'Administration', level: 1, exact: true }).waitFor()
   assert.equal(await staff.page.getByText('Desktop app connection', { exact: true }).count(), 0)
   assert.equal(await staff.page.getByRole('button', { name: 'Register desktop app' }).count(), 0)
   await staff.page.getByText('Registered', { exact: true }).waitFor()

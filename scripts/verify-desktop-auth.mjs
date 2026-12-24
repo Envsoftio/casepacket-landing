@@ -12,6 +12,7 @@ import {
 import { readFile, mkdtemp, rm } from 'node:fs/promises'
 import { spawnSync } from 'node:child_process'
 import { join } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
 import { createClient } from '@libsql/client'
 import { hashPassword } from 'better-auth/crypto'
 import { runAiHealthAlerts } from '../lib/ai-health-alerts.ts'
@@ -195,6 +196,18 @@ try {
   console.log('PASS fresh desktop sign-in continues through consent to the CasePacket callback')
 
   // No super-admin registration call precedes the first authorization.
+  const firstConnection = await exchange(await codeFor())
+  assert.equal(firstConnection.status, 200)
+  const { refresh_token: refreshToken } = await firstConnection.json()
+  assert.ok(refreshToken)
+  // Desktop sign-out has no browser cookies. The next authorization must go
+  // straight to consent with the original browser session and prior approval.
+  const disconnect = await call('/api/auth/oauth2/revoke', {
+    method: 'POST',
+    session: false,
+    form: { client_id: clientId, token: refreshToken, token_type_hint: 'refresh_token' },
+  })
+  assert.equal(disconnect.status, 200)
   const attempt = await codeFor()
   const tokenResponse = await exchange(attempt)
   assert.equal(tokenResponse.status, 200)
@@ -207,6 +220,9 @@ try {
   assert.equal(profileResponse.status, 200)
   const profile = await profileResponse.json()
   assert.equal(profile.email, email)
+  console.log(
+    'PASS desktop sign-out preserves the browser session and reconnects the same customer',
+  )
   assert.equal(Object.hasOwn(profile, 'matterdraft_accounts'), false)
   assert.equal(Object.hasOwn(profile, 'matterdraft_trials'), false)
   const personal = profile.casepacket_accounts.find((account) => account.accountType === 'personal')
@@ -722,11 +738,19 @@ try {
         sql: 'INSERT INTO staff_access (user_id, role, active, created_at) SELECT id, ?, 1, ? FROM user WHERE email = ?',
         args: [role, Date.now(), email],
       })
-      const login = await call('/api/auth/sign-in/email', {
-        method: 'POST',
-        body: { email, password },
-        session: false,
-      })
+      const signIn = () =>
+        call('/api/auth/sign-in/email', {
+          method: 'POST',
+          body: { email, password },
+          session: false,
+        })
+      let login = await signIn()
+      // All fixture accounts share the loopback IP and its sign-in limit.
+      const seconds = Number(login.headers.get('X-Retry-After'))
+      if (login.status === 429 && seconds > 0 && seconds <= 10) {
+        await delay(seconds * 1000 + 100)
+        login = await signIn()
+      }
       assert.equal(login.status, 200)
       return login.headers
         .getSetCookie()

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ArrowRight, Mail, KeyRound } from '@lucide/vue'
 import { FormRoot } from 'reka-ui'
 import type { LocationQueryRaw } from 'vue-router'
 import {
@@ -10,7 +11,7 @@ import { authReturnTo } from '~/utils/auth-return-to'
 import { openDesktop, type DesktopRequest } from '~/utils/open-desktop'
 
 // The email link fragment carries confirmation details, so it must stay out of scroll selectors.
-definePageMeta({ layout: false, scrollToTop: false })
+definePageMeta({ layout: 'account-access', viewTransition: false, scrollToTop: false })
 usePrivatePageSeo('Confirm email', 'Confirm the email address on your CasePacket account.')
 const route = useRoute()
 // Shared across tabs, so the email link continues where the person was going when it opens a new tab.
@@ -214,12 +215,12 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <PortalAuthShell>
-    <h1 class="portal-auth-title">
+  <div class="panel-content">
+    <h1 id="account-heading" tabindex="-1">
       {{ confirmed || confirmedInAnotherTab ? 'Email confirmed' : 'Confirm your email' }}
     </h1>
     <template v-if="confirmed || confirmedInAnotherTab">
-      <p class="portal-auth-intro">
+      <p class="subtitle">
         {{
           query.sig
             ? 'You can return to CasePacket on your computer to sign in.'
@@ -227,17 +228,19 @@ onUnmounted(() => {
         }}
       </p>
       <p v-if="error" role="alert" class="portal-error mt-3">{{ error }}</p>
-      <NuxtLink class="ui-action-link mt-6" to="/portal">Open your workspace</NuxtLink>
+      <NuxtLink class="portal-link ui-data-link mt-6 inline-block text-sm" to="/portal"
+        >Open your workspace</NuxtLink
+      >
     </template>
     <template v-else>
-      <p v-if="fromSignIn" class="portal-auth-intro">
+      <p v-if="fromSignIn" class="subtitle">
         Confirm your email address to finish signing in. Use the latest six-digit code sent to
         {{ email }}.
       </p>
-      <p v-else class="portal-auth-intro">
+      <p v-else class="subtitle">
         Enter the six-digit code from your confirmation email{{ email ? ` (${email})` : '' }}.
       </p>
-      <FormRoot class="auth-form" method="post" @submit.prevent="confirm()">
+      <FormRoot class="signin-form" method="post" @submit.prevent="confirm()">
         <PortalAuthField
           v-if="!continued"
           id="verification-email"
@@ -246,7 +249,9 @@ onUnmounted(() => {
           type="email"
           autocomplete="email"
           required
-        />
+        >
+          <template #icon><Mail :size="18" /></template>
+        </PortalAuthField>
         <PortalAuthField
           id="verification-code"
           v-model="code"
@@ -256,19 +261,18 @@ onUnmounted(() => {
           pattern="[0-9]{6}"
           maxlength="6"
           required
-        />
-        <p v-if="message" role="status" class="portal-notice">{{ message }}</p>
-        <p v-if="error" role="alert" class="portal-error">{{ error }}</p>
-        <button
-          class="ui-button ui-button--primary auth-submit"
-          type="submit"
-          :disabled="busy || !ready"
         >
+          <template #icon><KeyRound :size="18" /></template>
+        </PortalAuthField>
+        <p v-if="message" role="status" class="account-message">{{ message }}</p>
+        <p v-if="error" role="alert" class="portal-error">{{ error }}</p>
+        <button class="primary" type="submit" :disabled="busy || !ready">
           {{ busy ? 'Please wait…' : 'Confirm email' }}
+          <ArrowRight v-if="!busy" aria-hidden="true" />
         </button>
       </FormRoot>
-      <p class="mt-5 text-sm text-casepacket-muted">Can't find it? Check spam or promotions.</p>
-      <div class="mt-3 flex flex-wrap gap-x-5 gap-y-2">
+      <p class="mt-5 account-message">Can't find it? Check spam or promotions.</p>
+      <div class="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm">
         <button
           class="portal-link"
           type="button"
@@ -277,14 +281,14 @@ onUnmounted(() => {
         >
           {{ retryAfter ? `Resend in ${retryAfter}s` : 'Resend code' }}
         </button>
-        <NuxtLink class="ui-action-link" :to="signIn">Sign in</NuxtLink>
-        <NuxtLink v-if="invitationPath" class="ui-action-link" :to="invitationPath">
+        <NuxtLink class="portal-link ui-data-link" :to="signIn">Sign in</NuxtLink>
+        <NuxtLink v-if="invitationPath" class="portal-link ui-data-link" :to="invitationPath">
           Back to invitation
         </NuxtLink>
-        <NuxtLink v-else-if="!fromSignIn" class="ui-action-link" :to="backToSignup">
+        <NuxtLink v-else-if="!fromSignIn" class="portal-link ui-data-link" :to="backToSignup">
           Use a different email
         </NuxtLink>
       </div>
     </template>
-  </PortalAuthShell>
+  </div>
 </template>
