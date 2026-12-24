@@ -5,10 +5,12 @@ import { readJsonBytes } from '../../utils/json-request'
 import {
   admitVaultRecoveryAttempt,
   checkDepartedMemberBackup,
+  checkVaultRestore,
   hasRecentVaultSignIn,
   recoverDepartedMemberVaultKey,
   recoverVaultKey,
   saveVaultRecoveryKey,
+  workspaceRecoveryIdentity,
 } from '../../utils/vault-recovery'
 
 export default applicationRoute('/api/desktop/vault-recovery', async (event) => {
@@ -47,9 +49,17 @@ export default applicationRoute('/api/desktop/vault-recovery', async (event) => 
     applicationFailure(422)
   if (!profile.casepacket_accounts.some((account) => account?.id === accountId))
     applicationFailure(403)
-  const identity = { accountId, userId: profile.sub, vaultId }
+  const creator = { accountId, userId: profile.sub, vaultId }
+  const workspace =
+    action === 'save_workspace' || action === 'recover_workspace' || action === 'check_workspace'
+  if (workspace && (memberUserId !== undefined || password !== undefined)) applicationFailure(422)
+  const identity = workspace ? workspaceRecoveryIdentity(creator) : creator
 
-  if (action === 'save' && typeof recoveryKey === 'string' && /^[0-9a-f]{64}$/i.test(recoveryKey)) {
+  if (
+    (action === 'save' || action === 'save_workspace') &&
+    typeof recoveryKey === 'string' &&
+    /^[0-9a-f]{64}$/i.test(recoveryKey)
+  ) {
     await saveVaultRecoveryKey(client, identity, recoveryKey)
     return { saved: true }
   }
@@ -68,7 +78,9 @@ export default applicationRoute('/api/desktop/vault-recovery', async (event) => 
     }
     return { recoveryKey: await recoverDepartedMemberVaultKey(client, departed, profile.sub) }
   }
-  if (action === 'recover') {
+  const checking = action === 'check_restore' || action === 'check_workspace'
+  if (action === 'recover' || action === 'recover_workspace' || checking) {
+    if (checking && password !== undefined) applicationFailure(422)
     if (password === undefined) {
       if (
         !hasRecentVaultSignIn(
@@ -80,6 +92,7 @@ export default applicationRoute('/api/desktop/vault-recovery', async (event) => 
         setResponseStatus(event, 428)
         return { signInRequired: true }
       }
+      if (checking) return checkVaultRestore(client, identity)
       await admitVaultRecoveryAttempt(client, profile.sub)
     } else {
       if (!(await verifyRecoveryPassword(profile.sub, password))) applicationFailure(403)

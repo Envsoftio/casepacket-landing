@@ -4,6 +4,12 @@ import { applicationFailure } from './application-error.ts'
 import { casePacketEnv } from '../../lib/casepacket-env.mjs'
 
 type VaultIdentity = { accountId: string; userId: string; vaultId: string }
+// Only raw, externally validated vault IDs are eligible for firm recovery.
+// A separate storage identity also binds workspace ciphertext to its purpose.
+export function workspaceRecoveryIdentity(identity: VaultIdentity) {
+  if (!/^[0-9a-f]{64}$/.test(identity.vaultId)) applicationFailure(422)
+  return { ...identity, vaultId: 'workspace:' + identity.vaultId }
+}
 const attemptWindow = 15 * 60 * 1000
 const attemptLimit = 8
 
@@ -84,6 +90,13 @@ async function findVaultRecoveryKey(db: Pick<Client, 'execute'>, identity: Vault
   return typeof rows[0]?.ciphertext === 'string' ? rows[0].ciphertext : null
 }
 
+// Recheck the current membership and exact vault on preview confirmation.
+// This never releases a key or consumes a second recovery attempt.
+export async function checkVaultRestore(db: Client, identity: VaultIdentity) {
+  if (!(await findVaultRecoveryKey(db, identity))) applicationFailure(404)
+  return { allowed: true }
+}
+
 export async function admitVaultRecoveryAttempt(db: Client, userId: string) {
   const now = Date.now()
   const cutoff = now - attemptWindow
@@ -122,6 +135,7 @@ async function findDepartedMemberVaultKey(
   identity: VaultIdentity,
   ownerId: string,
 ) {
+  if (!/^[0-9a-f]{64}$/.test(identity.vaultId)) return null
   const { rows } = await db.execute({
     sql: `SELECT k.ciphertext FROM vault_recovery_key k
       JOIN customer_account a ON a.id = k.account_id AND a.account_type = 'organisation'

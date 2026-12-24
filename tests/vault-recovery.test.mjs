@@ -7,10 +7,12 @@ import { migrate } from 'drizzle-orm/libsql/migrator'
 import {
   admitVaultRecoveryAttempt,
   checkDepartedMemberBackup,
+  checkVaultRestore,
   hasRecentVaultSignIn,
   recoverDepartedMemberVaultKey,
   recoverVaultKey,
   saveVaultRecoveryKey,
+  workspaceRecoveryIdentity,
 } from '../server/utils/vault-recovery.ts'
 
 test('recovery encrypts keys, binds them to vault and membership, and audits release', async (t) => {
@@ -39,6 +41,10 @@ test('recovery encrypts keys, binds them to vault and membership, and audits rel
   await saveVaultRecoveryKey(db, identity, recoveryKey)
   await saveVaultRecoveryKey(db, identity, recoveryKey)
   await assert.rejects(saveVaultRecoveryKey(db, identity, 'ac'.repeat(32)), { code: 'CONFLICT' })
+  for (let attempt = 0; attempt < 10; attempt++)
+    assert.deepEqual(await checkVaultRestore(db, identity), { allowed: true })
+  assert.equal((await db.execute('SELECT * FROM request_limit')).rows.length, 0)
+  await assert.rejects(checkVaultRestore(db, otherVault), { code: 'NOT_FOUND' })
   await assert.rejects(recoverVaultKey(db, otherVault), { code: 'NOT_FOUND' })
   await assert.rejects(recoverVaultKey(db, { ...identity, userId: 'colleague' }), {
     code: 'NOT_FOUND',
@@ -90,6 +96,7 @@ test('recovery encrypts keys, binds them to vault and membership, and audits rel
     })
   }
   await db.execute("DELETE FROM account_membership WHERE user_id = 'advocate'")
+  await assert.rejects(checkVaultRestore(db, identity), { code: 'NOT_FOUND' })
   await assert.rejects(recoverVaultKey(db, identity), { code: 'NOT_FOUND' })
   await assert.rejects(saveVaultRecoveryKey(db, identity, recoveryKey), { code: 'ACCESS_DENIED' })
 
@@ -140,6 +147,10 @@ test('firm backups survive member and login removal and are released only to the
   const identity = { accountId: 'firm', userId: 'former', vaultId: 'ef'.repeat(32) }
   const recoveryKey = randomBytes(32).toString('hex')
   await saveVaultRecoveryKey(db, identity, recoveryKey)
+  const privateIdentity = workspaceRecoveryIdentity(identity)
+  const privateKey = randomBytes(32).toString('hex')
+  await saveVaultRecoveryKey(db, privateIdentity, privateKey)
+  assert.deepEqual(await checkVaultRestore(db, privateIdentity), { allowed: true })
   await assert.rejects(checkDepartedMemberBackup(db, identity, 'owner'), { code: 'ACCESS_DENIED' })
   await assert.rejects(recoverDepartedMemberVaultKey(db, identity, 'owner'), {
     code: 'ACCESS_DENIED',
@@ -150,13 +161,21 @@ test('firm backups survive member and login removal and are released only to the
   )
   await assert.rejects(recoverVaultKey(db, identity), { code: 'NOT_FOUND' })
   await checkDepartedMemberBackup(db, identity, 'owner')
+  await assert.rejects(checkVaultRestore(db, privateIdentity), { code: 'NOT_FOUND' })
+  await assert.rejects(recoverVaultKey(db, privateIdentity), { code: 'NOT_FOUND' })
+  await assert.rejects(checkDepartedMemberBackup(db, privateIdentity, 'owner'), {
+    code: 'ACCESS_DENIED',
+  })
+  await assert.rejects(recoverDepartedMemberVaultKey(db, privateIdentity, 'owner'), {
+    code: 'ACCESS_DENIED',
+  })
   await db.execute("DELETE FROM user WHERE id = 'former'")
   const retained = await db.execute(
     "SELECT user_id FROM vault_recovery_key WHERE account_id = 'firm'",
   )
   assert.deepEqual(
     retained.rows.map((row) => row.user_id),
-    ['former'],
+    ['former', 'former'],
   )
 
   for (const denied of ['admin', 'billing_manager', 'member', 'outsider']) {
@@ -172,12 +191,16 @@ test('firm backups survive member and login removal and are released only to the
     },
   )
   assert.equal(
-    (await db.execute("SELECT id FROM audit_event WHERE account_id = 'firm'")).rows.length,
+    (
+      await db.execute(
+        "SELECT id FROM audit_event WHERE account_id = 'firm' AND event_type='vault_recovery.member_key_released'",
+      )
+    ).rows.length,
     0,
   )
   assert.equal(await recoverDepartedMemberVaultKey(db, identity, 'owner'), recoveryKey)
   const audit = await db.execute(
-    "SELECT event_type, actor_user_id, subject_type, subject_id FROM audit_event WHERE account_id = 'firm'",
+    "SELECT event_type, actor_user_id, subject_type, subject_id FROM audit_event WHERE account_id = 'firm' AND event_type='vault_recovery.member_key_released'",
   )
   assert.deepEqual(
     { ...audit.rows[0] },

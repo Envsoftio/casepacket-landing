@@ -455,3 +455,11 @@ After publishing, confirm that the canonical URL appears in `/sitemap.xml`, that
 ## Desktop usage release order
 
 Apply migration 0065, deploy the portal, then release the desktop. Older portals permanently reject new actions. India dates use the beginning of each reported hour, so 18:00–18:59 UTC stays on the earlier day.
+
+## Desktop workspace backup rollout
+
+Deploy the portal before the matching desktop. The new desktop requires the updated vault-recovery handler, including for creator confirmation of a matter preview. Existing clients can still use the original PIN and matter operations. No additional database migration or configuration is needed. Preserve the existing recovery encryption secret and database.
+
+Workspace registration and release use `save_workspace` and `recover_workspace`. The server derives a separate storage identity for the authenticated creator, account and vault. Member and password parameters are refused for workspace operations. The firm-owner recovery path remains limited to the original matter identity. Confirmation uses `check_workspace` or `check_restore` and rechecks membership and registration without returning another credential. A sign-in at least five minutes old requires sign-in again. The native preview expires after 15 minutes.
+
+Before rollout, test a synthetic account with both kinds of files. Verify expiry, revoked membership, unknown vaults, owner recovery for a departed member’s matter and denial for that member’s workspace. Recreate earlier development workspace files from the original vault with the new desktop.
