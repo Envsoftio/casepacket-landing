@@ -79,6 +79,12 @@ test('workspace and matter recovery require separate credentials and recheck liv
   const privateKey = randomBytes(32).toString('hex')
   await request('save', 200, { recoveryKey: secret })
   await request('save_workspace', 200, { recoveryKey: privateKey })
+
+  await request('save_workspace', 200, { recoveryKey: privateKey })
+  await request('save_workspace', 409, { recoveryKey: randomBytes(32).toString('hex') })
+  await request('save', 409, { recoveryKey: privateKey })
+  await request('check_workspace', 403, { accountId: 'other' })
+  await request('save_workspace', 422, { memberUserId: 'test', recoveryKey: privateKey })
   assert.equal((await request('recover_workspace', 200)).recoveryKey, privateKey)
   await request('recover_workspace', 422, { memberUserId: 'former' })
   await request('check_workspace', 422, { password: 'unused' })
@@ -96,14 +102,46 @@ test('workspace and matter recovery require separate credentials and recheck liv
   profile.casepacket_authenticated_at = Date.now() - 301000
   assert.deepEqual(await request('check_restore', 428), { signInRequired: true })
   await request('check_workspace', 428)
+  const commit = { creatorUserId: 'test' }
+  assert.deepEqual(await request('check_workspace_commit', 200, commit), { allowed: true })
+  await request('check_workspace_commit', 403, { creatorUserId: 'other' })
+  await request('check_workspace_commit', 404, { ...commit, vaultId: '13'.repeat(32) })
+  await request('check_workspace_commit', 422, { ...commit, recoveryKey: privateKey })
+  await request('check_workspace_commit', 422, { ...commit, password: 'bad' })
   profile.casepacket_authenticated_at = Date.now()
   assert.deepEqual(await request('check_workspace', 200), { allowed: true })
   await request('check_restore', 200)
   assert.equal(await attempts(), 2)
   await request('check_workspace', 404, { vaultId: '13'.repeat(32) })
   await request('check_restore', 404, { vaultId: '13'.repeat(32) })
-  await client.execute("DELETE FROM account_membership WHERE user_id='test'")
-  await request('check_restore', 404)
-  assert.equal(await attempts(), 2)
+  await client.batch(
+    [
+      "INSERT INTO user (id,email,name) VALUES ('member','member@example.test','Member')",
+      "INSERT INTO account_membership(account_id,user_id,role,created_at) VALUES ('account','member','member',1)",
+    ],
+    'write',
+  )
+  profile.sub = 'member'
   await request('check_workspace', 404)
+  await request('save_workspace', 200, { recoveryKey: secret })
+  assert.equal((await request('recover_workspace', 200)).recoveryKey, secret)
+  await request('check_workspace_commit', 403, commit)
+  profile.sub = 'test'
+  assert.equal((await request('recover_workspace', 200)).recoveryKey, privateKey)
+  await client.execute("DELETE FROM account_membership WHERE user_id='test'")
+  await request('check_workspace_commit', 404, commit)
+  await request('check_restore', 404)
+  await request('check_workspace', 404)
+  await request('save_workspace', 403, { recoveryKey: privateKey })
+  assert.equal(await attempts(), 4)
+  assert.equal(
+    Number(
+      (
+        await client.execute(
+          "SELECT count(*) AS n FROM audit_event WHERE event_type='vault_recovery.key_released'",
+        )
+      ).rows[0].n,
+    ),
+    4,
+  )
 })

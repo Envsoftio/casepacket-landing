@@ -50,10 +50,21 @@ export default applicationRoute('/api/desktop/vault-recovery', async (event) => 
   if (!profile.casepacket_accounts.some((account) => account?.id === accountId))
     applicationFailure(403)
   const creator = { accountId, userId: profile.sub, vaultId }
+  const committing = action === 'check_workspace_commit'
   const workspace =
-    action === 'save_workspace' || action === 'recover_workspace' || action === 'check_workspace'
+    committing ||
+    action === 'save_workspace' ||
+    action === 'recover_workspace' ||
+    action === 'check_workspace'
   if (workspace && (memberUserId !== undefined || password !== undefined)) applicationFailure(422)
   const identity = workspace ? workspaceRecoveryIdentity(creator) : creator
+  // A confirmed restore may take longer than the fresh sign-in window.
+  // This live membership check never grants a key or authorizes preview.
+  if (committing) {
+    if (recoveryKey !== undefined) applicationFailure(422)
+    if ((body as Record<string, unknown>).creatorUserId !== profile.sub) applicationFailure(403)
+    return checkVaultRestore(client, identity)
+  }
 
   if (
     (action === 'save' || action === 'save_workspace') &&
