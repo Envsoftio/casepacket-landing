@@ -15,21 +15,47 @@
   color-scheme: dark;
   --left: clamp(36px, 5.05vw, 128px);
   --right: clamp(36px, 4vw, 106px);
-  --glass: rgb(7 23 33 / 60%);
-  --edge: rgb(232 248 255 / 21%);
-  --field: rgb(224 243 255 / 10%);
-  --hover: rgb(224 243 255 / 15%);
-  --chosen: rgb(179 232 250 / 20%);
-  --accent: #d3f4fe;
-  --focus: #b6f4ff;
-  --text: white;
-  --soft: #e1eaed;
-  --warning: #ffd0be;
-  --action: white;
-  --action-ink: #10212b;
-  --action-hover: #e2f2f5;
+  --glass: color-mix(in srgb, var(--bg) 84%, transparent);
+  --edge: rgb(255 248 238 / 30%);
+  --field: rgb(255 248 238 / 8%);
+  --hover: rgb(255 248 238 / 13%);
+  --chosen: var(--brand-soft);
+  --accent: var(--brand);
+  --focus: var(--brand);
+  --soft: var(--text-muted);
+  --warning: var(--danger);
+  --action: var(--brand);
+  --action-ink: var(--brand-contrast);
+  --action-hover: var(--brand-hover);
   --orbit-size: clamp(180px, min(17.6vw, 33svh), 310px);
 
+  [data-theme='dark'] & {
+    background: var(--bg);
+    color: var(--text);
+
+    video {
+      filter: grayscale(0.85) sepia(0.28);
+    }
+    .landscape::after {
+      background: linear-gradient(90deg, #12100fd9, #12100f40 65%);
+    }
+    .theme-toggle,
+    .quick-signin {
+      background: var(--glass);
+    }
+    .theme-toggle:hover {
+      background: var(--surface);
+    }
+    ::selection {
+      color: var(--brand-contrast);
+      background: var(--brand);
+    }
+  }
+
+  [data-theme='light'] & {
+    --focus: #b6f4ff;
+    --soft: #e1eaed;
+  }
   [data-theme='light'] & .glass {
     color-scheme: light;
     --glass: rgb(244 250 252 / 87%);
@@ -68,9 +94,7 @@
     color: var(--accent);
     font-weight: 600;
   }
-  :is(a, button):focus-visible,
-  .choices label:has(:focus-visible),
-  .auth-field-control:focus-within {
+  :is(a, button):focus-visible {
     outline: 2px solid var(--focus);
     outline-offset: 3px;
   }
@@ -336,7 +360,8 @@
     grid-template-columns: 1fr 1.24fr;
     margin-top: 8px;
   }
-  .choices label {
+  .choices [role='radio'] {
+    text-align: start;
     display: flex;
     gap: 8px;
     align-items: baseline;
@@ -357,9 +382,9 @@
     font-size: 11.75px;
     color: var(--soft);
   }
-  .choices input {
+  .choices [role='radio']::before {
+    content: '';
     flex: none;
-    appearance: none;
     width: 14px;
     height: 14px;
     margin: 0;
@@ -367,18 +392,16 @@
     border-radius: 50%;
     border: 1px solid currentColor;
     color: var(--soft);
-    cursor: pointer;
-    outline: none;
   }
-  .choices input:checked {
+  .choices [aria-checked='true']::before {
     color: var(--accent);
     background: radial-gradient(circle, currentColor 44%, transparent 49%);
   }
-  .choices label:hover,
+  .choices [role='radio']:hover,
   .auth-field-control:hover {
     background: var(--hover);
   }
-  .choices label:has(:checked) {
+  .choices [aria-checked='true'] {
     border-color: var(--accent);
     background: var(--chosen);
   }
@@ -406,8 +429,18 @@
     overflow: hidden;
   }
   .auth-field-control:has([aria-invalid='true']),
-  .choices label:has([aria-invalid='true']) {
+  .choices[aria-invalid='true'] [role='radio'] {
+    --focus: var(--warning);
     border-color: var(--warning);
+  }
+  /* Keep the focus stroke on the existing edge, including the open select. */
+  .auth-field-control:has(.portal-input:is(:focus, [aria-expanded='true'])),
+  .choices [role='radio']:focus-visible,
+  .theme-toggle:focus-visible,
+  .quick-signin:focus-visible {
+    border-color: transparent;
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
   }
   .auth-field-control svg {
     width: 18px;
@@ -417,11 +450,6 @@
   .auth-field-control .field-icon {
     left: 15px;
     color: var(--soft);
-  }
-  .chevron {
-    position: absolute;
-    right: 14px;
-    pointer-events: none;
   }
   .auth-field-control .portal-input {
     width: 100%;
@@ -444,17 +472,8 @@
   .auth-field-control .password-input {
     padding-right: 47px;
   }
-  .auth-field-control select.portal-input {
-    appearance: none;
-    cursor: pointer;
-    padding-right: 40px;
-  }
-  .auth-field-control select:invalid {
+  .auth-field-control .casepacket-select[data-placeholder] {
     color: var(--soft);
-  }
-  select option {
-    color: CanvasText;
-    background: Canvas;
   }
   input:-webkit-autofill {
     -webkit-text-fill-color: var(--text);
@@ -470,7 +489,7 @@
     color: var(--text);
     background: var(--field);
   }
-  .password-toggle:focus-visible {
+  .auth-field-control .password-toggle:focus-visible {
     outline-offset: -4px;
   }
   .portal-error,
@@ -571,7 +590,6 @@
     .primary svg,
     button,
     .primary,
-    .choices label,
     .auth-field-control {
       transition:
         transform 0.2s,
@@ -627,11 +645,12 @@
       grid-column: 1/-1;
     }
     #signup-team-size {
-      padding-inline: 10px 29px;
+      gap: 3px;
+      padding-inline: 8px;
       font-size: 13px;
     }
-    .auth-field-control .chevron {
-      right: 9px;
+    #signup-team-size svg {
+      width: 14px;
     }
   }
   @media (min-width: 1161px) and (max-width: 1536px) {
@@ -659,7 +678,7 @@
       --field-height: 44px;
       --panel-y: 24px;
     }
-    .choices label {
+    .choices [role='radio'] {
       padding: 10px;
     }
     .choices span span {
@@ -687,7 +706,7 @@
     .choices {
       margin-top: 6px;
     }
-    .choices label {
+    .choices [role='radio'] {
       padding: 8px 10px;
     }
     .choices span span {
@@ -721,7 +740,7 @@
     .signup-form .auth-field-control {
       margin-top: 3px;
     }
-    .choices label {
+    .choices [role='radio'] {
       padding-block: 7px;
     }
     .choices {
@@ -810,6 +829,12 @@
   @media (max-width: 600px), (max-width: 900px) and (max-aspect-ratio: 11/10) {
     position: relative;
     background: #091b23;
+    [data-theme='dark'] & .landscape {
+      background: var(--bg);
+    }
+    [data-theme='dark'] & .landscape::after {
+      background: linear-gradient(#12100f99, transparent 35%, var(--bg));
+    }
     .landscape {
       --scene: clamp(285px, 130svh - 800px, 710px);
       position: absolute;
@@ -851,7 +876,7 @@
       gap: 7px;
       grid-template-columns: 1fr 1.25fr;
     }
-    .choices label {
+    .choices [role='radio'] {
       padding: 10px 8px;
       gap: 6px;
       font-size: 12px;
@@ -895,7 +920,7 @@
     .choices {
       grid-template-columns: 1fr;
     }
-    .choices label {
+    .choices [role='radio'] {
       padding: 8px 12px;
     }
     .switch {
@@ -903,16 +928,12 @@
     }
   }
   @media (forced-colors: active) {
-    .choices input {
-      appearance: auto;
-    }
-    .choices label:has(:checked) {
-      outline: 2px solid Highlight;
-      outline-offset: -5px;
+    .choices [aria-checked='true']::before {
+      border: 4px solid Highlight;
     }
     .primary,
     .theme-toggle,
-    .choices label {
+    .choices [role='radio'] {
       border: 1px solid ButtonText;
     }
   }

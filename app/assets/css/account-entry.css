@@ -240,8 +240,9 @@
 
 .account-entry-content :deep(:is(.account-entry-form, .auth-form) .portal-input:focus) {
   border-color: var(--focus);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 18%, transparent);
-  outline: none;
+  box-shadow: none;
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
 }
 
 .account-entry-content

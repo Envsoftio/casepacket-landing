@@ -135,9 +135,6 @@ html[data-theme='dark'] .brand-logo-dark,
 .brand-logo-force-dark .brand-logo-dark {
   display: block;
 }
-.policy-logo .brand-logo {
-  width: 180px;
-}
 .skip-link {
   position: fixed;
   left: 1rem;
@@ -150,31 +147,7 @@ html[data-theme='dark'] .brand-logo-dark,
 .skip-link:focus {
   top: 8px;
 }
-.policy-page,
-.policy-header {
-  background: var(--surface);
-  color: var(--text);
-}
-
 .error-page {
   background: var(--bg);
   color: var(--text);
-}
-
-.policy-back-short {
-  display: none;
-}
-@media (max-width: 600px) {
-  .policy-back-full {
-    display: none;
-  }
-  .policy-back-short {
-    display: inline;
-  }
-  .policy-logo .brand-logo {
-    width: 145px;
-  }
-  .policy-header .flex.items-center.gap-4 {
-    gap: 8px;
-  }
 }

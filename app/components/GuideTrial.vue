@@ -238,8 +238,8 @@ text {
   text-align: center;
 }
 .terms a:hover {
-  background: #1147c8;
-  color: white;
+  background: light-dark(#1147c8, var(--brand-hover));
+  color: var(--brand-contrast);
 }
 .guide-trial a:focus-visible {
   outline: 3px solid var(--ring);

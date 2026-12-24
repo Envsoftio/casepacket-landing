@@ -7,7 +7,7 @@
 }
 html:has(.home-page) {
   --header: clamp(78px, 6.1vw, 92px);
-  scrollbar-color: #84849c var(--surface);
+  scrollbar-color: light-dark(#84849c, var(--border-strong)) var(--surface);
   scroll-padding-top: var(--header);
 }
 .home-page {
@@ -35,6 +35,10 @@ html:has(.home-page) {
   font-size: 16px;
 }
 html[data-theme='dark'] .home-page {
+  --navy: inherit;
+  --night-rule: #463c34;
+  --blue: #b64c21;
+  --aqua: #ffc08b;
   --ink: var(--text);
   --body: var(--text-muted);
   --link: var(--brand);
@@ -42,6 +46,26 @@ html[data-theme='dark'] .home-page {
   --cool: var(--bg-subtle);
   --rule: var(--border);
   --focus: var(--aqua);
+
+  & ::selection {
+    background: var(--aqua);
+  }
+  & .hero {
+    background: var(--navy);
+  }
+  & .navy,
+  & .hero-text,
+  & .hero-text p {
+    color: var(--text);
+  }
+  & .solid {
+    background: var(--brand);
+    color: var(--brand-contrast);
+  }
+  & .solid:hover {
+    background: var(--brand-hover);
+    color: var(--brand-contrast);
+  }
 }
 .home-page a {
   color: inherit;
@@ -273,13 +297,6 @@ html[data-theme='dark'] .home-page {
 .home-page .legal a {
   color: inherit;
 }
-.home-page .home-motion-control {
-  text-align: left;
-  color: #d5dcea;
-}
-.home-page .home-motion-control:hover {
-  color: white;
-}
 
 .home-page .hero {
   position: relative;
@@ -340,7 +357,7 @@ html[data-theme='dark'] .home-page {
   font-size: clamp(17px, 1.3vw, 20px);
   line-height: 1.62;
   letter-spacing: -0.01em;
-  color: #edf3fa;
+  color: light-dark(#edf3fa, var(--text-muted));
   text-wrap: pretty;
 }
 .home-page .hero-text p a {
@@ -377,7 +394,7 @@ html[data-theme='dark'] .home-page {
 .home-page .availability {
   display: flex;
   align-items: center;
-  color: #c3ccda;
+  color: light-dark(#c3ccda, var(--text-muted));
   gap: 10px;
   margin-top: 23px;
   font-size: 14px;
@@ -386,7 +403,7 @@ html[data-theme='dark'] .home-page {
 .home-page .availability svg {
   width: 17px;
   height: 17px;
-  color: #dce2ed;
+  color: light-dark(#dce2ed, var(--text-muted));
 }
 .home-page .availability svg + svg {
   width: 18px;
@@ -421,7 +438,7 @@ html[data-theme='dark'] .home-page {
 }
 .home-page .footer-cols a,
 .home-page .footer-cols p {
-  color: #d5dcea;
+  color: light-dark(#d5dcea, var(--text-muted));
 }
 .home-page .footer-cols a:hover,
 .home-page .legal a:hover {
@@ -449,7 +466,7 @@ html[data-theme='dark'] .home-page {
   align-items: center;
   gap: 24px;
   font-size: 14px;
-  color: #c3ccda;
+  color: light-dark(#c3ccda, var(--text-muted));
 }
 .home-page .credits {
   margin-right: auto;

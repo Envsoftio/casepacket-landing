@@ -1,6 +1,13 @@
 <script setup lang="ts">
-import { ArrowRight, ChevronDown } from '@lucide/vue'
-import { FormRoot } from 'reka-ui'
+import { ArrowRight } from '@lucide/vue'
+import {
+  FieldError,
+  FieldLabel,
+  FieldRoot,
+  FormRoot,
+  RadioGroupItem,
+  RadioGroupRoot,
+} from 'reka-ui'
 import { authClient, emailVerificationStorageKey } from '~~/lib/auth-client'
 import { emailTypo } from '~/utils/email-typo'
 import { signupOrigin, clearAcquisition } from '~/utils/acquisition'
@@ -32,7 +39,11 @@ const firmName = ref('')
 const teamSize = ref('')
 const mobile = ref('')
 const choiceError = ref(false)
-const firstChoice = ref<HTMLInputElement>()
+const teamSizes = [
+  { value: '2-3', label: '2–3' },
+  { value: '4-10', label: '4–10' },
+  { value: '11+', label: 'More than 10' },
+]
 const draft = useSignupDraft()
 const { name, email } = toRefs(draft.value)
 const password = ref('')
@@ -65,7 +76,7 @@ async function submit() {
   if (!invited.value && !accountType.value) {
     choiceError.value = true
     await nextTick()
-    firstChoice.value?.focus()
+    document.getElementById('signup-personal')?.focus()
     return
   }
   busy.value = true
@@ -151,38 +162,30 @@ async function submit() {
       method="post"
       @submit.prevent="submit"
     >
-      <fieldset v-if="!invited" :aria-describedby="choiceError ? 'signup-choice-error' : undefined">
-        <legend class="portal-label">Who is CasePacket for?</legend>
-        <div class="choices">
-          <label>
-            <input
-              ref="firstChoice"
-              v-model="accountType"
-              type="radio"
-              name="signup-account-type"
-              value="personal"
-              aria-required="true"
-              :aria-invalid="choiceError"
-              @change="choiceError = false"
-            />
+      <fieldset v-if="!invited">
+        <legend id="signup-choice-label" class="portal-label">Who is CasePacket for?</legend>
+        <RadioGroupRoot
+          v-model="accountType"
+          class="choices"
+          name="signup-account-type"
+          required
+          aria-labelledby="signup-choice-label"
+          :aria-describedby="choiceError ? 'signup-choice-error' : undefined"
+          :aria-invalid="choiceError"
+          @update:model-value="choiceError = false"
+        >
+          <RadioGroupItem id="signup-personal" value="personal">
             <span><strong>Just me</strong><span>I practise on my own.</span></span>
-          </label>
-          <label>
-            <input
-              v-model="accountType"
-              type="radio"
-              name="signup-account-type"
-              value="organisation"
-              :aria-controls="accountType === 'organisation' ? 'organisation' : undefined"
-              aria-required="true"
-              :aria-invalid="choiceError"
-              @change="choiceError = false"
-            />
+          </RadioGroupItem>
+          <RadioGroupItem
+            value="organisation"
+            :aria-controls="accountType === 'organisation' ? 'organisation' : undefined"
+          >
             <span
               ><strong>My chamber or firm</strong><span>I'll add juniors or colleagues.</span></span
             >
-          </label>
-        </div>
+          </RadioGroupItem>
+        </RadioGroupRoot>
         <p v-if="choiceError" id="signup-choice-error" class="portal-error mt-2" role="alert">
           Choose who CasePacket is for.
         </p>
@@ -201,20 +204,21 @@ async function submit() {
         <p id="firm-note" class="auth-field-hint">
           Shown on invitations and invoices. You can change it later.
         </p>
-        <div class="auth-field">
-          <label class="portal-label" for="signup-team-size"
-            >How many people will use CasePacket?</label
-          >
+        <FieldRoot class="auth-field" required>
+          <FieldLabel class="portal-label" for="signup-team-size">
+            How many people will use CasePacket?
+          </FieldLabel>
           <div class="auth-field-control">
-            <select id="signup-team-size" v-model="teamSize" class="portal-input" required>
-              <option value="" disabled>Choose a team size</option>
-              <option value="2-3">2–3</option>
-              <option value="4-10">4–10</option>
-              <option value="11+">More than 10</option>
-            </select>
-            <ChevronDown class="chevron" aria-hidden="true" />
+            <CasePacketSelect
+              id="signup-team-size"
+              v-model="teamSize"
+              class="portal-input"
+              :options="teamSizes"
+              placeholder="Choose a team size"
+            />
           </div>
-        </div>
+          <FieldError match="valueMissing" class="auth-field-error">Choose a team size.</FieldError>
+        </FieldRoot>
       </div>
       <PortalAuthField id="name" v-model="name" label="Full name" autocomplete="name" required />
       <PortalAuthField

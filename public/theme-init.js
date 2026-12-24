@@ -12,7 +12,7 @@
   function syncThemeColor() {
     var dark = document.documentElement.dataset.theme === 'dark'
     var themeColor = document.querySelector('meta[name="theme-color"]')
-    if (themeColor) themeColor.setAttribute('content', dark ? '#071b37' : '#f4f7fc')
+    if (themeColor) themeColor.setAttribute('content', dark ? '#191715' : '#f4f7fc')
   }
 
   if (document.readyState === 'loading') {

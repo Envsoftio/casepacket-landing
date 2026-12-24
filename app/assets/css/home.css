@@ -477,7 +477,7 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(to top, #041834eb, transparent 29%);
+  background: linear-gradient(to top, light-dark(#041834eb, #12100feb), transparent 29%);
 }
 .home-page .demo-preview svg {
   width: clamp(58px, 5.3vw, 82px);
@@ -592,10 +592,10 @@ html:has(.home-page #demo[open]) {
   padding: 0;
   border: 0;
   border-radius: 16px;
-  box-shadow: 0 24px 84px #00132bc2;
+  box-shadow: 0 24px 84px light-dark(#00132bc2, #000000c2);
 }
 .home-page #demo::backdrop {
-  background: #020f24cc;
+  background: light-dark(#020f24cc, var(--scrim));
 }
 .home-page .demo-bar {
   display: flex;
@@ -863,8 +863,7 @@ html:has(.home-page #demo[open]) {
   --heading: var(--ink);
   --body-text: var(--body);
   --surface: var(--paper);
-  --action: var(--blue);
-  --brand-contrast: white;
+  --action: light-dark(var(--blue), var(--brand));
 }
 .home-page .signup-copy {
   padding: 0;
@@ -899,15 +898,15 @@ html:has(.home-page #demo[open]) {
   margin-top: 24px;
 }
 .home-page .signup-fields :is(input, select) {
-  border-color: #8998ad;
+  border-color: light-dark(#8998ad, var(--border-strong));
 }
 .home-page .signup-consent button {
-  border: 1px solid #70819a;
+  border: 1px solid light-dark(#70819a, var(--border-strong));
   background: var(--paper);
 }
 .home-page .signup-consent button[data-state='checked'] {
-  background: var(--blue);
-  border-color: var(--blue);
+  background: var(--action);
+  border-color: var(--action);
 }
 .home-page .signup-card .signup-error {
   color: var(--danger);
@@ -1152,7 +1151,7 @@ html:has(.home-page #demo[open]) {
     font-size: 13px;
   }
   .home-page .demo-preview::before {
-    background: linear-gradient(to top, #041834f5, transparent 34%);
+    background: linear-gradient(to top, light-dark(#041834f5, #12100ff5), transparent 34%);
   }
   .home-page #demo {
     border-radius: 12px;
@@ -1718,34 +1717,8 @@ html:has(.home-page #demo[open]) {
     order: 4;
   }
 }
-/* Warm paper and copper for the homepage only. */
+/* Homepage photography and interactive previews. */
 html[data-theme='dark'] .home-page:not(.inner-page) {
-  --bg: #191715;
-  --bg-subtle: #211f1c;
-  --surface: #282521;
-  --surface-raised: #332e29;
-  --border: #48413a;
-  --border-strong: #77695c;
-  --text: #fff8ee;
-  --text-muted: #d6cbbf;
-  --text-subtle: #bdafa1;
-  --brand: #ffb780;
-  --brand-hover: #ffd1a8;
-  --brand-contrast: #26170e;
-  --brand-soft: #523323;
-  --brand-backdrop-light: #453125;
-  --info-soft: #3c3027;
-  --navy: #12100f;
-  --night-rule: #463c34;
-  --blue: #b64c21;
-  --aqua: #ffc08b;
-
-  & ::selection {
-    background: var(--aqua);
-  }
-  & .hero {
-    background: var(--navy);
-  }
   & .hero-photo {
     filter: grayscale(0.85) sepia(0.28);
   }
@@ -1757,19 +1730,13 @@ html[data-theme='dark'] .home-page:not(.inner-page) {
       background: linear-gradient(0deg, var(--navy), #12100fd9 10%, transparent 52%);
     }
   }
-  & .hero-text,
-  & .hero-text p {
-    color: var(--text);
-  }
-  & :is(.availability, .availability svg, .team-panel p, .sample-link p) {
+  & :is(.team-panel p, .sample-link p) {
     color: var(--text-muted);
   }
-  & .solid,
   & .demo-preview svg {
     background: var(--brand);
     color: var(--brand-contrast);
   }
-  & .solid:hover,
   & .demo-preview:hover svg {
     background: var(--brand-hover);
   }

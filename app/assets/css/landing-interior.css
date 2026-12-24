@@ -5,7 +5,7 @@
   margin-bottom: clamp(20px, 2.2vw, 36px);
   font-size: 0.875rem;
   line-height: 1.5;
-  color: #d5dcea;
+  color: light-dark(#d5dcea, var(--text-muted));
 }
 .inner-crumb a {
   color: var(--aqua);

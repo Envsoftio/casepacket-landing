@@ -24,27 +24,6 @@
   color: var(--heading);
 }
 
-.casepacket-landing h2 {
-  font-size: var(--type-36);
-  font-weight: 600;
-  line-height: 40px;
-  letter-spacing: -0.03em;
-  text-wrap: balance;
-}
-
-.casepacket-landing h3 {
-  font-size: 18px;
-  font-weight: 600;
-  line-height: 24px;
-  letter-spacing: var(--heading-tracking);
-}
-
-.casepacket-landing h3.demo-subheading {
-  font-weight: 600;
-  font-size: 14px;
-  line-height: 1.6;
-}
-
 .casepacket-section {
   padding-block: 96px;
   background: var(--surface);
@@ -593,28 +572,6 @@
   right: 8px;
 }
 
-.closing-card {
-  --heading: var(--on-navy);
-  padding: 48px 24px;
-  border-radius: 16px;
-  background:
-    radial-gradient(ellipse at 100% 100%, var(--brand-backdrop-light), transparent 64%),
-    var(--brand-backdrop);
-  color: var(--on-navy-muted);
-  text-align: center;
-}
-
-.closing-card p {
-  margin-top: 12px;
-  font-size: 16px;
-  line-height: 24px;
-  text-wrap: pretty;
-}
-
-.closing-card .action {
-  margin-top: 24px;
-}
-
 @media (prefers-reduced-motion: no-preference) {
   :where(.casepacket-landing, .casepacket-dialog, .casepacket-options, .casepacket-popover)
     :is(button:enabled, a[href], [role='option'], [role='menuitem']) {
@@ -700,11 +657,6 @@
 
   .section-heading.center {
     text-align: left;
-  }
-
-  .casepacket-landing h2 {
-    font-size: 30px;
-    line-height: 36px;
   }
 }
 

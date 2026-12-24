@@ -8,14 +8,14 @@
   color-scheme: dark;
 }
 .recovery-page {
-  --recovery-canvas: light-dark(#f4f7fc, #0b1120);
-  --recovery-surface: light-dark(#fff, #111d30);
-  --recovery-text: light-dark(#152740, #f3f7fc);
-  --recovery-muted: light-dark(#46556b, #c4d0e0);
-  --recovery-brand: light-dark(#1456cc, #8dbbff);
-  --recovery-brand-text: light-dark(#fff, #0a1c36);
-  --recovery-soft: light-dark(#e5eeff, #1b355c);
-  --recovery-border: light-dark(#d6e0ef, #2f405a);
+  --recovery-canvas: light-dark(#f4f7fc, #191715);
+  --recovery-surface: light-dark(#fff, #282521);
+  --recovery-text: light-dark(#152740, #fff8ee);
+  --recovery-muted: light-dark(#46556b, #d6cbbf);
+  --recovery-brand: light-dark(#1456cc, #ffb780);
+  --recovery-brand-text: light-dark(#fff, #26170e);
+  --recovery-soft: light-dark(#e5eeff, #523323);
+  --recovery-border: light-dark(#d6e0ef, #48413a);
   box-sizing: border-box;
   min-height: 100vh;
   margin: 0;

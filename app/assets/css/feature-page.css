@@ -1,4 +1,5 @@
 .feature-page {
+  --hero-base: light-dark(#061c34, var(--navy));
   --space: clamp(46px, 5vw, 82px);
   overflow-wrap: anywhere;
 }
@@ -18,7 +19,12 @@
   object-position: 60% center;
 }
 .inner-page .feature-page .hero::before {
-  background: linear-gradient(90deg, var(--navy) 46%, #071d38eb 50%, transparent 68%);
+  background: linear-gradient(
+    90deg,
+    var(--navy) 46%,
+    rgb(from var(--navy) r g b / 92%) 50%,
+    transparent 68%
+  );
 }
 /* Keep the index clear of the fade and page 7 in frame on wide displays. */
 .feature-page .pagination-hero .hero-photo {
@@ -26,14 +32,24 @@
   object-position: 18% top;
 }
 .inner-page .feature-page .hero.pagination-hero::before {
-  background: linear-gradient(90deg, var(--navy) 47%, #071d38b3 49%, transparent 52%);
+  background: linear-gradient(
+    90deg,
+    var(--navy) 47%,
+    rgb(from var(--navy) r g b / 70%) 49%,
+    transparent 52%
+  );
 }
 /* Keep the PDF search field inside the frame as the hero changes height. */
 .feature-page .hero.ocr-hero .hero-photo {
   object-position: right top;
 }
 .inner-page .feature-page .hero.ocr-hero::before {
-  background: linear-gradient(90deg, var(--navy) 46%, #071d38cc 49%, transparent 57%);
+  background: linear-gradient(
+    90deg,
+    var(--navy) 46%,
+    rgb(from var(--navy) r g b / 80%) 49%,
+    transparent 57%
+  );
 }
 /* Keep the printed index at the bottom and the bookmark panel clear of the fade. */
 .feature-page .hero.indexing-hero .hero-photo {
@@ -45,7 +61,12 @@
 .inner-page .feature-page .hero.indexing-hero::before {
   left: auto;
   width: min(54%, 990px);
-  background: linear-gradient(90deg, #061c34, #061c34b3 5%, transparent 16%);
+  background: linear-gradient(
+    90deg,
+    var(--hero-base),
+    rgb(from var(--hero-base) r g b / 70%) 5%,
+    transparent 16%
+  );
 }
 .feature-page .hero.chronology-hero .hero-photo,
 .feature-page .hero.compression-hero .hero-photo {
@@ -62,12 +83,22 @@
   .inner-page .feature-page .hero.compression-hero::before {
     left: auto;
     width: min(54%, 960px);
-    background: linear-gradient(90deg, #061c34, #071d38cc 6%, transparent 20%);
+    background: linear-gradient(
+      90deg,
+      var(--hero-base),
+      rgb(from var(--navy) r g b / 80%) 6%,
+      transparent 20%
+    );
   }
   .inner-page .feature-page .hero.chronology-hero::before {
     left: auto;
     width: min(54%, 960px);
-    background: linear-gradient(90deg, #061c34, #071d38eb 7%, transparent 27%);
+    background: linear-gradient(
+      90deg,
+      var(--hero-base),
+      rgb(from var(--navy) r g b / 92%) 7%,
+      transparent 27%
+    );
   }
 }
 @media (max-width: 1280px) {
@@ -281,6 +312,7 @@
 }
 @media (max-width: 760px) {
   .inner-page .feature-page .hero {
+    --hero-base: light-dark(#071c33, var(--navy));
     --portrait: clamp(190px, 66vw, 330px);
   }
   .inner-page .feature-page .hero .wrap {
@@ -294,32 +326,37 @@
     object-position: 70% 28%;
   }
   .inner-page .feature-page .hero::before {
-    background: linear-gradient(0deg, #071c33, #071c33cc 10%, transparent 48%);
+    background: linear-gradient(
+      0deg,
+      var(--hero-base),
+      rgb(from var(--hero-base) r g b / 80%) 10%,
+      transparent 48%
+    );
   }
   .feature-page .pagination-hero .hero-photo {
     object-position: 45% 12%;
   }
   .inner-page .feature-page .hero.pagination-hero::before {
-    background: linear-gradient(0deg, #071c33 9%, transparent 28%);
+    background: linear-gradient(0deg, var(--hero-base) 9%, transparent 28%);
   }
   .inner-page .feature-page .hero.ocr-hero::before {
-    background: linear-gradient(0deg, #071c33 9%, transparent 34%);
+    background: linear-gradient(0deg, var(--hero-base) 9%, transparent 34%);
   }
   .inner-page .feature-page .hero.review-hero {
     --portrait: 66vw;
     padding-top: 72vw;
   }
   .inner-page .feature-page .hero.review-hero::before {
-    background: linear-gradient(0deg, #071c33, transparent 13%);
+    background: linear-gradient(0deg, var(--hero-base), transparent 13%);
   }
   .inner-page .feature-page .hero.chronology-hero::before {
-    background: linear-gradient(0deg, #071c33 9%, transparent 26%);
+    background: linear-gradient(0deg, var(--hero-base) 9%, transparent 26%);
   }
   .feature-page .hero.compression-hero .hero-photo {
     object-position: 78% 16%;
   }
   .inner-page .feature-page .hero.compression-hero::before {
-    background: linear-gradient(0deg, #071c33 9%, transparent 29%);
+    background: linear-gradient(0deg, var(--hero-base) 9%, transparent 29%);
   }
   .inner-page .feature-page .hero.indexing-hero {
     display: flex;

@@ -19,13 +19,13 @@
   margin-top: clamp(1.5rem, 2.2vw, 2.5rem);
 }
 .guide-banner .guides-intro p {
-  color: #edf3fa;
+  color: light-dark(#edf3fa, var(--text-muted));
   max-width: 32em;
   font-size: clamp(1rem, 1.36vw, 1.25rem);
   text-wrap: pretty;
 }
 .guide-banner .guides-breadcrumb {
-  color: #d5dcea;
+  color: light-dark(#d5dcea, var(--text-muted));
 }
 .guides .guide-banner .guides-breadcrumb a {
   color: var(--aqua);
