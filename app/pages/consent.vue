@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { authClient } from '~~/lib/auth-client'
 definePageMeta({ layout: false })
+if (import.meta.server) useResponseHeader('Cache-Control').value = 'private, no-store'
 usePrivatePageSeo(
   'Connect desktop app',
   'Review the desktop app’s request to connect to your CasePacket account.',
@@ -23,6 +24,22 @@ const accessDescription = computed(() => {
 })
 const busy = ref(false)
 const actionError = ref('')
+
+async function switchAccount() {
+  busy.value = true
+  actionError.value = ''
+  try {
+    const result = await authClient.signOut()
+    if (result.error) throw new Error('Sign-out failed')
+    // Return to review even if the next account previously approved this app.
+    const query = new URLSearchParams({ returnTo: '/consent' + window.location.search })
+    window.location.replace(`/sign-in?${query}`)
+  } catch {
+    actionError.value = 'We could not switch accounts. Please try again.'
+    busy.value = false
+  }
+}
+
 async function decide(accept: boolean) {
   busy.value = true
   actionError.value = ''
@@ -42,12 +59,24 @@ async function decide(accept: boolean) {
       again.
     </p>
     <template v-else-if="request">
-      <p class="portal-auth-intro">
-        {{ request.clientName }} is asking to connect to your CasePacket account.
-      </p>
+      <p class="portal-auth-intro">Do you want to connect this app to your CasePacket account?</p>
       <div class="portal-detail mt-8 space-y-4">
         <div>
-          <span>Returning to</span><strong>{{ request.redirectHost }}</strong>
+          <span>App</span><strong>{{ request.clientName }}</strong>
+        </div>
+        <div>
+          <span>Account</span>
+          <div class="min-w-0 text-right">
+            <strong class="block wrap-anywhere">{{ request.accountEmail }}</strong>
+            <button
+              type="button"
+              class="portal-link mt-1 underline underline-offset-2 disabled:opacity-50"
+              :disabled="busy"
+              @click="switchAccount"
+            >
+              Switch account
+            </button>
+          </div>
         </div>
         <div>
           <span>Requested access</span><strong>{{ accessDescription }}</strong>

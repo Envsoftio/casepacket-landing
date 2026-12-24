@@ -622,7 +622,7 @@ async function verifyOnboarding() {
 async function desktopSignIn(
   person,
   { clientId, redirectUri },
-  { staffOnly = false, combined = false } = {},
+  { staffOnly = false, confirmIdentity = false, switchFrom } = {},
 ) {
   const verifier = randomUUID() + randomUUID()
   const state = randomUUID()
@@ -634,8 +634,12 @@ async function desktopSignIn(
     code_challenge: createHash('sha256').update(verifier).digest('base64url'),
     code_challenge_method: 'S256',
     state,
+    prompt: confirmIdentity ? 'login consent' : 'consent',
   })
-  if (combined) query.set('prompt', 'login consent')
+  if (switchFrom) {
+    await person.context.clearCookies()
+    await api(person, '/api/auth/sign-in/email', 'POST', { email: switchFrom.email, password })
+  }
   const response = await person.context.request.get(
     `${origin}/api/auth/oauth2/authorize?${query}`,
     {
@@ -650,7 +654,7 @@ async function desktopSignIn(
   assert.equal(response.status(), 302, 'Desktop authorization opens the sign-in flow')
   let next = new URL(response.headers().location, origin)
   let approval
-  if (combined) {
+  if (confirmIdentity) {
     assert.equal(next.pathname, '/sign-in')
     await person.page.goto(next.href)
     await hydrated(person.page)
@@ -681,12 +685,30 @@ async function desktopSignIn(
       person.page.off('framenavigated', record)
     }
   } else {
-    if (next.pathname === '/sign-in') {
+    if (switchFrom) {
+      const { page } = person
+      assert.equal(next.pathname, '/consent')
+      await page.goto(next.href)
+      await hydrated(page)
+      await page.getByText(switchFrom.email, { exact: true }).waitFor()
+      await page.getByRole('button', { name: 'Switch account' }).click()
+      await page.waitForURL((url) => url.pathname === '/sign-in')
+      await hydrated(page)
+      assert.equal(await api(person, '/api/auth/get-session'), null)
+      await page.getByLabel('Email address').fill(person.email)
+      await page.getByLabel('Password', { exact: true }).fill(password)
+      await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+      await page.waitForURL((url) => url.pathname === '/consent')
+      await page.getByText(person.email, { exact: true }).waitFor()
+      await page.getByRole('button', { name: 'Connect app' }).waitFor()
+      next = new URL(page.url())
+    } else if (next.pathname === '/sign-in') {
       await signIn(person, (url) => url.pathname === '/consent', next.href)
       next = new URL(person.page.url())
     }
     assert.equal(next.pathname, '/consent')
-    await api(person, '/api/portal/oauth-request' + next.search)
+    const details = await api(person, '/api/portal/oauth-request' + next.search)
+    assert.equal(details.accountEmail, person.email)
     approval = await api(person, '/api/auth/oauth2/consent', 'POST', {
       accept: true,
       oauth_query: next.search.slice(1),
@@ -1942,9 +1964,9 @@ try {
   const desktop = await api(staff, '/api/internal/desktop-client')
   assert.equal(desktop.clientId, 'casepacket-desktop')
   await desktopSignIn(staff, desktop, { staffOnly: true })
-  await desktopSignIn(associate, desktop, { combined: true })
+  await desktopSignIn(associate, desktop, { confirmIdentity: true })
   const solo = await person('Solo', { browserSignIn: false })
-  await desktopSignIn(solo, desktop)
+  await desktopSignIn(solo, desktop, { switchFrom: associate })
   const soloAccount = await db.execute({
     sql: 'SELECT account_type FROM customer_account WHERE personal_owner_user_id = ?',
     args: [solo.id],

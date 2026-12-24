@@ -153,7 +153,7 @@ try {
     .join('; ')
   assert.ok(cookie)
 
-  // The dev app requests a fresh login even when the browser has a portal session.
+  // Vault recovery requests a fresh login even when the browser has a portal session.
   // Exercise the combined sign-in form's signed continuation through consent.
   const fresh = authorization({ prompt: 'login consent' })
   const freshAuthorization = await call(`/api/auth/oauth2/authorize?${fresh.query}`)

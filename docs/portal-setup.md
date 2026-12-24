@@ -211,7 +211,9 @@ authorization-code and refresh grants, its PKCE requirement and its audit record
 The super-admin overview reports the registration's status. A missing or disabled registration requires administration
 or deployment repair. CasePacket stores offline access under `casepacket-desktop` and the configured portal origin.
 
-When the registered desktop app requests a fresh login, the dashboard sign-in form tells the user that signing in will open the desktop app. The form then completes the signed request and returns directly to the desktop callback. The consent screen identifies the registered client as **CasePacket Desktop**.
+Ordinary desktop sign-in requests `prompt=consent`. A signed-in customer reviews **CasePacket Desktop**, their account email and the requested access. **Switch account** signs out the browser session and returns to the same review after sign-in. A signed-out customer signs in before review.
+
+When vault recovery requires identity confirmation, the desktop app requests `prompt=login consent` even with an active browser session. The dashboard sign-in form explains that signing in will open the desktop app, completes the signed request and returns directly to the desktop callback.
 
 The desktop app handles `legal.casepacket.studio:/oauth/callback` as a private-use URL scheme. It opens the system browser to the server's OAuth authorization endpoint and uses Authorization Code with PKCE `S256`. Generate a fresh verifier, challenge, and unpredictable `state` for each attempt. Use the built-in public client ID for token exchange without a client secret. On callback, verify `state`, exchange the code with the original verifier, and store tokens in the operating system's secure credential store. The portal does not receive local matter or document content.
 
