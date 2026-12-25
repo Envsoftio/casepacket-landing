@@ -134,31 +134,3 @@ function goToPage(next: number) {
     </div>
   </NuxtLayout>
 </template>
-
-<style scoped>
-@media (max-width: 639px) {
-  .staff-ticket-list thead {
-    position: absolute;
-    clip-path: inset(50%);
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-  }
-  .staff-ticket-list tr {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    padding: 16px;
-    gap: 8px;
-  }
-  .staff-ticket-list tr + tr {
-    border-top: 1px solid var(--border);
-  }
-  .staff-table-wrap .staff-ticket-list td {
-    padding: 0;
-    border: 0;
-    block-size: auto;
-    min-width: 0;
-    white-space: normal;
-  }
-}
-</style>

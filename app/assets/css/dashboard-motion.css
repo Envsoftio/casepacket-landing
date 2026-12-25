@@ -43,6 +43,8 @@
       .installer-option,
       a.ui-stat,
       .staff-attention-row,
+      .staff-ticket,
+      .staff-funnel-entry,
       .ui-table tbody tr,
       .portal-input,
       .ui-input
@@ -65,11 +67,15 @@
   .motion-ready .portal .ui-button--primary:hover::after {
     animation: none;
   }
-  .staff-attention-row > svg:last-child {
+  :is(.staff-attention-row, .staff-funnel-entry) > svg {
     transition: translate var(--motion-micro) var(--motion-out);
   }
-  .staff-attention-row:is(:hover, :focus-visible) > svg:last-child {
+  :is(.staff-attention-row, .staff-funnel-entry):is(:hover, :focus-visible) > svg {
     translate: 2px 0;
+  }
+  .staff-refresh[aria-busy='true'] > svg,
+  .staff-report-controls [aria-busy='true'] > svg {
+    animation: staff-refresh 900ms linear infinite;
   }
   .portal
     :is(
@@ -86,21 +92,9 @@
   .portal :is(input[type='checkbox'], input[type='radio']):checked {
     animation: dashboard-check var(--motion-micro) var(--motion-out);
   }
+  .portal .member-rename,
   .portal details[open] > :not(summary, .workspace-create-form) {
     animation: dashboard-feedback var(--motion-standard) var(--motion-out);
-  }
-  .motion-ready
-    :is(.dashboard-main > section, .dashboard-details, .staff-home .staff-stack > .staff-section) {
-    animation: dashboard-card var(--motion-page) var(--motion-out) backwards;
-  }
-  .motion-ready
-    :is(.dashboard-main > section, .staff-home .staff-stack > .staff-section):nth-child(2),
-  .motion-ready .dashboard-details {
-    animation-delay: var(--motion-stagger);
-  }
-  .motion-ready
-    :is(.dashboard-main > section, .staff-home .staff-stack > .staff-section):nth-child(n + 3) {
-    animation-delay: calc(2 * var(--motion-stagger));
   }
   .dashboard-loading .dashboard-overview,
   .customer-loading-panel {
@@ -114,19 +108,34 @@
   .portal [data-chart-bar] {
     transition: translate var(--motion-standard) var(--motion-out);
   }
-  .portal .motion-report-tabs [role='tab'] {
-    transition: color var(--motion-micro);
+  :is(.staff-page, .customer-page)
+    :is(.quick-filters a, [role='tab'], .ui-data-link, .portal-link, summary, .ui-action-link) {
+    transition:
+      color var(--motion-micro),
+      border-color var(--motion-micro),
+      background-color var(--motion-micro);
+  }
+  .staff-page :is(.staff-model-actions button, .gpu-reports summary) > svg {
+    transition: rotate var(--motion-standard) var(--motion-out);
+  }
+  .portal-content > .ui-action-link:first-child > svg,
+  .customer-page .customer-back-link > svg,
+  .customer-page :is(.workspace-row, .installer-action .ui-button__label) > svg:last-child {
+    transition: transform var(--motion-micro) var(--motion-out);
+  }
+  .portal .portal-content > .ui-action-link:first-child:is(:hover, :focus-visible) > svg,
+  .portal .customer-page .customer-back-link:is(:hover, :focus-visible) > svg {
+    transform: translateX(-3px);
+  }
+  .customer-page .workspace-row:is(:hover, :focus-visible) > svg:last-child,
+  .customer-page .installer-action:is(:hover, :focus-visible) .ui-button__label > svg {
+    transform: translateX(3px);
   }
 }
 @keyframes dashboard-feedback {
   from {
     opacity: 0.5;
     translate: 0 2px;
-  }
-}
-@keyframes dashboard-card {
-  from {
-    translate: 0 var(--motion-step);
   }
 }
 @keyframes dashboard-check {
@@ -137,5 +146,10 @@
 @keyframes dashboard-pending {
   to {
     opacity: 0.65;
+  }
+}
+@keyframes staff-refresh {
+  to {
+    rotate: 1turn;
   }
 }

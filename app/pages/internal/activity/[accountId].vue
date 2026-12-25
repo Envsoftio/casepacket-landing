@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft } from '@lucide/vue'
+import { ArrowLeft, History } from '@lucide/vue'
 import { parseApiError } from '~/utils/api-error'
 
 definePageMeta({ layout: false, pageTransition: false })
@@ -98,7 +98,7 @@ function goToPage(next: number) {
         </aside>
         <section class="staff-detail-main" aria-labelledby="activity-heading">
           <h2 id="activity-heading" class="font-heading text-xl font-semibold">
-            Activity timeline
+            <History :size="20" aria-hidden="true" /> Activity timeline
           </h2>
           <p v-if="!data.events.length" class="mt-4 text-sm text-casepacket-muted">
             No activity on this page.

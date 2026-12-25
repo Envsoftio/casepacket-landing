@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Globe, MailX, Settings2 } from '@lucide/vue'
 definePageMeta({ layout: false, pageTransition: false })
 usePrivatePageSeo('Email domains', 'Manage email domain rules.')
 const { data, error, pending, refresh } = useDashboardFetch('/api/internal/email-domains')
@@ -42,7 +43,9 @@ async function submit() {
       </p>
       <div v-if="data" class="staff-detail-grid">
         <form class="ui-card staff-summary space-y-3" @submit.prevent="!busy && (review = true)">
-          <h2 class="staff-title">Change a domain rule</h2>
+          <h2 class="staff-title">
+            <Settings2 :size="20" aria-hidden="true" /> Change a domain rule
+          </h2>
           <PortalAuthField id="domain-rule-domain" v-model="domain" label="Domain" required />
           <div>
             <label for="domain-rule-action" class="portal-label">Action</label>
@@ -82,12 +85,14 @@ async function submit() {
         </ActionReview>
         <div class="staff-detail-main staff-stack">
           <section class="space-y-3" aria-labelledby="domain-rules-heading">
-            <h2 id="domain-rules-heading" class="staff-title">Domain rules</h2>
+            <h2 id="domain-rules-heading" class="staff-title">
+              <Globe :size="20" aria-hidden="true" /> Domain rules
+            </h2>
             <p v-if="!data.rules.length" class="text-sm text-casepacket-muted">
               No staff rules yet.
             </p>
             <div v-else class="ui-table-scroll staff-table-wrap" tabindex="0">
-              <table class="ui-table" aria-labelledby="domain-rules-heading">
+              <table class="ui-table staff-domains" aria-labelledby="domain-rules-heading">
                 <thead>
                   <tr>
                     <th scope="col">Domain</th>
@@ -112,12 +117,14 @@ async function submit() {
             </div>
           </section>
           <section class="space-y-3" aria-labelledby="domain-refusals-heading">
-            <h2 id="domain-refusals-heading" class="staff-title">Refusals in the last 30 days</h2>
+            <h2 id="domain-refusals-heading" class="staff-title">
+              <MailX :size="20" aria-hidden="true" /> Refusals in the last 30 days
+            </h2>
             <p v-if="!data.refusals.length" class="text-sm text-casepacket-muted">
               No refusals recorded.
             </p>
             <div v-else class="ui-table-scroll staff-table-wrap" tabindex="0">
-              <table class="ui-table" aria-labelledby="domain-refusals-heading">
+              <table class="ui-table staff-domains" aria-labelledby="domain-refusals-heading">
                 <thead>
                   <tr>
                     <th scope="col">Domain</th>
@@ -133,7 +140,9 @@ async function submit() {
                         refusal.reason === 'temporary' ? 'Temporary domain' : 'Cannot receive mail'
                       }}
                     </td>
-                    <td class="ui-table__number">{{ refusal.count }}</td>
+                    <td class="ui-table__number">
+                      <span class="sm:hidden">Count </span>{{ refusal.count }}
+                    </td>
                   </tr>
                 </tbody>
               </table>

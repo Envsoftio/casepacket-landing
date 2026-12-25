@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Users, Mail, UserPlus, Pencil } from '@lucide/vue'
 import {
   DialogRoot,
   DialogPortal,
@@ -39,6 +40,7 @@ const firmName = ref('')
 function editFirmName(name: string) {
   firmName.value = name
   editingName.value = true
+  nextTick(() => document.getElementById('rename-firm')?.focus())
 }
 async function renameFirm() {
   busy.value = true
@@ -203,38 +205,52 @@ const assignable = computed(() =>
           Check current state
         </button>
         <p v-if="success" class="portal-notice mt-6" role="status">{{ success }}</p>
-        <div class="member-page-toolbar">
-          <form v-if="editingName" class="ui-card max-w-lg space-y-3" @submit.prevent="renameFirm">
-            <PortalAuthField
-              id="rename-firm"
-              v-model="firmName"
-              label="Chamber or firm name"
-              minlength="2"
-              maxlength="100"
-              required
-            />
-            <button type="submit" class="portal-button mr-3" :disabled="busy || uncertain">
-              Save name
-            </button>
-            <button type="button" class="portal-link" :disabled="busy" @click="editingName = false">
-              Cancel
-            </button>
-          </form>
-          <button
-            v-else
-            class="ui-button ui-button--secondary"
-            @click="editFirmName(data.account.name)"
-          >
-            Rename chamber or firm
-          </button>
-        </div>
-
         <div class="customer-detail-grid">
           <div class="customer-main-stack">
             <section class="min-w-0" aria-labelledby="current-members-heading">
-              <h2 id="current-members-heading" class="font-heading text-xl font-semibold">
-                Current members
-              </h2>
+              <header class="member-heading">
+                <h2 id="current-members-heading" class="title-3">
+                  <Users :size="20" aria-hidden="true" />Current members
+                </h2>
+                <div class="member-actions">
+                  <a class="ui-action-link invite-jump" href="#invite-email"
+                    ><UserPlus :size="16" aria-hidden="true" />Invite member</a
+                  >
+                  <button
+                    v-if="!editingName"
+                    class="ui-action-link"
+                    @click="editFirmName(data.account.name)"
+                  >
+                    <Pencil :size="15" aria-hidden="true" />Rename chamber or firm
+                  </button>
+                </div>
+              </header>
+              <form
+                v-if="editingName"
+                class="member-rename max-w-lg space-y-3"
+                @submit.prevent="renameFirm"
+              >
+                <PortalAuthField
+                  id="rename-firm"
+                  v-model="firmName"
+                  label="Chamber or firm name"
+                  minlength="2"
+                  maxlength="100"
+                  required
+                />
+                <button type="submit" class="portal-button mr-3" :disabled="busy || uncertain">
+                  Save name
+                </button>
+                <button
+                  type="button"
+                  class="portal-link"
+                  :disabled="busy"
+                  @click="editingName = false"
+                >
+                  Cancel
+                </button>
+              </form>
+
               <div class="ui-table-scroll mt-3" tabindex="0">
                 <table
                   class="ui-table member-table text-sm"
@@ -319,8 +335,8 @@ const assignable = computed(() =>
               </div>
             </section>
             <section aria-labelledby="pending-invitations-heading">
-              <h2 id="pending-invitations-heading" class="font-heading text-xl font-semibold">
-                Pending invitations
+              <h2 id="pending-invitations-heading" class="title-3">
+                <Mail :size="20" aria-hidden="true" />Pending invitations
               </h2>
               <div v-if="!data.invitations.length" class="mt-4 text-sm text-casepacket-muted">
                 No pending invitations.
@@ -345,7 +361,7 @@ const assignable = computed(() =>
                       :datetime="invitation.expires_at"
                       date-style="medium"
                   /></span>
-                  <span class="ui-badge ui-status--info mt-1 capitalize">{{
+                  <span class="ui-badge ui-status--info ml-2 capitalize">{{
                     invitation.invitation_status
                   }}</span> </span
                 ><button
@@ -365,8 +381,8 @@ const assignable = computed(() =>
             <LicenceSeats ref="licenceSeats" :account-id="accountId" />
           </div>
           <aside class="customer-side-stack">
-            <form class="ui-card" @submit.prevent="invite">
-              <h2 class="font-heading text-lg font-semibold">Invite member</h2>
+            <form @submit.prevent="invite">
+              <h2 class="title-3"><UserPlus :size="20" aria-hidden="true" />Invite member</h2>
               <label for="invite-email" class="portal-label mt-5">Email address</label
               ><CasePacketField
                 ><input
@@ -392,7 +408,7 @@ const assignable = computed(() =>
                 {{ busy ? 'Working…' : 'Send invitation' }}
               </button>
             </form>
-            <div v-if="data.firmTrial.daysLeft !== null" class="ui-card">
+            <div v-if="data.firmTrial.daysLeft !== null" class="member-trial">
               <PortalFirmTrialParticipants :summary="data.firmTrial" />
             </div>
           </aside>

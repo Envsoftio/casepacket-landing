@@ -236,15 +236,15 @@ html[data-theme='dark'] .portal-button:hover {
 .portal-skip {
   position: fixed;
   z-index: 100;
-  top: -100px;
+  top: 8px;
   left: 16px;
   border-radius: 4px;
   background: var(--surface);
   padding: 10px;
   color: var(--heading);
 }
-.portal-skip:focus {
-  top: 8px;
+.portal-skip:not(:focus) {
+  clip-path: inset(50%);
 }
 :where(.portal, .portal-menu, .portal-member-dialog) :focus-visible {
   outline: 2px solid var(--accent);
@@ -710,13 +710,27 @@ html[data-theme='dark'] .portal-button:hover {
   }
 }
 
-/* Shared rhythm for authenticated task pages. Keep forms framed and lists flush. */
-.portal-content:is(.customer-page, .staff-page:not(.staff-home)) :is(h2, .staff-title, .title-3) {
+/* Task pages share the overview's heading scale, table edges and pagination. */
+.portal-shell .portal-content:is(.staff-page, .customer-page):not(.staff-home) {
+  padding-top: 24px;
+}
+.portal-shell .portal-content:is(.staff-page, .customer-page):has(> .ui-action-link:first-child) {
+  padding-top: 12px;
+}
+.portal-content.customer-page h2,
+.portal-content.staff-page :is(h2:not(.sr-only), .title-3, h3:has(> svg)) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   font-size: var(--type-18);
-  font-weight: 650;
-  line-height: 1.4;
-  letter-spacing: var(--heading-tracking);
+  font-weight: 700;
+  line-height: 1.35;
   color: var(--text);
+  text-wrap: balance;
+}
+.portal-content.customer-page h2 > svg:not(.dashboard-check) {
+  flex: none;
+  color: var(--brand);
 }
 .portal-content .ui-table {
   font-size: var(--type-14);
@@ -725,6 +739,26 @@ html[data-theme='dark'] .portal-button:hover {
 }
 .portal-content .ui-table-scroll {
   border-radius: var(--radius-sm);
+}
+:is(.staff-page, .customer-page) .ui-table-scroll:not(.record-table-region) {
+  border-inline: 0;
+  border-radius: 0;
+}
+:is(.staff-page, .customer-page) .ui-table thead th {
+  block-size: 42px;
+  font-weight: 650;
+}
+:is(.staff-page, .customer-page) .ui-pagination {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  color: var(--text-muted);
+  font-size: var(--type-13);
+}
+:is(.staff-page, .customer-page) .ui-pagination > :first-child {
+  justify-self: start;
+}
+:is(.staff-page, .customer-page) .ui-pagination > :last-child {
+  justify-self: end;
 }
 .portal-content :is(.portal-label, .customer-field > label) {
   font-size: var(--type-14);

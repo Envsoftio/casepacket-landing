@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Monitor } from '@lucide/vue'
 import { formatDateTime } from '~/utils/format-date'
 import { parseApiError } from '~/utils/api-error'
 
@@ -52,7 +53,9 @@ async function deleteReports() {
         class="usage-reporting-panel"
         aria-labelledby="reporting-installations"
       >
-        <h2 id="reporting-installations" class="title-3">Your desktop installations</h2>
+        <h2 id="reporting-installations" class="title-3">
+          <Monitor :size="20" aria-hidden="true" />Your desktop installations
+        </h2>
         <p v-if="!data.installations.length" class="mt-3 text-casepacket-muted">
           No desktop installations are listed for this account.
         </p>

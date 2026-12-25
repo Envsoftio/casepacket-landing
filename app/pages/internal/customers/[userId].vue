@@ -1,5 +1,13 @@
 <script setup lang="ts">
-import { ArrowLeft, ArrowRight, CircleCheck, CircleMinus } from '@lucide/vue'
+import {
+  ArrowLeft,
+  ArrowRight,
+  CircleCheck,
+  CircleMinus,
+  CalendarDays,
+  ContactRound,
+  UsersRound,
+} from '@lucide/vue'
 import { parseApiError } from '~/utils/api-error'
 import { signupTeamSizeLabel, signupTypeLabel, type CustomerSignup } from '~/utils/customer-signup'
 
@@ -73,7 +81,9 @@ const accounts = computed(() => {
       <div v-if="data" class="staff-detail-grid mt-4">
         <section class="ui-card staff-summary" aria-labelledby="customer-profile">
           <div class="flex items-center gap-3">
-            <h2 id="customer-profile" class="text-lg font-semibold">Customer profile</h2>
+            <h2 id="customer-profile" class="text-lg font-semibold">
+              <ContactRound :size="20" aria-hidden="true" /> Customer profile
+            </h2>
           </div>
           <dl class="staff-summary-list mt-4 border-t border-casepacket-rule pt-4">
             <div class="min-w-0">
@@ -121,7 +131,8 @@ const accounts = computed(() => {
         <div class="staff-detail-main staff-stack">
           <section class="record-panel bg-casepacket-surface" aria-labelledby="account-memberships">
             <h2 id="account-memberships" class="px-4 py-4 text-lg font-semibold sm:px-6">
-              Account memberships <span class="record-count">{{ data.memberships.length }}</span>
+              <UsersRound :size="20" aria-hidden="true" /> Account memberships
+              <span class="record-count">{{ data.memberships.length }}</span>
             </h2>
             <div
               v-if="data.memberships.length"
@@ -174,7 +185,8 @@ const accounts = computed(() => {
             tabindex="-1"
           >
             <h2 id="trial-history-heading" class="px-4 py-4 text-lg font-semibold sm:px-6">
-              Free trial history <span class="record-count">{{ data.trials.length }}</span>
+              <CalendarDays :size="20" aria-hidden="true" /> Free trial history
+              <span class="record-count">{{ data.trials.length }}</span>
             </h2>
             <div
               v-if="data.trials.length"

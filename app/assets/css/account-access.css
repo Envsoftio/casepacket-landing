@@ -30,7 +30,7 @@
   --orbit-size: clamp(180px, min(17.6vw, 33svh), 310px);
 
   [data-theme='dark'] & {
-    --edge: rgb(247 249 255 / 30%);
+    --edge: rgb(247 249 255 / 48%);
     --field: rgb(247 249 255 / 8%);
     --hover: rgb(247 249 255 / 13%);
     --action: var(--primary-fill);
@@ -65,7 +65,7 @@
   [data-theme='light'] & .glass {
     color-scheme: light;
     --glass: rgb(244 250 252 / 87%);
-    --edge: rgb(17 57 82 / 24%);
+    --edge: rgb(17 57 82 / 58%);
     --field: rgb(255 255 255 / 59%);
     --hover: rgb(255 255 255 / 84%);
     --chosen: #d7e9ff;
@@ -324,15 +324,17 @@
     overflow-wrap: anywhere;
   }
   h1 {
-    font-size: 24px;
-    font-weight: 650;
-    letter-spacing: -0.035em;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 29px;
+    font-weight: 400;
+    text-wrap: balance;
+    letter-spacing: -0.025em;
     line-height: 1.25;
     outline: none;
   }
   .account-message,
   .subtitle {
-    font-size: 13px;
+    font-size: 14px;
     color: var(--soft);
     line-height: 1.5;
   }
@@ -360,9 +362,9 @@
     margin: 0;
     color: inherit;
     display: block;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 600;
-    line-height: 19px;
+    line-height: 20px;
   }
   .choices {
     display: grid;
@@ -389,7 +391,7 @@
   .choices span span {
     display: block;
     margin-top: 3px;
-    font-size: 11.75px;
+    font-size: 12px;
     color: var(--soft);
   }
   .choices [role='radio']::before {
@@ -422,7 +424,7 @@
     flex-wrap: wrap;
   }
   .auth-field-heading a {
-    font-size: 12.5px;
+    font-size: 13px;
   }
   .auth-field .portal-label span {
     font-weight: 450;
@@ -451,6 +453,9 @@
     border-color: transparent;
     outline: 2px solid var(--focus);
     outline-offset: -2px;
+  }
+  .auth-field-control:focus-within .field-icon {
+    color: var(--focus);
   }
   .auth-field-control svg {
     width: 18px;
@@ -481,6 +486,9 @@
   }
   .auth-field-control .password-input {
     padding-right: 47px;
+  }
+  .auth-field-control .casepacket-select {
+    text-transform: none;
   }
   .auth-field-control .casepacket-select[data-placeholder] {
     color: var(--soft);
@@ -561,9 +569,6 @@
   .primary:hover:not(:disabled) {
     background: var(--action-hover);
   }
-  .primary:active:not(:disabled) {
-    transform: scale(0.989);
-  }
   .signin-form .primary {
     margin-top: 6px;
   }
@@ -601,16 +606,19 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
+    .primary:active:not(:disabled) {
+      transform: scale(0.989);
+    }
     .primary svg,
     button,
     .primary,
     .auth-field-control {
       transition:
-        transform 0.2s,
-        background-color 0.2s,
-        border-color 0.2s;
+        transform var(--dur-2) var(--ease-out),
+        background-color var(--dur-1) var(--ease-out),
+        border-color var(--dur-1) var(--ease-out);
     }
-    .primary:hover:enabled svg {
+    .primary:is(:hover, :focus-visible):enabled svg {
       transform: translateX(3px);
     }
   }
@@ -695,9 +703,6 @@
     .choices [role='radio'] {
       padding: 10px;
     }
-    .choices span span {
-      font-size: 11.5px;
-    }
   }
   @media (min-width: 901px) and (max-height: 839px) {
     main {
@@ -714,7 +719,7 @@
     }
     .signup-form .auth-field-hint,
     .signup-form .auth-field-error {
-      font-size: 11.5px;
+      font-size: 12px;
       margin-top: 3px;
     }
     .choices {
@@ -728,10 +733,10 @@
     }
     .legal {
       padding-top: 10px;
-      font-size: 11.5px;
+      font-size: 12px;
     }
     h1 {
-      font-size: 22px;
+      font-size: 26px;
     }
   }
   @media (min-width: 901px) and (max-height: 775px) {
@@ -881,10 +886,10 @@
       margin-top: 3px;
     }
     .subtitle {
-      font-size: 12.5px;
+      font-size: 13px;
     }
     h1 {
-      font-size: 21px;
+      font-size: 26px;
     }
     .choices {
       gap: 7px;
@@ -895,12 +900,9 @@
       gap: 6px;
       font-size: 12px;
     }
-    .choices span span {
-      font-size: 11.5px;
-    }
     .legal,
     .auth-field-hint {
-      font-size: 11.5px;
+      font-size: 12px;
     }
     .legal a {
       white-space: nowrap;

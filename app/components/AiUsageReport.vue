@@ -1,9 +1,19 @@
 <script setup lang="ts">
+import {
+  Activity,
+  ChartColumn,
+  Cpu,
+  History,
+  ListChecks,
+  Monitor,
+  Package,
+  Radio,
+  TriangleAlert,
+} from '@lucide/vue'
 import { aiFeatureLabels as features } from '~/utils/ai-feature-labels'
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui'
-import { computed, nextTick, ref } from 'vue'
+import { computed, ref } from 'vue'
 import AiDailyChart from './AiDailyChart.vue'
-import { playMotion } from '~/composables/useMotion'
 import type { readAiReportUsage } from '~~/server/utils/ai-reporting'
 
 const props = defineProps<{
@@ -12,39 +22,7 @@ const props = defineProps<{
     canViewCustomers: boolean
   }
 }>()
-const sectionTabs = ref<{ $el: HTMLElement }>()
-let indicatorMotion: Animation | undefined
-
-async function moveTabIndicator() {
-  if (!document.documentElement.classList.contains('motion-ready')) return
-  const current = () => sectionTabs.value?.$el.querySelector('[role="tab"][aria-selected="true"]')
-  const previous = current()?.getBoundingClientRect()
-  await nextTick()
-  const selected = current()
-  if (!previous || !selected) return
-  const next = selected.getBoundingClientRect()
-  indicatorMotion?.cancel()
-  if (!next.width || (previous.left === next.left && previous.top === next.top)) return
-  // Wrapped tabs should never draw the underline across another label.
-  if (Math.abs(previous.bottom - next.bottom) > 1) {
-    indicatorMotion = playMotion(selected, [{ opacity: 0 }, { opacity: 1 }], 150, '::after')
-    return
-  }
-  indicatorMotion = playMotion(
-    selected,
-    [
-      {
-        translate: `${previous.left - next.left}px`,
-        scale: `${previous.width / next.width} 1`,
-      },
-      { translate: 'none', scale: 'none' },
-    ],
-    200,
-    '::after',
-  )
-}
-
-onBeforeUnmount(() => indicatorMotion?.cancel())
+const { sectionTabs, moveTabIndicator } = useReportTabs()
 
 import { appLabels } from '~/utils/app-labels'
 const modelNames = computed(() => props.usage.modelNames)
@@ -231,7 +209,7 @@ const sections = {
     <dl class="summary-grid">
       <div v-for="metric in metrics" :key="metric.label" class="min-w-0">
         <dt class="text-sm font-medium text-casepacket-muted">{{ metric.label }}</dt>
-        <dd class="mt-1 wrap-anywhere text-3xl font-semibold tabular-nums">
+        <dd class="mt-1 wrap-anywhere text-2xl font-semibold tabular-nums">
           <NuxtLink
             v-if="usage.canViewCustomers && metric.label === 'Local AI users'"
             :to="customers('ai_executed')"
@@ -295,7 +273,9 @@ const sections = {
         </AiDailyChart>
         <div class="mt-6 flex flex-wrap items-start justify-between gap-4">
           <div class="flex-[1_1_24rem]">
-            <h3 class="text-lg font-semibold">Feature activity</h3>
+            <h3 class="text-lg font-semibold">
+              <Activity :size="20" aria-hidden="true" /> Feature activity
+            </h3>
             <p class="mt-1 text-sm text-casepacket-muted">
               Bars compare requests with the busiest feature. Users may overlap. Tests and
               diagnostics are excluded.
@@ -419,7 +399,9 @@ const sections = {
       </TabsContent>
 
       <TabsContent value="activity" class="pt-5">
-        <h3 class="text-lg font-semibold">Desktop actions</h3>
+        <h3 class="text-lg font-semibold">
+          <Monitor :size="20" aria-hidden="true" /> Desktop actions
+        </h3>
         <p v-if="usage.desktop.users" class="mt-3 text-sm">
           <NuxtLink
             v-if="usage.canViewCustomers"
@@ -496,7 +478,9 @@ const sections = {
           Desktops reported {{ count(usage.coverage.droppedEvents) }} missing events.
         </p>
 
-        <h3 class="text-lg font-semibold">Local AI token usage</h3>
+        <h3 class="text-lg font-semibold">
+          <ChartColumn :size="20" aria-hidden="true" /> Local AI token usage
+        </h3>
         <p class="mt-1 text-sm text-casepacket-muted">
           <template v-if="tokens.measured"
             >{{ count(tokens.prompt) }} input tokens and {{ count(tokens.generated) }} generated
@@ -547,7 +531,7 @@ const sections = {
         </div>
 
         <section>
-          <h3 class="text-lg font-semibold">Model usage</h3>
+          <h3 class="text-lg font-semibold"><Cpu :size="20" aria-hidden="true" /> Model usage</h3>
           <p v-if="!usage.models.length" class="report-empty">
             No model activity was reported in this period.
           </p>
@@ -611,7 +595,9 @@ const sections = {
           </template>
         </section>
         <section v-if="usage.releases.length">
-          <h3 class="text-lg font-semibold">Installed releases</h3>
+          <h3 class="text-lg font-semibold">
+            <Package :size="20" aria-hidden="true" /> Installed releases
+          </h3>
           <ul class="mt-3 divide-y divide-casepacket-rule border-t border-casepacket-rule px-4">
             <li
               v-for="row in usage.releases"
@@ -633,7 +619,9 @@ const sections = {
           </ul>
         </section>
         <section v-if="usage.attempts.length">
-          <h3 class="text-lg font-semibold">Runtime attempts by release and backend</h3>
+          <h3 class="text-lg font-semibold">
+            <History :size="20" aria-hidden="true" /> Runtime attempts by release and backend
+          </h3>
           <ul class="mt-3">
             <li v-for="row in usage.attempts" :key="row.release + row.backend">
               <details class="border-t border-casepacket-rule">
@@ -710,7 +698,9 @@ const sections = {
             :series="healthTrend"
           />
           <section>
-            <h3 class="text-lg font-semibold">Flagged spikes</h3>
+            <h3 class="text-lg font-semibold">
+              <TriangleAlert :size="20" aria-hidden="true" /> Flagged spikes
+            </h3>
             <p v-if="!usage.healthAlerts.length" class="report-empty">
               No hourly spikes were flagged in the reported data.
             </p>
@@ -747,7 +737,9 @@ const sections = {
             </template>
           </section>
           <section>
-            <h3 class="text-lg font-semibold">Operational signals</h3>
+            <h3 class="text-lg font-semibold">
+              <Activity :size="20" aria-hidden="true" /> Operational signals
+            </h3>
             <p class="mt-1 text-sm text-casepacket-muted">Event counts for the selected period.</p>
             <p v-if="!periodSignals.length" class="report-empty">
               No operational events were reported in this period.
@@ -770,7 +762,9 @@ const sections = {
           </section>
         </div>
         <section>
-          <h3 class="text-lg font-semibold">Reporting reach</h3>
+          <h3 class="text-lg font-semibold">
+            <Radio :size="20" aria-hidden="true" /> Reporting reach
+          </h3>
           <p class="mt-1 text-sm text-casepacket-muted">Activity outside reporting is unknown.</p>
           <dl class="mt-4 grid gap-3 sm:grid-cols-2">
             <div v-for="measure in coverageMeasures" :key="measure.label" class="report-card">
@@ -798,7 +792,9 @@ const sections = {
         </section>
         <div class="grid items-start gap-5 xl:grid-cols-2">
           <section>
-            <h3 class="text-base font-semibold">Reporting status</h3>
+            <h3 class="text-base font-semibold">
+              <ListChecks :size="20" aria-hidden="true" /> Reporting status
+            </h3>
             <dl
               class="mt-3 divide-y divide-casepacket-rule border-t border-casepacket-rule px-4 text-sm"
             >
@@ -821,7 +817,9 @@ const sections = {
             </dl>
           </section>
           <section>
-            <h3 class="text-base font-semibold">Desktop and model activity</h3>
+            <h3 class="text-base font-semibold">
+              <Monitor :size="20" aria-hidden="true" /> Desktop and model activity
+            </h3>
             <dl
               class="mt-3 divide-y divide-casepacket-rule border-t border-casepacket-rule px-4 text-sm"
             >
@@ -983,7 +981,7 @@ const sections = {
 }
 @container (max-width: 420px) {
   .summary-grid dd:first-of-type {
-    font-size: clamp(1.25rem, 7.5cqi, 1.875rem);
+    font-size: var(--type-24);
     line-height: 1.25;
   }
   .motion-report-tabs {

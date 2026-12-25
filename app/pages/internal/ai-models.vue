@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ScanText } from '@lucide/vue'
 import { parseApiError } from '~/utils/api-error'
 
 definePageMeta({ layout: false, pageTransition: false })
@@ -49,7 +50,9 @@ async function changeOcrRecovery() {
         :refresh="refresh"
       />
       <section v-if="data?.ocrRecovery" class="ui-card mt-6" aria-labelledby="ocr-recovery-heading">
-        <h2 id="ocr-recovery-heading" class="text-xl font-semibold">Better scan search</h2>
+        <h2 id="ocr-recovery-heading" class="text-xl font-semibold">
+          <ScanText :size="20" aria-hidden="true" /> Better scan search
+        </h2>
         <p class="mt-1 text-sm text-casepacket-muted">
           Helps users find more text in faint Hindi and English scans. It runs on supported Windows
           PCs and Macs, and the scans stay on the user's device.

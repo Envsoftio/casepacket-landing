@@ -103,7 +103,7 @@ async function createOrganisation() {
             <ChevronRight :size="16" aria-hidden="true" />
           </NuxtLink>
         </div>
-        <details class="workspace-panel ui-card">
+        <details class="workspace-panel">
           <summary class="workspace-create-toggle">
             <span>Create a chamber or firm workspace</span>
             <ChevronDown :size="16" aria-hidden="true" />

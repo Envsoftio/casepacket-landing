@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft } from '@lucide/vue'
+import { ArrowLeft, Mail, UsersRound } from '@lucide/vue'
 import { parseApiError } from '~/utils/api-error'
 
 definePageMeta({ layout: false, pageTransition: false })
@@ -63,7 +63,7 @@ const { data, error, refresh, pending } = useDashboardFetch<Detail>(
       <div v-if="data" class="staff-detail-grid mt-4">
         <aside class="staff-summary staff-stack" aria-label="Organisation summary">
           <PortalFirmTrialParticipants :summary="data.firmTrial" />
-          <div class="ui-card">
+          <div class="border-t border-casepacket-rule pt-5">
             <dl class="staff-summary-list">
               <div>
                 <dt>Organisation</dt>
@@ -87,7 +87,9 @@ const { data, error, refresh, pending } = useDashboardFetch<Detail>(
           <StaffLicenceTerms :account-id="accountId" />
           <ComputersPanel :account-id="accountId" staff />
           <section class="ui-card" aria-labelledby="staff-org-members">
-            <h2 id="staff-org-members" class="staff-title">Members</h2>
+            <h2 id="staff-org-members" class="staff-title">
+              <UsersRound :size="20" aria-hidden="true" /> Members
+            </h2>
             <div class="firm-members staff-table-wrap mt-4">
               <table
                 v-if="data.members.length"
@@ -150,7 +152,9 @@ const { data, error, refresh, pending } = useDashboardFetch<Detail>(
             </div>
           </section>
           <section class="ui-card" aria-labelledby="staff-org-invites">
-            <h2 id="staff-org-invites" class="staff-title">Open invitations</h2>
+            <h2 id="staff-org-invites" class="staff-title">
+              <Mail :size="20" aria-hidden="true" /> Open invitations
+            </h2>
             <p class="mt-2 text-sm text-casepacket-muted">
               Pending and expired invitations. The 100 most recent are shown.
             </p>

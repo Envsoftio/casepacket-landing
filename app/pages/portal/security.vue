@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { KeyRound } from '@lucide/vue'
 import { FormRoot } from 'reka-ui'
 import { authClient } from '~~/lib/auth-client'
 import { parseApiError } from '~/utils/api-error'
@@ -130,7 +131,7 @@ async function changePassword() {
           <p v-if="error" role="alert" class="portal-error">{{ error }}</p>
           <div class="flex flex-wrap items-center gap-x-5 gap-y-3">
             <button class="ui-button ui-button--primary" type="submit" :disabled="busy">
-              {{ busy ? 'Saving…' : 'Save new password' }}
+              <KeyRound :size="17" aria-hidden="true" />{{ busy ? 'Saving…' : 'Save new password' }}
             </button>
             <NuxtLink class="ui-action-link text-sm" to="/forgot-password"
               >Forgot password?</NuxtLink

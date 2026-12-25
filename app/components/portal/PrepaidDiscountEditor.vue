@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Percent } from '@lucide/vue'
 import {
   accessMonthsLabel,
   maximumAccessMonths,
@@ -85,7 +86,7 @@ async function update(
     <div class="staff-section-header">
       <div>
         <h2 id="prepaid-discounts-heading" class="font-heading text-xl font-semibold">
-          Prepaid discounts
+          <Percent :size="20" aria-hidden="true" /> Prepaid discounts
         </h2>
         <p class="mt-1 text-sm text-casepacket-muted">
           Applies to all plans. A purchase uses the tier with the longest minimum duration it meets.

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ChartColumn } from '@lucide/vue'
 const props = defineProps<{ accountId: string; viewerId: string }>()
 const { data, pending, error, refresh } = useDashboardFetch(
   `/api/accounts/${props.accountId}/usage`,
@@ -20,8 +21,10 @@ const metrics = computed(() => {
 
 <template>
   <section class="personal-usage" aria-labelledby="personal-usage-title">
-    <header class="flex flex-wrap items-baseline justify-between gap-2">
-      <h2 id="personal-usage-title" class="title-3">Your desktop activity</h2>
+    <header class="flex flex-wrap items-center justify-between gap-2">
+      <h2 id="personal-usage-title" class="title-3">
+        <ChartColumn :size="20" aria-hidden="true" />Your desktop activity
+      </h2>
       <span class="body-6">Last 30 days · IST</span>
     </header>
     <div aria-live="polite">
@@ -58,25 +61,35 @@ header {
 }
 dl {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 1rem;
   margin-bottom: 1rem;
 }
 dl div {
-  display: flex;
-  flex-direction: column-reverse;
-  justify-content: flex-end;
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 2;
+  overflow-wrap: anywhere;
   gap: 0.25rem;
 }
+dl div + div {
+  border-inline-start: 1px solid var(--border);
+  padding-inline-start: 1rem;
+}
 dd {
-  color: var(--accent);
+  color: var(--text);
+  letter-spacing: var(--heading-tracking);
   font-size: var(--type-24);
-  font-weight: 600;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-@container (max-width: 38rem) {
+@container (max-width: 40rem) {
   dl {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  dl div:nth-child(odd) {
+    border: 0;
+    padding: 0;
   }
 }
 </style>

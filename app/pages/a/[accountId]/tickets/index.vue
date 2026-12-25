@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Ticket, MessageSquarePlus } from '@lucide/vue'
 import { parseApiError } from '~/utils/api-error'
 import { supportCategoryLabel, supportStatusLabel } from '~/utils/support-labels'
 definePageMeta({ layout: false, pageTransition: false })
@@ -81,7 +82,9 @@ async function checkTickets() {
       </div>
       <div class="support-layout">
         <section class="support-inbox" aria-labelledby="tickets-heading">
-          <h2 id="tickets-heading" class="title-3">Your tickets</h2>
+          <h2 id="tickets-heading" class="title-3">
+            <Ticket :size="20" aria-hidden="true" />Your tickets
+          </h2>
           <div v-if="error" role="alert" class="customer-section">
             <p class="portal-error">{{ parseApiError(error).text }}</p>
             <button class="ui-button ui-button--secondary customer-retry" @click="refresh()">
@@ -171,14 +174,14 @@ async function checkTickets() {
           </div>
         </section>
         <form
-          class="support-compose customer-panel"
+          class="support-compose"
           aria-labelledby="contact-support-heading"
           @submit.prevent="create"
         >
-          <header class="customer-panel-heading">
-            <h2 id="contact-support-heading" class="title-3" tabindex="-1">Contact support</h2>
-          </header>
-          <div class="customer-panel-body">
+          <h2 id="contact-support-heading" class="title-3" tabindex="-1">
+            <MessageSquarePlus :size="20" aria-hidden="true" />Contact support
+          </h2>
+          <div class="support-fields">
             <div class="customer-field">
               <label for="ticket-category" class="title-4">Category</label>
               <CasePacketSelect

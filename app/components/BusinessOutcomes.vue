@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { CalendarDays, ChartColumn, CreditCard, ListChecks, Monitor, UsersRound } from '@lucide/vue'
 import { licencePrice } from '~/utils/licence-price'
 import { formatDateTime } from '~/utils/format-date'
 import type { businessAnalytics } from '~~/server/utils/business-analytics'
@@ -43,7 +44,7 @@ const activeDevices = computed(() =>
 <template>
   <div v-if="section === 'Revenue'" class="business-report">
     <div>
-      <h2>Licence payments</h2>
+      <h2><CreditCard :size="20" aria-hidden="true" /> Licence payments</h2>
       <p>
         <strong>Test checkout.</strong> These amounts come from Razorpay test transactions. They do
         not represent live revenue.
@@ -72,7 +73,7 @@ const activeDevices = computed(() =>
     <p v-if="!report.plans.length">No confirmed test purchases in this period.</p>
     <template v-else>
       <div>
-        <h3>First and repeat payments</h3>
+        <h3><ChartColumn :size="20" aria-hidden="true" /> First and repeat payments</h3>
         <p>
           {{ revenue.initial }} first purchases worth {{ licencePrice(revenue.initialAmount) }} and
           {{ revenue.orders - revenue.initial }} repeat purchases worth
@@ -125,7 +126,7 @@ const activeDevices = computed(() =>
   </div>
   <div v-else-if="section === 'Retention'" class="business-report">
     <div>
-      <h2>Return after trial activation</h2>
+      <h2><CalendarDays :size="20" aria-hidden="true" /> Return after trial activation</h2>
       <p>
         Of workspaces that started a trial in this period, how many opened or used the app on each
         day?
@@ -174,7 +175,7 @@ const activeDevices = computed(() =>
       ></AiDailyChart
     >
     <section v-if="report.versions.length">
-      <h3>Active desktop installations</h3>
+      <h3><Monitor :size="20" aria-hidden="true" /> Active desktop installations</h3>
       <p>
         Grouped by the latest reported operating system and app version. A workspace can appear in
         multiple groups.
@@ -230,7 +231,7 @@ const activeDevices = computed(() =>
   </div>
   <div v-else class="business-report">
     <div>
-      <h2>Trial and licence follow-up</h2>
+      <h2><ListChecks :size="20" aria-hidden="true" /> Trial and licence follow-up</h2>
       <p>
         Upcoming deadlines are current. Ended access covers the last {{ report.days }} days. Payment
         status reflects test checkout.
@@ -259,7 +260,11 @@ const activeDevices = computed(() =>
       following up.
     </p>
     <section>
-      <h3>Customers needing attention ({{ report.attentionCount }})</h3>
+      <h3>
+        <UsersRound :size="20" aria-hidden="true" /> Customers needing attention ({{
+          report.attentionCount
+        }})
+      </h3>
       <p>
         Current onboarding delays, repeated failures and inactivity. Each customer appears under
         their highest priority issue.

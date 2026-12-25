@@ -95,7 +95,7 @@ async function submit() {
     :class="embedded ? 'rounded-lg bg-casepacket-tint' : 'staff-terms rounded-xl sm:p-6'"
   >
     <h3 class="title-3 flex items-center gap-2">
-      <ScrollText v-if="embedded" :size="18" aria-hidden="true" />
+      <ScrollText :size="20" aria-hidden="true" />
       {{ accountName ? `Licence terms for ${accountName}` : 'Licence terms' }}
     </h3>
     <p v-if="error" class="portal-error mt-3" role="alert">{{ parseApiError(error).text }}</p>

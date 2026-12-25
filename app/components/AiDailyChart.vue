@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ChartNoAxesCombined } from '@lucide/vue'
 import { formatUtcDay } from '~/utils/format-date'
 import { computed, ref, useId, watch } from 'vue'
 
@@ -79,7 +80,9 @@ const dayLabel = computed(() =>
   >
     <div class="flex flex-wrap items-start justify-between gap-3">
       <div :class="compact && 'flex-[1_1_24rem]'">
-        <h3 :id="titleId" class="text-lg font-semibold">{{ title }}</h3>
+        <h3 :id="titleId" class="text-lg font-semibold">
+          <ChartNoAxesCombined :size="20" aria-hidden="true" /> {{ title }}
+        </h3>
         <p class="mt-1 max-w-prose text-sm text-casepacket-muted">{{ description }}</p>
       </div>
       <slot name="controls">

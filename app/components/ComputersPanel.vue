@@ -67,7 +67,7 @@ async function apply(body: Record<string, unknown>) {
     "
   >
     <component :is="embedded ? 'h3' : 'h2'" class="title-3 flex items-center gap-2">
-      <Monitor v-if="embedded" :size="18" aria-hidden="true" />
+      <Monitor :size="embedded || staff ? 18 : 20" aria-hidden="true" />
       Registered computers
       <span
         v-if="embedded && data && !error"

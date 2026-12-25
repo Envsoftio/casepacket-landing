@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Apple, ArrowRight, Check, ExternalLink, X } from '@lucide/vue'
+import { Apple, ArrowLeft, ArrowRight, Check, ExternalLink, X } from '@lucide/vue'
 import {
   DialogClose,
   DialogContent,
@@ -143,8 +143,7 @@ function restoreGuideFocus(event: Event) {
         <section
           v-for="group in groups"
           :key="group.os"
-          class="customer-panel installer-group"
-          :class="{ 'is-detected': group.os === detectedOs }"
+          class="installer-group"
           :aria-labelledby="`installer-heading-${group.os}`"
         >
           <header class="installer-group-heading">
@@ -267,7 +266,7 @@ function restoreGuideFocus(event: Event) {
         </DialogPortal>
       </DialogRoot>
       <NuxtLink :to="`${accountPath}/overview`" class="customer-back-link ui-action-link body-6">
-        Back to Home
+        <ArrowLeft :size="16" aria-hidden="true" /> Back to Home
       </NuxtLink>
     </div>
   </NuxtLayout>

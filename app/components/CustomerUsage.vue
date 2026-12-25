@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Activity, ChartNoAxesCombined, History, Layers, Monitor, Route } from '@lucide/vue'
 import type { readUsage, timeline } from '~~/server/utils/customer-usage'
 import { foregroundTime } from '~/utils/foreground-time'
 import { aiFeatureLabels } from '~/utils/ai-feature-labels'
@@ -145,7 +146,7 @@ function sentence(entry: Timeline['items'][number]) {
     <template v-else>
       <section class="usage-summary">
         <header class="flex items-center flex-wrap gap-3">
-          <h2>Customer activity</h2>
+          <h2><Activity :size="20" aria-hidden="true" /> Customer activity</h2>
           <span class="ui-badge">{{ data.reported ? data.activity : data.stage }}</span>
         </header>
         <p v-if="data.deleted" class="mt-2">Reports deleted</p>
@@ -166,7 +167,7 @@ function sentence(entry: Timeline['items'][number]) {
         <p v-if="data.partial" class="mt-3">
           Counts without a workspace report cover actions since reporting began.
         </p>
-        <h2 class="mt-6">Journey</h2>
+        <h2 class="mt-6"><Route :size="20" aria-hidden="true" /> Journey</h2>
         <dl class="journey">
           <div v-for="step in data.journey" :key="step.label">
             <dt>{{ step.label }}</dt>
@@ -176,9 +177,11 @@ function sentence(entry: Timeline['items'][number]) {
           </div>
         </dl>
       </section>
-      <section class="ui-card">
+      <section class="usage-section">
         <header class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="text-lg font-semibold">Activity over time</h2>
+          <h2 class="text-lg font-semibold">
+            <ChartNoAxesCombined :size="20" aria-hidden="true" /> Activity over time
+          </h2>
           <CasePacketSelect
             id="usage-days"
             v-model="days"
@@ -209,34 +212,44 @@ function sentence(entry: Timeline['items'][number]) {
           </div>
         </div>
         <p v-else>{{ data.deleted ? 'Reports deleted' : unknown }}</p>
-        <h2 class="mt-6 text-lg font-semibold">What they used</h2>
+        <h2 class="mt-6 text-lg font-semibold">
+          <Layers :size="20" aria-hidden="true" /> What they used
+        </h2>
         <p>
           AI features use UTC dates{{ days === '365' ? ' and cover only the last 90 days' : '' }}.
         </p>
-        <table v-if="data.features.length" class="ui-table text-sm">
-          <thead>
-            <tr>
-              <th>Feature</th>
-              <th>Times used</th>
-              <th>Last used</th>
-              <th>Problems</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="f in data.features" :key="f.feature">
-              <th scope="row">
-                {{ f.ai ? (aiFeatureLabels[f.feature] ?? 'AI assistance') : labels[f.feature] }}
-              </th>
-              <td>{{ f.n }}</td>
-              <td>{{ formatUtcDay(f.latest) }}</td>
-              <td :class="{ 'text-casepacket-danger': f.failures > 0 }">{{ f.failures }}</td>
-            </tr>
-          </tbody>
-        </table>
+        <div
+          v-if="data.features.length"
+          class="ui-table-scroll mt-3"
+          tabindex="0"
+          role="region"
+          aria-label="Feature usage"
+        >
+          <table class="ui-table text-sm">
+            <thead>
+              <tr>
+                <th>Feature</th>
+                <th>Times used</th>
+                <th>Last used</th>
+                <th>Problems</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="f in data.features" :key="f.feature">
+                <th scope="row">
+                  {{ f.ai ? (aiFeatureLabels[f.feature] ?? 'AI assistance') : labels[f.feature] }}
+                </th>
+                <td>{{ f.n }}</td>
+                <td>{{ formatUtcDay(f.latest) }}</td>
+                <td :class="{ 'text-casepacket-danger': f.failures > 0 }">{{ f.failures }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
         <p v-else>No features reported in this period.</p>
       </section>
-      <section class="ui-card">
-        <h2 class="text-lg font-semibold">Timeline</h2>
+      <section class="usage-section">
+        <h2 class="text-lg font-semibold"><History :size="20" aria-hidden="true" /> Timeline</h2>
         <ol>
           <li v-for="(event, index) in history.items" :key="index">
             <strong v-if="date(event.at) !== date(history.items[index - 1]?.at ?? null)">{{
@@ -251,8 +264,8 @@ function sentence(entry: Timeline['items'][number]) {
         <button v-else-if="history.cursor" class="ui-button" @click="more">Load more</button>
         <p v-else-if="!history.items.length">No history yet.</p>
       </section>
-      <section class="ui-card">
-        <h2 class="text-lg font-semibold">Computers</h2>
+      <section class="usage-section">
+        <h2 class="text-lg font-semibold"><Monitor :size="20" aria-hidden="true" /> Computers</h2>
         <p v-if="!data.computers.length">{{ data.deleted ? 'Reports deleted' : unknown }}</p>
         <div v-for="(c, i) in data.computers" :key="i" class="computer">
           <strong>{{ c.account }} · {{ platforms[c.platform ?? ''] ?? unknown }}</strong
@@ -269,13 +282,14 @@ function sentence(entry: Timeline['items'][number]) {
 <style scoped>
 .usage {
   display: grid;
-  gap: 1.25rem;
+  gap: 24px;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
-.usage .ui-card {
+.usage-section {
   min-width: 0;
-  padding: clamp(1rem, 2vw, 1.6rem);
+  border-top: 1px solid var(--border);
+  padding: 24px 0 0;
 }
 .usage-summary {
   min-width: 0;
@@ -334,7 +348,7 @@ function sentence(entry: Timeline['items'][number]) {
 .trend {
   margin-top: 1rem;
   display: grid;
-  gap: 1.25rem;
+  gap: 24px;
 }
 .trend p {
   margin-bottom: 0.9rem;

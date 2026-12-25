@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft } from '@lucide/vue'
+import { ArrowLeft, History } from '@lucide/vue'
 import { parseApiError } from '~/utils/api-error'
 definePageMeta({ layout: false, pageTransition: false })
 usePrivatePageSeo(
@@ -62,7 +62,9 @@ const eventLabels: Record<string, string> = {
         <button class="portal-link ml-2" :disabled="pending" @click="refresh()">Try again</button>
       </p>
       <section v-else class="customer-activity-panel" aria-labelledby="customer-activity-heading">
-        <h2 id="customer-activity-heading" class="title-3">Activity log</h2>
+        <h2 id="customer-activity-heading" class="title-3">
+          <History :size="20" aria-hidden="true" />Activity log
+        </h2>
         <ol v-if="data?.events.length" class="customer-activity-list mt-4">
           <li
             v-for="item in data.events"
@@ -89,7 +91,7 @@ const eventLabels: Record<string, string> = {
         <p v-else class="ui-empty mt-3">No activity yet.</p>
         <nav
           v-if="data && (data.page > 1 || data.hasMore)"
-          class="mt-4 flex gap-3 items-center"
+          class="ui-pagination mt-4 gap-3 items-center"
           aria-label="Activity pages"
         >
           <button

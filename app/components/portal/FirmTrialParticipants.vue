@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { CalendarDays } from '@lucide/vue'
 defineProps<{
   summary: {
     daysLeft: number | null
@@ -9,7 +10,7 @@ defineProps<{
 
 <template>
   <section class="dashboard-management space-y-2">
-    <h2 class="title-3">Workspace trial</h2>
+    <h2 class="title-3"><CalendarDays :size="20" aria-hidden="true" />Workspace trial</h2>
     <p v-if="summary.daysLeft === null" class="body-6">
       A team member starts the trial by activating it in the desktop app.
     </p>

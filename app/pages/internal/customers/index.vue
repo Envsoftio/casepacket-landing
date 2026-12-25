@@ -415,10 +415,7 @@ function goToPage(nextPage: number) {
                         >{{ customer.name ? customer.email : 'Send email' }}</a
                       >
                     </div>
-                    <p
-                      v-if="customer.attention"
-                      class="mt-1 text-xs text-casepacket-muted font-normal"
-                    >
+                    <p v-if="customer.attention" class="mt-1 note font-normal">
                       {{ customer.attention }}
                     </p>
                   </td>
@@ -454,7 +451,7 @@ function goToPage(nextPage: number) {
                     </p>
                   </td>
                   <td data-label="Trial or plan">
-                    <span v-if="customer.paid">Paid</span>
+                    <span v-if="customer.paid" class="ui-badge ui-status--success">Paid</span>
                     <template v-else>
                       <span
                         class="ui-badge"
@@ -704,16 +701,14 @@ function goToPage(nextPage: number) {
 }
 .note,
 .quick-filters span {
-  font-size: var(--type-12);
+  font-size: var(--type-13);
   color: var(--text-muted);
 }
 .quick-filters a[aria-current] span {
   color: inherit;
 }
 .directory-results {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  overflow: clip;
+  border-block: 1px solid var(--border);
 }
 .directory-list td:first-child div a:not(:hover, :focus-visible) {
   color: var(--text-muted);
@@ -733,7 +728,7 @@ function goToPage(nextPage: number) {
   display: none;
 }
 .directory-list td:first-child {
-  width: 28%;
+  width: 25%;
 }
 @container (max-width: 940px) {
   .mobile-order {
@@ -783,11 +778,8 @@ function goToPage(nextPage: number) {
     grid-column: 2;
     justify-self: start;
   }
-  .directory-list a,
-  .directory-list button {
-    display: inline-flex;
-    min-height: 40px;
-    align-items: center;
+  .staff-table-wrap .directory-list td a {
+    min-height: 32px;
   }
 }
 
@@ -799,12 +791,18 @@ function goToPage(nextPage: number) {
 }
 @media (max-width: 639px) {
   .quick-filters {
-    gap: 0 8px;
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr) minmax(0, 1.4fr);
+    gap: 0 4px;
     margin-bottom: 12px;
   }
   .quick-filters a {
+    min-height: 44px;
+    overflow-wrap: anywhere;
     font-size: var(--type-13);
-    padding-inline: 4px;
+    padding-inline: 2px;
+    justify-content: center;
+    text-align: center;
   }
   .trial-filters {
     gap: 2px 12px;
@@ -825,5 +823,27 @@ function goToPage(nextPage: number) {
   .mobile-order button {
     padding-inline: 10px;
   }
+}
+@container customers (width < 340px) {
+  .quick-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container customers (width > 940px) {
+  .directory-list :is(th, td):is(:nth-child(4), :nth-child(5)) {
+    text-align: end;
+  }
+  .directory-list th {
+    padding-block: 0;
+  }
+}
+.quick-filters span {
+  font-weight: 650;
+}
+.quick-filters a[aria-current] {
+  font-weight: 700;
+}
+.directory-list th[aria-sort] button {
+  color: var(--brand);
 }
 </style>

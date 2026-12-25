@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ChartNoAxesColumn, Funnel, ListChecks } from '@lucide/vue'
 import { acquisitionChannel } from '~~/shared/acquisition'
 import type { businessAnalytics } from '~~/server/utils/business-analytics'
 type Report = Awaited<ReturnType<typeof businessAnalytics>>
@@ -116,7 +117,10 @@ const rates = computed<[string, number, number][]>(() => {
   <div class="business-report">
     <div class="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h2>{{ conversion ? 'From sign-up to first payment' : 'Where sign-ups come from' }}</h2>
+        <h2>
+          <ChartNoAxesColumn :size="20" aria-hidden="true" />
+          {{ conversion ? 'From sign-up to first payment' : 'Where sign-ups come from' }}
+        </h2>
         <p>
           New registrations in the last {{ report.days }} days, including today (IST). Invited
           members are excluded.
@@ -160,7 +164,7 @@ const rates = computed<[string, number, number][]>(() => {
     <template v-else-if="conversion">
       <div class="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <section>
-          <h3>Observed milestones</h3>
+          <h3><ListChecks :size="20" aria-hidden="true" /> Observed milestones</h3>
           <p>Share of sign-ups reaching each milestone. Steps may be skipped.</p>
           <ol class="mt-3 divide-y divide-casepacket-rule">
             <li v-for="[key, name] in steps" :key="key" class="milestone">
@@ -174,7 +178,7 @@ const rates = computed<[string, number, number][]>(() => {
           </ol>
         </section>
         <section>
-          <h3>Conversion rates</h3>
+          <h3><Funnel :size="20" aria-hidden="true" /> Conversion rates</h3>
           <dl class="mt-2 divide-y divide-casepacket-rule">
             <div
               v-for="[title, n, d] in rates"

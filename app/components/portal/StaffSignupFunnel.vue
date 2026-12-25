@@ -9,13 +9,11 @@ const total = computed(() => props.steps[0]?.count || 1)
     <li v-for="step in steps" :key="step.stage">
       <NuxtLink
         :to="{ path: '/internal/customers', query: { stage: step.stage, days } }"
-        class="staff-funnel-entry py-1"
+        class="staff-funnel-entry"
       >
-        <span class="ui-data-link inline-flex items-center gap-1 wrap-anywhere">
-          {{ step.stage }}
-          <ChevronRight class="shrink-0 text-casepacket-accent" :size="15" aria-hidden="true" />
-        </span>
-        <span class="font-semibold tabular-nums"><MetricCount :value="step.count" /></span>
+        <span class="ui-data-link wrap-anywhere">{{ step.stage }}</span>
+        <span class="font-semibold tabular-nums">{{ step.count }}</span>
+        <ChevronRight :size="16" aria-hidden="true" />
         <span class="staff-funnel-track" aria-hidden="true"
           ><span :style="{ scale: step.count / total + ' 1' }"
         /></span>

@@ -79,7 +79,7 @@ function goToPage(nextPage: number) {
           {{ search ? 'No organisations match this search.' : 'No organisations yet.' }}
         </p>
         <div v-else-if="data" class="ui-table-scroll staff-table-wrap" tabindex="0">
-          <table class="ui-table" aria-label="Organisations">
+          <table class="ui-table staff-organisations" aria-label="Organisations">
             <thead class="bg-casepacket-tint">
               <tr>
                 <th scope="col" class="p-3">Organisation</th>
@@ -98,8 +98,12 @@ function goToPage(nextPage: number) {
                     item.name
                   }}</NuxtLink>
                 </td>
-                <td class="ui-table__number">{{ item.memberCount }}</td>
+                <td class="ui-table__number">
+                  {{ item.memberCount }}
+                  <span class="sm:hidden">{{ item.memberCount === 1 ? 'member' : 'members' }}</span>
+                </td>
                 <td class="p-3">
+                  <span class="sm:hidden">Created </span>
                   <NuxtTime
                     time-zone="Asia/Kolkata"
                     locale="en-IN"

@@ -4,7 +4,9 @@
 Operate mode for customer and staff workspaces. Keep the dashboard sections open.
 
 ## Palette
-Light mode uses ivory #fffefa on parchment #f5f2eb with brass #805912. Dark mode shares the site palette in `casepacket-theme.css` with navy #0d132b on #070b1b, blue #82caff links and the logo gradient on primary actions and header rules. Reserve red and green for states and keep their text labels.
+Light mode uses white work surfaces, a cool gray #f7f8fa navigation rail and ink #171e2b text. Use slate #465264 for supporting text and section icons. Keep CasePacket blue #1456cc for actions, selection, focus and data.
+
+Dark mode shares the site palette in `casepacket-theme.css` with navy #0d132b on #070b1b, blue #82caff links and the logo gradient on primary actions and header rules. Reserve red and green for states and keep their text labels.
 
 ## Typography
 Georgia page titles, Plus Jakarta Sans controls and section titles, tabular figures for usage and billing.

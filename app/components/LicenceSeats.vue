@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ContactRound } from '@lucide/vue'
 import { parseApiError } from '~/utils/api-error'
 
 const props = defineProps<{ accountId: string; summary?: boolean }>()
@@ -67,7 +68,11 @@ async function update(
     class="licence-seats-panel"
     :class="{ 'ui-card': summary }"
   >
-    <h2 class="title-3">{{ data?.canManage ? 'Licence seats' : 'Your licence seat' }}</h2>
+    <h2 class="title-3">
+      <ContactRound :size="20" aria-hidden="true" />{{
+        data?.canManage ? 'Licence seats' : 'Your licence seat'
+      }}
+    </h2>
     <p v-if="error" class="portal-error mt-3" role="alert">{{ parseApiError(error).text }}</p>
     <p v-else-if="pending && !data" class="mt-3 text-sm" role="status">Loading licence seats…</p>
     <template v-else-if="data?.canManage">
@@ -150,7 +155,7 @@ async function update(
                 :aria-label="`Transfer seat from ${seat.name} (${seat.email}) to`"
                 required
               >
-                <option disabled value="">Select a member</option>
+                <option disabled :value="undefined">Select a member</option>
                 <option v-for="member in available" :key="member.userId" :value="member.userId">
                   {{ member.name }} ({{ member.email }})
                 </option>

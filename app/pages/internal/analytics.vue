@@ -14,6 +14,7 @@ const days = ref(
   ['7', '30', '90'].includes(String(route.query.days)) ? String(route.query.days) : '30',
 )
 const kind = ref('all')
+const { sectionTabs, moveTabIndicator } = useReportTabs()
 const sections = ['Acquisition', 'Conversion', 'Revenue', 'Retention', 'Customer health']
 const section = ref(sections[0]!)
 type Report = Awaited<ReturnType<typeof businessAnalytics>>
@@ -30,35 +31,32 @@ const { data, pending, error, refresh } = useDashboardFetch<Report>(
     :pending="pending"
   >
     <div class="portal-content staff-page business-page space-y-5">
-      <div class="flex flex-wrap items-end gap-3">
-        <label class="grid gap-1 text-sm font-medium"
-          >Report period
-          <select v-model="days" class="portal-input w-auto! normal-case!">
-            <option v-for="n in [7, 30, 90]" :key="n" :value="String(n)">Last {{ n }} days</option>
-          </select>
-        </label>
-        <label class="grid gap-1 text-sm font-medium"
+      <PortalStaffReportControls
+        v-model="days"
+        period-id="business-report-period"
+        :pending="pending"
+        @refresh="refresh()"
+      >
+        <label
           >Account type
-          <select v-model="kind" class="portal-input w-auto! normal-case!">
+          <select v-model="kind" class="portal-input normal-case!">
             <option value="all">All types</option>
             <option value="personal">Personal</option>
             <option value="organisation">Organisation</option>
           </select>
         </label>
-        <button class="ui-button ui-button--secondary" :disabled="pending" @click="refresh()">
-          <PortalPendingLabel :pending="pending" label="Refresh" busy-label="Refreshing…" />
-        </button>
-        <span v-if="data" role="status" class="ml-auto py-2 text-xs text-casepacket-muted"
-          >Updated {{ formatDateTime(data.now) }} IST</span
+        <template #updated
+          ><span v-if="data">Updated {{ formatDateTime(data.now) }} IST</span></template
         >
-      </div>
+      </PortalStaffReportControls>
       <p v-if="error" role="alert" class="portal-error">
         {{ parseApiError(error).text }} Use Refresh to retry.
       </p>
-      <TabsRoot v-model="section" class="min-w-0">
+      <TabsRoot v-model="section" @update:model-value="moveTabIndicator" class="min-w-0">
         <TabsList
+          ref="sectionTabs"
           aria-label="Business reports"
-          class="flex flex-wrap gap-x-1 border-b border-casepacket-rule"
+          class="motion-report-tabs flex flex-wrap gap-x-2 border-b border-casepacket-rule"
         >
           <TabsTrigger
             v-for="name in sections"
@@ -90,28 +88,6 @@ const { data, pending, error, refresh } = useDashboardFetch<Report>(
   </NuxtLayout>
 </template>
 <style>
-.portal .portal-content.business-page select.portal-input {
-  padding-inline-end: 38px;
-  min-inline-size: 9rem;
-  max-width: 100%;
-}
-.business-page label {
-  max-width: 100%;
-  min-width: 0;
-}
-@media (max-width: 540px) {
-  .business-page > div:first-child {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .business-page > div:first-child > span {
-    text-align: right;
-  }
-  .portal .portal-content.business-page > div:first-child select.portal-input {
-    min-inline-size: 0;
-  }
-}
-
 .staff-page .business-report {
   min-width: 0;
   font-variant-numeric: tabular-nums;
@@ -138,14 +114,22 @@ const { data, pending, error, refresh } = useDashboardFetch<Report>(
   grid-template-columns: repeat(4, minmax(0, 1fr));
   border-block: 1px solid var(--border);
   padding-block: 1rem;
-  gap: 1rem;
+  row-gap: 16px;
+}
+.business-report .summary > div {
+  padding-inline: 14px;
+  border-inline-start: 1px solid var(--border);
+}
+.business-report .summary > div:first-child {
+  padding-inline-start: 0;
+  border: none;
 }
 .business-report .summary dt {
   color: var(--text-muted);
 }
 .business-report .summary dd {
   margin-top: 4px;
-  font-size: clamp(1.2rem, 2vw, 1.75rem);
+  font-size: var(--type-24);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -187,6 +171,10 @@ const { data, pending, error, refresh } = useDashboardFetch<Report>(
   text-transform: none;
 }
 @media (max-width: 800px) {
+  .business-report .summary > div:nth-child(odd) {
+    padding-inline-start: 0;
+    border: none;
+  }
   .business-report .summary {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

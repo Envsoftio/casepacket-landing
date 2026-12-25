@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Plus } from '@lucide/vue'
+import { Plus, CreditCard } from '@lucide/vue'
 import CatalogueFormDialog from '~/components/portal/CatalogueFormDialog.vue'
 import CouponOfferEditor from '~/components/portal/CouponOfferEditor.vue'
 import LicencePlanForm from '~/components/portal/LicencePlanForm.vue'
@@ -112,7 +112,9 @@ function save() {
       <template v-else-if="data">
         <section aria-labelledby="plan-catalogue-heading">
           <header class="staff-section-header">
-            <h2 id="plan-catalogue-heading" class="text-xl font-semibold">Plan catalogue</h2>
+            <h2 id="plan-catalogue-heading" class="text-xl font-semibold">
+              <CreditCard :size="20" aria-hidden="true" /> Plan catalogue
+            </h2>
             <button
               class="ui-button ui-button--primary"
               type="button"

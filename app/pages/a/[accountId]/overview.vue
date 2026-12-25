@@ -1,5 +1,14 @@
 <script setup lang="ts">
-import { ChevronRight, CircleCheck, Download, Monitor } from '@lucide/vue'
+import {
+  ChevronRight,
+  CircleCheck,
+  Download,
+  Monitor,
+  ListChecks,
+  MonitorCheck,
+  Building2,
+  KeyRound,
+} from '@lucide/vue'
 
 definePageMeta({
   layout: false,
@@ -213,7 +222,7 @@ const roleLabel = computed(() => {
           : 'Workspace unavailable'
     "
   >
-    <div class="portal-content customer-content workspace-home">
+    <div class="portal-content customer-content customer-page workspace-home">
       <template v-if="data">
         <div class="dashboard-overview">
           <div class="dashboard-main">
@@ -224,10 +233,10 @@ const roleLabel = computed(() => {
                     <CircleCheck
                       v-if="activeTrial || licence?.hasSeat"
                       class="dashboard-check"
-                      :size="24"
+                      :size="20"
                       aria-hidden="true"
                     />
-                    {{ accessTitle }}
+                    <KeyRound v-else :size="20" aria-hidden="true" />{{ accessTitle }}
                   </h2>
                   <p v-if="billingOnly" class="body-3">
                     Review plans and payments here. For desktop access, ask the workspace owner or
@@ -361,7 +370,9 @@ const roleLabel = computed(() => {
 
             <section v-if="showSetup" class="dashboard-setup" aria-labelledby="firm-setup">
               <header class="flex flex-wrap items-center justify-between gap-2">
-                <h2 id="firm-setup" class="title-3">Set up your workspace</h2>
+                <h2 id="firm-setup" class="title-3">
+                  <ListChecks :size="20" aria-hidden="true" />Set up your workspace
+                </h2>
                 <p class="body-6 text-casepacket-muted" role="status">
                   {{ completedSteps }} of {{ setupSteps.length }} complete
                 </p>
@@ -412,7 +423,9 @@ const roleLabel = computed(() => {
 
             <section aria-labelledby="computers-title" class="dashboard-computers">
               <header>
-                <h2 id="computers-title" class="title-3">Registered computers</h2>
+                <h2 id="computers-title" class="title-3">
+                  <MonitorCheck :size="20" aria-hidden="true" />Registered computers
+                </h2>
                 <NuxtLink
                   :to="`${accountPath}/computers`"
                   class="ui-action-link"
@@ -477,7 +490,9 @@ const roleLabel = computed(() => {
           </div>
 
           <aside class="dashboard-details" aria-labelledby="workspace-details-heading">
-            <h2 id="workspace-details-heading" class="title-3">Workspace details</h2>
+            <h2 id="workspace-details-heading" class="title-3">
+              <Building2 :size="20" aria-hidden="true" />Workspace details
+            </h2>
             <dl class="dashboard-facts body-6">
               <div>
                 <dt>Type</dt>
@@ -491,7 +506,7 @@ const roleLabel = computed(() => {
               </div>
               <div v-if="data.memberCount !== null">
                 <dt>Members</dt>
-                <dd><MetricCount :value="data.memberCount" /></dd>
+                <dd>{{ data.memberCount.toLocaleString('en-IN') }}</dd>
               </div>
             </dl>
             <button

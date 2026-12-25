@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { TicketPercent } from '@lucide/vue'
 import { accessMonthsLabel, maximumAccessMonths } from '#shared/utils/prepaid-pricing'
 import CatalogueFormDialog from './CatalogueFormDialog.vue'
 import { parseApiError } from '~/utils/api-error'
@@ -148,7 +149,9 @@ function save() {
   <section class="ui-card mt-6" aria-labelledby="coupon-offers-heading">
     <div class="staff-section-header">
       <div>
-        <h2 id="coupon-offers-heading" class="font-heading text-xl font-semibold">Coupon offers</h2>
+        <h2 id="coupon-offers-heading" class="font-heading text-xl font-semibold">
+          <TicketPercent :size="20" aria-hidden="true" /> Coupon offers
+        </h2>
         <p class="mt-1 text-sm text-casepacket-muted">
           Publish a code, then share it with eligible customers.
         </p>

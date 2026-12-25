@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChevronDown } from '@lucide/vue'
+import { ChevronDown, Cpu, Plus } from '@lucide/vue'
 import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger } from 'reka-ui'
 import type { listCatalogVariants } from '~~/server/utils/ai-catalog'
 import type { AdminAiModel } from '~~/server/utils/ai-model-registry'
@@ -188,7 +188,9 @@ function toggleDownloads(model: AdminAiModel) {
   <section aria-labelledby="model-list-heading" class="staff-model-registry">
     <header class="staff-section-header">
       <div class="min-w-0 flex-1 basis-64">
-        <h2 id="model-list-heading" class="text-xl font-semibold">Models</h2>
+        <h2 id="model-list-heading" class="text-xl font-semibold">
+          <Cpu :size="20" aria-hidden="true" /> Models
+        </h2>
         <p class="mt-1 text-sm text-casepacket-muted">
           Control downloads for each model. Open Releases to manage individual builds.
         </p>
@@ -199,7 +201,7 @@ function toggleDownloads(model: AdminAiModel) {
         :disabled="busy || !!editor"
         @click="openEditor(undefined, $event)"
       >
-        Add model
+        <Plus :size="16" aria-hidden="true" /> Add model
       </button>
     </header>
     <p v-if="notice" class="portal-notice mt-4" role="status">{{ notice }}</p>
@@ -390,13 +392,17 @@ function toggleDownloads(model: AdminAiModel) {
           </div>
           <p class="text-sm font-semibold">
             <span class="staff-model-state-label">New downloads </span>
-            {{
-              hasPublishedRelease
-                ? downloadsDisabled(model)
-                  ? 'Paused'
-                  : 'Enabled'
-                : 'No published release'
-            }}
+            <span
+              class="ui-badge"
+              :class="{ 'ui-status--success': hasPublishedRelease && !downloadsDisabled(model) }"
+              >{{
+                hasPublishedRelease
+                  ? downloadsDisabled(model)
+                    ? 'Paused'
+                    : 'Enabled'
+                  : 'No published release'
+              }}</span
+            >
           </p>
           <div class="staff-model-actions flex flex-wrap items-center gap-2 text-sm">
             <button

@@ -18,38 +18,13 @@ const { data, error, refresh, pending } = useDashboardFetch('/api/internal/ai-an
     :pending="pending"
   >
     <div class="portal-content staff-page space-y-5">
-      <div
-        role="group"
-        aria-label="Report controls"
-        class="flex flex-wrap items-center justify-between gap-2"
+      <PortalStaffReportControls
+        v-model="days"
+        period-id="ai-report-period"
+        :pending="pending"
+        @refresh="refresh()"
       >
-        <div class="flex flex-wrap items-center gap-2">
-          <label for="ai-report-period" class="flex items-center gap-3 text-sm font-medium">
-            <span class="sr-only whitespace-nowrap sm:not-sr-only">Report period</span>
-            <select
-              id="ai-report-period"
-              v-model="days"
-              class="min-h-11! portal-input w-auto! min-w-36! normal-case!"
-            >
-              <option value="7">Last 7 days</option>
-              <option value="30">Last 30 days</option>
-              <option value="90">Last 90 days</option>
-            </select>
-          </label>
-          <button
-            type="button"
-            class="min-h-11! ui-button ui-button--secondary"
-            :disabled="pending"
-            @click="refresh()"
-          >
-            <PortalPendingLabel :pending="pending" label="Refresh" busy-label="Refreshing…" />
-          </button>
-        </div>
-        <p
-          class="w-full sm:w-auto text-xs leading-5 tabular-nums text-casepacket-muted"
-          role="status"
-          aria-atomic="true"
-        >
+        <template #updated>
           <span v-if="pending" class="sr-only">{{
             data ? 'Refreshing report' : 'Loading app activity'
           }}</span>
@@ -67,8 +42,8 @@ const { data, error, refresh, pending } = useDashboardFetch('/api/internal/ai-an
               IST</span
             ></span
           >
-        </p>
-      </div>
+        </template>
+      </PortalStaffReportControls>
       <p v-if="error" class="portal-error" role="alert">
         {{ parseApiError(error).text }} Use Refresh to try again.
       </p>

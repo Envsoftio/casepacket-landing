@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ChartColumn, Cpu, MonitorCheck, ChevronDown } from '@lucide/vue'
 import { parseApiError } from '~/utils/api-error'
 
 definePageMeta({
@@ -115,13 +116,14 @@ function refreshList(nextPage = 1) {
       </p>
       <template v-else-if="data">
         <section class="gpu-reports" aria-labelledby="gpu-report-list">
-          <h2 id="gpu-report-list" class="text-xl font-semibold">Reports</h2>
+          <h2 id="gpu-report-list" class="text-xl font-semibold">
+            <MonitorCheck :size="20" aria-hidden="true" /> Reports
+          </h2>
           <details class="mt-1" ref="filterPanel">
-            <summary class="ui-action-link min-h-10 cursor-pointer">Filter reports</summary>
-            <form
-              class="mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
-              @submit.prevent="refreshList()"
-            >
+            <summary class="ui-action-link min-h-10 cursor-pointer">
+              Filter reports <ChevronDown :size="16" aria-hidden="true" />
+            </summary>
+            <form class="staff-gpu-filters" @submit.prevent="refreshList()">
               <label
                 >Outcome
                 <select v-model="filter.outcome" class="ui-input w-full">
@@ -243,32 +245,39 @@ function refreshList(nextPage = 1) {
               </tbody>
             </table>
           </div>
-          <div v-if="page > 1 || data.hasNext" class="mt-3 flex gap-4">
+          <nav
+            v-if="page > 1 || data.hasNext"
+            class="ui-pagination mt-5"
+            aria-label="GPU report pages"
+          >
             <button
-              class="ui-action-link"
+              class="ui-button ui-button--secondary"
               type="button"
               :disabled="pending || page <= 1"
               @click="refreshList(page - 1)"
             >
               Previous
             </button>
+            <span>Page {{ page }}</span>
             <button
-              class="ui-action-link"
+              class="ui-button ui-button--secondary"
               type="button"
               :disabled="pending || !data.hasNext"
               @click="refreshList(page + 1)"
             >
               Next
             </button>
-          </div>
+          </nav>
         </section>
 
         <section v-if="data.detail" class="ui-card mt-5">
-          <h2 ref="detailHeading" class="text-xl font-semibold" tabindex="-1">GPU check details</h2>
+          <h2 ref="detailHeading" class="text-xl font-semibold" tabindex="-1">
+            <Cpu :size="20" aria-hidden="true" /> GPU check details
+          </h2>
           <NuxtLink :to="data.detail.accountHref" class="ui-action-link">{{
             data.detail.account
           }}</NuxtLink>
-          <dl class="staff-summary-list mt-3">
+          <dl class="staff-summary-list gpu-facts mt-4">
             <div
               v-for="[key, value] in [
                 ['App', data.detail.report.appVersion],
@@ -291,7 +300,7 @@ function refreshList(nextPage = 1) {
               :key="key"
             >
               <dt>{{ key }}</dt>
-              <dd class="break-all">{{ value }}</dd>
+              <dd class="wrap-anywhere">{{ value }}</dd>
             </div>
           </dl>
           <div v-for="adapter in data.detail.report.adapters" :key="adapter.index" class="mt-4">
@@ -319,7 +328,9 @@ function refreshList(nextPage = 1) {
           </p>
         </section>
         <section v-if="data.groups.length" class="gpu-reports mt-6">
-          <h2 class="text-xl font-semibold">Counts by GPU, driver and outcome</h2>
+          <h2 class="text-xl font-semibold">
+            <ChartColumn :size="20" aria-hidden="true" /> Counts by GPU, driver and outcome
+          </h2>
           <div tabindex="0" class="mt-3 ui-table-scroll border-0! rounded-none!">
             <table class="ui-table text-sm">
               <thead>
@@ -352,6 +363,14 @@ function refreshList(nextPage = 1) {
 </template>
 
 <style scoped>
+.gpu-facts {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+.gpu-facts > div {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
 .gpu-reports {
   container: gpu / inline-size;
 }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft } from '@lucide/vue'
+import { ArrowLeft, Ticket, MessagesSquare } from '@lucide/vue'
 import { parseApiError } from '~/utils/api-error'
 import { supportCategoryLabel, supportStatusLabel } from '~/utils/support-labels'
 const props = defineProps<{ apiPath: string; staff?: boolean; backTo: string; backLabel: string }>()
@@ -184,7 +184,9 @@ async function changeStatus() {
       <div v-else-if="pending && !data" role="status">Loading conversation…</div>
       <div v-else-if="data" :class="staff ? 'staff-detail-grid' : 'customer-conversation'">
         <aside v-if="staff" class="ui-card staff-summary" aria-labelledby="staff-ticket-details">
-          <h2 id="staff-ticket-details" class="staff-title">Ticket details</h2>
+          <h2 id="staff-ticket-details" class="staff-title">
+            <Ticket :size="20" aria-hidden="true" /> Ticket details
+          </h2>
           <dl class="staff-summary-list mt-4">
             <div>
               <dt>Account</dt>
@@ -221,7 +223,9 @@ async function changeStatus() {
             aria-label="Conversation"
             :class="staff ? 'staff-thread-messages' : 'support-thread'"
           >
-            <h2 :class="staff ? 'staff-title' : 'title-3'">Conversation</h2>
+            <h2 :class="staff ? 'staff-title' : 'title-3'">
+              <MessagesSquare :size="20" aria-hidden="true" />Conversation
+            </h2>
             <button
               v-if="hasEarlier"
               type="button"

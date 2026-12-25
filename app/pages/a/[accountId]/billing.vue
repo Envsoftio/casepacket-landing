@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { BadgeCheck, Receipt, CalendarDays, Layers } from '@lucide/vue'
 import { parseApiError } from '~/utils/api-error'
 import { licencePrice } from '~/utils/licence-price'
 import {
@@ -234,11 +235,13 @@ onMounted(() => {
         <p v-if="notice" class="portal-notice customer-message" role="status">{{ notice }}</p>
         <section
           v-if="data.licenceTerm"
-          class="ui-card billing-current-licence"
+          class="billing-current-licence"
           aria-labelledby="licence-term-heading"
         >
           <div class="billing-current-heading">
-            <h2 id="licence-term-heading" class="title-3">Current licence</h2>
+            <h2 id="licence-term-heading" class="title-3">
+              <BadgeCheck :size="20" aria-hidden="true" />Current licence
+            </h2>
             <p class="ui-badge ui-status--success">
               {{ data.licenceTerm.source === 'purchase' ? 'Purchased term' : 'Staff-granted term' }}
             </p>
@@ -264,7 +267,9 @@ onMounted(() => {
           class="customer-section"
           aria-labelledby="payment-heading"
         >
-          <h2 id="payment-heading" class="title-3">Payment status</h2>
+          <h2 id="payment-heading" class="title-3">
+            <Receipt :size="20" aria-hidden="true" />Payment status
+          </h2>
           <div class="billing-payments">
             <template
               v-for="payment in [data.lastPayment, data.pendingPurchase]"
@@ -339,11 +344,13 @@ onMounted(() => {
         </section>
         <section
           v-if="trial && !data.licenceTerm"
-          class="billing-trial ui-card"
+          class="billing-trial"
           aria-labelledby="trial-heading"
         >
           <div>
-            <h2 id="trial-heading" class="title-3">Seven-day free trial</h2>
+            <h2 id="trial-heading" class="title-3">
+              <CalendarDays :size="20" aria-hidden="true" />Seven-day free trial
+            </h2>
             <p v-if="trial.status === 'ended'" class="body-6">
               Trial ended
               <NuxtTime
@@ -378,7 +385,9 @@ onMounted(() => {
         </section>
         <section class="customer-section" aria-labelledby="available-plans">
           <div class="customer-section-heading">
-            <h2 id="available-plans" class="title-3">Available plans</h2>
+            <h2 id="available-plans" class="title-3">
+              <Layers :size="20" aria-hidden="true" />Available plans
+            </h2>
             <p v-if="data.checkoutEnabled && data.plans.length" class="body-6">
               Pay once for the term you choose. Access ends automatically.
             </p>
@@ -387,7 +396,7 @@ onMounted(() => {
             <p class="body-6">No paid plans are available for this account yet.</p>
           </div>
           <ul v-else class="billing-plans">
-            <li v-for="plan in data.plans" :key="plan.id" class="billing-plan ui-card">
+            <li v-for="plan in data.plans" :key="plan.id" class="billing-plan">
               <div class="billing-plan-description">
                 <h3 :id="`plan-${plan.id}`" class="heading-5">{{ plan.name }}</h3>
                 <p class="body-6 billing-description">{{ plan.description }}</p>
