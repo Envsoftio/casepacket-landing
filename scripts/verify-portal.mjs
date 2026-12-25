@@ -299,7 +299,8 @@ async function person(
       await page.getByRole('radio', { name: firmName ? /^My chamber or firm/ : /^Just me/ }).check()
       if (firmName) {
         await page.getByLabel('Chamber or firm name').fill(firmName)
-        await page.getByLabel('How many people will use CasePacket?').selectOption('2-3')
+        await page.getByLabel('How many people will use CasePacket?').click()
+        await page.getByRole('option', { name: '2–3', exact: true }).click()
       }
       await page.getByLabel('Email address').fill(result.email)
     }
@@ -1226,6 +1227,21 @@ async function verifyDashboards() {
         await page.locator('.theme-toggle:visible').first().click()
       await page.locator(`html[data-theme="${theme}"]`).waitFor()
       await page.evaluate(() => document.fonts.ready)
+      const header = await page.locator('.portal-page-header').evaluate((element) => {
+        const style = getComputedStyle(element)
+        return { surface: style.backgroundColor, rule: style.borderImageSource }
+      })
+      const dark = theme === 'dark'
+      assert.equal(header.surface, dark ? 'rgb(13, 19, 43)' : 'rgb(255, 254, 250)')
+      assert.equal(header.rule.includes('linear-gradient'), dark)
+      const action = page.locator(role === 'admin' ? '.staff-refresh' : '.portal-launch').first()
+      assert.equal(
+        await action.evaluate((element) =>
+          getComputedStyle(element).backgroundImage.includes('linear-gradient'),
+        ),
+        dark,
+        `${role} ${theme} primary action`,
+      )
       for (const width of [1440, 1024, 768, 390, 320]) {
         await page.setViewportSize({ width, height: 844 })
         await page.evaluate(

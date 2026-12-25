@@ -94,7 +94,7 @@ export default defineNuxtConfig({
       viewport: 'width=device-width, initial-scale=1',
       meta: [
         { name: 'robots', content: NO_INDEX },
-        { name: 'theme-color', content: '#191715' },
+        { name: 'theme-color', content: '#070b1b' },
         { name: 'color-scheme', content: 'light dark' },
         { name: 'format-detection', content: 'telephone=no' },
       ],

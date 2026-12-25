@@ -64,10 +64,7 @@
   color: var(--accent);
 }
 
-.customer-portal .workspace-primary {
-  background: var(--primary-fill);
-}
-.customer-portal .workspace-primary:hover:not(:disabled) {
+html:not([data-theme='dark']) .customer-portal .workspace-primary:hover:not(:disabled) {
   background: var(--primary-fill);
   filter: brightness(1.08);
 }

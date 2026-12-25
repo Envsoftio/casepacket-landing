@@ -14,3 +14,24 @@
 .inner-crumb a:hover {
   color: white;
 }
+
+html[data-theme='dark'] .inner-page {
+  & :is(.policy-title, .guide-banner) {
+    background: var(--hero-gradient);
+  }
+  /* Overlay the copy area without replacing each feature's photo fade. */
+  & .feature-page .hero::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: var(--hero-gradient);
+    mask-image: linear-gradient(90deg, black, transparent 54%);
+  }
+  @media (max-width: 760px) {
+    & .feature-page .hero::after {
+      mask-image: linear-gradient(transparent, black var(--portrait));
+    }
+  }
+}

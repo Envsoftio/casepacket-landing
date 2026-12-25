@@ -46,11 +46,11 @@
 }
 
 .ui-button--primary {
-  background: var(--brand);
-  color: var(--brand-contrast);
+  background: var(--primary-fill);
+  color: var(--primary-text);
 }
 .ui-button--primary:hover {
-  background: var(--brand-hover);
+  background: var(--primary-hover-fill);
 }
 .ui-button--secondary {
   border-color: var(--border-strong);

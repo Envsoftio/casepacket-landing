@@ -1,10 +1,10 @@
 # CasePacket dashboard design
 
 ## Form
-Operate mode for customer and staff workspaces. The user selected the bottom row of the rendered comparison, brass with open sections. Seed: none (pinned).
+Operate mode for customer and staff workspaces. Keep the dashboard sections open.
 
 ## Palette
-Ivory #fffefa on parchment #f5f2eb with brass #805912. Charcoal #21201f on #191817 with light brass #eac078. Reserve red and green for states and keep their text labels.
+Light mode uses ivory #fffefa on parchment #f5f2eb with brass #805912. Dark mode shares the site palette in `casepacket-theme.css` with navy #0d132b on #070b1b, blue #82caff links and the logo gradient on primary actions and header rules. Reserve red and green for states and keep their text labels.
 
 ## Typography
 Georgia page titles, Plus Jakarta Sans controls and section titles, tabular figures for usage and billing.

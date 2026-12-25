@@ -111,6 +111,7 @@
   --positive-bg: var(--success-soft);
   --warning-bg: var(--warning-soft);
   --danger-bg: var(--danger-soft);
+  --primary-text: var(--brand-contrast);
   --primary-fill: var(--brand);
   --primary-hover-fill: var(--brand-hover);
   --primary-shadow: var(--shadow-sm);
@@ -122,33 +123,61 @@
 
 html[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #191715;
-  --bg-subtle: #211f1c;
-  --surface: #282521;
-  --surface-raised: #332e29;
-  --border: #48413a;
-  --border-strong: #77695c;
-  --text: #fff8ee;
-  --text-muted: #d6cbbf;
-  --text-subtle: #bdafa1;
-  --brand: #ffb780;
-  --brand-hover: #ffd1a8;
-  --brand-soft: #523323;
-  --brand-contrast: #26170e;
+  --bg: #070b1b;
+  --bg-subtle: #0c1228;
+  --surface: #0d132b;
+  --surface-raised: #18213e;
+  --border: #2d3758;
+  --border-strong: #7484ab;
+  --text: #f7f9ff;
+  --text-muted: #bdc8e5;
+  --text-subtle: #adbcdc;
+  --brand: #82caff;
+  --brand-hover: #aff0ff;
+  --brand-soft: #162e54;
+  --brand-contrast: #04102a;
+  --brand-backdrop: #090e26;
+  --brand-backdrop-light: #1b2b58;
+  --info-soft: #122345;
+  --navy: #05081a;
+  --highlight: #83f9ff;
+  --hero-copy: #e0e8ff;
+  --photo-tone: saturate(0.84) brightness(0.92);
+  --scrim: #03061cce;
+  --info: var(--brand);
+  --on-navy: var(--text);
+  --on-navy-muted: var(--text-muted);
   --success: #6ee5b9;
   --success-soft: #123b34;
   --warning: #f6ce76;
   --warning-soft: #392c17;
   --danger: #ffabb5;
   --danger-soft: #442331;
-  --info: var(--brand);
-  --info-soft: #3c3027;
-  --brand-backdrop-light: #453125;
-  --navy: #12100f;
-  --brand-backdrop: #261e19;
-  --on-navy: var(--text);
-  --on-navy-muted: var(--text-muted);
-  --scrim: rgb(18 16 15 / 70%);
+
+  /* Front folder of the wordmark. Shade the fill under white labels, leaving the rim intact. */
+  --logo-angle: 117.496deg;
+  --logo-gradient: linear-gradient(
+    var(--logo-angle),
+    #19d1f8 0%,
+    #1e86ff 28%,
+    #4a34f3 65%,
+    #ce2bef 100%
+  );
+  --primary-fill:
+    linear-gradient(
+        var(--logo-angle),
+        rgb(4 16 42 / 45%) 0%,
+        rgb(4 16 42 / 24%) 28%,
+        rgb(4 16 42 / 0%) 65%,
+        rgb(4 16 42 / 12%) 100%
+      )
+      padding-box,
+    var(--logo-gradient) border-box #3a39be;
+  --primary-hover-fill: linear-gradient(#09082e24, #09082e24) padding-box, var(--primary-fill);
+  --primary-text: white;
+  --hero-gradient: linear-gradient(#03071cca, #03071cca), var(--logo-gradient);
+  --panel-gradient: linear-gradient(#060a25cc, #060a25cc), var(--logo-gradient);
+  --surface-gradient: linear-gradient(#04071ce3, #04071ce3), var(--logo-gradient);
   --shadow-sm: 0 1px 3px rgb(0 0 0 / 22%);
   --shadow: 0 8px 24px rgb(0 0 0 / 30%);
   --shadow-lg: 0 16px 40px rgb(0 0 0 / 44%);

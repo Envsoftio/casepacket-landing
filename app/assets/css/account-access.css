@@ -30,14 +30,20 @@
   --orbit-size: clamp(180px, min(17.6vw, 33svh), 310px);
 
   [data-theme='dark'] & {
+    --edge: rgb(247 249 255 / 30%);
+    --field: rgb(247 249 255 / 8%);
+    --hover: rgb(247 249 255 / 13%);
+    --action: var(--primary-fill);
+    --action-ink: var(--primary-text);
+    --action-hover: var(--primary-hover-fill);
     background: var(--bg);
     color: var(--text);
 
     video {
-      filter: grayscale(0.85) sepia(0.28);
+      filter: var(--photo-tone);
     }
     .landscape::after {
-      background: linear-gradient(90deg, #12100fd9, #12100f40 65%);
+      background: linear-gradient(90deg, #05081ad9, #05081a40 65%);
     }
     .theme-toggle,
     .quick-signin {
@@ -841,7 +847,7 @@
       background: var(--bg);
     }
     [data-theme='dark'] & .landscape::after {
-      background: linear-gradient(#12100f99, transparent 35%, var(--bg));
+      background: linear-gradient(#05081a99, transparent 35%, var(--bg));
     }
     .landscape {
       --scene: clamp(285px, 130svh - 800px, 710px);

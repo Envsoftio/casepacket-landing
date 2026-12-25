@@ -1,5 +1,5 @@
 /* Scope at the document level so portalled menus and dialogs share the same tokens. */
-html[data-workspace] {
+html[data-workspace]:not([data-theme='dark']) {
   --info: var(--brand);
   --info-soft: var(--brand-soft);
   --bg: #f5f2eb;
@@ -22,25 +22,13 @@ html[data-workspace] {
 }
 
 html[data-workspace][data-theme='dark'] {
-  --info: var(--brand);
-  --info-soft: var(--brand-soft);
-  --bg: #191817;
-  --bg-subtle: #2c2a27;
-  --surface: #21201f;
-  --surface-raised: #2b2927;
-  --border: #403c36;
-  --border-strong: #867e72;
-  --text: #f7f3ea;
-  --text-muted: #ccc6bb;
-  --text-subtle: #b4ada1;
-  --brand: #eac078;
-  --brand-hover: #ffda98;
-  --brand-soft: #403422;
-  --brand-contrast: #231b0e;
-  --shadow-sm: 0 2px 4px rgb(0 0 0 / 20%);
-  --shadow: 0 8px 24px rgb(0 0 0 / 28%);
-  --shadow-lg: 0 16px 40px rgb(0 0 0 / 42%);
-  --scrim: rgb(0 0 0 / 68%);
+  & .portal-page-header {
+    border-image: var(--logo-gradient) 1;
+  }
+  & .portal-nav-link[aria-current='page'] {
+    background: var(--panel-gradient);
+    color: var(--highlight);
+  }
 }
 
 .portal-shell {
@@ -65,11 +53,11 @@ html[data-workspace][data-theme='dark'] {
 
 .portal .staff-refresh {
   border-color: transparent;
-  background: var(--brand);
-  color: var(--brand-contrast);
+  background: var(--primary-fill);
+  color: var(--primary-text);
 }
 .portal .staff-refresh:hover:not(:disabled) {
-  background: var(--brand-hover);
+  background: var(--primary-hover-fill);
 }
 
 .portal-sidebar-scroll {
@@ -85,14 +73,14 @@ html[data-workspace][data-theme='dark'] {
   font-weight: 700;
 }
 .portal .portal-sidebar-end .portal-launch {
-  background: var(--brand);
-  color: var(--brand-contrast);
+  background: var(--primary-fill);
+  color: var(--primary-text);
   font-weight: 650;
   margin-bottom: 4px;
 }
 .portal .portal-sidebar-end .portal-launch:hover {
-  background: var(--brand-hover);
-  color: var(--brand-contrast);
+  background: var(--primary-hover-fill);
+  color: var(--primary-text);
 }
 .portal .portal-launch:focus-visible {
   outline: 2px solid var(--brand);

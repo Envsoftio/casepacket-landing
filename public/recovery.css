@@ -8,14 +8,14 @@
   color-scheme: dark;
 }
 .recovery-page {
-  --recovery-canvas: light-dark(#f4f7fc, #191715);
-  --recovery-surface: light-dark(#fff, #282521);
-  --recovery-text: light-dark(#152740, #fff8ee);
-  --recovery-muted: light-dark(#46556b, #d6cbbf);
-  --recovery-brand: light-dark(#1456cc, #ffb780);
-  --recovery-brand-text: light-dark(#fff, #26170e);
-  --recovery-soft: light-dark(#e5eeff, #523323);
-  --recovery-border: light-dark(#d6e0ef, #48413a);
+  --recovery-canvas: light-dark(#f4f7fc, #070b1b);
+  --recovery-surface: light-dark(#fff, #0d132b);
+  --recovery-text: light-dark(#152740, #f7f9ff);
+  --recovery-muted: light-dark(#46556b, #bdc8e5);
+  --recovery-brand: light-dark(#1456cc, #82caff);
+  --recovery-brand-text: light-dark(#fff, #04102a);
+  --recovery-soft: light-dark(#e5eeff, #162e54);
+  --recovery-border: light-dark(#d6e0ef, #2d3758);
   box-sizing: border-box;
   min-height: 100vh;
   margin: 0;
@@ -115,6 +115,15 @@
   color: var(--recovery-brand-text);
   font-weight: 650;
   text-decoration: none;
+}
+/* The static maintenance page must also work without the Nuxt stylesheet. */
+:root[data-theme='dark'] .recovery-action {
+  background: var(
+    --primary-fill,
+    linear-gradient(117.496deg, #04102a73, #04102a3d 28%, #04102a00 65%, #04102a1f),
+    linear-gradient(117.496deg, #19d1f8, #1e86ff 28%, #4a34f3 65%, #ce2bef) #3a39be
+  );
+  color: white;
 }
 .recovery-page :focus-visible {
   outline: 2px solid var(--recovery-brand);

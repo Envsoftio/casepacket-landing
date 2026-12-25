@@ -477,7 +477,7 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(to top, light-dark(#041834eb, #12100feb), transparent 29%);
+  background: linear-gradient(to top, #041834eb, transparent 29%);
 }
 .home-page .demo-preview svg {
   width: clamp(58px, 5.3vw, 82px);
@@ -1151,7 +1151,7 @@ html:has(.home-page #demo[open]) {
     font-size: 13px;
   }
   .home-page .demo-preview::before {
-    background: linear-gradient(to top, light-dark(#041834f5, #12100ff5), transparent 34%);
+    background: linear-gradient(to top, #041834f5, transparent 34%);
   }
   .home-page #demo {
     border-radius: 12px;
@@ -1720,32 +1720,75 @@ html:has(.home-page #demo[open]) {
 /* Homepage photography and interactive previews. */
 html[data-theme='dark'] .home-page:not(.inner-page) {
   & .hero-photo {
-    filter: grayscale(0.85) sepia(0.28);
+    filter: var(--photo-tone);
   }
   & .hero::before {
-    background: linear-gradient(90deg, #12100ffa, #12100fe6 30%, #12100fb3 44%, transparent 68%);
+    width: 54%;
+    background: var(--hero-gradient);
+    mask-image: linear-gradient(90deg, black 18.6%, #000c 66%, transparent);
+  }
+  & .hero::after {
+    content: '';
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(transparent 73%, var(--bg));
   }
   @media (max-width: 760px) {
+    & .hero {
+      background: var(--hero-gradient);
+    }
+    & .hero-photo {
+      mask-image: linear-gradient(black 70%, transparent);
+    }
     & .hero::before {
-      background: linear-gradient(0deg, var(--navy), #12100fd9 10%, transparent 52%);
+      background: none;
     }
   }
   & :is(.team-panel p, .sample-link p) {
     color: var(--text-muted);
   }
   & .demo-preview svg {
-    background: var(--brand);
-    color: var(--brand-contrast);
+    background: var(--primary-fill);
+    color: var(--primary-text);
   }
   & .demo-preview:hover svg {
-    background: var(--brand-hover);
+    background: var(--primary-hover-fill);
   }
-  & .feature-tabs button::after {
-    background: var(--brand);
+  & .demo-preview::before {
+    background: linear-gradient(transparent 60%, var(--navy));
   }
-  & .file-title,
-  & .sample-link {
-    background: var(--brand-backdrop-light);
+  & .feature-tabs button::after,
+  & .tab-meter::after {
+    background: var(--logo-gradient);
+  }
+  & :is(.bundle-stage, .paper-stage, .team-panel, .file-title, .sample-link) {
+    background: var(--panel-gradient);
+  }
+  & .team-panel img {
+    filter: saturate(0.88) brightness(0.94);
+  }
+  & .sample-paper {
+    background: #f4f6fa;
+  }
+  & .bundle .small-action:hover {
+    background: var(--surface-raised);
+  }
+  & .signup-card {
+    background: var(--surface-gradient);
+  }
+  & .signup-fields :is(input, select):focus {
+    border-color: var(--brand);
+  }
+  & .signup-card .signup-field-error {
+    color: var(--danger);
+  }
+  & .signup-consent button[data-state='checked'] {
+    color: var(--brand-contrast);
+  }
+  & .questions details[open] summary svg {
+    color: var(--highlight);
   }
 }
 

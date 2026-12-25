@@ -87,10 +87,14 @@
 }
 .portal-button {
   background: var(--primary-fill);
-  color: var(--brand-contrast);
+  color: var(--primary-text);
 }
 .portal-button:hover {
   filter: brightness(1.08);
+}
+html[data-theme='dark'] .portal-button:hover {
+  background: var(--primary-hover-fill);
+  filter: none;
 }
 .portal-button-secondary {
   border: 1px solid var(--rule);
@@ -493,14 +497,14 @@
   justify-content: center;
   gap: 8px;
   border-radius: 8px;
-  background: var(--brand);
+  background: var(--primary-fill);
   padding: 8px 12px;
-  color: var(--brand-contrast);
+  color: var(--primary-text);
   font-weight: 600;
 }
 
 .workspace-primary:hover:not(:disabled) {
-  background: var(--brand-hover);
+  background: var(--primary-hover-fill);
 }
 
 .workspace-primary:active:not(:disabled) {
