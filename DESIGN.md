@@ -9,7 +9,7 @@ Light mode uses white work surfaces, a cool gray #f7f8fa navigation rail and ink
 Dark mode shares the site palette in `casepacket-theme.css` with navy #0d132b on #070b1b, blue #82caff links and the logo gradient on primary actions and header rules. Reserve red and green for states and keep their text labels.
 
 ## Typography
-Georgia page titles, Plus Jakarta Sans controls and section titles, tabular figures for usage and billing.
+Use Plus Jakarta Sans throughout the workspace and account forms. Page titles use weight 700, 1.25 line height and balanced wrapping. Use 30px for workspace titles and 24px on phones and account forms, with 18px section headings. Keep tabular figures for usage and billing.
 
 ## First viewport
 Keep the workspace switch or staff role above navigation. Align the page title with the first content column. Customer access and staff attention lead. A ruled side column carries account or service details.

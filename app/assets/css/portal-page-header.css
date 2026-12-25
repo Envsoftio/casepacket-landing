@@ -187,10 +187,12 @@
 .portal-header-heading .heading-5 {
   margin: 0;
   color: var(--text);
-  font-size: var(--type-20);
+  font-family: var(--font-sans);
+  font-size: var(--type-30);
   font-weight: 700;
   line-height: 1.25;
   letter-spacing: var(--display-tracking);
+  text-wrap: balance;
   overflow-wrap: anywhere;
 }
 
@@ -403,7 +405,7 @@
   }
 
   .portal-header-heading .heading-5 {
-    font-size: var(--type-20);
+    font-size: var(--type-24);
   }
   .portal-page-actions {
     justify-content: flex-start;
