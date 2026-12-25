@@ -38,28 +38,19 @@ onMounted(() => {
     // Pick once. Resizing or changing forms must not restart a playing video.
     if (!video.src) {
       const slow = ['slow-2g', '2g', '3g'].includes(connection?.effectiveType ?? '')
+      video.defaultPlaybackRate = 1.5
       video.src = slow || matchMedia('(max-width: 900px)').matches ? mobileBackground : background
     }
+    video.playbackRate = video.defaultPlaybackRate
     video.muted = true
     // The poster remains visible when the browser blocks background playback.
     void video.play().catch(() => {})
   }
 
-  // The poster paints with the server-rendered form. Wait for page resources
-  // and hydration before the decorative video competes for the connection.
-  function start() {
-    reduced.addEventListener('change', syncPlayback, { signal })
-    connection?.addEventListener('change', syncPlayback, { signal })
-    document.addEventListener('visibilitychange', syncPlayback, { signal })
-    syncPlayback()
-  }
-  onNuxtReady(
-    () => {
-      if (document.readyState === 'complete') start()
-      else window.addEventListener('load', start, { once: true, signal })
-    },
-    { signal, timeout: 1200 },
-  )
+  reduced.addEventListener('change', syncPlayback, { signal })
+  connection?.addEventListener('change', syncPlayback, { signal })
+  document.addEventListener('visibilitychange', syncPlayback, { signal })
+  syncPlayback()
 
   onBeforeUnmount(() => {
     events.abort()
