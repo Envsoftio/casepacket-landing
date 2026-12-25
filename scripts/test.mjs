@@ -11,7 +11,12 @@ try {
     process.execPath,
     ['--test', ...(args.length ? args : ['tests/*.test.mjs'])],
     {
-      env: { ...process.env, CASEPACKET_TEST_DB_DIR: directory },
+      env: {
+        ...process.env,
+        CASEPACKET_TEST_DB_DIR: directory,
+        TURSO_DATABASE_URL: 'file::memory:',
+        TURSO_AUTH_TOKEN: '',
+      },
       stdio: 'inherit',
     },
   )

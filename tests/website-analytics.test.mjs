@@ -78,7 +78,7 @@ test('the checked-in privacy page matches the policy generator', async (t) => {
   await generateContent({ projectRoot, env: {} })
   const policy = 'app/data/legal/privacy.ts'
   assert.equal(
-    await readFile(join(PROJECT_ROOT, policy), 'utf8'),
+    (await readFile(join(PROJECT_ROOT, policy), 'utf8')).replace(/\r\n/g, '\n'),
     await readFile(join(projectRoot, policy), 'utf8'),
   )
 })

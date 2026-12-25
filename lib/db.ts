@@ -1,5 +1,6 @@
 import type { Client } from '@libsql/client'
 import { createClient as createWebClient } from '@libsql/client/web'
+import { mkdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { drizzle } from 'drizzle-orm/libsql/web'
@@ -12,6 +13,9 @@ if (!url) throw new Error('TURSO_DATABASE_URL is required in production')
 if (url.startsWith('libsql://') && !process.env.TURSO_AUTH_TOKEN) {
   throw new Error('TURSO_AUTH_TOKEN is required for the hosted database')
 }
+
+// A clean checkout has no .data directory when Nuxt first prerenders.
+if (!process.env.TURSO_DATABASE_URL) mkdirSync(resolve('.data'), { recursive: true })
 
 // Resolve the local driver from the project on disk. Nitro can supply a virtual
 // import.meta.url during prerendering, which Windows cannot use with createRequire.
