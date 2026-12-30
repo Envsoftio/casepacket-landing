@@ -35,6 +35,14 @@
     },
     "faq": [
       [
+        "Where can I check Delhi High Court e-filing guidance?",
+        "On the High Court of Delhi website, open the e-Filing page and the Notifications & Practice Directions page. Look for current directions that apply to your filing type. Record the issuing court, date and document title so you can check later changes before using a saved checklist."
+      ],
+      [
+        "How should a chamber compare desktop and cloud bundling tools?",
+        "Use fictional papers for the comparison. Trace where each tool imports, converts, stores and exports them. Check the provider’s documentation for access, retention and deletion. In CasePacket, compare the local matter with the PDF you export. Check separately who can open the shared copy."
+      ],
+      [
         "What to recheck after replacing an annexure in a Supreme Court bundle?",
         "Open the final PDF and test the new annexure link, its bookmark and page number. Compare these details against the official guidance for your specific court. Use a practice document to confirm the workflow works before filing real papers."
       ],
