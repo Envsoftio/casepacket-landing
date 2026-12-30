@@ -9,7 +9,7 @@
       ],
       [
         "Check the papers before export",
-        "In Preflight, use Screen pages to look for possible blanks and low OCR confidence. Inspect flagged pages yourself. Choose the numbering and linked index settings, then open the finished PDF to test its links and bookmarks."
+        "In Preflight, use Screen pages to look for possible blanks and low OCR confidence. Inspect flagged pages yourself. Run output checks on the saved build and test the final PDF links and bookmarks. Assisted eFiling opens the portal for you to upload, sign and submit the reviewed documents."
       ],
       [
         "Plan a large bundle in volumes",
@@ -144,7 +144,7 @@
       ],
       [
         "Check the entries that matter",
-        "Compare names, dates, amounts and reference numbers against the scan. A faint character, skewed page or crowded table can affect recognition, so verify any quotation before using it."
+        "Compare names, dates, amounts and reference numbers against the scan. With a supported language pack, translate a passage offline and check the legal terms against the scan. A faint character, skewed page or crowded table can affect recognition, so verify any quotation before using it."
       ],
       [
         "Check the exported PDF",
@@ -257,11 +257,11 @@
       ],
       [
         "Preserve originals as you edit",
-        "Use working copies when splitting, reordering or extracting pages. Keeping the imported file available helps you check the revised page sequence and return to the original when needed."
+        "Use working copies when splitting, reordering or extracting pages. Compare a current page with its version in a saved build. For contracts, use redlines to check proposed changes against the original wording and export the comparison separately."
       ],
       [
         "Check a draft against the matter",
-        "Start with a court form or a saved format. In Evidence review, compare the proposed order date with the scanned order. Resolve outstanding checks and preview the draft before adding the PDF to the matter."
+        "Start with a court form or import a personal format from Word or text. Dictate a short passage offline and review the transcription. In Evidence review, compare the proposed order date with the scanned order. Resolve outstanding checks and preview the draft before adding the PDF to the matter."
       ],
       [
         "Choose what to back up",
@@ -316,7 +316,7 @@
     "sections": [
       [
         "Set up a compatible model",
-        "Download a compatible model during setup on a supported device. Review runs on the computer and CasePacket keeps case files and recognised text there."
+        "Install a compatible local model on a supported computer. Use a worksheet to prepare an editable draft or summarise a judgment PDF locally. Read the cited pages and verify the proposed wording."
       ],
       [
         "Read the source page alongside the finding",

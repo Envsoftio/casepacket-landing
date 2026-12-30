@@ -129,13 +129,18 @@ export function useFeatureTour(count: number) {
   // A keyboard user can tab into a clipped example without scrolling first.
   function revealControl(event: FocusEvent) {
     const target = event.target
-    if (!(target instanceof HTMLElement) || !target.matches(':focus-visible')) return
+    if (target instanceof HTMLElement && target.matches(':focus-visible')) revealElement(target)
+  }
+
+  function revealElement(target: HTMLElement) {
+    if (!target.isConnected || !target.getClientRects().length) return
     const excess = overflow()
     if (!excess || !frame.value || !tour.value || !bar.value) return
     const box = target.getBoundingClientRect()
+    const top = bar.value.getBoundingClientRect().bottom + 12
+    const bottom = Math.min(window.innerHeight, frame.value.getBoundingClientRect().bottom) - 12
     const delta =
-      Math.max(0, box.bottom + 12 - window.innerHeight) +
-      Math.min(0, box.top - bar.value.getBoundingClientRect().bottom - 12)
+      box.top < top || box.height > bottom - top ? box.top - top : Math.max(0, box.bottom - bottom)
     if (!delta) return
     const shift =
       tour.value.offsetTop +
@@ -178,5 +183,5 @@ export function useFeatureTour(count: number) {
     cancelAnimationFrame(tick)
   })
 
-  return { live, current, direction, seek, onTabKey, revealControl }
+  return { live, current, direction, seek, onTabKey, revealControl, revealElement }
 }

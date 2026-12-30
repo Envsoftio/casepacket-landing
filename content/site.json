@@ -17,7 +17,7 @@
   "homepage": {
     "path": "/",
     "title": "Court Bundle Software for Advocates & Law Firms | CasePacket",
-    "description": "Prepare legal drafts, check facts against case papers and build searchable court bundles with page numbers, a linked index and bookmarks. Try free for 7 days.",
+    "description": "Draft legal documents, compare PDFs, review contracts and build searchable court bundles with linked indexes and bookmarks. Try CasePacket free for 7 days.",
     "markdownPath": "/index.md"
   },
   "socialImage": {
@@ -27,14 +27,14 @@
     "alt": "CasePacket court bundle software for advocates. Organise, index and export case papers on Windows, macOS and Linux.",
     "type": "image/jpeg"
   },
-  "summary": "CasePacket is desktop court bundle software for advocates, chambers and law firms. Use it to draft legal documents, check evidence, search Bare Acts offline, manage hearings and track client payments. Build searchable PDF bundles with numbered pages, linked indexes and bookmarks on your computer.",
+  "summary": "CasePacket is desktop court bundle software for advocates, chambers and law firms. Prepare legal drafts, compare PDF revisions, review contract redlines and build searchable bundles with linked indexes. Search Bare Acts, rehearse arguments, manage hearings and record client payments.",
   "status": "Available with a free trial",
   "trialStart": "For eligible workspaces, the trial starts when you sign in and activate the desktop app.",
   "platforms": ["Windows", "macOS", "Linux"],
   "faq": [
     {
       "question": "What is CasePacket?",
-      "answer": "CasePacket is desktop court bundle software for advocates, chambers and law firms. You can prepare legal drafts, check facts against case papers, track hearings and export searchable PDFs with page numbers, a linked index and bookmarks."
+      "answer": "CasePacket is desktop court bundle software for advocates, chambers and law firms. Prepare legal drafts, compare PDFs, review contract clauses and manage hearings. Export a searchable bundle with numbered pages, a linked index and bookmarks."
     },
     {
       "question": "How do I make a court bundle from PDFs and scanned annexures?",
@@ -46,7 +46,7 @@
     },
     {
       "question": "Can I check a legal draft against the papers in my matter?",
-      "answer": "Yes. Open Evidence review in Legal drafts and compare a suggested detail with its source page. For example, check the date on the order before using it in an affidavit.",
+      "answer": "Yes. Use a court form or import your own format from Word or text. Open Evidence review to check details against the source page, then preview the draft PDF before adding it to the matter.",
       "link": {
         "label": "See how to organise a matter",
         "path": "/legal-document-management/"
@@ -63,7 +63,10 @@
     {
       "question": "What does an exported court bundle include?",
       "answer": "You can export one numbered PDF with a linked index and bookmarks, or split a large bundle into volumes with an index for each. You can also save the page references as a CSV or Excel index.",
-      "link": { "label": "See the five-page sample PDF", "path": "/#export" }
+      "link": {
+        "label": "See the five-page sample PDF",
+        "path": "/#export"
+      }
     },
     {
       "question": "How can I reduce the size of a court PDF before filing?",
@@ -75,10 +78,10 @@
     },
     {
       "question": "Does CasePacket file my documents with the court?",
-      "answer": "CasePacket prepares the PDF but does not file it with the court. You review the exported bundle and submit it yourself through the court’s filing process. Check the required document order, page numbering and file sizes before you file.",
+      "answer": "No. Assisted eFiling helps you prepare a worksheet and save reviewed PDFs. Opening the court portal sends no files or filing details. You review the bundle and submit it yourself through the court’s filing process.",
       "link": {
-        "label": "Review the court bundle workflow",
-        "path": "/court-bundle-software/"
+        "label": "See assisted eFiling",
+        "path": "/#assisted-efiling"
       }
     },
     {
@@ -124,7 +127,10 @@
     {
       "question": "Which files does CasePacket encrypt?",
       "answer": "The desktop app encrypts the local vault and new .casepacket backups. Standard PDF and ZIP exports open without a password. Choose password protection separately when you need an encrypted PDF.",
-      "link": { "label": "See how CasePacket protects your files", "path": "/#local-processing" }
+      "link": {
+        "label": "See how CasePacket protects your files",
+        "path": "/#local-processing"
+      }
     },
     {
       "question": "Can I research Indian statutes offline?",
@@ -139,13 +145,64 @@
       "answer": "A .casepacket backup saves one matter. Schedule workspace backups to protect work across matters, including your drafts and diary. Review the backup contents before restoring."
     },
     {
+      "question": "Can I compare a revised contract with the original?",
+      "answer": "Yes. Use redlines to review original and proposed wording side by side. For a changed PDF, compare the saved build with the current source page and check the affected page references.",
+      "link": {
+        "label": "Review contract changes",
+        "path": "/#contract-review"
+      }
+    },
+    {
+      "question": "Can I translate and dictate text offline?",
+      "answer": "Yes, with the relevant language pack or offline speech recogniser. Translate selected passages or dictate short notes, then check the result against the original. Translation does not recreate the layout of a full document.",
+      "link": {
+        "label": "Explore offline translation",
+        "path": "/#offline-translation"
+      }
+    },
+    {
+      "question": "Can I use AI to draft a document or summarise a judgment?",
+      "answer": "Yes. On a supported computer, use a compatible local model and review its output against the papers. Cloud AI drafting and judgment summaries are restricted to internal access and send approved text off the device.",
+      "link": {
+        "label": "See local drafting and review",
+        "path": "/#local-writing"
+      }
+    },
+    {
+      "question": "Does CasePacket calculate limitation or cheque dishonour deadlines?",
+      "answer": "No. Verify each deadline independently, enter the date in a filing task and set a reminder. You can review the saved task history.",
+      "link": {
+        "label": "Track a filing deadline",
+        "path": "/#filing-deadlines"
+      }
+    },
+    {
+      "question": "How can I prepare for questions at a hearing?",
+      "answer": "Use Mock arguments to rehearse a response to a hypothetical objection. Compare your answer with the selected record excerpt and check the original document before the hearing.",
+      "link": {
+        "label": "Explore mock arguments",
+        "path": "/#mock-arguments"
+      }
+    },
+    {
+      "question": "Can I apply a client retainer to several invoices?",
+      "answer": "Yes. Record an advance, allocate it across invoices and check the remaining balance. You can also record payments and save PDF receipts.",
+      "link": {
+        "label": "See retainers and receipts",
+        "path": "/#retainers"
+      }
+    },
+    {
       "question": "What platforms does CasePacket run on?",
       "answer": "CasePacket is built for Windows, macOS and Linux. Check Download app in your account for current installers, including Linux x64 when available."
     },
     {
       "question": "How do I start a free CasePacket trial?",
       "answer": "Create an account, confirm your email and install CasePacket on your computer. Sign in and activate the desktop app. Eligible users get a free 7-day trial without payment details. Members of the same organisation share its trial period.",
-      "link": { "label": "Start free 7-day trial", "path": "/sign-up" }
+      "link": {
+        "label": "Start free 7-day trial",
+        "path": "/sign-up"
+      }
     }
   ],
   "qualifications": [
@@ -241,6 +298,78 @@
       "anchor": "client-billing",
       "description": "Record client expenses, prepare an invoice and track payments. Save a PDF receipt when a client pays.",
       "practice": true
+    },
+    {
+      "tab": "bundles",
+      "anchor": "output-checks",
+      "title": "Preflight and output checks",
+      "description": "Screen for possible blank pages and low OCR confidence. Resolve findings, run output checks on the saved build and open the final PDFs to verify links and numbering."
+    },
+    {
+      "tab": "bundles",
+      "anchor": "assisted-efiling",
+      "title": "Assisted eFiling",
+      "description": "Prepare filing details in a private worksheet. Save the reviewed PDFs and open the filing portal in your browser. You upload, sign and submit the papers yourself."
+    },
+    {
+      "tab": "pdf-tools",
+      "anchor": "pdf-comparison",
+      "title": "Compare PDF revisions",
+      "description": "Compare a page from the saved build with the current source page. Check whether a replacement affidavit moved a page range or changed a bookmark."
+    },
+    {
+      "tab": "pdf-tools",
+      "anchor": "contract-review",
+      "title": "Contract review and redlines",
+      "description": "Find clauses in readable contract text. Compare the original and proposed wording side by side, review each change and export a separate comparison."
+    },
+    {
+      "tab": "ocr",
+      "anchor": "offline-translation",
+      "title": "Offline translation",
+      "description": "Install the pack for a supported language pair. Translate a passage and compare it with the source, paying particular attention to legal terms and negations."
+    },
+    {
+      "tab": "legal-drafts",
+      "anchor": "personal-formats",
+      "title": "Personal formats and preferred clauses",
+      "description": "Import a Word or text file as a personal format. Each draft starts from a separate copy. Compare a proposed clause with your saved wording and review any differences."
+    },
+    {
+      "tab": "legal-drafts",
+      "anchor": "offline-dictation",
+      "title": "Offline dictation",
+      "description": "Use a supported offline speech recogniser to dictate short passages into drafts or notes. Check names, dates and figures before inserting the text."
+    },
+    {
+      "tab": "local-ai",
+      "anchor": "local-writing",
+      "title": "Local AI drafting and judgment summaries",
+      "description": "Use a compatible local model to turn a completed worksheet into an editable draft or summarise a judgment PDF. Verify the draft and check every cited page before relying on a summary."
+    },
+    {
+      "tab": "statutory-research",
+      "anchor": "filing-deadlines",
+      "title": "Filing deadlines and reminders",
+      "description": "Check the applicable rules and enter confirmed limitation or cheque dishonour dates as filing tasks. Set reminders and review the task history. CasePacket does not calculate these deadlines."
+    },
+    {
+      "tab": "daily-practice",
+      "anchor": "mock-arguments",
+      "title": "Mock arguments and hearing preparation",
+      "description": "Select records for an offline rehearsal. Respond to a hypothetical counterargument and compare your answer with the record excerpt. Practice answers last only for the session."
+    },
+    {
+      "tab": "daily-practice",
+      "anchor": "retainers",
+      "title": "Retainers and payment receipts",
+      "description": "Record client advances, allocate funds across invoices and track refunds. Save a PDF receipt for a recorded payment. Recording a transaction does not move money."
+    },
+    {
+      "tab": "security",
+      "anchor": "export-privacy",
+      "title": "Backup and export protection",
+      "description": "The workspace and new matter backups are encrypted. Standard PDF and ZIP exports open without a password. Set a separate password when sharing a protected PDF."
     }
   ],
   "legalDocuments": [

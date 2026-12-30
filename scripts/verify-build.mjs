@@ -653,7 +653,18 @@ for (const [route, headers] of Object.entries(rules)) {
 }
 const redirects = await readFile(join(dist, '_redirects'), 'utf8')
 assert(redirects.split('\n').includes('/llm.txt /llms.txt 301!'))
-for (const { title, description, practice } of settings.facts.capabilities) {
+for (const { title, description, practice, tab, anchor } of settings.facts.capabilities) {
+  if (tab) {
+    const start = home.indexOf(`id="${tab}-panel"`)
+    const panel = home.slice(start, home.indexOf('</div>', start))
+    assert(
+      features.includes(tab) &&
+        panel.includes(`id="${anchor}"`) &&
+        panel.includes(title) &&
+        panel.includes(description),
+      'Missing feature details: ' + anchor,
+    )
+  }
   if (practice)
     assert(
       home.includes(title) && home.includes(description),

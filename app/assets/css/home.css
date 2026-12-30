@@ -206,6 +206,46 @@
   height: 1.26em;
   stroke-width: 2.4;
 }
+.home-page .tool-details {
+  border-bottom: 1px solid var(--rule);
+  font-size: 0.93em;
+}
+.home-page .tool-details:not(.tool-details + .tool-details) {
+  margin-top: 18px;
+  border-top: 1px solid var(--rule);
+}
+.home-page .tool-details summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 46px;
+  padding-block: 10px;
+  font-weight: 630;
+  line-height: 1.4;
+  cursor: pointer;
+  list-style: none;
+}
+.home-page .tool-details summary::-webkit-details-marker {
+  display: none;
+}
+.home-page .tool-details summary svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--link);
+}
+.home-page .tool-details summary:hover,
+.home-page .tool-details[open] summary {
+  color: var(--link);
+}
+.home-page .tool-details[open] summary svg {
+  transform: rotate(180deg);
+}
+.home-page .feature-copy .tool-details p {
+  margin: 0 0 14px;
+  line-height: 1.5;
+}
 .home-page .feature-copy .tip {
   font-size: 0.9em;
   font-weight: 520;

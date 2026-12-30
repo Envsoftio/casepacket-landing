@@ -62,7 +62,7 @@ test('production homepage metadata targets advocates and law firms with one bran
   assert.equal(homepage.title, 'Court Bundle Software for Advocates & Law Firms | CasePacket')
   assert.equal(
     homepage.description,
-    'Prepare legal drafts, check facts against case papers and build searchable court bundles with page numbers, a linked index and bookmarks. Try free for 7 days.',
+    'Draft legal documents, compare PDFs, review contracts and build searchable court bundles with linked indexes and bookmarks. Try CasePacket free for 7 days.',
   )
   assert.equal(
     canonicalUrl(socialImage.path, config.siteUrl),
@@ -294,6 +294,7 @@ test('the text directory links to public pages, answers, examples and both overv
     '/#statutory-research',
     '/#hearing-diary',
     '/#client-billing',
+    ...config.facts.capabilities.filter((item) => item.tab).map((item) => '/#' + item.anchor),
     '/#faq',
     '/#workflow',
     '/#pagination',
@@ -303,6 +304,29 @@ test('the text directory links to public pages, answers, examples and both overv
     '/llms-full.txt',
   ]
   assert.deepEqual(links.sort(), paths.map((path) => config.siteUrl + path).sort())
+})
+
+test('feature links match the eight tabs and keep access limits in the full overview', () => {
+  const config = resolveSiteConfig({})
+  const extra = config.facts.capabilities.filter((item) => item.tab)
+  assert.deepEqual([...new Set(extra.map((item) => item.tab))].sort(), [
+    'bundles',
+    'daily-practice',
+    'legal-drafts',
+    'local-ai',
+    'ocr',
+    'pdf-tools',
+    'security',
+    'statutory-research',
+  ])
+  const index = renderLlmsIndex(config)
+  const full = renderProductMarkdown(config)
+  for (const { anchor, title, description } of extra) {
+    assert.ok(index.includes('[' + title + '](' + config.siteUrl + '/#' + anchor + ')'))
+    assert.ok(full.includes(description))
+  }
+  assert.match(full, /does not calculate these deadlines/)
+  assert.match(full, /Cloud AI drafting and judgment summaries are restricted/)
 })
 
 test('the directory and overview distinguish the publisher and three fictional examples', () => {

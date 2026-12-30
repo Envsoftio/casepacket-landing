@@ -15,7 +15,7 @@
     "path": "/legal-document-ocr/",
     "breadcrumbName": "Legal document OCR",
     "title": "Legal Document OCR for Scanned PDFs | CasePacket",
-    "description": "Make scanned legal PDFs searchable with on-device OCR. Check recognised names, dates and references against the original pages before using them."
+    "description": "Search scanned legal PDFs with on-device OCR and translate selected passages offline with a supported language pack. Verify the text against the original."
   },
   {
     "path": "/pdf-indexing-bookmarks/",
@@ -27,13 +27,13 @@
     "path": "/legal-document-management/",
     "breadcrumbName": "Legal document management",
     "title": "Legal Document Management for Case Files | CasePacket",
-    "description": "Organise PDFs and scans by matter, check legal drafts against source pages and add reviewed PDFs to a bundle. Back up one matter or schedule workspace backups."
+    "description": "Compare PDF revisions, review contract redlines and prepare legal drafts from personal formats. Keep case papers together and schedule workspace backups."
   },
   {
     "path": "/local-ai-legal-document-review/",
     "breadcrumbName": "Local AI document review",
     "title": "Local AI for Legal Document Review | CasePacket",
-    "description": "On supported computers, review PDF summaries, key facts and suggested chronology events locally. Check each finding against the cited source page."
+    "description": "Draft from a worksheet, summarise judgments and review key facts with a compatible local model. Check suggestions against the cited PDF pages."
   },
   {
     "path": "/legal-chronology-software/",

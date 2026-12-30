@@ -118,7 +118,8 @@ export function renderProductMarkdown(config) {
     '',
     `[See the five steps from importing documents to exporting a PDF](${homepage}#workflow)`,
     '',
-    ...facts.capabilities.flatMap(({ title, description, anchor, practice }, index, all) => [
+    ...facts.capabilities.flatMap(({ title, description, anchor, practice, tab }, index, all) => [
+      ...(tab && !all[index - 1]?.tab ? ['## More desktop tools', ''] : []),
       ...(practice && !all[index - 1]?.practice ? ['## Drafting and daily practice', ''] : []),
       `### [${title}](${homepage}#${anchor})`,
       '',
@@ -174,6 +175,12 @@ export function renderLlmsIndex(config) {
     '## Fictional court bundle examples',
     '',
     ...bundleExamples(homepage),
+    '',
+    '## More desktop tools',
+    '',
+    ...facts.capabilities
+      .filter((item) => item.tab)
+      .map(({ title, anchor }) => `- [${title}](${homepage}#${anchor})`),
     '',
     '## Drafting and daily practice',
     '',

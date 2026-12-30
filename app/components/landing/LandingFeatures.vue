@@ -21,6 +21,7 @@ function practiceCopy(anchor: string) {
   const { title, description } = site.capabilities.find((item) => item.anchor === anchor)!
   return { title, description }
 }
+const extraTools = site.capabilities.filter((item) => item.tab)
 const billing = practiceCopy('client-billing')
 const showingFees = ref(false)
 const features: Feature[] = [
@@ -145,7 +146,9 @@ const features: Feature[] = [
   },
 ]
 
-const { live, current, direction, seek, onTabKey, revealControl } = useFeatureTour(features.length)
+const { live, current, direction, seek, onTabKey, revealControl, revealElement } = useFeatureTour(
+  features.length,
+)
 const tool = computed(() => features[current.value]?.id)
 const sample = useTemplateRef('sample')
 watch(current, () => sample.value?.showIndex())
@@ -161,10 +164,21 @@ function navigate(hash: string, focus: boolean) {
     target.id
   const index = features.findIndex((feature) => feature.id === id)
   if (index < 0) return false
+  if (target instanceof HTMLDetailsElement) {
+    target.open = true
+    nextTick(() => requestAnimationFrame(() => revealElement(target)))
+  }
   if (id === 'bundles') sample.value?.showIndex()
-  if (id === 'daily-practice') showingFees.value = hash === '#client-billing'
-  seek(index, focus, !!preview || (showingFees.value && id === 'daily-practice'))
+  if (id === 'daily-practice')
+    showingFees.value = hash === '#client-billing' || hash === '#retainers'
+  seek(index, focus, !!preview || hash === '#client-billing')
   return true
+}
+function onToggle(event: Event) {
+  const detail = event.currentTarget
+  if (!(detail instanceof HTMLDetailsElement) || !detail.open) return
+  if (detail.id === 'retainers') showingFees.value = true
+  requestAnimationFrame(() => revealElement(detail))
 }
 defineExpose({ navigate })
 </script>
@@ -252,6 +266,20 @@ defineExpose({ navigate })
               {{ feature.link }}
               <svg aria-hidden="true"><use href="#arrow" /></svg>
             </NuxtLink>
+            <details
+              v-for="item in extraTools.filter((item) => item.tab === feature.id)"
+              :id="item.anchor"
+              :key="item.anchor"
+              :name="feature.id + '-tools'"
+              class="tool-details"
+              @toggle="onToggle"
+            >
+              <summary>
+                {{ item.title }}
+                <svg aria-hidden="true"><use href="#down" /></svg>
+              </summary>
+              <p>{{ item.description }}</p>
+            </details>
           </div>
           <LandingSampleIndex ref="sample" :interactive="live" :hidden="tool !== 'bundles'" />
           <!-- Without scripting the agreement follows the PDF editing example. -->
