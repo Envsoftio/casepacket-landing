@@ -70,7 +70,7 @@ The footer, public policies and their Markdown exports use `hello@casepacket.leg
 
 Local development defaults to `.data/casepacket-dev.db`. Set `TURSO_DATABASE_URL` to select another database.
 
-The product scope is user login, subscription management, device licensing and support tickets. Organisation membership and staff administration support those workflows. Optional AI setup, diagnostics and feature reporting follows the CasePacket AI PRD §6D. See `PRD_CUSTOMER_AND_ADMIN_BACKEND.md`.
+The product scope is user login, subscription management, device licensing and support tickets. Organisation membership and staff administration support those workflows. Optional AI setup, diagnostics and feature reporting follows the CasePacket AI PRD §6D. See `https://github.com/Envsoftio/advocate_app/blob/main/PRD.md#portal-operations`.
 
 The account download list and installer transfer honor `CASEPACKET_DESKTOP_PLATFORMS`. Omit it to offer only `macos-arm64`. To change the list, use comma-separated platform IDs. The selected release must contain every enabled installer. An empty list disables account downloads. Keep Windows and Linux off the production list until their account and licensing support is qualified.
 
