@@ -1,5 +1,30 @@
 # CasePacket portal setup
 
+## Internal Cloud AI
+
+The authenticated `/api/desktop/cloud-ai` route defaults to off. It is separate from the eight-request provider benchmark. Do not attach the benchmark grant, use production matters, or enable customer billing here.
+
+The standard portal migration `0068_cloud_ai` adds `cloud_request` and `cloud_call` in the existing Turso database. Apply the reviewed portal migrations through `npm run db:migrate` before using the dashboard or enabling the relay. Check all pending migrations and back up the portal first. The migration creates empty tables. It does not import records from a separate archive.
+
+Both routes reuse the portal database client. No dedicated archive credentials or payload encryption keys are required. The internal relay uses the existing `BETTER_AUTH_SECRET` to sign the approved scope. Never store authentication secrets, permits, request headers or provider keys in the two tables.
+
+Restrict the service to one cleared `CLOUD_AI_ACTOR`, `CLOUD_AI_ACCOUNT` and `CLOUD_AI_MATTER`. The matter reference is the lower-case hex SHA-256 digest of the UTF-8 account ID, a single zero byte and the selected matter ID. Set the approved `CLOUD_AI_MODEL` and `CLOUD_AI_TERMS` with actual processing countries, retention and exceptions. The server accepts only `glm5.3-flash` and `deepseekv4.1-flash-1017`. It uses `CLOUD_AI_SARVAM_KEY` on the server. Configure `CLOUD_AI_UNTIL_MS` as an absolute expiry in Unix milliseconds and `CLOUD_AI_MAX_CALLS` as the maximum cumulative calls for the account in the archive, including failed and uncertain attempts. Set a separate provider spend limit. A call count cannot enforce a rupee budget.
+
+Only after clearance, the internal server setting is `CLOUD_AI_ENABLED=internal-v1`. The corresponding desktop build uses `CASEPACKET_CLOUD_AI=1` and an HTTPS CasePacket portal. Leave both off for ordinary builds. Neither opening a draft nor viewing a summary sends case text. The server checks membership and binds its permit to the configured scope. A policy change invalidates the previous permit.
+
+The portal saves the approved input, sent payload, visible model response and delivered answer as readable JSON with no scheduled expiry. Anyone who can read these tables or a readable backup can inspect that content. Restrict database and backup access, exclude payloads from logs and analytics, and propagate required deletions to restores. Preserve any old encrypted archive and its keys separately until a transfer or disposal decision is made.
+
+### Cloud AI requests and archive
+
+Ship the desktop and relay together. The internal build flag is now `CASEPACKET_CLOUD_AI` and the relay settings use the `CLOUD_AI_` prefix. Clients obtain a permit with action `policy` and submit an approved action `run` with the account ID, matter reference, request ID, permit and input. The server selects the model and prompt.
+
+- `bail`, `notice` and `reply` accept the selected record, format and instructions and return an editable draft.
+- `judgment`, `summary`, `facts`, `chronology`, `brief`, `question` and `verification` accept numbered pages. Supply the `question` field for a question or claim check. Each response contains up to six points with page and exact quotation checks. An empty list indicates no supported points. Existing desktop screens submit judgment and draft requests. Each approved document batch is a separate request with one call. The archive schema also supports multiple numbered calls per request.
+
+Active superadmins can open **Cloud AI** under Operations at `/internal/cloud-ai`. They have direct access across accounts to usage, estimated costs and each saved input, provider request, visible reply and delivered answer. Viewing records works independently of inference settings. The portal logs the reader and request ID in `audit_event` without the payload. Reading an exchange grants no permission to replay it.
+
+Estimates use the local benchmark rates before tax, count reasoning within output and assume uncached input if cache details are missing. Unpriced calls are counted separately. No customer credits are debited.
+
 <a name="casepacket-portal-foundation"></a>
 
 - [Local setup](#local-setup)

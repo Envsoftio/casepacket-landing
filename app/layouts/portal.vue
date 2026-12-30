@@ -244,6 +244,7 @@ const staffGroups = computed(() => {
           icon: ChartNoAxesCombined,
           allowed: superAdmin || role === 'product_analyst',
         },
+        { path: 'cloud-ai', label: 'Cloud AI', icon: Cpu, allowed: superAdmin },
         { path: 'tickets', label: 'Support tickets', icon: LifeBuoy, allowed: superAdmin },
       ],
     },

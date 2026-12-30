@@ -904,3 +904,47 @@ export const desktopActivityTotal = sqliteTable(
   },
   (t) => [primaryKey({ columns: [t.installationId, t.action] })],
 )
+
+// Keep historical actor and account references when membership or subscription changes.
+export const cloudRequest = sqliteTable(
+  'cloud_request',
+  {
+    id: text('id').primaryKey(),
+    accountId: text('account_id').notNull(),
+    actorId: text('actor_id').notNull(),
+    matterRef: text('matter_ref').notNull(),
+    feature: text('feature').notNull(),
+    createdMs: integer('created_ms').notNull(),
+    status: text('status', { enum: ['reserved', 'complete', 'failed'] }).notNull(),
+    submitted: text('submitted').notNull(),
+    delivered: text('delivered'),
+  },
+  (table) => [
+    index('cloud_request_account').on(table.accountId),
+    index('cloud_request_created').on(table.createdMs, table.id),
+    check('cloud_request_status', sql`${table.status} IN ('reserved','complete','failed')`),
+  ],
+)
+
+export const cloudCall = sqliteTable(
+  'cloud_call',
+  {
+    requestId: text('request_id')
+      .notNull()
+      .references(() => cloudRequest.id, { onDelete: 'cascade' }),
+    ordinal: integer('ordinal').notNull().default(1),
+    inputTokens: integer('input_tokens'),
+    cachedTokens: integer('cached_tokens'),
+    outputTokens: integer('output_tokens'),
+    reasoningTokens: integer('reasoning_tokens'),
+    estimatedMicroInr: integer('estimated_micro_inr'),
+    latencyMs: integer('latency_ms'),
+    model: text('model').notNull(),
+    sent: text('sent').notNull(),
+    received: text('received'),
+  },
+  (table) => [
+    primaryKey({ columns: [table.requestId, table.ordinal] }),
+    check('cloud_call_ordinal', sql`${table.ordinal} > 0`),
+  ],
+)
