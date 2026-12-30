@@ -123,7 +123,7 @@
     "faq": [
       [
         "How do I start page numbering after the cover and index in an Indian court paper book?",
-        "Set the starting number for the main petition and rebuild after changes. Check the exported file to confirm the cover and index remain unnumbered. Lay out a copy of a cover, an index and a petition. Circle the intended first numbered page and check it against the export."
+        "In the numbering options, set Front matter to one of the choices with no printed stamp. Otherwise CasePacket numbers the cover and index along with the papers. Then enter the start number for the petition and rebuild. In the exported PDF, confirm that the cover and index show no number and the petition begins with the number you entered."
       ],
       [
         "How to handle scanned exhibits with their own page numbers in a bundle?",
