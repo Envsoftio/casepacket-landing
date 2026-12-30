@@ -451,7 +451,7 @@ Items marked **in the prompt** are built as described unless the owner changes t
 9. **In the prompt (Phase 10):** signup source tracking, the bundle checker (general checks only), court page templates (unpublished), share-after-export and "Ask my senior for chamber seats".
 10. **Decided 11 December 2026, in the prompt (Phase 4):** goodwill days and staff transfer of a purchase to the right account (cases 17 and 19). Confirm the goodwill limits.
 11. The business is GST-registered (confirmed 7 December 2026), so the portal issues GST invoices. Supply the legal name, address, state and GSTIN as configuration. Ask a CA to confirm the invoice and credit-note format, the SAC, the rounding rule, whether e-invoicing applies, and the 194R-equivalent treatment of reward days. Ask an advocate to review the referral terms, the student footer and the growth plan against BCI Rules 36 and 47.
-12. The [CasePacket AI PRD, Part D](../../advocate_app/CasePacket_AI_PRD_v0.4.md#part-d--optional-cloud-ai) is the sole source for Cloud AI requirements and [approved pricing](../../advocate_app/CasePacket_AI_PRD_v0.4.md#137-launch-pricing-and-metering-cloud-18).
+12. The [CasePacket AI requirements](https://github.com/Envsoftio/advocate_app/blob/main/PRD.md#ai) is the sole source for Cloud AI requirements and [approved pricing](https://github.com/Envsoftio/advocate_app/blob/main/PRD.md#launch-pricing-and-metering).
 
 ## Sources
 

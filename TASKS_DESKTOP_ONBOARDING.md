@@ -2,7 +2,7 @@
 
 Updated 25 November 2026. The first checkpoint is a verified test account completing browser sign-in from a locally packaged Apple Silicon build against the local Nuxt backend. Developer ID signing and notarization are deferred to broader distribution. The pilot opens after a separate clean-Mac run from landing page to first synthetic export.
 
-[Trial policy](PRD_DEVICE_LICENSING_AND_PRICING.md#7-seven-day-trial-and-licensing-security-requirements) · [Portal setup](docs/portal-setup.md#desktop-authorization-contract) · [Desktop acceptance log](../casepacket_app/docs/ACCEPTANCE_TESTS.md#desktop-application-verification--22-november-2026)
+[Trial policy](https://github.com/Envsoftio/advocate_app/blob/main/PRD.md#accounts-and-devices) · [Portal setup](docs/portal-setup.md#desktop-authorization-contract) · [Desktop acceptance log](../casepacket_app/docs/ACCEPTANCE_TESTS.md#desktop-application-verification--22-november-2026)
 
 ## What exists today
 
