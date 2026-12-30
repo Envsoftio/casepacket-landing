@@ -35,6 +35,26 @@
     },
     "faq": [
       [
+        "What to recheck after replacing an annexure in a Supreme Court bundle?",
+        "Open the final PDF and test the new annexure link, its bookmark and page number. Compare these details against the official guidance for your specific court. Use a practice document to confirm the workflow works before filing real papers."
+      ],
+      [
+        "What still needs my review after preparing an e-filing PDF?",
+        "Check the exported file and the court guidance separately. In the PDF, follow a sample index link and compare its destination with the printed page. Then confirm the court, filing type and date on the official guidance. Check each applicable instruction against your final copy and flag any uncertainty."
+      ],
+      [
+        "How can I test a CasePacket PDF against current court directions?",
+        "Open the court’s official directions alongside the exported practice PDF. Record the source and date, then list each applicable item with a place to note what you observed. For example, if the directions address pagination, compare a printed number with the index and link destination. Flag unresolved points for review."
+      ],
+      [
+        "How do I check whether paper book formats differ between Supreme Court and High Court?",
+        "Read official guidance for each court. Compare source, court, date and filing type. Test by preparing a bundle for a fictional High Court matter and a Supreme Court matter. Check if page numbering and volume breaks match the specific court instructions."
+      ],
+      [
+        "How can I check a High Court paper book on a different computer?",
+        "Open the exported PDF in a separate reader. Click the index links to verify they jump to the correct pages. Check that page numbers match the physical sequence. This test confirms navigation works on the machine you will use."
+      ],
+      [
         "How can I choose software for a High Court paper book?",
         "CasePacket is worth trying if you need a linked index, numbered annexures and a choice of one PDF or several volumes. Build a practice paper book with a petition and two annexures. Move the last annexure, rebuild and open both index links in a separate reader. Compare the result with your court’s current guidance."
       ],
@@ -102,6 +122,14 @@
     ],
     "faq": [
       [
+        "How do I start page numbering after the cover and index in an Indian court paper book?",
+        "In the numbering options, set Front matter to one of the choices with no printed stamp. Otherwise CasePacket numbers the cover and index along with the papers. Then enter the start number for the petition and rebuild. In the exported PDF, confirm that the cover and index show no number and the petition begins with the number you entered."
+      ],
+      [
+        "How to handle scanned exhibits with their own page numbers in a bundle?",
+        "Set your starting number and choose Arabic or Roman numerals. The software assigns the bundle sequence. Compare the printed number on the scan with the link in the index. If they differ, rely on the bundle sequence for citation. Export the file and verify the link points to the correct page position in the final document."
+      ],
+      [
         "Can I number the petition and annexures together in CasePacket?",
         "Yes. Put the petition and annexures in the same bundle, choose the starting number and rebuild. For a practice run, start the main papers at 1 and use a three-page petition followed directly by an annexure. With no separator, check that the annexure starts on 4 and its index link lands there."
       ],
@@ -152,6 +180,10 @@
       ]
     ],
     "faq": [
+      [
+        "How do I check OCR accuracy for Indian court documents?",
+        "Run CasePacket on-device OCR on your scanned bundle. Compare the extracted text against the original page for names and dates. If the seal looks faint, inspect the image before removing any sheets. This manual check confirms the tool works for your specific document type."
+      ],
       [
         "Does CasePacket change the source scan?",
         "CasePacket adds recognised text to the PDF working copy while preserving the imported original."
@@ -215,6 +247,26 @@
     ],
     "faq": [
       [
+        "How does a clickable index differ from a PDF bookmark destination?",
+        "The index links to the start of a document. A manual bookmark links to a specific page inside that document. Open the same practice agreement from its index entry and its bookmark. Highlight the first line at both destinations. This shows the index points to the beginning while the bookmark points to the clause. You can test this by checking page destinations after reordering documents. They can have different destinations."
+      ],
+      [
+        "How to test index links and bookmarks after reordering documents?",
+        "Export the PDF and open it. Click an index entry to see if it jumps to the correct page. Then click a manual bookmark to check its destination. If the document order changed, the links may point to the wrong page. Compare the actual page number with the intended target."
+      ],
+      [
+        "Why does my index link open the second page of an annexure in an Indian court filing PDF?",
+        "Follow the link in the exported index. Compare the exhibit’s heading with the continuation page and flag the wrong destination. If the link opens page two, the index entry likely points to the wrong page number. Update the index entry to match the correct start page of the annexure."
+      ],
+      [
+        "What should I verify before changing how my Indian chamber prepares annexure indexes?",
+        "Check the index labels, printed page numbers and bookmark destinations against the new document order. Move a sample agreement behind an affidavit. Test a document link from the index and a manual bookmark to a page inside the same document. They can have different destinations."
+      ],
+      [
+        "How can an Indian advocate check whether merging PDFs broke existing bookmarks?",
+        "Test the last bookmark in a sample order before and after merging. Compare the destination heading each time. If the link points to the wrong page, update the manual bookmark to match the new page number. This confirms whether the merge preserved your specific page targets."
+      ],
+      [
         "Where do readers see the index and bookmarks?",
         "The index is part of the PDF pages. Bookmarks appear in the navigation panel of a PDF viewer that supports them."
       ],
@@ -269,6 +321,10 @@
       ]
     ],
     "faq": [
+      [
+        "What local storage and backup features does CasePacket offer?",
+        "CasePacket converts DOCX and PPTX to PDF locally. It encrypts the vault and matter backups. Test by importing a Word file, checking the PDF copy, and verifying the encrypted backup file exists on your computer."
+      ],
       [
         "How can a junior advocate check which bundle is current?",
         "Give the exported PDF a revision label and record one visible change in the handover note. For example, the revised affidavit now ends on page 12. Ask the recipient to open the shared PDF, check that page and follow the next index link. Resolve any mismatch before circulating another copy."
@@ -328,6 +384,22 @@
       ]
     ],
     "faq": [
+      [
+        "How can I test conflicting dates in a sample Indian court file?",
+        "Import a public order with a hearing date, then add a notice changing that date. Review the suggested chronology entries against the source pages. Check which passage supports each date. Verify the tool flags the conflict and allows you to resolve the ambiguity using the underlying papers."
+      ],
+      [
+        "Can I trace an AI answer to the exact page in a PDF?",
+        "Open the cited page in your PDF reader. Read the sentence to confirm the date and name match the summary. If the text is unclear, rely on the scanned image. This step verifies the source before you use the finding."
+      ],
+      [
+        "How can I verify if an AI summary missed key paragraphs?",
+        "Open the source page and the generated summary side by side. Check if every key fact appears in the summary. If a paragraph is missing, mark it as an omission. Do not rely on the summary alone for critical details."
+      ],
+      [
+        "How to test local AI accuracy for Indian court files offline?",
+        "Download a compatible model on your computer. Review the PDF summary and check the cited page number against the original scan. Compare the suggested chronology event with the source text. This workflow confirms if CasePacket processes your specific documents correctly without sending data to a server."
+      ],
       [
         "How should I test CasePacket’s local AI review before buying?",
         "Set up a compatible model on the computer you intend to use. Try a fictional two-page notice with the issue date on the first page and a different hearing date on the second. Check each date against its cited page. Repeat with a scan and compare the recognised text with the image."
@@ -409,6 +481,14 @@
       ]
     },
     "faq": [
+      [
+        "How to verify AI dates against Indian court papers?",
+        "Open the chronology and add one event. Attach the PDF page that supports the date. Check the source details against your entry. Mark the row reviewed. Export the List of Dates to see only verified entries. This manual check confirms accuracy without relying on the AI output alone."
+      ],
+      [
+        "How can an Indian litigation team evaluate CasePacket for preparing chronologies before purchasing?",
+        "Build a practice timeline from a notice and two orders. Have a second reader verify each event against the cited page. Check if the software links the event to the correct PDF page. If the links work and the dates match the documents, the tool fits your workflow for preparing chronologies."
+      ],
       [
         "How can I avoid counting the same order twice?",
         "Compare the heading, date and wording on both copies before adding another event. In CasePacket, use Filter by document to inspect events linked to the selected paper. If the second file is a copy, check the existing event’s source and distinguish a repeated document from a later order."
