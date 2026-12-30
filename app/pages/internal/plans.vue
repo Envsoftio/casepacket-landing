@@ -20,6 +20,7 @@ const editor = ref<{
   name: string
   description: string
   accountType: string
+  cloudPass: string
   price: string
   minimumDevices: number
 }>()
@@ -42,10 +43,18 @@ function openEditor(event: MouseEvent, plan?: Plan) {
         name: plan.name,
         description: plan.description,
         accountType: plan.accountType,
+        cloudPass: plan.cloudPass ?? 'none',
         price: String(plan.monthlyPrice / 100),
         minimumDevices: plan.minimumDevices,
       }
-    : { name: '', description: '', accountType: 'personal', price: '', minimumDevices: 1 }
+    : {
+        name: '',
+        description: '',
+        accountType: 'personal',
+        cloudPass: 'none',
+        price: '',
+        minimumDevices: 1,
+      }
 }
 
 function closeEditor() {
@@ -87,6 +96,7 @@ function save() {
       name: plan.name,
       description: plan.description,
       accountType: plan.accountType,
+      cloudPass: plan.cloudPass === 'none' ? null : plan.cloudPass,
       monthlyPrice: Math.round(Number(plan.price) * 100),
       minimumDevices: plan.minimumDevices,
     },
@@ -160,6 +170,14 @@ function save() {
                       <span class="text-sm text-casepacket-muted">
                         {{ plan.accountType === 'personal' ? 'per month' : 'per device per month' }}
                       </span>
+                    </p>
+                    <p v-if="plan.monthlyCloudCredits" class="text-xs mt-1 text-casepacket-muted">
+                      {{ plan.monthlyCloudCredits.toLocaleString('en-IN') }} Cloud AI credits
+                      {{
+                        plan.accountType === 'organisation'
+                          ? 'per paid seat each month'
+                          : 'per month'
+                      }}
                     </p>
                     <p class="text-xs mt-1 text-casepacket-muted">
                       <template v-if="plan.accountType === 'personal'">

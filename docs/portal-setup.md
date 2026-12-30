@@ -1,5 +1,39 @@
 # CasePacket portal setup
 
+## Cloud AI credits
+
+Migration `0069_cloud_credits` follows `0068_cloud_ai` in the existing portal database. Review and apply it before deploying the updated plan editor or checkout. It leaves published prices and prior purchases unchanged. Each new purchase records its pass and monthly credits at checkout. Only a paid purchase with a current licence term activates that allowance. Keep the new passes unpublished until customer dispatch and eligibility checks are ready.
+
+The **Licence plans** editor lets a superadmin choose a Cloud AI allowance. The server checks account type, price and the two-seat Chamber minimum. Monthly periods use the original purchase date in UTC. Personal devices share one allowance. Assigned Chamber seats share the paid pool. Trial access follows the existing participant records. No monthly job is required.
+
+The account `cloud-credits` route returns the caller's balance. Its POST action lets a firm owner or admin set a member's `capMilli` using `userId`. Zero blocks spending and null removes the cap. One credit equals 1,000 units. A top-up requires an active paid term to spend. Only trusted verification code may call `recordCloudGrant` for a paid pack or student entitlement.
+
+The disabled-by-default `customer-v1` mode uses the same account, actor, matter, expiry and cumulative call restrictions as the internal relay. It additionally checks the current seat or trial and the member's credit balance. Only the server selects the mode. Permits are specific to the mode and limits. Keep the mode disabled until release approval. Neither the internal relay nor benchmarks spend customer credits.
+
+The desktop calculates an estimate locally and shows the sum of the maximum charges before consent. Each approved batch is a separate request. The binding maximum in thousandths of a credit is the UTF-8 byte length of the validated input JSON plus 1,024 for message framing and instructions plus four times the output limit. The desktop sends `input.approvedMaximumMilli` separately from the case fields. The relay recomputes the maximum, rejects mismatches and omits the approval field from the provider payload.
+
+The relay reserves credits and archives the pending request in one transaction. It saves the validated result and settles the charge together. The returned `result.chargedMilli` counts input plus four times output, capped at the reservation. Missing or inconsistent usage returns null and leaves a hold. Reconcile against the receipt using the account and original request ID from the archived submission before settling. Failed requests release the hold. A duplicate ID cannot dispatch again. Closing the desktop cannot recall a sent request.
+
+### Credit top-ups
+
+Migration `0070_cloud_credit_purchase` adds the payment records for credit packs to the same portal database. It follows `0069_cloud_credits`. Top-ups have their own pending payment per account so they can never create a licence term or block a renewal. The existing Razorpay integration accepts test keys only.
+
+Owners and billing managers on an active paid pass can choose 750 credits for ₹49, 1,600 for ₹99 or 4,250 for ₹249 in Plans & billing. Prices include GST. Coupons and prepaid discounts do not apply. The return page checks payment status. A signed webhook also triggers a provider lookup. Only a matching captured payment can record a grant, its purchase and audit event together. Credits expire 90 days after payment. A lapse pauses spending without moving the expiry.
+
+### Pass upgrades and Chamber seats
+
+Migration `0071_licence_adjustment` follows `0070_cloud_credit_purchase` in the same database. Apply it before deploying this checkout. Owners and billing managers can preview changes to a paid pass in **Plans & billing**. Upgrades require a published higher tier in the same family. Legacy purchases without a pass, staff grants and trials stay unchanged.
+
+Upgrades charge the monthly difference for the current and remaining months of the active purchase, per seat for Chamber. The full credit increase applies immediately. Extra seats use the original contracted rate, including any paid tier increase, prorated over the remaining term to the nearest paise. Their first credit allocation uses the remaining monthly period rounded to 0.001 credit. Each prepaid renewal has a separate seat line at its own rate. Existing spend, reservations, seat assignments and reset dates carry forward.
+
+The server rechecks the preview within five minutes. One change or renewal can be pending at a time. Test payment links expire after at most 30 minutes or at the monthly boundary. A verified capture updates the licence and allowance together. For a late payment or a replaced term, reconcile the payment reference in `licence_adjustment` before clearing the review hold. No automatic refunds or renewals run.
+
+Offline checks use local test databases and simulated providers.
+
+```sh
+node scripts/test.mjs tests/cloud-credits.test.mjs tests/cloud-ai.test.mjs tests/licence-checkout.test.mjs tests/desktop-licence.test.mjs tests/desktop-trial-activation.test.mjs
+```
+
 ## Internal Cloud AI
 
 The authenticated `/api/desktop/cloud-ai` route defaults to off. It is separate from the eight-request provider benchmark. Do not attach the benchmark grant, use production matters, or enable customer billing here.

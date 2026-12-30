@@ -6,7 +6,7 @@ import {
   accessDiscountPercent,
   accessMonthsLabel,
   maximumAccessMonths,
-  prepaidPrice,
+  passPrice,
 } from '#shared/utils/prepaid-pricing'
 
 definePageMeta({
@@ -44,6 +44,43 @@ const termOptions = computed(() =>
 const busy = ref(false)
 const problem = ref('')
 const notice = ref('')
+type Change = NonNullable<NonNullable<typeof data.value>['adjustment']>['quote']
+const preview = ref<Change>()
+const extraSeats = ref(1)
+const openChange = computed(
+  () => data.value?.adjustment?.status === 'pending' || data.value?.adjustment?.status === 'review',
+)
+const change = computed(() => (openChange.value ? data.value?.adjustment?.quote : preview.value))
+const passLabel = (pass: string) =>
+  pass
+    .split('-')
+    .map((word) => word[0]!.toUpperCase() + word.slice(1))
+    .join(' ')
+watch(extraSeats, () => {
+  preview.value = undefined
+})
+
+async function previewChange(targetPass?: string) {
+  if (busy.value) return
+  busy.value = true
+  preview.value = undefined
+  problem.value = notice.value = ''
+  try {
+    const result = await $fetch(`/api/accounts/${accountId}/checkout`, {
+      method: 'POST',
+      body: {
+        action: 'quote-change',
+        ...(targetPass ? { targetPass } : { addSeats: extraSeats.value }),
+      },
+    })
+    if ('change' in result) preview.value = result.change
+  } catch (reason) {
+    problem.value = parseApiError(reason).text
+    await refresh()
+  } finally {
+    busy.value = false
+  }
+}
 
 function quantity(plan: Plan) {
   return plan.accountType === 'personal'
@@ -66,10 +103,9 @@ const quotes = computed(() =>
   Object.fromEntries(
     (data.value?.plans ?? []).map((plan) => {
       const months = Number(accessTerms[plan.id] ?? 1)
-      const monthlyAmount =
-        plan.monthlyPrice * (plan.accountType === 'personal' ? 1 : Number(quantity(plan)))
+      const units = plan.accountType === 'personal' ? 1 : Number(quantity(plan))
       const discount = accessDiscountPercent(months, data.value?.discounts ?? [])
-      return [plan.id, prepaidPrice(monthlyAmount, months, discount)]
+      return [plan.id, passPrice(plan.monthlyPrice, units, months, discount, plan.cloudPass)]
     }),
   ),
 )
@@ -141,38 +177,54 @@ async function applyCoupon(plan: Plan) {
   }
 }
 
-async function checkout(action: 'purchase' | 'check' | 'resume', plan?: Plan) {
+async function checkout(
+  action: 'purchase' | 'check' | 'resume' | 'topup' | 'change',
+  plan?: Plan,
+  topUp?: 'pending' | { paise: number; credits: number },
+) {
+  if (busy.value) return
   if (action === 'purchase' && (!plan || !data.value?.canPurchase || !validQuantity(plan))) return
   busy.value = true
   problem.value = ''
   notice.value = ''
   const coupon = plan && appliedCoupons[plan.id]
+  const pack = typeof topUp === 'object' ? topUp : undefined
   try {
     const { checkoutUrl } = await $fetch(`/api/accounts/${accountId}/checkout`, {
       method: 'POST',
       body: {
         action,
+        change: action === 'change' ? preview.value : undefined,
+        topUp: topUp === 'pending' || undefined,
+        packCredits: pack?.credits,
         planId: plan?.id,
         revision: plan?.revision,
         quantity: plan && quantity(plan),
         accessMonths: plan && Number(accessTerms[plan.id] ?? 1),
         couponCode: coupon?.code,
-        quotedTotal: coupon?.total ?? (plan && quotes.value[plan.id]?.total),
+        quotedTotal: pack?.paise ?? coupon?.total ?? (plan && quotes.value[plan.id]?.total),
       },
     })
     if (checkoutUrl && action !== 'check') {
       window.location.assign(checkoutUrl)
       return
     }
+    preview.value = undefined
     await refresh()
-    if (data.value?.pendingPurchase) notice.value = 'Payment is still pending.'
+    if (topUp)
+      notice.value = data.value?.pendingTopUp
+        ? 'Top-up payment is still pending.'
+        : 'Top-up status refreshed.'
+    else if (data.value?.pendingPurchase || data.value?.adjustment?.status === 'pending')
+      notice.value = 'Payment is still pending.'
     else if (data.value?.canPurchase) notice.value = 'There is no open payment.'
   } catch (reason) {
     const failure = parseApiError(reason)
+    preview.value = undefined
     if (plan) clearCoupon(plan)
     await refresh()
     problem.value =
-      action === 'purchase' &&
+      (action === 'purchase' || action === 'topup' || action === 'change') &&
       (failure.status === 409 || (coupon && failure.status === 422)) &&
       !error.value
         ? 'Checkout details changed. Review the latest total or payment status before continuing.'
@@ -190,13 +242,17 @@ onMounted(() => {
     async () => {
       if (
         checkedCheckoutReturn ||
-        route.query.checkout !== 'return' ||
+        (route.query.checkout !== 'return' && route.query.checkout !== 'topup') ||
         !data.value?.checkoutEnabled
       )
         return
       checkedCheckoutReturn = true
+      const topUp = route.query.checkout === 'topup'
       await router.replace({ path: route.path })
-      if (data.value?.pendingPurchase) await checkout('check')
+      if (topUp) {
+        if (data.value?.pendingTopUp) await checkout('check', undefined, 'pending')
+      } else if (data.value?.pendingPurchase || data.value?.adjustment?.status === 'pending')
+        await checkout('check')
     },
     { immediate: true },
   )
@@ -258,9 +314,255 @@ onMounted(() => {
             IST. {{ data.licenceTerm.seatQuantity }}
             {{ data.licenceTerm.seatQuantity === 1 ? 'seat' : 'seats' }}.
           </p>
+          <p
+            v-if="
+              data.cloudCredits?.kind === 'paid' &&
+              (data.cloudCredits.pass || data.cloudCredits.poolMilli) &&
+              data.cloudCredits.resetsAt
+            "
+            class="body-6"
+          >
+            {{ (data.cloudCredits.availableMilli / 1000).toLocaleString('en-IN') }} Cloud AI credits
+            available to you.
+            <template v-if="data.cloudCredits.pass"
+              >The monthly allowance ends on
+              <NuxtTime
+                locale="en-IN"
+                :datetime="data.cloudCredits.resetsAt"
+                date-style="medium"
+                time-style="short"
+                time-zone="Asia/Kolkata"
+              />
+              IST.</template
+            >
+          </p>
           <p v-if="data.staffTermEnded" class="body-6">
             Staff-granted access ended when this purchased term began.
           </p>
+        </section>
+        <section
+          v-if="data.changeOptions || openChange"
+          class="billing-current-licence"
+          aria-labelledby="change-heading"
+        >
+          <h2 id="change-heading" class="title-3">
+            Current pass<span v-if="data.changeOptions">
+              · {{ passLabel(data.changeOptions.pass) }}</span
+            >
+          </h2>
+          <p v-if="data.adjustment?.status === 'paid'" class="body-6">
+            Last pass change paid · {{ licencePrice(data.adjustment.quote.total) }}
+          </p>
+          <p v-if="data.adjustment?.status === 'review'" role="alert" class="portal-error">
+            Payment needs review. Contact support with reference {{ data.adjustment.id }} before
+            paying again.
+          </p>
+          <template v-else-if="data.changeOptions && !openChange && !data.pendingPurchase">
+            <p v-if="data.changeOptions.upgrades.length" class="body-6">
+              An upgrade adds the full credit difference now. Pay once for this month and the
+              remaining months of your current pass.
+            </p>
+            <div v-if="data.changeOptions.upgrades.length" class="customer-form-actions">
+              <button
+                v-for="pass in data.changeOptions.upgrades"
+                :key="pass"
+                type="button"
+                class="ui-button ui-button--secondary"
+                :disabled="busy"
+                @click="previewChange(pass)"
+              >
+                Preview {{ passLabel(pass) }}
+              </button>
+            </div>
+            <p v-if="data.changeOptions.maxAdded" class="body-6">
+              Seat prices reflect the time left on your pass. Added credits are prorated until the
+              next monthly reset.
+            </p>
+            <form
+              v-if="data.changeOptions.maxAdded > 0"
+              class="customer-form-actions"
+              @submit.prevent="previewChange()"
+            >
+              <label for="extra-seats" class="portal-label">Additional Chamber seats</label>
+              <input
+                id="extra-seats"
+                v-model.number="extraSeats"
+                type="number"
+                min="1"
+                step="1"
+                required
+                :max="data.changeOptions.maxAdded"
+                :disabled="busy"
+                class="portal-input"
+                style="width: 6rem"
+              />
+              <button type="submit" class="ui-button ui-button--secondary" :disabled="busy">
+                Preview seat cost
+              </button>
+            </form>
+            <p
+              v-if="
+                data.changeOptions.maxAdded &&
+                data.licenceTerm &&
+                data.assignedSeats < data.licenceTerm.seatQuantity
+              "
+              class="body-6"
+            >
+              Unassigned seats already paid for ·
+              {{ data.licenceTerm.seatQuantity - data.assignedSeats }}
+            </p>
+          </template>
+          <template v-if="change && data.adjustment?.status !== 'review'">
+            <strong
+              >{{ openChange ? 'Payment pending' : 'Due today' }} ·
+              {{ licencePrice(change.total) }} including GST</strong
+            >
+            <p v-if="!openChange" class="body-6">
+              Start checkout within 5 minutes of this preview. Your renewal date stays the same.
+            </p>
+            <div v-for="(line, index) in change.lines" :key="line.termId" class="body-6">
+              <p v-if="index">Prepaid renewal</p>
+              <strong>{{ passLabel(line.pass) }} · {{ licencePrice(line.amount) }}</strong>
+              <span v-if="data.pooledCredits"> · {{ line.seats }} seats in total</span>
+              <p>
+                <NuxtTime
+                  :datetime="line.from"
+                  time-zone="Asia/Kolkata"
+                  locale="en-IN"
+                  date-style="medium"
+                  time-style="short"
+                />
+                to
+                <NuxtTime
+                  :datetime="line.until"
+                  time-zone="Asia/Kolkata"
+                  locale="en-IN"
+                  date-style="medium"
+                  time-style="short"
+                />
+                IST.
+              </p>
+              <p>
+                {{ (line.addedMilli / 1000).toLocaleString('en-IN') }} additional credits until
+                <NuxtTime
+                  :datetime="line.resetAt"
+                  time-zone="Asia/Kolkata"
+                  locale="en-IN"
+                  date-style="medium"
+                  time-style="short"
+                />
+                IST. Full monthly allowance
+                {{
+                  (line.credits * (data.pooledCredits ? line.seats : 1)).toLocaleString('en-IN')
+                }}
+                credits.
+              </p>
+              <p v-if="index === change.lines.length - 1">
+                Renewal estimate for {{ accessMonthsLabel(line.months) }} ·
+                {{ licencePrice(line.renewal) }}. No automatic renewal.
+              </p>
+            </div>
+            <div v-if="data.checkoutEnabled" class="customer-form-actions">
+              <button
+                type="button"
+                class="ui-button ui-button--primary"
+                :disabled="busy"
+                @click="checkout(openChange ? 'resume' : 'change')"
+              >
+                Continue to test payment
+              </button>
+              <button
+                v-if="openChange"
+                type="button"
+                class="ui-button ui-button--secondary"
+                :disabled="busy"
+                @click="checkout('check')"
+              >
+                Check change status
+              </button>
+              <button
+                v-else
+                type="button"
+                class="ui-button ui-button--secondary"
+                :disabled="busy"
+                @click="preview = undefined"
+              >
+                Cancel
+              </button>
+            </div>
+          </template>
+        </section>
+        <section
+          v-if="data.topUpPacks.length || data.pendingTopUp || data.lastTopUp"
+          class="billing-current-licence"
+          aria-labelledby="top-up-heading"
+        >
+          <h2 id="top-up-heading" class="title-3">Cloud AI credit top-ups</h2>
+          <p v-if="data.lastTopUp?.expiresAt" class="body-6">
+            Last test payment · {{ licencePrice(data.lastTopUp.total) }} for
+            {{ data.lastTopUp.credits.toLocaleString('en-IN') }} credits. Expiry
+            <NuxtTime
+              time-zone="Asia/Kolkata"
+              locale="en-IN"
+              :datetime="data.lastTopUp.expiresAt"
+              date-style="medium"
+              time-style="short"
+            />
+            IST.
+          </p>
+          <p v-if="data.topUpPacks.length || data.pendingTopUp" class="body-6">
+            <span v-if="data.pooledCredits">Credits are shared by your firm.</span>
+            Credits expire 90 days after payment, even if your pass lapses. You need an active paid
+            pass to spend them. If paid now, credits expire on
+            <NuxtTime
+              time-zone="Asia/Kolkata"
+              locale="en-IN"
+              :datetime="data.topUpExpiryIfPaidNow"
+              date-style="medium"
+            />.
+          </p>
+          <template v-if="data.pendingTopUp">
+            <p class="body-6">
+              Payment pending · {{ data.pendingTopUp.credits.toLocaleString('en-IN') }} credits for
+              {{ licencePrice(data.pendingTopUp.total) }}.
+            </p>
+            <div v-if="data.checkoutEnabled" class="customer-form-actions">
+              <button
+                v-if="data.topUpPacks.length"
+                class="ui-button ui-button--primary"
+                type="button"
+                :disabled="busy"
+                @click="checkout('resume', undefined, 'pending')"
+              >
+                Continue test payment
+              </button>
+              <button
+                class="ui-button ui-button--secondary"
+                type="button"
+                :disabled="busy"
+                @click="checkout('check', undefined, 'pending')"
+              >
+                Check top-up status
+              </button>
+            </div>
+          </template>
+          <template v-else-if="data.topUpPacks.length">
+            <p class="customer-muted body-6">
+              One-time test payment through Razorpay. Prices include GST.
+            </p>
+            <div class="customer-form-actions">
+              <button
+                v-for="pack in data.topUpPacks"
+                :key="pack.credits"
+                type="button"
+                class="ui-button ui-button--secondary"
+                :disabled="busy"
+                @click="checkout('topup', undefined, pack)"
+              >
+                {{ pack.credits.toLocaleString('en-IN') }} credits · {{ licencePrice(pack.paise) }}
+              </button>
+            </div>
+          </template>
         </section>
         <section
           v-if="data.lastPayment || data.pendingPurchase"
@@ -407,6 +709,12 @@ onMounted(() => {
                     }}</span>
                   </p>
                   <p class="customer-muted body-6">Including GST</p>
+                  <p v-if="plan.monthlyCloudCredits" class="billing-device-note body-6">
+                    {{ plan.monthlyCloudCredits.toLocaleString('en-IN') }} Cloud AI credits
+                    {{
+                      plan.accountType === 'personal' ? 'per month' : 'per seat each month, pooled'
+                    }}
+                  </p>
                   <p v-if="plan.accountType === 'personal'" class="billing-device-note body-6">
                     {{ plan.minimumDevices }}
                     {{ plan.minimumDevices === 1 ? 'device' : 'devices' }} included
@@ -419,7 +727,7 @@ onMounted(() => {
                 </div>
               </div>
               <form
-                v-if="data.canPurchase && !data.pendingPurchase"
+                v-if="data.canPurchase && !data.pendingPurchase && !openChange"
                 class="billing-plan-form"
                 :aria-labelledby="`plan-${plan.id}`"
                 @submit.prevent="checkout('purchase', plan)"
@@ -456,7 +764,7 @@ onMounted(() => {
                     <CasePacketSelect
                       :id="`access-term-${plan.id}`"
                       :model-value="accessTerms[plan.id] ?? '1'"
-                      :options="termOptions"
+                      :options="plan.cloudPass ? durations : termOptions"
                       :display-label="
                         appliedCoupons[plan.id]
                           ? accessMonthsLabel(Number(accessTerms[plan.id] ?? 1))
@@ -529,7 +837,11 @@ onMounted(() => {
                       <dd>−{{ licencePrice(appliedCoupons[plan.id]!.savings) }}</dd>
                     </div>
                     <div v-else-if="quotes[plan.id]!.savings" class="billing-saving">
-                      <dt>Prepaid discount ({{ quotes[plan.id]!.discountPercent }}%)</dt>
+                      <dt>
+                        Prepaid discount<span v-if="!plan.cloudPass">
+                          ({{ quotes[plan.id]!.discountPercent }}%)</span
+                        >
+                      </dt>
                       <dd>−{{ licencePrice(quotes[plan.id]!.savings) }}</dd>
                     </div>
                     <div class="billing-total">

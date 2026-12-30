@@ -2,6 +2,13 @@ import { client } from '../../../../lib/db'
 import { applicationFailure, applicationRoute } from '../../../utils/application-error'
 import { requireAccount } from '../../../utils/customer-account'
 import { canManageBilling } from '../../../utils/licence-access'
+import { changeOptions } from '../../../utils/licence-adjustments'
+import {
+  cloudBalance,
+  cloudCreditPacks,
+  cloudPassEnd,
+  topUpLifetime,
+} from '../../../utils/cloud-credits'
 import { listLicencePlans, publicPlan } from '../../../utils/licence-plans'
 import { getLicenceTrial, workspaceTrialAccess } from '../../../utils/licence-trials'
 import { accountPurchases, maxDeviceQuantity } from '../../../utils/licence-purchases'
@@ -31,11 +38,19 @@ export default applicationRoute('/api/accounts/[accountId]/billing', async (even
     (trial.status !== 'available' ||
       (await workspaceTrialAccess(client, account.id, user.id, now)).canStart)
   const canCheckout = checkoutEnabled()
+  const passEnd =
+    canCheckout && term?.source === 'purchase' ? await cloudPassEnd(client, account.id, now) : null
   const staffTermEnded =
     term?.source === 'purchase' &&
     (await staffTermEndedForPurchase(client, account.id, term.startsAt))
   return {
     ...purchases,
+    changeOptions: passEnd ? await changeOptions(client, account.id, now) : null,
+    topUpPacks: passEnd && passEnd > now + 15000 ? cloudCreditPacks : [],
+    topUpExpiryIfPaidNow: now + topUpLifetime,
+    pooledCredits: account.accountType === 'organisation',
+    cloudCredits:
+      term?.source === 'purchase' ? await cloudBalance(client, account.id, user.id, now) : null,
     licenceTerm: term
       ? {
           startsAt: term.startsAt,

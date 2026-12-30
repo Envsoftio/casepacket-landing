@@ -3,6 +3,7 @@ import { applicationFailure, applicationRoute } from '../../../utils/application
 import { requireAccount } from '../../../utils/customer-account'
 import { readSameOriginJson } from '../../../utils/json-request'
 import { canManageBilling } from '../../../utils/licence-access'
+import { quoteAdjustment } from '../../../utils/licence-adjustments'
 import { checkoutPurchase, quoteCouponPurchase } from '../../../utils/licence-purchases'
 import { portalRequestOrigin } from '../../../utils/portal-request-origin'
 
@@ -11,6 +12,13 @@ export default applicationRoute('/api/accounts/[accountId]/checkout', async (eve
   const { account, user } = await requireAccount(event, getRouterParam(event, 'accountId') || '')
   if (!canManageBilling(account.role)) applicationFailure(403)
   const input = await readSameOriginJson(event)
+  if (input.action === 'quote-change') {
+    return {
+      change: await quoteAdjustment(client, account.id, input),
+      quote: null,
+      checkoutUrl: null,
+    }
+  }
   if (input.action === 'quote-coupon') {
     return {
       quote: await quoteCouponPurchase(client, account.id, user.id, input),

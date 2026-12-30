@@ -33,6 +33,7 @@ export const accountMembership = sqliteTable(
     role: text('role', { enum: ['owner', 'admin', 'billing_manager', 'member'] }).notNull(),
     createdAt: integer('created_at').notNull(),
     trialJoinedAt: integer('trial_joined_at'),
+    cloudCapMilli: integer('cloud_cap_milli'),
   },
   (table) => [
     primaryKey({ columns: [table.accountId, table.userId] }),
@@ -165,6 +166,7 @@ export const licencePlan = sqliteTable('licence_plan', {
   description: text('description').notNull(),
   accountType: text('account_type', { enum: ['personal', 'organisation'] }).notNull(),
   monthlyPrice: integer('monthly_device_price').notNull(),
+  cloudPass: text('cloud_pass'),
   minimumDevices: integer('minimum_devices').notNull().default(1),
   status: text('status', { enum: ['draft', 'published', 'archived'] }).notNull(),
   revision: integer('revision').notNull().default(1),
@@ -215,6 +217,8 @@ export const licencePurchase = sqliteTable(
       .references(() => licencePlan.id),
     planRevision: integer('plan_revision').notNull(),
     planName: text('plan_name').notNull(),
+    cloudPass: text('cloud_pass'),
+    monthlyCloudCredits: integer('monthly_cloud_credits').notNull().default(0),
     unitPrice: integer('unit_price').notNull(),
     totalAmount: integer('total_amount'),
     quantity: integer('quantity').notNull(),
@@ -906,6 +910,98 @@ export const desktopActivityTotal = sqliteTable(
 )
 
 // Keep historical actor and account references when membership or subscription changes.
+export const licenceAdjustment = sqliteTable(
+  'licence_adjustment',
+  {
+    id: text('id').primaryKey(),
+    accountId: text('account_id')
+      .notNull()
+      .references(() => customerAccount.id),
+    buyerId: text('buyer_id')
+      .notNull()
+      .references(() => user.id),
+    changeQuote: text('change_quote').notNull(),
+    totalAmount: integer('total_amount').notNull(),
+    status: text('status', { enum: ['pending', 'paid', 'expired', 'review'] }).notNull(),
+    linkId: text('link_id').unique(),
+    paymentId: text('payment_id').unique(),
+    createdAt: integer('created_at').notNull(),
+    expiresAt: integer('expires_at').notNull(),
+    paidAt: integer('paid_at'),
+  },
+  (t) => [
+    uniqueIndex('licence_adjustment_open')
+      .on(t.accountId)
+      .where(sql`${t.status} IN ('pending','review')`),
+    index('licence_adjustment_account').on(t.accountId, t.paidAt),
+  ],
+)
+
+export const cloudCreditPurchase = sqliteTable(
+  'cloud_credit_purchase',
+  {
+    id: text('id').primaryKey(),
+    accountId: text('account_id')
+      .notNull()
+      .references(() => customerAccount.id),
+    buyerId: text('buyer_id')
+      .notNull()
+      .references(() => user.id),
+    totalAmount: integer('total_amount').notNull(),
+    packCredits: integer('pack_credits').notNull(),
+    status: text('status', { enum: ['pending', 'paid', 'expired'] }).notNull(),
+    linkId: text('link_id').unique(),
+    paymentId: text('payment_id').unique(),
+    createdAt: integer('created_at').notNull(),
+    expiresAt: integer('expires_at').notNull(),
+    paidAt: integer('paid_at'),
+  },
+  (t) => [
+    uniqueIndex('cloud_credit_purchase_pending')
+      .on(t.accountId)
+      .where(sql`${t.status} = 'pending'`),
+    index('cloud_credit_purchase_account').on(t.accountId, t.paidAt),
+  ],
+)
+
+export const cloudCreditGrant = sqliteTable(
+  'cloud_credit_grant',
+  {
+    id: text('id').primaryKey(),
+    accountId: text('account_id')
+      .notNull()
+      .references(() => customerAccount.id),
+    kind: text('kind', { enum: ['student', 'topup'] }).notNull(),
+    amountMilli: integer('amount_milli').notNull(),
+    startsAt: integer('starts_at').notNull(),
+    expiresAt: integer('expires_at').notNull(),
+    revokedAt: integer('revoked_at'),
+  },
+  (t) => [index('cloud_credit_expiry').on(t.accountId, t.expiresAt)],
+)
+
+export const cloudCreditUse = sqliteTable(
+  'cloud_credit_use',
+  {
+    accountId: text('account_id')
+      .notNull()
+      .references(() => customerAccount.id),
+    requestId: text('request_id').notNull(),
+    sourceId: text('source_id').notNull(),
+    actorId: text('actor_id').notNull(),
+    periodStart: integer('period_start').notNull(),
+    reservedMilli: integer('reserved_milli').notNull(),
+    chargedMilli: integer('charged_milli'),
+    createdAt: integer('created_at').notNull(),
+    settledAt: integer('settled_at'),
+  },
+  (t) => [
+    primaryKey({ columns: [t.accountId, t.requestId, t.sourceId] }),
+    index('cloud_credit_source').on(t.accountId, t.sourceId),
+    index('cloud_credit_member').on(t.accountId, t.actorId, t.periodStart),
+  ],
+)
+
 export const cloudRequest = sqliteTable(
   'cloud_request',
   {

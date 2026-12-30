@@ -58,7 +58,7 @@ export function createPaymentLink(
   amount: number,
   expiresAt: number,
   accountId: string,
-  accessMonths: number,
+  purchase: number | { credits: number } | { change: true },
   portalOrigin = new URL(portalBaseUrl()).origin,
 ) {
   return request<PaymentLink>('/', {
@@ -67,8 +67,13 @@ export function createPaymentLink(
     accept_partial: false,
     reference_id: reference,
     expire_by: Math.floor(expiresAt / 1000),
-    description: `CasePacket · ${accessMonthsLabel(accessMonths)} prepaid access · Includes GST`,
-    callback_url: `${portalOrigin}/a/${encodeURIComponent(accountId)}/billing?checkout=return`,
+    description:
+      typeof purchase === 'number'
+        ? `CasePacket · ${accessMonthsLabel(purchase)} prepaid access · Includes GST`
+        : 'change' in purchase
+          ? 'CasePacket · Prepaid pass change · Includes GST'
+          : `CasePacket · ${purchase.credits} Cloud AI credits · Valid 90 days · Includes GST`,
+    callback_url: `${portalOrigin}/a/${encodeURIComponent(accountId)}/billing?checkout=${typeof purchase !== 'number' && 'credits' in purchase ? 'topup' : 'return'}`,
     callback_method: 'get',
     notify: { email: false, sms: false },
     reminder_enable: false,
