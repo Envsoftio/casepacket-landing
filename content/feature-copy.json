@@ -247,12 +247,12 @@
     ],
     "faq": [
       [
-        "How does a clickable index differ from a PDF bookmark destination?",
-        "The index links to the start of a document. A manual bookmark links to a specific page inside that document. Open the same practice agreement from its index entry and its bookmark. Highlight the first line at both destinations. This shows the index points to the beginning while the bookmark points to the clause. You can test this by checking page destinations after reordering documents. They can have different destinations."
+        "How to test index links and bookmarks after reordering documents?",
+        "Create an index entry and a manual bookmark for the same exhibit in two tools. Move the document and test both links in the exported PDF. Check if the index updates and if nested bookmarks remain valid. This shows which workflow handles reordering without breaking destinations."
       ],
       [
-        "How to test index links and bookmarks after reordering documents?",
-        "Export the PDF and open it. Click an index entry to see if it jumps to the correct page. Then click a manual bookmark to check its destination. If the document order changed, the links may point to the wrong page. Compare the actual page number with the intended target."
+        "How does a clickable index differ from a PDF bookmark destination?",
+        "The index links to the start of a document. A manual bookmark links to a specific page inside that document. Open the same practice agreement from its index entry and its bookmark. Highlight the first line at both destinations. This shows the index points to the beginning while the bookmark points to the clause. You can test this by checking page destinations after reordering documents. They can have different destinations."
       ],
       [
         "Why does my index link open the second page of an annexure in an Indian court filing PDF?",
