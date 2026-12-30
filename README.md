@@ -1,5 +1,7 @@
 # CasePacket — Nuxt landing page
 
+[CasePacket product requirements](https://github.com/Envsoftio/advocate_app/blob/main/PRD.md) · Desktop, portal, acceptance criteria and deferred scope.
+
 The CasePacket website uses Nuxt and Tailwind. It includes the public landing page, legal policies and the customer and
 staff portal backed by Better Auth and Turso/libSQL. Netlify builds the server routes and scheduled functions. A
 separate `dist/` export is available for public static hosting.

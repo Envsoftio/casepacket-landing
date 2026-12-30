@@ -148,7 +148,7 @@ The footer, public policies and their Markdown exports use `hello@casepacket.leg
 
 The dev launcher sets `TURSO_DATABASE_URL` to `.data/local-trial/portal.db`. When running Nuxt directly, set `TURSO_DATABASE_URL` explicitly. Nuxt’s development fallback is `.data/casepacket-dev.db`.
 
-The product scope is user login, subscription management, device licensing and support tickets. Organisation membership and staff administration support those workflows. Optional AI setup, diagnostics and feature reporting follows the CasePacket AI PRD §6D. See `PRD_CUSTOMER_AND_ADMIN_BACKEND.md`.
+The product scope is user login, subscription management, device licensing and support tickets. Organisation membership and staff administration support those workflows. Optional AI setup, diagnostics and feature reporting follows the CasePacket AI PRD §6D. See `https://github.com/Envsoftio/advocate_app/blob/main/PRD.md`.
 
 The account download page offers CasePacket for Windows through the [Microsoft Store](https://apps.microsoft.com/detail/9p1xshmh49cg?hl=en-US). It lists published Mac disk images and Linux `.deb` and AppImage packages, and opens the selected guide when a customer chooses **Install**. The shared release availability check requires Apple Silicon, Windows x64, and both Linux x64 packages. Intel Mac installers appear when published.
 

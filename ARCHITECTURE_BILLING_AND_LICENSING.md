@@ -1,6 +1,6 @@
 # CasePacket — Billing, licensing and invoice architecture
 
-**Design for implementation, 22 November 2026.** The [licensing PRD](PRD_DEVICE_LICENSING_AND_PRICING.md) owns the offer. The [portal PRD](PRD_CUSTOMER_AND_ADMIN_BACKEND.md) owns dashboard actions and permissions. This design covers prepaid purchases, renewals and licence changes for individuals and firms.
+**Design for implementation, 22 November 2026.** The [licensing PRD](https://github.com/Envsoftio/advocate_app/blob/main/PRD.md#accounts-and-devices) owns the offer. The [portal PRD](https://github.com/Envsoftio/advocate_app/blob/main/PRD.md#portal-operations) owns dashboard actions and permissions. This design covers prepaid purchases, renewals and licence changes for individuals and firms.
 
 ## Ownership and trust
 
