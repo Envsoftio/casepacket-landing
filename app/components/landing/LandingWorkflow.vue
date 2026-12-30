@@ -24,7 +24,7 @@ const steps = [
   },
   {
     id: 'validation',
-    title: 'Check the bundle',
+    title: 'Check the bundle in Preflight',
     description:
       'Review pages flagged as blank or hard to read. Check the numbering and test the index links.',
     icon: 'verify',

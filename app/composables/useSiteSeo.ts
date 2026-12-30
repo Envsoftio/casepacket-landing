@@ -91,7 +91,7 @@ export function useSiteSeo(page: PageSeo, { marketing = false } = {}): void {
         key: 'casepacket-theme-init',
         src: false,
         textContent: `if (!document.documentElement.dataset.theme) {
-${themeInit}
+${themeInit.replace(/\r\n?/g, '\n')}
 }`,
       },
     ],

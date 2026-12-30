@@ -312,7 +312,16 @@ assert.match(
   'Missing homepage theme switcher',
 )
 assert(home.includes('href="/portal"') && home.includes('href="#main"'))
-const features = ['bundles', 'pdf-tools', 'ocr', 'local-ai', 'security']
+const features = [
+  'bundles',
+  'pdf-tools',
+  'ocr',
+  'legal-drafts',
+  'local-ai',
+  'statutory-research',
+  'daily-practice',
+  'security',
+]
 const practices = ['advocates', 'chambers', 'firms']
 // Published navigation fragments can point inside a tab rather than to its button.
 for (const id of [
@@ -360,6 +369,7 @@ for (const [tab, aliases] of Object.entries({
   bundles: ['matter-workspace', 'collation', 'volumes'],
   'pdf-tools': ['pdf-engine', 'production-tools'],
   'local-ai': ['ai-review'],
+  'daily-practice': ['hearing-diary', 'client-billing'],
   security: ['local-processing'],
 })) {
   const start = home.indexOf(`id="${tab}-panel"`)
@@ -476,8 +486,10 @@ assert.equal(
 for (const required of ['196', 'Fictional', 'casepacket-structured-data'])
   assert(home.includes(required), `Missing server-rendered content: ${required}`)
 assert(
-  home.includes('Your case papers and extracted text stay off our servers.') &&
-    home.includes('Case files, recognised text and finished bundles stay on your computer.') &&
+  home.includes('CasePacket edits PDFs, runs OCR and builds bundles on your device.') &&
+    home.includes(
+      'PDF editing, OCR, local AI review and bundle export run on your computer without uploading your papers.',
+    ) &&
     home.includes('Account services and support use a network connection.'),
   'Missing local document processing and account connectivity qualifications',
 )
@@ -640,6 +652,14 @@ for (const [route, headers] of Object.entries(rules)) {
   }
 }
 const redirects = await readFile(join(dist, '_redirects'), 'utf8')
+assert(redirects.split('\n').includes('/llm.txt /llms.txt 301!'))
+for (const { title, description, practice } of settings.facts.capabilities) {
+  if (practice)
+    assert(
+      home.includes(title) && home.includes(description),
+      'Missing visible practice tool: ' + title,
+    )
+}
 for (const { path } of pages) {
   assert(
     redirects.split('\n').includes(`${path}index.html ${path} 301!`),

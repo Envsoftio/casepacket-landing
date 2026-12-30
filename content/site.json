@@ -17,7 +17,7 @@
   "homepage": {
     "path": "/",
     "title": "Court Bundle Software for Advocates & Law Firms | CasePacket",
-    "description": "Build searchable court bundles from PDFs and scans on your computer. Add page numbers, a linked index and bookmarks. Try CasePacket free for 7 days.",
+    "description": "Prepare legal drafts, check facts against case papers and build searchable court bundles with page numbers, a linked index and bookmarks. Try free for 7 days.",
     "markdownPath": "/index.md"
   },
   "socialImage": {
@@ -27,14 +27,14 @@
     "alt": "CasePacket court bundle software for advocates. Organise, index and export case papers on Windows, macOS and Linux.",
     "type": "image/jpeg"
   },
-  "summary": "CasePacket is desktop court bundle software for advocates, chambers and law firms. It processes PDFs and scans on your computer to produce searchable bundles with numbered pages, linked indexes and bookmarks.",
+  "summary": "CasePacket is desktop court bundle software for advocates, chambers and law firms. Use it to draft legal documents, check evidence, search Bare Acts offline, manage hearings and track client payments. Build searchable PDF bundles with numbered pages, linked indexes and bookmarks on your computer.",
   "status": "Available with a free trial",
   "trialStart": "For eligible workspaces, the trial starts when you sign in and activate the desktop app.",
   "platforms": ["Windows", "macOS", "Linux"],
   "faq": [
     {
       "question": "What is CasePacket?",
-      "answer": "CasePacket is desktop court bundle software for advocates, chambers and law firms. Its legal PDF tools help you organise case papers, make scans searchable and export a numbered PDF with a linked index and bookmarks."
+      "answer": "CasePacket is desktop court bundle software for advocates, chambers and law firms. You can prepare legal drafts, check facts against case papers, track hearings and export searchable PDFs with page numbers, a linked index and bookmarks."
     },
     {
       "question": "How do I make a court bundle from PDFs and scanned annexures?",
@@ -42,6 +42,14 @@
       "link": {
         "label": "See the six-page worked example",
         "path": "/court-bundle-software/#worked-example"
+      }
+    },
+    {
+      "question": "Can I check a legal draft against the papers in my matter?",
+      "answer": "Yes. Open Evidence review in Legal drafts and compare a suggested detail with its source page. For example, check the date on the order before using it in an affidavit.",
+      "link": {
+        "label": "See how to organise a matter",
+        "path": "/legal-document-management/"
       }
     },
     {
@@ -107,7 +115,7 @@
     },
     {
       "question": "Are case files uploaded to CasePacket’s servers?",
-      "answer": "No. Case files, recognised text and finished bundles stay on your computer. Account services and support need an internet connection.",
+      "answer": "PDF editing, OCR, local AI review and bundle export run on your computer without uploading your papers. Account services and support need an internet connection.",
       "link": {
         "label": "Read the Privacy Policy",
         "path": "/privacy/"
@@ -117,6 +125,18 @@
       "question": "Which files does CasePacket encrypt?",
       "answer": "The desktop app encrypts the local vault and new .casepacket backups. Standard PDF and ZIP exports open without a password. Choose password protection separately when you need an encrypted PDF.",
       "link": { "label": "See how CasePacket protects your files", "path": "/#local-processing" }
+    },
+    {
+      "question": "Can I research Indian statutes offline?",
+      "answer": "Yes. Search the Bare Acts available in your offline library. For criminal law, you can compare related provisions side by side. Verify the applicable version before relying on it."
+    },
+    {
+      "question": "Will CasePacket remind me about a hearing?",
+      "answer": "Yes, if you enable desktop reminders and allow notifications on your computer. Keep CasePacket running so it can send reminders for upcoming hearings and tasks."
+    },
+    {
+      "question": "What is the difference between a matter backup and a workspace backup?",
+      "answer": "A .casepacket backup saves one matter. Schedule workspace backups to protect work across matters, including your drafts and diary. Review the backup contents before restoring."
     },
     {
       "question": "What platforms does CasePacket run on?",
@@ -186,7 +206,7 @@
     {
       "title": "Check bundle references",
       "anchor": "validation",
-      "description": "Screen working pages for possible blanks and low OCR confidence. Check the document details, numbering and links yourself before sharing."
+      "description": "Use Preflight to screen working pages for possible blanks and low OCR confidence. Check the document details, numbering and links yourself before sharing."
     },
     {
       "title": "Export a PDF bundle",
@@ -194,9 +214,33 @@
       "description": "Export a combined PDF or separate volumes with indexes. Save an Excel or CSV index, or export editable text drafts in Word or PowerPoint for review. Text drafts do not preserve page layout or images."
     },
     {
-      "title": "Keep case files on your computer",
+      "title": "Back up your workspace",
       "anchor": "local-processing",
-      "description": "Case files, working copies, recognised text and finished bundles stay on your device. CasePacket encrypts the local workspace and the .casepacket backups you save."
+      "description": "CasePacket encrypts the local workspace and .casepacket matter backups. Schedule workspace backups and review their contents before restoring."
+    },
+    {
+      "title": "Draft from a saved format",
+      "anchor": "legal-drafts",
+      "description": "Start with a court form or your own wording. Use Evidence review to check names and dates against the original pages before adding the draft PDF to your matter.",
+      "practice": true
+    },
+    {
+      "title": "Look up a provision offline",
+      "anchor": "statutory-research",
+      "description": "Search the Bare Acts library and compare related criminal law provisions. Check the text and any amendments against an official source before citing them.",
+      "practice": true
+    },
+    {
+      "title": "Prepare for the next hearing",
+      "anchor": "hearing-diary",
+      "description": "Record the hearing date and follow-up tasks in your diary. Turn on desktop reminders and keep CasePacket running to receive them.",
+      "practice": true
+    },
+    {
+      "title": "Track fees and expenses",
+      "anchor": "client-billing",
+      "description": "Record client expenses, prepare an invoice and track payments. Save a PDF receipt when a client pays.",
+      "practice": true
     }
   ],
   "legalDocuments": [

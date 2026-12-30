@@ -260,8 +260,12 @@
         "Use working copies when splitting, reordering or extracting pages. Keeping the imported file available helps you check the revised page sequence and return to the original when needed."
       ],
       [
-        "Distinguish backups from copies you share",
-        "CasePacket encrypts the local vault and saved matter backups. Use the separate PDF export controls to apply password protection when sharing calls for it."
+        "Check a draft against the matter",
+        "Start with a court form or a saved format. In Evidence review, compare the proposed order date with the scanned order. Resolve outstanding checks and preview the draft before adding the PDF to the matter."
+      ],
+      [
+        "Choose what to back up",
+        "Save a .casepacket backup for a single matter or schedule workspace backups across matters. Review the contents before restoring. Set a password separately for any PDF you intend to share."
       ]
     ],
     "faq": [

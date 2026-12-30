@@ -62,7 +62,7 @@ test('production homepage metadata targets advocates and law firms with one bran
   assert.equal(homepage.title, 'Court Bundle Software for Advocates & Law Firms | CasePacket')
   assert.equal(
     homepage.description,
-    'Build searchable court bundles from PDFs and scans on your computer. Add page numbers, a linked index and bookmarks. Try CasePacket free for 7 days.',
+    'Prepare legal drafts, check facts against case papers and build searchable court bundles with page numbers, a linked index and bookmarks. Try free for 7 days.',
   )
   assert.equal(
     canonicalUrl(socialImage.path, config.siteUrl),
@@ -111,7 +111,12 @@ test('homepage answers match the sample index, filing responsibility and trial c
 
 test('homepage answers connect practical questions to the relevant feature guides', () => {
   const { faq } = resolveSiteConfig({}).facts
-  const answerFor = (path) => faq.find((item) => item.link?.path === path)?.answer
+  const answerFor = (path) =>
+    faq
+      .filter((item) => item.link?.path === path)
+      .map((item) => item.answer)
+      .join('\n')
+  assert.match(answerFor('/legal-document-management/'), /Evidence review.*source page/)
   assert.match(answerFor('/legal-document-ocr/'), /English, Hindi or both/)
   assert.match(answerFor('/legal-document-management/'), /DOCX and PPTX.*working copies/)
   assert.match(answerFor('/legal-chronology-software/'), /supporting page.*List of Dates/)
@@ -285,6 +290,10 @@ test('the text directory links to public pages, answers, examples and both overv
   const paths = [
     ...publicPages(config).map(({ path }) => path),
     ...config.facts.legalDocuments.map(({ markdownPath }) => markdownPath),
+    '/#legal-drafts',
+    '/#statutory-research',
+    '/#hearing-diary',
+    '/#client-billing',
     '/#faq',
     '/#workflow',
     '/#pagination',

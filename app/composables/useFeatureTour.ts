@@ -32,6 +32,14 @@ export function useFeatureTour(count: number) {
     const tab = tabs[current.value]
     const barWidth = bar.value?.clientWidth
     if (!tab || !barWidth || !meter.value) return
+    // Move only the tab strip. Scrolling the document here would change the pinned panel.
+    const strip = bar.value
+    if (strip && strip.scrollWidth > barWidth) {
+      // Align to whole tabs even when the viewport fits an even number of labels.
+      const visible = Math.round(barWidth / tab.offsetWidth)
+      const first = Math.max(0, current.value - Math.floor(visible / 2))
+      strip.scrollTo({ left: tabs[first]?.offsetLeft ?? 0, behavior: 'auto' })
+    }
     const width = tab.offsetWidth / barWidth
     meter.value.style.transform = `translateX(${tab.offsetLeft}px) scaleX(${width})`
   }
@@ -103,6 +111,7 @@ export function useFeatureTour(count: number) {
 
   function seek(index: number, focus = false, preview = false) {
     select(index, focus)
+    positionMeter()
     nextTick(() => {
       if (!live.value || current.value !== index) return
       layout = readLayout()

@@ -27,7 +27,7 @@
     "path": "/legal-document-management/",
     "breadcrumbName": "Legal document management",
     "title": "Legal Document Management for Case Files | CasePacket",
-    "description": "Organise PDFs, scans and working copies by matter. Keep reference papers alongside bundle documents and save encrypted matter backups on your computer."
+    "description": "Organise PDFs and scans by matter, check legal drafts against source pages and add reviewed PDFs to a bundle. Back up one matter or schedule workspace backups."
   },
   {
     "path": "/local-ai-legal-document-review/",

@@ -118,7 +118,8 @@ export function renderProductMarkdown(config) {
     '',
     `[See the five steps from importing documents to exporting a PDF](${homepage}#workflow)`,
     '',
-    ...facts.capabilities.flatMap(({ title, description, anchor }) => [
+    ...facts.capabilities.flatMap(({ title, description, anchor, practice }, index, all) => [
+      ...(practice && !all[index - 1]?.practice ? ['## Drafting and daily practice', ''] : []),
       `### [${title}](${homepage}#${anchor})`,
       '',
       description,
@@ -173,6 +174,12 @@ export function renderLlmsIndex(config) {
     '## Fictional court bundle examples',
     '',
     ...bundleExamples(homepage),
+    '',
+    '## Drafting and daily practice',
+    '',
+    ...facts.capabilities
+      .filter(({ practice }) => practice)
+      .map(({ title, anchor }) => `- [${title}](${homepage}#${anchor})`),
     '',
     '## Feature guides',
     '',
@@ -269,7 +276,7 @@ export async function generateContent({ projectRoot = PROJECT_ROOT, env = proces
   output.set('public/robots.txt', renderRobots(config))
   // Netlify handles slash variants via Pretty URLs; explicit HTML aliases are forced.
   const redirects = Object.entries(publicRedirects(config))
-    .filter(([alias]) => alias.endsWith('/index.html'))
+    .filter(([alias]) => alias.endsWith('/index.html') || alias === '/llm.txt')
     .map(([alias, path]) => `${alias} ${path} 301!`)
   output.set('public/_redirects', redirects.join('\n') + '\n')
   output.set('public' + config.facts.homepage.markdownPath, product)

@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { useFeatureTour } from '~/composables/useFeatureTour'
+import site from '~~/content/site.json'
+import LandingPracticeSamples from './LandingPracticeSamples.vue'
 import LandingSampleIndex from './LandingSampleIndex.vue'
 
 type Feature = {
@@ -11,10 +13,16 @@ type Feature = {
   description: string
   checks: { id?: string; text: string }[]
   tip?: string
-  path: string
-  link: string
+  path?: string
+  link?: string
 }
 
+function practiceCopy(anchor: string) {
+  const { title, description } = site.capabilities.find((item) => item.anchor === anchor)!
+  return { title, description }
+}
+const billing = practiceCopy('client-billing')
+const showingFees = ref(false)
 const features: Feature[] = [
   {
     id: 'bundles',
@@ -65,6 +73,19 @@ const features: Feature[] = [
     link: 'Explore legal document OCR',
   },
   {
+    id: 'legal-drafts',
+    label: 'Legal drafting',
+    icon: 'draft-icon',
+    ...practiceCopy('legal-drafts'),
+    checks: [
+      { text: 'Reuse wording from your draft library' },
+      { text: 'Compare details with the source document' },
+      { text: 'Preview the PDF before printing' },
+    ],
+    path: '/legal-document-management/',
+    link: 'Explore document management',
+  },
+  {
     id: 'local-ai',
     label: 'Local AI',
     icon: 'spark',
@@ -81,13 +102,38 @@ const features: Feature[] = [
     link: 'Explore local AI review',
   },
   {
+    id: 'statutory-research',
+    label: 'Research',
+    icon: 'research-icon',
+    ...practiceCopy('statutory-research'),
+    checks: [
+      { text: 'Find a section by number or topic' },
+      { text: 'Read the surrounding provisions' },
+      { text: 'Compare related sections side by side' },
+    ],
+    tip: 'Try searching the fictional example by topic.',
+  },
+  {
+    id: 'daily-practice',
+    label: 'Daily practice',
+    icon: 'diary-icon',
+    anchor: 'hearing-diary',
+    ...practiceCopy('hearing-diary'),
+    checks: [
+      { text: 'Review the day’s hearings' },
+      { text: 'Keep track of upcoming tasks' },
+      { text: billing.title, id: 'client-billing' },
+    ],
+    tip: billing.description,
+  },
+  {
     id: 'security',
     label: 'Security',
     icon: 'shield',
-    title: 'Your files stay on your computer',
+    title: 'Protect your case papers',
     anchor: 'local-processing',
     description:
-      'CasePacket edits PDFs, runs OCR and builds bundles on your device. Your case papers and extracted text stay off our servers.',
+      'CasePacket edits PDFs, runs OCR and builds bundles on your device. Schedule workspace backups and review their contents before restoring.',
     checks: [
       { text: 'Encrypted local workspace' },
       { text: 'Encrypted .casepacket backups' },
@@ -116,7 +162,8 @@ function navigate(hash: string, focus: boolean) {
   const index = features.findIndex((feature) => feature.id === id)
   if (index < 0) return false
   if (id === 'bundles') sample.value?.showIndex()
-  seek(index, focus, !!preview)
+  if (id === 'daily-practice') showingFees.value = hash === '#client-billing'
+  seek(index, focus, !!preview || (showingFees.value && id === 'daily-practice'))
   return true
 }
 defineExpose({ navigate })
@@ -138,24 +185,44 @@ defineExpose({ navigate })
         :style="{ '--direction': direction }"
       >
         <a class="skip-tour" href="#workflow">Skip feature tour</a>
-        <div ref="bar" class="tabs feature-tabs" role="tablist" aria-label="CasePacket features">
+        <div class="feature-nav">
           <button
-            v-for="(feature, i) in features"
-            :id="feature.id"
-            :key="feature.id"
             type="button"
-            role="tab"
-            :disabled="!live"
-            :aria-controls="feature.id + '-panel'"
-            :aria-selected="current === i"
-            :tabindex="current === i ? 0 : -1"
-            @click="seek(i)"
-            @keydown="onTabKey($event, i)"
+            class="step-tab"
+            aria-label="Previous feature"
+            :disabled="!live || current === 0"
+            @click="seek(current - 1)"
           >
-            <svg aria-hidden="true"><use :href="'#' + feature.icon" /></svg>
-            {{ feature.label }}
+            <svg aria-hidden="true"><use href="#down" /></svg>
           </button>
-          <span ref="meter" class="tab-meter" aria-hidden="true"></span>
+          <div ref="bar" class="tabs feature-tabs" role="tablist" aria-label="CasePacket features">
+            <button
+              v-for="(feature, i) in features"
+              :id="feature.id"
+              :key="feature.id"
+              type="button"
+              role="tab"
+              :disabled="!live"
+              :aria-controls="feature.id + '-panel'"
+              :aria-selected="current === i"
+              :tabindex="current === i ? 0 : -1"
+              @click="seek(i)"
+              @keydown="onTabKey($event, i)"
+            >
+              <svg aria-hidden="true"><use :href="'#' + feature.icon" /></svg>
+              {{ feature.label }}
+            </button>
+            <span ref="meter" class="tab-meter" aria-hidden="true"></span>
+          </div>
+          <button
+            type="button"
+            class="step-tab"
+            aria-label="Next feature"
+            :disabled="!live || current === features.length - 1"
+            @click="seek(current + 1)"
+          >
+            <svg aria-hidden="true"><use href="#down" /></svg>
+          </button>
         </div>
         <div ref="tour" class="tour" @focusin="revealControl">
           <div
@@ -176,7 +243,12 @@ defineExpose({ navigate })
               </li>
             </ul>
             <p v-if="feature.tip" class="tip">{{ feature.tip }}</p>
-            <NuxtLink class="text-link ui-data-link" :to="feature.path" no-prefetch>
+            <NuxtLink
+              v-if="feature.path"
+              class="text-link ui-data-link"
+              :to="feature.path"
+              no-prefetch
+            >
               {{ feature.link }}
               <svg aria-hidden="true"><use href="#arrow" /></svg>
             </NuxtLink>
@@ -187,7 +259,7 @@ defineExpose({ navigate })
             class="paper-stage"
             data-preview="pdf-tools ocr local-ai"
             :data-tool="live ? tool : 'pdf-tools'"
-            :hidden="tool === 'bundles' || tool === 'security'"
+            :hidden="tool !== 'pdf-tools' && tool !== 'ocr' && tool !== 'local-ai'"
           >
             <div id="document-generation" class="sample-paper">
               <div class="paper-header">
@@ -228,6 +300,7 @@ defineExpose({ navigate })
               </div>
             </div>
           </div>
+          <LandingPracticeSamples :tool="tool" v-model:fees="showingFees" />
           <div class="vault-stage" data-preview="security" :hidden="tool !== 'security'">
             <svg class="vault-icon" aria-hidden="true"><use href="#shield" /></svg>
             <strong>Encrypted workspace</strong>
@@ -242,6 +315,10 @@ defineExpose({ navigate })
               Matter backup.casepacket
               <svg aria-hidden="true"><use href="#lock" /></svg>
             </div>
+            <details class="backup-example">
+              <summary>Preview a sample workspace backup</summary>
+              <p>2 matters · 6 legal drafts · 4 diary entries</p>
+            </details>
           </div>
         </div>
       </div>

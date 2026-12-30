@@ -81,12 +81,13 @@ export function publicPages({ facts, features }) {
 }
 
 export function publicRedirects(settings) {
-  return Object.fromEntries(
-    publicPages(settings).flatMap(({ path }) => [
+  return Object.fromEntries([
+    ['/llm.txt', '/llms.txt'],
+    ...publicPages(settings).flatMap(({ path }) => [
       [path + 'index.html', path],
       ...(path === '/' ? [] : [[path.slice(0, -1), path]]),
     ]),
-  )
+  ])
 }
 
 export function resolveSiteConfig(
