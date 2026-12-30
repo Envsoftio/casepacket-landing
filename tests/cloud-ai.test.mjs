@@ -205,10 +205,14 @@ test('shared analysis tasks preserve quoted pages, questions and usage without l
   assert.equal(report.inputs, 700)
   assert.equal(report.outputs, 280)
   assert.equal(report.unpriced, 0)
+  assert.equal(report.chargedMilli, 0)
+  assert.equal(report.heldMilli, 0)
+  assert.equal(report.failed, 1)
   assert.equal(report.rows.filter((r) => r.status === 'failed').length, 1)
   assert.ok(!JSON.stringify(report).includes('appeal'))
   const detail = await cloudAiExchange(db, id)
   assert.deepEqual(detail.input, input)
+  assert.equal(detail.question, question)
   assert.equal(detail.delivered.points[0].text, 'Dismissed.')
   assert.equal(detail.calls[0].received.usage.completion_tokens, 40)
   assert.ok(!JSON.stringify(detail).includes('private'))
@@ -314,4 +318,63 @@ test('only active superadmins can read the archive, with no extra reviewer grant
   assert.equal(audit.length, 2)
   assert.ok(audit.some((r) => r.actor_user_id === 'staff' && r.subject_id === id))
   assert.ok(!JSON.stringify(audit).includes('synthetic reply'))
+  const { default: writeRoute } = await import('../server/api/internal/cloud-ai.post.ts')
+  const write = h3.toWebHandler(h3.createApp().use(writeRoute))
+  const origin = new URL(process.env.BETTER_AUTH_URL || 'http://localhost:3000').origin
+  const post = (user, from = origin, body = {}) =>
+    write(
+      new Request(origin + '/api/internal/cloud-ai', {
+        method: 'POST',
+        headers: {
+          origin: from,
+          host: new URL(origin).host,
+          'x-forwarded-proto': new URL(origin).protocol.slice(0, -1),
+          'content-type': 'application/json',
+          'x-user': user,
+        },
+        body: JSON.stringify(body),
+      }),
+    )
+  for (const user of ['support', 'analyst', 'billing', 'inactive'])
+    assert.equal((await post(user)).status, 403)
+  assert.equal((await post('staff', 'https://elsewhere.invalid')).status, 403)
+  assert.equal((await post('staff')).status, 422)
+  const resetsAt = Date.now() + 60000
+  await db.execute(
+    "INSERT INTO customer_account(id,name,account_type,personal_owner_user_id,created_at) VALUES ('sample','Sample','personal','support',1)",
+  )
+  await db.execute({
+    sql: "INSERT INTO licence_trial(account_id,started_by_user_id,started_at,expires_at) VALUES ('sample','support',?,?)",
+    args: [Date.now() - 5000, resetsAt],
+  })
+  const edit = {
+    account: 'sample',
+    operationId: randomUUID(),
+    action: 'add',
+    amountMilli: 1250,
+    poolMilli: 200000,
+    resetsAt,
+    reason: 'Correction',
+  }
+  const saved = await post('staff', origin, edit)
+  assert.equal(saved.status, 200)
+  assert.equal((await saved.json()).poolMilli, 201250)
+  assert.equal((await post('staff', origin, edit)).status, 409)
+  for (const path of ['?q=staff', '?account=team&actor=user']) {
+    assert.equal((await read('support', path)).status, 403)
+    assert.equal((await read('staff', path)).status, 200)
+  }
+  for (const path of [
+    '?actor=other',
+    '?q=',
+    '?account=a&account=b',
+    '?days=3',
+    '?status=unknown',
+    '?model=bad',
+  ])
+    assert.equal((await read('staff', path)).status, 400)
+  assert.equal(
+    (await db.execute("SELECT * FROM audit_event WHERE event_type='cloud_ai.read'")).rows.length,
+    4,
+  )
 })

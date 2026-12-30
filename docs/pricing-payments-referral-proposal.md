@@ -58,7 +58,7 @@ The portal already sells one-time prepaid access, not a subscription. That fits 
    - When staff save prices, check that a longer term never costs more in total and never costs more per month.
    - Retire `prepaid_discount` and its editor.
 
-3. **Fix Solo buying a 2-seat term.** Solo has `minimum_devices = 2` (meaning two computers), and personal checkout forces `quantity = minimum_devices`. `verifiedPurchaseTerm` copies that quantity into `licence_term.seat_quantity`, so a Solo purchase creates a 2-seat term. A staff grant for a personal account must have exactly 1 seat (`changeLicenceTerm`). Rename `minimum_devices` to `minimum_seats`: Solo 1, Chamber 2. Personal purchases get exactly 1 seat. The 2-computers-per-seat limit stays where it is today, in `licence-computers.ts`. Chamber is sold per advocate seat, not per device, as the licensing PRD already says.
+3. **Fix Solo buying a 2-seat term.** Solo has `minimum_devices = 2` (meaning two computers), and personal checkout forces `quantity = minimum_devices`. `verifiedPurchaseTerm` copies that quantity into `licence_term.seat_quantity`, so a Solo purchase creates a 2-seat term. A staff grant for a personal account must have exactly 1 seat (`changeLicenceTerm`). Rename `minimum_devices` to `minimum_seats`: Solo 1, Chamber 2. Personal purchases get exactly 1 seat. The 2-computers-per-seat limit stays where it is today, in `licence-computers.ts`. Chamber is sold per advocate seat, not per device, as specified in the [licensing requirements](https://github.com/Envsoftio/advocate_app/blob/main/PRD.md#accounts-and-devices).
 
 4. **Stop firms using more seats than they paid for. Fixed on 7 December 2026 and committed.**
 
@@ -140,7 +140,7 @@ The portal already sells one-time prepaid access, not a subscription. That fits 
 | 18 | Chargeback or dispute | Access continues while it's open | Purchase flagged; staff submit the evidence summary. Term revoked and credit note issued if the dispute is lost (new) |
 | 19 | Wrong account bought | Support moves it | Staff move the purchase to the right account, with an audit record. Only personal to personal or firm to firm; the invoice stays as issued (Codex prompt Phase 4) |
 | 20 | Wrong billing details | Correct them for future invoices | Billing profile edit applies to future invoices. Issued invoices are never edited; staff handle any correction with the CA (new) |
-| 21 | Expires during a bundle build | Build finishes, then read-only | Desktop checks at the start of each protected operation (PRD §7) |
+| 21 | Expires during a bundle build | Build finishes, then read-only | Desktop checks at the start of each protected operation ([desktop access requirements](https://github.com/Envsoftio/advocate_app/blob/main/PRD.md#accounts-and-devices)) |
 | 22 | Foreign card | Not accepted at launch | Keep international payments off in Razorpay. India only |
 
 ---

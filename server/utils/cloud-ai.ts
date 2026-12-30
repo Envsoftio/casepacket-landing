@@ -1,7 +1,12 @@
 import { createHmac, randomUUID } from 'node:crypto'
 import type { Client } from '@libsql/client'
 import { applicationFailure } from './application-error.ts'
-import { cloudBalance, reserveCloudCredits, settleCloudCredits } from './cloud-credits.ts'
+import {
+  cloudAccountBalance,
+  cloudBalance,
+  reserveCloudCredits,
+  settleCloudCredits,
+} from './cloud-credits.ts'
 import { runLicenceWrite } from './licence-write.ts'
 
 // Add the UTF-8 size of the validated input to these limits. The fixed allowance
@@ -331,27 +336,144 @@ export async function runCloudAi(
   }
 }
 
-export async function cloudAiReport(db: Client, page: number) {
-  const size = 25
-  const totals = (
-    await db.execute(`SELECT
-    (SELECT COUNT(*) FROM cloud_request) requests,
-    COUNT(*) calls, SUM(input_tokens) inputs, SUM(output_tokens) outputs,
-    SUM(estimated_micro_inr) cost, COUNT(*)-COUNT(estimated_micro_inr) unpriced
-    FROM cloud_call`)
-  ).rows[0]!
+type ReportFilters = {
+  account?: string
+  actor?: string
+  days?: number
+  status?: string
+  model?: string
+}
+
+export async function findCloudMembers(db: Client, search: string) {
   const { rows } = await db.execute({
-    sql: `SELECT r.id,r.account_id,r.actor_id,r.created_ms,r.feature,r.status,
+    sql: `SELECT a.id account,a.name account_name,u.id actor,u.name,u.email
+      FROM account_membership m JOIN customer_account a ON m.account_id=a.id JOIN user u ON u.id=m.user_id
+      WHERE a.id=?1 OR u.id=?1 OR instr(lower(a.name),lower(?1)) OR instr(lower(u.name),lower(?1)) OR instr(lower(u.email),lower(?1))
+      ORDER BY (u.email=?1 COLLATE NOCASE) DESC,a.name,u.name,u.id LIMIT 13`,
+    args: [search],
+  })
+  return {
+    more: rows.length > 12,
+    rows: rows.slice(0, 12).map((r) => ({
+      account: String(r.account),
+      accountName: String(r.account_name),
+      actor: String(r.actor),
+      name: String(r.name),
+      email: String(r.email),
+    })),
+  }
+}
+
+async function reportBalance(db: Client, account: string, actor: string | undefined, now: number) {
+  const {
+    rows: [row],
+  } = await db.execute({
+    sql: `SELECT a.name account_name,a.account_type,u.name,u.email,m.user_id FROM customer_account a
+      LEFT JOIN account_membership m ON m.account_id=a.id AND m.user_id=?
+      LEFT JOIN user u ON u.id=m.user_id WHERE a.id=?`,
+    args: [actor ?? null, account],
+  })
+  if (!row) return null
+  const firm = row.account_type === 'organisation'
+  const history = await db.execute({
+    sql: `SELECT e.id,e.created_at,e.event_type,e.event_detail,u.email,e.actor_user_id
+      FROM audit_event e LEFT JOIN user u ON u.id=e.actor_user_id
+      WHERE e.account_id=? AND e.subject_type='cloud_credit'
+      ORDER BY e.created_at DESC,e.rowid DESC LIMIT 20`,
+    args: [account],
+  })
+  const member = row.user_id ? await cloudBalance(db, account, String(row.user_id), now) : null
+  // A Chamber owner may have no seat. Still show the firm's shared pool.
+  const pool =
+    member?.kind && member.capMilli === null
+      ? member
+      : await cloudAccountBalance(db, account, firm, now)
+  return {
+    name: String(row.account_name),
+    firm,
+    history: history.rows.map((event) => {
+      const detail = readPayload(event.event_detail)
+      return {
+        id: String(event.id),
+        at: Number(event.created_at),
+        by: String(event.email ?? event.actor_user_id),
+        action: String(event.event_type).split('.').pop(),
+        reason: String(detail.reason),
+        deltaMilli: Number(detail.deltaMilli),
+        beforeMilli: Number(detail.beforeMilli),
+        afterMilli: Number(detail.afterMilli),
+        archiveId: detail.archiveId ? String(detail.archiveId) : null,
+      }
+    }),
+    memberName: row.name ? String(row.name) : null,
+    email: row.email ? String(row.email) : null,
+    pool,
+    member,
+  }
+}
+
+export async function cloudAiReport(db: Client, page: number, filters: ReportFilters = {}) {
+  const size = 25
+  const now = Date.now()
+  const { account, actor, days, status, model } = filters
+  const args = [
+    days ? now - days * 86400000 : 0,
+    account ?? null,
+    actor ?? null,
+    status ?? null,
+    model ?? null,
+  ]
+  // Match the customer idempotency key within its account. Aggregate funding
+  // sources separately from model calls so neither multiplies the other.
+  const matched = `SELECT r.id,r.account_id,r.actor_id,r.created_ms,r.feature,r.status,
+      CASE WHEN json_valid(r.submitted) THEN json_extract(r.submitted,'$.requestId') END customer_id
+    FROM cloud_request r WHERE r.created_ms>=?1 AND (?2 IS NULL OR r.account_id=?2)
+      AND (?3 IS NULL OR r.actor_id=?3) AND (?4 IS NULL OR r.status=?4)
+      AND (?5 IS NULL OR EXISTS (SELECT 1 FROM cloud_call c WHERE c.request_id=r.id AND c.model=?5))`
+  const credits = `SELECT r.id,SUM(u.charged_milli) charged,SUM(a.delta_milli) refunded,
+      SUM(CASE WHEN u.charged_milli IS NULL THEN u.reserved_milli ELSE 0 END) held
+    FROM matched r JOIN cloud_credit_use u ON u.account_id=r.account_id AND u.request_id=r.customer_id AND u.actor_id=r.actor_id
+    LEFT JOIN cloud_credit_adjustment a ON a.account_id=u.account_id AND a.request_id=u.request_id AND a.source_id=u.source_id
+    GROUP BY r.id`
+  const [summary, items] = await db.batch(
+    [
+      {
+        sql: `WITH matched AS (${matched}),credits AS (${credits})
+      SELECT (SELECT COUNT(*) FROM matched) requests,
+      (SELECT COUNT(*) FROM matched WHERE status='complete') completed,
+      (SELECT COUNT(*) FROM matched WHERE status='failed') failed,
+      (SELECT SUM(charged) FROM credits) charged,(SELECT SUM(held) FROM credits) held,
+      (SELECT SUM(refunded) FROM credits) refunded,
+      COUNT(*) calls,SUM(input_tokens) inputs,SUM(output_tokens) outputs,
+      SUM(estimated_micro_inr) cost,COUNT(*)-COUNT(estimated_micro_inr) unpriced
+      FROM matched r JOIN cloud_call c ON c.request_id=r.id AND (?5 IS NULL OR c.model=?5)`,
+        args,
+      },
+      {
+        sql: `WITH matched AS (${matched} ORDER BY r.created_ms DESC,r.id DESC LIMIT ?6 OFFSET ?7), credits AS (${credits})
+      SELECT r.*,a.name account_name,u.name actor_name,u.email,b.charged,b.held,b.refunded,
       GROUP_CONCAT(DISTINCT c.model) models,SUM(c.input_tokens) inputs,SUM(c.output_tokens) outputs,
       SUM(c.estimated_micro_inr) cost, SUM(c.latency_ms) latency
-      FROM (SELECT id,account_id,actor_id,created_ms,feature,status FROM cloud_request ORDER BY created_ms DESC,id DESC LIMIT ? OFFSET ?) r
-      LEFT JOIN cloud_call c ON c.request_id=r.id
+      FROM matched r LEFT JOIN customer_account a ON a.id=r.account_id LEFT JOIN user u ON u.id=r.actor_id
+      LEFT JOIN credits b ON b.id=r.id LEFT JOIN cloud_call c ON c.request_id=r.id AND (?5 IS NULL OR c.model=?5)
       GROUP BY r.id ORDER BY r.created_ms DESC,r.id DESC`,
-    args: [size, (page - 1) * size],
-  })
+        args: [...args, size, (page - 1) * size],
+      },
+    ],
+    'read',
+  )
+  const totals = summary!.rows[0]!
+  const rows = items!.rows
   const metric = (value: unknown) => (value == null ? null : Number(value))
   return {
     requests: Number(totals.requests),
+    at: now,
+    balance: account ? await reportBalance(db, account, actor, now) : null,
+    completed: Number(totals.completed),
+    failed: Number(totals.failed),
+    chargedMilli: Number(totals.charged ?? 0),
+    refundedMilli: Number(totals.refunded ?? 0),
+    heldMilli: Number(totals.held ?? 0),
     calls: Number(totals.calls),
     unpriced: Number(totals.unpriced),
     cost: metric(totals.cost),
@@ -362,6 +484,12 @@ export async function cloudAiReport(db: Client, page: number) {
       id: String(r.id),
       account: String(r.account_id),
       actor: String(r.actor_id),
+      accountName: String(r.account_name ?? r.account_id),
+      actorName: String(r.actor_name ?? r.actor_id),
+      email: String(r.email ?? ''),
+      chargedMilli: metric(r.charged),
+      refundedMilli: Number(r.refunded ?? 0),
+      heldMilli: metric(r.held),
       at: Number(r.created_ms),
       feature: String(r.feature),
       status: String(r.status),
@@ -394,6 +522,8 @@ export async function cloudAiExchange(db: Client, id: string) {
   return {
     id,
     matter: String(row.matter_ref),
+    requestId: String(submitted.requestId ?? id),
+    question: String(submitted.input.question ?? submitted.input.instructionsText ?? ''),
     input: submitted.input,
     delivered: row.delivered === null ? null : readPayload(row.delivered),
     calls: calls.rows.map((c) => ({

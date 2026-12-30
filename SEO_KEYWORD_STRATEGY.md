@@ -17,7 +17,7 @@ The mapping is based on search intent and product scope. It contains no volume, 
 
 Keep the homepage focused on the complete workflow and the court bundle feature page on the steps for assembling an export. Keep pagination copy focused on page order and reference changes. Keep indexing copy focused on navigation and verification. Both pages can link to the same sample rather than repeating its explanation.
 
-Educational guides are published from the article portal and chosen by the local SEO pipeline. See `seo_pipeline/PRD_SEO_AEO_GEO.md` for the guide plan, topic backlog and publishing path. Build guides around fictional examples and review steps. Link each guide to its corresponding feature and give it a distinct canonical URL only when it answers a separate question.
+Educational guides are published from the article portal and chosen by the local SEO pipeline. Use the [consolidated product requirements](https://github.com/Envsoftio/advocate_app/blob/main/PRD.md#portal-operations) to check product scope before publishing. Build guides around fictional examples and review steps. Link each guide to its corresponding feature and give it a distinct canonical URL only when it answers a separate question.
 
 Keep educational articles under `/guides/`. Reserve product pages for evaluating a feature. Publish installation, activation and troubleshooting instructions as support material if needed. Avoid creating a second article archive for the same questions. Use live guide slugs for links from features and check those links if a guide moves. The guide service derives tag slugs from their labels. Maintain label aliases in `shared/guides.ts`.
 

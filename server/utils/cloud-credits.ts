@@ -62,7 +62,14 @@ export async function paidPeriod(db: Reader, account: string, termId: string, no
   return null
 }
 
-async function allowance(db: Reader, account: string, actor: string, firm: boolean, now: number) {
+// A null actor is the account-wide read view. Spending always checks a member.
+async function allowance(
+  db: Reader,
+  account: string,
+  actor: string | null,
+  firm: boolean,
+  now: number,
+) {
   const term = await currentLicenceTerm(db, account, now)
   if (term) {
     if (term.source !== 'purchase') return null
@@ -70,7 +77,7 @@ async function allowance(db: Reader, account: string, actor: string, firm: boole
     if (!period) return null
     const { start, end, p, seats, pass, credits, firstMilli } = period
     const units = firm ? Math.min(term.seatQuantity, seats) : 1
-    if (firm) {
+    if (firm && actor !== null) {
       const seat = await activeLicenceSeat(db, account, actor)
       if (!seat || !(await seatWithinCapacity(db, account, seat.id, units))) return null
     }
@@ -90,8 +97,10 @@ async function allowance(db: Reader, account: string, actor: string, firm: boole
     args: [account, now, now],
   })
   if (trial) {
-    const access = await workspaceTrialAccess(db, account, actor, now)
-    if (!access.participant || (!firm && trial.started_by_user_id !== actor)) return null
+    if (actor !== null) {
+      const access = await workspaceTrialAccess(db, account, actor, now)
+      if (!access.participant || (!firm && trial.started_by_user_id !== actor)) return null
+    }
     return {
       kind: 'trial',
       start: Number(trial.started_at),
@@ -101,7 +110,7 @@ async function allowance(db: Reader, account: string, actor: string, firm: boole
       amount: firm ? 500000 : 200000,
     }
   }
-  if (firm) return null
+  if (firm || actor === null) return null
   const {
     rows: [student],
   } = await db.execute({
@@ -134,6 +143,17 @@ async function balances(db: Reader, account: string, actor: string, now: number)
   const cap = firm && member.cloud_cap_milli != null ? Number(member.cloud_cap_milli) : null
   const period =
     firm || member.role === 'owner' ? await allowance(db, account, actor, firm, now) : null
+  return sourceBalances(db, account, actor, period, cap, now)
+}
+
+async function sourceBalances(
+  db: Reader,
+  account: string,
+  actor: string | null,
+  period: Awaited<ReturnType<typeof allowance>>,
+  cap: number | null,
+  now: number,
+) {
   // Derive one included allowance from the existing licence. No scheduled
   // rollover job or per-device grants. Read all unexpired packs in one query.
   const sources = period
@@ -145,7 +165,9 @@ async function balances(db: Reader, account: string, actor: string, now: number)
       WHERE account_id=?4 AND ?5='paid' AND kind='topup'
         AND revoked_at IS NULL AND starts_at<=?6 AND expires_at>?6
     ) SELECT s.*,SUM(CASE WHEN u.charged_milli IS NULL THEN u.reserved_milli ELSE 0 END) held,
-        SUM(u.charged_milli) charged FROM sources s
+        SUM(u.charged_milli) charged,
+        (SELECT SUM(delta_milli) FROM cloud_credit_adjustment a WHERE a.account_id=?4 AND a.source_id=s.id) adjusted
+        FROM sources s
       LEFT JOIN cloud_credit_use u ON u.account_id=?4 AND u.source_id=s.id
       GROUP BY s.id,s.amount,s.expires ORDER BY s.expires,s.id`,
           args: [period.id, period.amount, period.expires, account, period.kind, now],
@@ -155,14 +177,16 @@ async function balances(db: Reader, account: string, actor: string, now: number)
   let poolMilli = 0
   let heldMilli = 0
   let chargedMilli = 0
+  let topUpMilli = 0
   const available = []
   for (const source of sources) {
     const held = Number(source.held ?? 0)
     const spent = Number(source.charged ?? 0)
-    const free = Math.max(0, Number(source.amount) - held - spent)
+    const free = Math.max(0, Number(source.amount) + Number(source.adjusted ?? 0) - held - spent)
     heldMilli += held
     chargedMilli += spent
     poolMilli += free
+    if (source.id !== period?.id) topUpMilli += free
     available.push({ id: String(source.id), free, expires: Number(source.expires) })
   }
   let availableMilli = poolMilli
@@ -170,8 +194,9 @@ async function balances(db: Reader, account: string, actor: string, now: number)
     const {
       rows: [r],
     } = await db.execute({
-      sql: `SELECT SUM(COALESCE(charged_milli,reserved_milli)) used FROM cloud_credit_use
-        WHERE account_id=? AND actor_id=? AND period_start=?`,
+      sql: `SELECT SUM(COALESCE(u.charged_milli,u.reserved_milli)-COALESCE(a.delta_milli,0)) used
+        FROM cloud_credit_use u LEFT JOIN cloud_credit_adjustment a USING(account_id,request_id,source_id)
+        WHERE u.account_id=? AND u.actor_id=? AND u.period_start=?`,
       args: [account, actor, period.start],
     })
     availableMilli = Math.min(poolMilli, Math.max(0, cap - Number(r?.used ?? 0)))
@@ -181,6 +206,7 @@ async function balances(db: Reader, account: string, actor: string, now: number)
     pass: period?.pass ? String(period.pass) : null,
     resetsAt: period?.expires ?? null,
     includedMilli: period?.amount ?? 0,
+    topUpMilli,
     heldMilli,
     chargedMilli,
     poolMilli,
@@ -193,6 +219,120 @@ async function balances(db: Reader, account: string, actor: string, now: number)
 
 export async function cloudBalance(db: Client, account: string, actor: string, now = Date.now()) {
   return (await balances(db, account, actor, now)).balance
+}
+
+export async function cloudAccountBalance(db: Client, account: string, firm: boolean, now: number) {
+  const period = await allowance(db, account, null, firm, now)
+  return (await sourceBalances(db, account, null, period, null, now)).balance
+}
+
+// One audit record per operation, one signed line per affected credit source.
+// The original usage, archive and provider cost remain intact.
+export async function adjustCloudCredits(
+  db: Client,
+  staff: string,
+  input: Record<string, unknown>,
+) {
+  const { account, operationId, action, amountMilli, archiveId, reason } = input
+  if (
+    typeof account !== 'string' ||
+    !account ||
+    typeof operationId !== 'string' ||
+    !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(operationId) ||
+    typeof reason !== 'string' ||
+    !reason.trim() ||
+    reason.length > 500 ||
+    (action !== 'add' && action !== 'deduct' && action !== 'refund') ||
+    typeof amountMilli !== 'number' ||
+    !Number.isSafeInteger(amountMilli) ||
+    amountMilli <= 0 ||
+    (action === 'refund' ? typeof archiveId !== 'string' || !archiveId : archiveId != null)
+  )
+    applicationFailure(422)
+  return runLicenceWrite(db, async (tx) => {
+    const now = Date.now()
+    const {
+      rows: [admin],
+    } = await tx.execute({
+      sql: "SELECT 1 FROM staff_access WHERE user_id=? AND role='super_admin' AND active=1",
+      args: [staff],
+    })
+    if (!admin) applicationFailure(403)
+    const {
+      rows: [customer],
+    } = await tx.execute({
+      sql: 'SELECT account_type FROM customer_account WHERE id=?',
+      args: [account],
+    })
+    if (!customer) applicationFailure(404)
+    const period = await allowance(tx, account, null, customer.account_type === 'organisation', now)
+    if (!period || period.expires !== input.resetsAt) applicationFailure(409)
+    const { balance, available } = await sourceBalances(tx, account, null, period, null, now)
+    const before = balance.poolMilli
+    const delta = action === 'deduct' ? -amountMilli : amountMilli
+    const after = before + delta
+    if (before !== input.poolMilli || after < 0 || !Number.isSafeInteger(after))
+      applicationFailure(409)
+    const lines: { source: string; delta: number }[] = []
+    let requestId: string | null = null
+    if (action === 'refund') {
+      const { rows } = await tx.execute({
+        sql: `SELECT u.source_id,u.request_id,u.charged_milli,a.operation_id FROM cloud_request r
+          JOIN cloud_credit_use u ON u.account_id=r.account_id AND u.actor_id=r.actor_id
+            AND u.request_id=json_extract(r.submitted,'$.requestId')
+          LEFT JOIN cloud_credit_adjustment a ON a.account_id=u.account_id AND a.request_id=u.request_id AND a.source_id=u.source_id
+          WHERE r.account_id=? AND r.id=? AND r.status='complete'`,
+        args: [account, String(archiveId)],
+      })
+      for (const row of rows) {
+        if (row.operation_id || row.charged_milli === null) applicationFailure(409)
+        if (!row.charged_milli) continue
+        if (!available.some((s) => s.id === row.source_id)) applicationFailure(409)
+        requestId = String(row.request_id)
+        lines.push({ source: String(row.source_id), delta: Number(row.charged_milli) })
+      }
+      if (lines.reduce((n, l) => n + l.delta, 0) !== amountMilli) applicationFailure(409)
+    } else if (action === 'add') {
+      lines.push({ source: period.id, delta })
+    } else {
+      let left = amountMilli
+      for (const s of available) {
+        const take = Math.min(left, s.free)
+        if (take) lines.push({ source: s.id, delta: -take })
+        left -= take
+        if (!left) break
+      }
+    }
+    const event = await tx.execute({
+      sql: `INSERT INTO audit_event(id,account_id,actor_user_id,event_type,subject_type,subject_id,event_detail,created_at)
+        VALUES(?,?,?,?,'cloud_credit',?,?,?) ON CONFLICT(id) DO NOTHING`,
+      args: [
+        operationId,
+        account,
+        staff,
+        'cloud_credit.' + action,
+        requestId ?? account,
+        JSON.stringify({
+          reason: reason.trim(),
+          deltaMilli: delta,
+          beforeMilli: before,
+          afterMilli: after,
+          archiveId,
+        }),
+        now,
+      ],
+    })
+    if (!event.rowsAffected) applicationFailure(409)
+    for (const line of lines)
+      await tx.execute({
+        sql: 'INSERT INTO cloud_credit_adjustment (operation_id,account_id,source_id,request_id,delta_milli) VALUES (?,?,?,?,?)',
+        args: [operationId, account, line.source, requestId, line.delta],
+      })
+    const actual = (await sourceBalances(tx, account, null, period, null, now)).balance.poolMilli
+    if (actual !== after) applicationFailure(409)
+    await tx.commit()
+    return { operationId, deltaMilli: delta, poolMilli: after }
+  })
 }
 
 export const cloudCreditPacks = [

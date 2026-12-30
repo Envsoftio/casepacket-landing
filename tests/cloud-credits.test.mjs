@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createHmac, randomUUID } from 'node:crypto'
-import { runCloudAi } from '../server/utils/cloud-ai.ts'
+import {
+  runCloudAi,
+  cloudAiReport,
+  cloudAiExchange,
+  findCloudMembers,
+} from '../server/utils/cloud-ai.ts'
 import { createClient } from '@libsql/client'
 import { drizzle } from 'drizzle-orm/libsql'
 import { migrate } from 'drizzle-orm/libsql/migrator'
@@ -25,6 +30,7 @@ import {
 } from '../server/utils/licence-terms.ts'
 import {
   cloudBalance,
+  adjustCloudCredits,
   cloudMilliCredits,
   recordCloudGrant,
   reserveCloudCredits,
@@ -136,6 +142,9 @@ test('all three packs use verified Razorpay captures once, independently of lice
     assert.equal((await cloudBalance(db, 'a', 'o')).availableMilli, available)
   }
   assert.equal(mock.requests.length, 3)
+  const summary = await cloudAiReport(db, 1, { account: 'a' })
+  assert.equal(summary.balance.pool.topUpMilli, 6600000)
+  assert.equal(summary.balance.pool.poolMilli, available)
   assert.equal((await db.execute('SELECT * FROM licence_term')).rows.length, 1)
   assert.equal(
     (await db.execute("SELECT * FROM audit_event WHERE event_type='cloud_credit_purchase.paid'"))
@@ -301,6 +310,204 @@ async function customerRelay(t, firm = false, cap = 30) {
   const run = (send = transport, body = request) => runCloudAi(db, access, body, send)
   return { db, access, policy, request, raw, max, response, balance, run }
 }
+
+async function creditAdmin(db, account) {
+  await db.execute(
+    "INSERT INTO staff_access(user_id,role,active,created_at) VALUES ('x','super_admin',1,1)",
+  )
+  return async (action, amountMilli, extra = {}) => {
+    const {
+      balance: { pool },
+    } = await cloudAiReport(db, 1, { account })
+    return {
+      account,
+      action,
+      amountMilli,
+      operationId: randomUUID(),
+      poolMilli: pool.poolMilli,
+      resetsAt: pool.resetsAt,
+      reason: 'Ticket 42',
+      ...extra,
+    }
+  }
+}
+
+test('manual credits are audited once, expire on reset and protect reservations', async (t) => {
+  const { db, run, max, balance, response } = await customerRelay(t)
+  const prepare = await creditAdmin(db, 'a')
+  const apply = (input) => adjustCloudCredits(db, 'x', input)
+  const add = await prepare('add', 1250)
+  await assert.rejects(adjustCloudCredits(db, 'm', add), denied)
+  for (const fields of [
+    { amountMilli: 0 },
+    { amountMilli: -1 },
+    { amountMilli: 1.5 },
+    { reason: ' ' },
+    { resetsAt: 0 },
+    { poolMilli: 0 },
+    { action: 'other' },
+  ])
+    await assert.rejects(apply({ ...add, ...fields }))
+  const attempts = await Promise.allSettled([apply(add), apply(add)])
+  assert.equal(attempts.filter((a) => a.status === 'fulfilled').length, 1)
+  assert.equal((await balance()).poolMilli, 201250)
+  await apply(await prepare('deduct', 1250))
+  await assert.rejects(apply(add), conflict)
+  await run(async () => {
+    await assert.rejects(apply(await prepare('deduct', 200001 - max)), conflict)
+    await apply(await prepare('deduct', 200000 - max))
+    assert.equal((await balance()).heldMilli, max)
+    assert.equal((await balance()).availableMilli, 0)
+    return response()
+  })
+  const {
+    balance: { history },
+  } = await cloudAiReport(db, 1, { account: 'a' })
+  assert.equal(history.length, 3)
+  assert.equal(history[2].by, 'x@example.test')
+  assert.equal(history[2].reason, 'Ticket 42')
+  assert.equal(history[2].beforeMilli, 200000)
+  assert.equal(history[2].afterMilli, 201250)
+  assert.equal((await cloudBalance(db, 'a', 'o', Date.now() + 2 * day)).availableMilli, 0)
+})
+
+test('refund restores the Chamber pool and cap exactly once without changing original usage or cost', async (t) => {
+  const { db, run, balance, response, request } = await customerRelay(t, true)
+  const prepare = await creditAdmin(db, 'f')
+  await setCloudMemberCap(db, 'f', 'o', { userId: 'm', capMilli: 50000 })
+  await run(async () => response())
+  const original = await cloudAiReport(db, 1)
+  const archiveId = original.rows[0].id
+  const refund = await prepare('refund', 2000, { archiveId })
+  const apply = (input) => adjustCloudCredits(db, 'x', input)
+  for (const fields of [{ amountMilli: 1999 }, { archiveId: request.requestId }, { account: 'a' }])
+    await assert.rejects(apply({ ...refund, ...fields }), conflict)
+  assert.equal((await balance()).availableMilli, 48000)
+  await apply(refund)
+  assert.equal((await balance()).availableMilli, 50000)
+  assert.equal((await balance()).poolMilli, 6000000)
+  await assert.rejects(apply(await prepare('refund', 2000, { archiveId })), conflict)
+  const report = await cloudAiReport(db, 1, { account: 'f' })
+  assert.equal(report.cost, original.cost)
+  assert.equal(report.rows[0].chargedMilli, 2000)
+  assert.equal(report.rows[0].refundedMilli, 2000)
+  assert.equal(report.refundedMilli, 2000)
+  assert.equal(report.balance.history[0].archiveId, archiveId)
+  assert.equal((await cloudAiExchange(db, archiveId)).delivered.chargedMilli, 2000)
+  await run(async () => response(null), { ...request, requestId: randomUUID() })
+  const held = (await cloudAiReport(db, 1)).rows.find((r) => r.heldMilli)
+  await assert.rejects(
+    apply(await prepare('refund', held.heldMilli, { archiveId: held.id })),
+    conflict,
+  )
+})
+
+test('manual deductions and refunds split across expiring sources and roll back with their audit', async (t) => {
+  const { db, run, response, balance } = await customerRelay(t, true)
+  const prepare = await creditAdmin(db, 'f')
+  const apply = (input) => adjustCloudCredits(db, 'x', input)
+  await db.execute({
+    sql: "INSERT INTO cloud_credit_grant VALUES ('pack','f','topup',1500,?,?,NULL)",
+    args: [Date.now() - 1, Date.now() + day],
+  })
+  await run(async () => response())
+  const archiveId = (await cloudAiReport(db, 1)).rows[0].id
+  const refund = await prepare('refund', 2000, { archiveId })
+  const later = Date.now() + 2 * day
+  const clock = t.mock.method(Date, 'now', () => later)
+  await assert.rejects(apply(await prepare('refund', 2000, { archiveId })), conflict)
+  clock.mock.restore()
+  await db.execute(
+    "CREATE TRIGGER fail_credit BEFORE INSERT ON cloud_credit_adjustment WHEN NEW.source_id!='pack' BEGIN SELECT RAISE(ABORT,'write failed'); END",
+  )
+  await assert.rejects(apply(refund))
+  assert.equal((await cloudAiReport(db, 1, { account: 'f' })).balance.history.length, 0)
+  assert.equal((await balance()).poolMilli, 5999500)
+  await db.execute('DROP TRIGGER fail_credit')
+  await apply(refund)
+  assert.equal((await balance()).topUpMilli, 1500)
+  assert.equal((await balance()).poolMilli, 6001500)
+  await apply(await prepare('deduct', 2000))
+  assert.equal((await balance()).topUpMilli, 0)
+  assert.equal((await balance()).poolMilli, 5999500)
+  assert.equal((await db.execute('SELECT * FROM cloud_credit_adjustment')).rows.length, 4)
+})
+
+test('superadmin report scopes customer charges, holds and estimated costs without exposing prompts', async (t) => {
+  const { db, run, response, request, max } = await customerRelay(t, true)
+  await setCloudMemberCap(db, 'f', 'o', { userId: 'm', capMilli: 50000 })
+  const matches = await findCloudMembers(db, 'M@EXAMPLE')
+  assert.equal(matches.rows.length, 1)
+  const { account, actor } = matches.rows[0]
+  assert.equal(
+    (await cloudAiReport(db, 1, { account, actor })).balance.member.availableMilli,
+    50000,
+  )
+  await run(async () => response())
+  await run(async () => response(null), { ...request, requestId: randomUUID() })
+  const scoped = await cloudAiReport(db, 1, {
+    account,
+    actor,
+    days: 7,
+    model: 'deepseekv4.1-flash-1017',
+  })
+  assert.equal(scoped.requests, 2)
+  assert.equal(scoped.completed, 2)
+  assert.equal(scoped.chargedMilli, 2000)
+  assert.equal(scoped.heldMilli, max)
+  assert.equal(scoped.cost, 18175)
+  assert.equal(scoped.unpriced, 1)
+  assert.equal(scoped.balance.pool.poolMilli, 6000000 - 2000 - max)
+  assert.equal(scoped.balance.member.availableMilli, 50000 - 2000 - max)
+  assert.equal(scoped.balance.member.capMilli, 50000)
+  assert.ok(!JSON.stringify(scoped).includes('Example order'))
+  const row = scoped.rows.find((r) => r.chargedMilli === 2000)
+  assert.equal(row.email, 'm@example.test')
+  assert.notEqual(row.id, request.requestId)
+  assert.equal((await cloudAiExchange(db, row.id)).requestId, request.requestId)
+  const owner = await cloudAiReport(db, 1, { account, actor: 'o' })
+  assert.equal(owner.requests, 0)
+  assert.equal(owner.balance.pool.poolMilli, scoped.balance.pool.poolMilli)
+  assert.equal(owner.balance.member.availableMilli, 0)
+  for (const filter of [{ account: 'a' }, { status: 'failed' }, { model: 'glm5.3-flash' }]) {
+    const other = await cloudAiReport(db, 1, filter)
+    assert.equal(other.requests, 0)
+    assert.equal(other.cost, null)
+    assert.equal(other.chargedMilli, 0)
+  }
+})
+
+test('multiple funding sources and model calls do not duplicate dashboard costs or charges', async (t) => {
+  const { db, run, response, request } = await customerRelay(t)
+  await run(async () => response())
+  const {
+    rows: [original],
+  } = await db.execute('SELECT * FROM cloud_request')
+  await db.execute('UPDATE cloud_credit_use SET charged_milli=1500')
+  await db.execute({
+    sql: `INSERT INTO cloud_credit_use(account_id,request_id,source_id,actor_id,period_start,reserved_milli,charged_milli,created_at,settled_at)
+    SELECT account_id,request_id,'second',actor_id,period_start,500,500,created_at,settled_at FROM cloud_credit_use WHERE request_id=?`,
+    args: [request.requestId],
+  })
+  await db.execute({
+    sql: `INSERT INTO cloud_call(request_id,ordinal,estimated_micro_inr,model,sent)
+    VALUES (?,2,100,'deepseekv4.1-flash-1017','{}')`,
+    args: [original.id],
+  })
+  const all = await cloudAiReport(db, 1)
+  assert.equal(all.calls, 2)
+  assert.equal(all.cost, 17600)
+  assert.equal(all.rows[0].cost, all.cost)
+  assert.equal(all.chargedMilli, 2000)
+  assert.equal(all.rows[0].chargedMilli, 2000)
+  const filtered = await cloudAiReport(db, 1, { model: 'deepseekv4.1-flash-1017' })
+  assert.equal(filtered.cost, 100)
+  assert.equal(filtered.rows[0].cost, 100)
+  assert.equal(filtered.calls, 1)
+  await db.execute({ sql: 'UPDATE cloud_request SET created_ms=?', args: [Date.now() - 8 * day] })
+  assert.equal((await cloudAiReport(db, 1, { days: 7 })).requests, 0)
+  assert.equal((await cloudAiReport(db, 1, { days: 30 })).requests, 1)
+})
 
 test('customer trial reserves before sending and charges provider totals once after validation', async (t) => {
   const { db, access, policy, request, raw, max, response, balance, run } = await customerRelay(t)

@@ -57,6 +57,16 @@ Ship the desktop and relay together. The internal build flag is now `CASEPACKET_
 
 Active superadmins can open **Cloud AI** under Operations at `/internal/cloud-ai`. They have direct access across accounts to usage, estimated costs and each saved input, provider request, visible reply and delivered answer. Viewing records works independently of inference settings. The portal logs the reader and request ID in `audit_event` without the payload. Reading an exchange grants no permission to replay it.
 
+Search by account, member name, email or ID, including members with no requests. Choose an account for the current pool or a member for their personal spending limit and remaining access. Balances include spendable top-ups and exclude holds. Time, model and status filters affect usage and cost totals and the request archive. Balances always reflect current access. An unpriced call has no provider estimate and a completed answer can still have a credit hold pending usage reconciliation. Costs use stored pre-tax benchmark estimates.
+
+### Manual credit adjustments and refunds
+
+Apply migration `0072_cloud_credit_adjustment` after `0071_licence_adjustment` before deploying these changes. In **Cloud AI**, select an account and confirm **Add credits** or **Deduct credits** with a reason or ticket reference. Use up to three decimal places. Changes affect the whole account, including a Chamber's shared pool. Additions expire with the current allowance. Deductions use available credits in expiry order and leave holds intact.
+
+Use **Refund credits** on a completed request to restore the full settled debit once. All charged sources must still be active. Restoring the original sources also reverses that request's contribution to a member's period cap. The archived answer, original charge and estimated provider cost stay unchanged. No payment provider is contacted and no money moves.
+
+Each change records the superadmin, account, reason, time, signed change, before and after balances and applicable request reference in `audit_event`. Its source allocations commit in the same transaction. The account shows the latest 20 changes. If a submission is interrupted, refresh and check this history before retrying.
+
 Estimates use the local benchmark rates before tax, count reasoning within output and assume uncached input if cache details are missing. Unpriced calls are counted separately. No customer credits are debited.
 
 <a name="casepacket-portal-foundation"></a>
@@ -148,7 +158,7 @@ The footer, public policies and their Markdown exports use `hello@casepacket.leg
 
 The dev launcher sets `TURSO_DATABASE_URL` to `.data/local-trial/portal.db`. When running Nuxt directly, set `TURSO_DATABASE_URL` explicitly. Nuxt’s development fallback is `.data/casepacket-dev.db`.
 
-The product scope is user login, subscription management, device licensing and support tickets. Organisation membership and staff administration support those workflows. Optional AI setup, diagnostics and feature reporting follows the CasePacket AI PRD §6D. See `https://github.com/Envsoftio/advocate_app/blob/main/PRD.md`.
+The product scope is user login, subscription management, device licensing and support tickets. Organisation membership and staff administration support those workflows. See [portal access and usage reporting](https://github.com/Envsoftio/advocate_app/blob/main/PRD.md#portal-operations) and [AI setup and privacy](https://github.com/Envsoftio/advocate_app/blob/main/PRD.md#ai).
 
 The account download page offers CasePacket for Windows through the [Microsoft Store](https://apps.microsoft.com/detail/9p1xshmh49cg?hl=en-US). It lists published Mac disk images and Linux `.deb` and AppImage packages, and opens the selected guide when a customer chooses **Install**. The shared release availability check requires Apple Silicon, Windows x64, and both Linux x64 packages. Intel Mac installers appear when published.
 

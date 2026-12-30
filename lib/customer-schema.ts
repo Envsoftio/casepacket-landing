@@ -4,6 +4,7 @@ import {
   text,
   integer,
   primaryKey,
+  foreignKey,
   index,
   uniqueIndex,
   check,
@@ -961,6 +962,30 @@ export const cloudCreditPurchase = sqliteTable(
       .on(t.accountId)
       .where(sql`${t.status} = 'pending'`),
     index('cloud_credit_purchase_account').on(t.accountId, t.paidAt),
+  ],
+)
+
+export const cloudCreditAdjustment = sqliteTable(
+  'cloud_credit_adjustment',
+  {
+    operationId: text('operation_id')
+      .notNull()
+      .references(() => auditEvent.id),
+    accountId: text('account_id')
+      .notNull()
+      .references(() => customerAccount.id),
+    sourceId: text('source_id').notNull(),
+    requestId: text('request_id'),
+    deltaMilli: integer('delta_milli').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.operationId, t.sourceId] }),
+    uniqueIndex('cloud_credit_refund').on(t.accountId, t.requestId, t.sourceId),
+    index('cloud_adjustment_source').on(t.accountId, t.sourceId),
+    foreignKey({
+      columns: [t.accountId, t.requestId, t.sourceId],
+      foreignColumns: [cloudCreditUse.accountId, cloudCreditUse.requestId, cloudCreditUse.sourceId],
+    }),
   ],
 )
 
