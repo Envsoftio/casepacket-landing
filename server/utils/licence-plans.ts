@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { Client, Row } from '@libsql/client'
 import { applicationFailure } from './application-error.ts'
 import { validText } from './support.ts'
+import { cloudPasses, isCloudPass } from '../../shared/utils/prepaid-pricing.ts'
 
 export type LicencePlanStatus = 'draft' | 'published' | 'archived'
 export type LicencePlanAccountType = 'personal' | 'organisation'
@@ -15,6 +16,8 @@ export function publicPlan(row: Row) {
     description: String(row.description),
     accountType: row.account_type as LicencePlanAccountType,
     monthlyPrice: Number(row.monthly_device_price),
+    cloudPass: isCloudPass(row.cloud_pass) ? row.cloud_pass : null,
+    monthlyCloudCredits: isCloudPass(row.cloud_pass) ? cloudPasses[row.cloud_pass].credits : 0,
     minimumDevices: Number(row.minimum_devices),
     revision: Number(row.revision),
   }
@@ -58,7 +61,16 @@ function planInput(input: Record<string, unknown>) {
     minimumDevices > 100
   )
     applicationFailure(422)
-  return [name.trim(), description.trim(), accountType, monthlyPrice, minimumDevices] as const
+  const pass = input.cloudPass ?? null
+  if (
+    pass !== null &&
+    (!isCloudPass(pass) ||
+      cloudPasses[pass].monthly !== monthlyPrice ||
+      pass.startsWith('chamber') !== (accountType === 'organisation') ||
+      (accountType === 'organisation' && minimumDevices !== 2))
+  )
+    applicationFailure(422)
+  return [name.trim(), description.trim(), accountType, monthlyPrice, minimumDevices, pass] as const
 }
 
 export async function saveLicencePlan(db: Client, actorId: string, input: Record<string, unknown>) {
@@ -86,13 +98,13 @@ export async function saveLicencePlan(db: Client, actorId: string, input: Record
     const mutation =
       action === 'create' && details
         ? await tx.execute({
-            sql: "INSERT INTO licence_plan (id, name, description, account_type, monthly_device_price, minimum_devices, status, created_at) VALUES (?, ?, ?, ?, ?, ?, 'draft', ?) RETURNING *",
+            sql: "INSERT INTO licence_plan (id, name, description, account_type, monthly_device_price, minimum_devices, cloud_pass, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'draft', ?) RETURNING *",
             args: [id, ...details, now],
           })
         : action === 'edit' && details
           ? await tx.execute({
-              sql: "UPDATE licence_plan SET name = ?, description = ?, account_type = ?, monthly_device_price = ?, minimum_devices = ?, revision = revision + 1 WHERE id = ? AND revision = ? AND status IN ('draft', 'published') RETURNING *",
-              args: [...details, id, revision as number],
+              sql: "UPDATE licence_plan SET name = ?, description = ?, account_type = ?, monthly_device_price = ?, minimum_devices = ?, cloud_pass = ?, revision = revision + 1 WHERE id = ? AND revision = ? AND status IN ('draft', 'published') AND (cloud_pass IS NULL OR ? = 1) RETURNING *",
+              args: [...details, id, revision as number, Number(input.cloudPass !== undefined)],
             })
           : action === 'delete'
             ? await tx.execute({
@@ -119,6 +131,7 @@ export async function saveLicencePlan(db: Client, actorId: string, input: Record
         id,
         JSON.stringify({
           status: plan.status,
+          cloudPass: plan.cloud_pass,
           monthlyPrice: plan.monthly_device_price,
           minimumDevices: plan.minimum_devices,
           accountType: plan.account_type,

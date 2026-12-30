@@ -1,10 +1,15 @@
 import { randomUUID } from 'node:crypto'
 import type { Client, Row } from '@libsql/client'
-import { maximumAccessMonths, prepaidPrice } from '../../shared/utils/prepaid-pricing.ts'
+import {
+  cloudPasses,
+  isCloudPass,
+  maximumAccessMonths,
+  passPrice,
+} from '../../shared/utils/prepaid-pricing.ts'
 import { applicationFailure } from './application-error.ts'
 import { eligibleCouponOffer, normalizeCouponCode } from './coupon-offers.ts'
 import { prepaidDiscountForTerm } from './prepaid-discounts.ts'
-import { preparePurchaseTerm, verifiedPurchaseTerm } from './licence-terms.ts'
+import { endOfAccess, preparePurchaseTerm, verifiedPurchaseTerm } from './licence-terms.ts'
 import {
   checkoutEnabled,
   createPaymentLink,
@@ -92,7 +97,7 @@ async function pricePurchase(
     applicationFailure(422)
 
   const { rows } = await db.execute({
-    sql: `SELECT p.name, p.monthly_device_price, a.account_type, ${prepaidDiscountForTerm} AS discount_percent
+    sql: `SELECT p.name, p.monthly_device_price, p.cloud_pass, a.account_type, ${prepaidDiscountForTerm} AS discount_percent
       FROM customer_account a
       JOIN licence_plan p ON p.account_type = a.account_type
       JOIN account_membership m ON m.account_id = a.id
@@ -106,8 +111,11 @@ async function pricePurchase(
   const plan = rows[0]
   if (!plan) applicationFailure(409)
   const unitPrice = Number(plan.monthly_device_price)
-  const monthlyAmount = unitPrice * (plan.account_type === 'personal' ? 1 : quantity)
-  const automatic = prepaidPrice(monthlyAmount, accessMonths, Number(plan.discount_percent))
+  const units = plan.account_type === 'personal' ? 1 : quantity
+  const pass = plan.cloud_pass
+  if (pass !== null && !isCloudPass(pass)) applicationFailure(409)
+  const automatic = passPrice(unitPrice, units, accessMonths, Number(plan.discount_percent), pass)
+  const increment = pass ? cloudPasses[pass].increment * units * accessMonths : 0
 
   const code = input.couponCode == null ? null : normalizeCouponCode(input.couponCode)
   if (input.couponCode != null && !code) applicationFailure(422)
@@ -124,7 +132,7 @@ async function pricePurchase(
     : null
   if (code && !offer) applicationFailure(422)
 
-  const couponDiscount = Math.min(offer?.discountAmount ?? 0, automatic.subtotal - 100)
+  const couponDiscount = Math.min(offer?.discountAmount ?? 0, automatic.subtotal - increment - 100)
   const couponWins = offer !== null && couponDiscount > automatic.savings
   const quote = {
     ...automatic,
@@ -138,6 +146,7 @@ async function pricePurchase(
     quantity,
     accessMonths,
     planName: String(plan.name),
+    pass,
     unitPrice,
     quote,
     appliedOffer: couponWins ? offer : null,
@@ -166,8 +175,17 @@ export async function reservePurchase(
   const tx = await db.transaction('write')
   try {
     const now = Date.now()
-    const { planId, revision, quantity, accessMonths, planName, unitPrice, quote, appliedOffer } =
-      await pricePurchase(tx, accountId, buyerId, input, now)
+    const {
+      planId,
+      revision,
+      quantity,
+      accessMonths,
+      planName,
+      unitPrice,
+      quote,
+      appliedOffer,
+      pass,
+    } = await pricePurchase(tx, accountId, buyerId, input, now)
     if (
       (input.couponCode != null && (!appliedOffer || input.quotedTotal !== quote.total)) ||
       (input.quotedTotal !== undefined && input.quotedTotal !== quote.total)
@@ -178,8 +196,8 @@ export async function reservePurchase(
       sql: `INSERT INTO licence_purchase
         (id, account_id, buyer_id, plan_id, plan_revision, plan_name, unit_price, quantity, total_amount,
           access_months, discount_percent, coupon_offer_id, coupon_offer_revision, coupon_code, coupon_discount,
-          status, created_at, expires_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?) RETURNING *`,
+          cloud_pass, monthly_cloud_credits, status, created_at, expires_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?) RETURNING *`,
       args: [
         randomUUID(),
         accountId,
@@ -196,6 +214,8 @@ export async function reservePurchase(
         appliedOffer?.revision ?? null,
         quote.couponCode,
         quote.couponDiscount,
+        pass,
+        pass ? cloudPasses[pass].credits : 0,
         now,
         now + linkLifetime,
       ],
@@ -205,16 +225,6 @@ export async function reservePurchase(
   } finally {
     tx.close()
   }
-}
-
-function endOfAccess(instant: number, months: number) {
-  const date = new Date(instant)
-  const day = date.getUTCDate()
-  date.setUTCDate(1)
-  date.setUTCMonth(date.getUTCMonth() + months)
-  const limit = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate()
-  date.setUTCDate(Math.min(day, limit))
-  return date.getTime()
 }
 
 async function reconcileLink(db: Client, row: Row, link: PaymentLink) {

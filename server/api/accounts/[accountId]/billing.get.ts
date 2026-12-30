@@ -2,6 +2,7 @@ import { client } from '../../../../lib/db'
 import { applicationFailure, applicationRoute } from '../../../utils/application-error'
 import { requireAccount } from '../../../utils/customer-account'
 import { canManageBilling } from '../../../utils/licence-access'
+import { cloudBalance } from '../../../utils/cloud-credits'
 import { listLicencePlans, publicPlan } from '../../../utils/licence-plans'
 import { getLicenceTrial, workspaceTrialAccess } from '../../../utils/licence-trials'
 import { accountPurchases, maxDeviceQuantity } from '../../../utils/licence-purchases'
@@ -36,6 +37,8 @@ export default applicationRoute('/api/accounts/[accountId]/billing', async (even
     (await staffTermEndedForPurchase(client, account.id, term.startsAt))
   return {
     ...purchases,
+    cloudCredits:
+      term?.source === 'purchase' ? await cloudBalance(client, account.id, user.id, now) : null,
     licenceTerm: term
       ? {
           startsAt: term.startsAt,

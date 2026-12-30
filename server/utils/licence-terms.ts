@@ -4,6 +4,16 @@ import { applicationFailure } from './application-error.ts'
 
 type Database = Pick<Client | Transaction, 'execute'>
 
+export function endOfAccess(instant: number, months: number) {
+  const date = new Date(instant)
+  const day = date.getUTCDate()
+  date.setUTCDate(1)
+  date.setUTCMonth(date.getUTCMonth() + months)
+  const limit = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate()
+  date.setUTCDate(Math.min(day, limit))
+  return date.getTime()
+}
+
 const unsuperseded =
   'NOT EXISTS (SELECT 1 FROM licence_term revision WHERE revision.supersedes_id=t.id)'
 const current = `t.revoked_at IS NULL AND t.starts_at<=?2 AND t.ends_at>?2 AND ${unsuperseded}`

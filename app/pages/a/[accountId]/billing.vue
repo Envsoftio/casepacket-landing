@@ -6,7 +6,7 @@ import {
   accessDiscountPercent,
   accessMonthsLabel,
   maximumAccessMonths,
-  prepaidPrice,
+  passPrice,
 } from '#shared/utils/prepaid-pricing'
 
 definePageMeta({
@@ -66,10 +66,9 @@ const quotes = computed(() =>
   Object.fromEntries(
     (data.value?.plans ?? []).map((plan) => {
       const months = Number(accessTerms[plan.id] ?? 1)
-      const monthlyAmount =
-        plan.monthlyPrice * (plan.accountType === 'personal' ? 1 : Number(quantity(plan)))
+      const units = plan.accountType === 'personal' ? 1 : Number(quantity(plan))
       const discount = accessDiscountPercent(months, data.value?.discounts ?? [])
-      return [plan.id, prepaidPrice(monthlyAmount, months, discount)]
+      return [plan.id, passPrice(plan.monthlyPrice, units, months, discount, plan.cloudPass)]
     }),
   ),
 )
@@ -258,6 +257,18 @@ onMounted(() => {
             IST. {{ data.licenceTerm.seatQuantity }}
             {{ data.licenceTerm.seatQuantity === 1 ? 'seat' : 'seats' }}.
           </p>
+          <p v-if="data.cloudCredits?.pass && data.cloudCredits.resetsAt" class="body-6">
+            {{ (data.cloudCredits.availableMilli / 1000).toLocaleString('en-IN') }} Cloud AI credits
+            available to you. The monthly allowance ends on
+            <NuxtTime
+              locale="en-IN"
+              :datetime="data.cloudCredits.resetsAt"
+              date-style="medium"
+              time-style="short"
+              time-zone="Asia/Kolkata"
+            />
+            IST.
+          </p>
           <p v-if="data.staffTermEnded" class="body-6">
             Staff-granted access ended when this purchased term began.
           </p>
@@ -407,6 +418,12 @@ onMounted(() => {
                     }}</span>
                   </p>
                   <p class="customer-muted body-6">Including GST</p>
+                  <p v-if="plan.monthlyCloudCredits" class="billing-device-note body-6">
+                    {{ plan.monthlyCloudCredits.toLocaleString('en-IN') }} Cloud AI credits
+                    {{
+                      plan.accountType === 'personal' ? 'per month' : 'per seat each month, pooled'
+                    }}
+                  </p>
                   <p v-if="plan.accountType === 'personal'" class="billing-device-note body-6">
                     {{ plan.minimumDevices }}
                     {{ plan.minimumDevices === 1 ? 'device' : 'devices' }} included
@@ -456,7 +473,7 @@ onMounted(() => {
                     <CasePacketSelect
                       :id="`access-term-${plan.id}`"
                       :model-value="accessTerms[plan.id] ?? '1'"
-                      :options="termOptions"
+                      :options="plan.cloudPass ? durations : termOptions"
                       :display-label="
                         appliedCoupons[plan.id]
                           ? accessMonthsLabel(Number(accessTerms[plan.id] ?? 1))
@@ -529,7 +546,11 @@ onMounted(() => {
                       <dd>−{{ licencePrice(appliedCoupons[plan.id]!.savings) }}</dd>
                     </div>
                     <div v-else-if="quotes[plan.id]!.savings" class="billing-saving">
-                      <dt>Prepaid discount ({{ quotes[plan.id]!.discountPercent }}%)</dt>
+                      <dt>
+                        Prepaid discount<span v-if="!plan.cloudPass">
+                          ({{ quotes[plan.id]!.discountPercent }}%)</span
+                        >
+                      </dt>
                       <dd>−{{ licencePrice(quotes[plan.id]!.savings) }}</dd>
                     </div>
                     <div class="billing-total">
