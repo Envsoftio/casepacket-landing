@@ -3,6 +3,8 @@
 @import './ui.css';
 @import './casepacket-landing.css';
 @import './motion.css';
+/* Everyday words in the code that Tailwind would otherwise turn into unused rules on every page. */
+@source not inline('{container,blur,lowercase,ordinal,resize}');
 @font-face {
   font-family: 'CasePacket Arial';
   src: local('Arial');
