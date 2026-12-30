@@ -8,7 +8,7 @@ export default applicationRoute('/api/desktop/cloud-ai', async (event) => {
   setHeader(event, 'Cache-Control', 'private, no-store')
   const env = process.env
   if (
-    (env.CLOUD_AI_ENABLED !== 'internal-v1' && env.CLOUD_AI_ENABLED !== 'customer-v1') ||
+    env.CLOUD_AI_ENABLED !== 'internal-v1' ||
     !env.CLOUD_AI_ACCOUNT ||
     !env.CLOUD_AI_ACTOR ||
     !env.CLOUD_AI_MATTER ||
@@ -44,7 +44,6 @@ export default applicationRoute('/api/desktop/cloud-ai', async (event) => {
   return runCloudAi(
     client,
     {
-      customer: env.CLOUD_AI_ENABLED === 'customer-v1',
       actor: profile.sub,
       account,
       matter: env.CLOUD_AI_MATTER,

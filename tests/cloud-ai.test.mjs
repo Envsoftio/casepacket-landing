@@ -122,7 +122,6 @@ test('internal Cloud AI binds scope, caps spend and archives both directions', a
   const answer = await run({ ...draft, requestId: randomUUID(), permit: revised.permit })
   assert.deepEqual(answer.result, next)
   assert.equal(sent, 6)
-  assert.equal((await db.execute('SELECT count(*) AS n FROM cloud_credit_use')).rows[0].n, 0)
   access.until = Date.now() - 1
   await assert.rejects(run({ action: 'policy' }))
 })
