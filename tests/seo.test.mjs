@@ -62,7 +62,7 @@ test('production homepage metadata targets advocates and law firms with one bran
   assert.equal(homepage.title, 'Court Bundle Software for Advocates & Law Firms | CasePacket')
   assert.equal(
     homepage.description,
-    'Draft legal documents, compare PDFs, review contracts and build searchable court bundles with linked indexes and bookmarks. Try CasePacket free for 7 days.',
+    'Summarise case papers with local AI, draft legal documents, compare PDFs and build searchable court bundles with OCR. Try CasePacket free for 7 days.',
   )
   assert.equal(
     canonicalUrl(socialImage.path, config.siteUrl),
