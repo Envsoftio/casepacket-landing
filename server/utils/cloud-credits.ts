@@ -130,7 +130,32 @@ async function allowance(
     : null
 }
 
-async function balances(db: Reader, account: string, actor: string, now: number) {
+// A terminated function cannot run its catch block. Allow twice Netlify's
+// execution window and recover only undelivered requests with matching holds.
+async function recoverInterruptedRequests(
+  db: Client | Transaction,
+  account: string,
+  cutoff: number,
+) {
+  return creditWrite(db, async (tx) => {
+    const { rows } = await tx.execute({
+      sql: `UPDATE cloud_request AS r SET status='failed'
+        WHERE r.account_id=?1 AND r.status='reserved' AND r.delivered IS NULL
+          AND r.created_ms<=?2 AND json_valid(r.submitted)
+          AND EXISTS (
+            SELECT 1 FROM cloud_credit_use u
+            WHERE u.account_id=r.account_id AND u.actor_id=r.actor_id
+              AND u.request_id=json_extract(r.submitted,'$.requestId')
+              AND u.charged_milli IS NULL AND u.created_at<=?2
+          )
+        RETURNING json_extract(submitted,'$.requestId') AS request_id`,
+      args: [account, cutoff],
+    })
+    for (const row of rows) await settleCloudCredits(tx, account, String(row.request_id), [])
+  })
+}
+
+async function balances(db: Client | Transaction, account: string, actor: string, now: number) {
   const {
     rows: [member],
   } = await db.execute({
@@ -147,7 +172,7 @@ async function balances(db: Reader, account: string, actor: string, now: number)
 }
 
 async function sourceBalances(
-  db: Reader,
+  db: Client | Transaction,
   account: string,
   actor: string | null,
   period: Awaited<ReturnType<typeof allowance>>,
@@ -156,24 +181,38 @@ async function sourceBalances(
 ) {
   // Derive one included allowance from the existing licence. No scheduled
   // rollover job or per-device grants. Read all unexpired packs in one query.
-  const sources = period
-    ? (
-        await db.execute({
-          sql: `WITH sources(id,amount,expires) AS (
+  // An expired pack's hold can still count against a Chamber member's cap.
+  // Check for interrupted requests across all sources on the account.
+  const cutoff = now - 120_000
+  const readSources = async () =>
+    period
+      ? (
+          await db.execute({
+            sql: `WITH sources(id,amount,expires) AS (
       SELECT ?1,?2,?3 UNION ALL
       SELECT id,amount_milli,expires_at FROM cloud_credit_grant
       WHERE account_id=?4 AND ?5='paid' AND kind='topup'
         AND revoked_at IS NULL AND starts_at<=?6 AND expires_at>?6
     ) SELECT s.*,SUM(CASE WHEN u.charged_milli IS NULL THEN u.reserved_milli ELSE 0 END) held,
+        EXISTS (SELECT 1 FROM cloud_credit_use h
+          WHERE h.account_id=?4 AND h.charged_milli IS NULL AND h.created_at<=?7
+          AND EXISTS (SELECT 1 FROM cloud_request r WHERE r.account_id=?4
+            AND r.status='reserved' AND r.created_ms<=?7 AND r.delivered IS NULL)) interrupted,
         SUM(u.charged_milli) charged,
         (SELECT SUM(delta_milli) FROM cloud_credit_adjustment a WHERE a.account_id=?4 AND a.source_id=s.id) adjusted
         FROM sources s
       LEFT JOIN cloud_credit_use u ON u.account_id=?4 AND u.source_id=s.id
       GROUP BY s.id,s.amount,s.expires ORDER BY s.expires,s.id`,
-          args: [period.id, period.amount, period.expires, account, period.kind, now],
-        })
-      ).rows
-    : []
+            args: [period.id, period.amount, period.expires, account, period.kind, now, cutoff],
+          })
+        ).rows
+      : []
+  let sources = await readSources()
+  if (sources[0]?.interrupted) {
+    await recoverInterruptedRequests(db, account, cutoff)
+    // Another balance check may have recovered the same request first.
+    sources = await readSources()
+  }
   let poolMilli = 0
   let heldMilli = 0
   let chargedMilli = 0

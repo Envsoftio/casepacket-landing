@@ -45,9 +45,12 @@ const activeDevices = computed(() =>
   <div v-if="section === 'Revenue'" class="business-report">
     <div>
       <h2><CreditCard :size="20" aria-hidden="true" /> Licence payments</h2>
-      <p>
-        <strong>Test checkout.</strong> These amounts come from Razorpay test transactions. They do
-        not represent live revenue.
+      <p v-if="report.checkoutMode === 'test'">
+        <strong>Test checkout.</strong> Test payments do not represent live revenue.
+      </p>
+      <p v-else>
+        Confirmed licence purchases in this workspace report. Excludes credit packs and pass
+        changes.
       </p>
     </div>
     <dl class="summary">
@@ -70,7 +73,7 @@ const activeDevices = computed(() =>
         <dd>{{ revenue.orders - revenue.initial }}</dd>
       </div>
     </dl>
-    <p v-if="!report.plans.length">No confirmed test purchases in this period.</p>
+    <p v-if="!report.plans.length">No confirmed purchases in this period.</p>
     <template v-else>
       <div>
         <h3><ChartColumn :size="20" aria-hidden="true" /> First and repeat payments</h3>
@@ -232,10 +235,7 @@ const activeDevices = computed(() =>
   <div v-else class="business-report">
     <div>
       <h2><ListChecks :size="20" aria-hidden="true" /> Trial and licence follow-up</h2>
-      <p>
-        Upcoming deadlines are current. Ended access covers the last {{ report.days }} days. Payment
-        status reflects test checkout.
-      </p>
+      <p>Upcoming deadlines are current. Ended access covers the last {{ report.days }} days.</p>
     </div>
     <p v-if="!queues.length">No matching trials or paid access deadlines need review.</p>
     <div v-else class="divide-y divide-casepacket-rule border-y border-casepacket-rule">

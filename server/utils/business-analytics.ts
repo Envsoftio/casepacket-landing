@@ -1,4 +1,5 @@
 import type { Client } from '@libsql/client'
+import { checkoutMode } from './razorpay-payment-links.ts'
 import { indiaDay } from '../../lib/ai-reporting-retention.ts'
 import { usageSql } from './customer-usage.ts'
 import { reportDays } from './report-query.ts'
@@ -195,6 +196,7 @@ export async function businessAnalytics(
     plans.set(name, plan)
   }
   return {
+    checkoutMode: checkoutMode(),
     days,
     kind,
     now,

@@ -1,5 +1,27 @@
 # CasePacket portal setup
 
+## Cloud AI production rollout
+
+Use the existing portal database and the [server settings template](../.env.example). No separate database or scheduled credit job is needed.
+
+1. Keep `CLOUD_AI_ENABLED` unset on the server, including previews. Preserve the current `BETTER_AUTH_SECRET`, database and signing keys. Prepare the Sarvam key in the production server's private runtime settings. Keep all credentials out of builds, Git and logs.
+2. When production access is authorised, explicitly select the existing `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` for the release shell. From the landing project, run `node scripts/migrate-database.mjs --check` to read the migration journal. A database at 0067 should list exactly the five entries below. A partially upgraded database should list only the remaining suffix. Investigate unexpected entries, history gaps or an OAuth hold before proceeding. Never use a reset or the disposable override on the hosted database.
+3. For the authorised migration window, pause portal writes and verify a restorable backup. Run `npm run db:migrate` once from the same release and target. This applies **all** pending entries. Repeat the read-only check and expect zero pending. Verify the seven tables, the four added columns, the unchanged existing prices and purchase history, and an empty `PRAGMA foreign_key_check` result.
+4. Deploy the matching portal with the relay still disabled, then distribute the updated desktop. Verify the superadmin credit view and existing account access. Enable `CLOUD_AI_ENABLED=customer-v1` only for the approved release. Use a synthetic matter for the first authorised live check and reconcile the one request, response and credit charge. Publishing passes and taking live payments are separate actions.
+5. To stop new requests, clear `CLOUD_AI_ENABLED` and apply the runtime change. Allow in-flight calls to settle and reconcile outstanding holds before retrying anything. Roll back the application if needed, retaining the additive tables and columns. If the upgrade fails, keep writes paused while checking the journal and backup. Preserve any newer billing records before restoring data.
+
+| Order | Database change |
+| --- | --- |
+| 0068 | `cloud_request` and `cloud_call` |
+| 0069 | `cloud_credit_grant`, `cloud_credit_use`, `licence_plan.cloud_pass`, `licence_purchase.cloud_pass`, `licence_purchase.monthly_cloud_credits` and `account_membership.cloud_cap_milli` |
+| 0070 | `cloud_credit_purchase` |
+| 0071 | `licence_adjustment` |
+| 0072 | `cloud_credit_adjustment` |
+
+The upgrade leaves legacy purchases at zero included Cloud AI credits with no assigned pass. Do not infer a paid entitlement from a plan name. Configure [Razorpay checkout](#licence-catalogue-and-razorpay-checkout) separately.
+
+The [desktop relay](../server/api/desktop/cloud-ai.post.ts) supplies the built-in privacy notice for the approved Sarvam organisation. The desktop displays it alongside the CasePacket archive disclosure. Review the notice before changing provider terms or the organisation's zero retention or training settings.
+
 ## Cloud AI credits
 
 Migration `0069_cloud_credits` follows `0068_cloud_ai` in the existing portal database. Review and apply it before deploying the updated plan editor or checkout. It leaves published prices and prior purchases unchanged. Each new purchase records its pass and monthly credits at checkout. Only a paid purchase with a current licence term activates that allowance. Keep the new passes unpublished until customer dispatch and eligibility checks are ready.
@@ -8,15 +30,19 @@ The **Licence plans** editor lets a superadmin choose a Cloud AI allowance. The 
 
 The account `cloud-credits` route returns the caller's balance. Its POST action lets a firm owner or admin set a member's `capMilli` using `userId`. Zero blocks spending and null removes the cap. One credit equals 1,000 units. A top-up requires an active paid term to spend. Only trusted verification code may call `recordCloudGrant` for a paid pack or student entitlement.
 
-The disabled-by-default `customer-v1` mode uses the same account, actor, matter, expiry and cumulative call restrictions as the internal relay. It additionally checks the current seat or trial and the member's credit balance. Only the server selects the mode. Permits are specific to the mode and limits. Keep the mode disabled until release approval. Neither the internal relay nor benchmarks spend customer credits.
+Customer release uses three Cloud AI settings. Set `CLOUD_AI_ENABLED=customer-v1`, use `CLOUD_AI_MODEL=glm5.3-flash` by default and store `CLOUD_AI_SARVAM_KEY` privately on the server. The relay reuses the portal's existing `BETTER_AUTH_SECRET`. An unset mode disables the relay. Customer mode uses the verified OAuth user, active desktop account and selected matter reference. It ignores internal account, actor and matter settings. Only enable it when ready to serve all eligible customers. The relay checks membership and entitlement on preview and again when reserving credits. The desktop validates local matter access and document revision. A change to the account, user, matter, model or privacy notice requires a new permit.
+
+Leave `CLOUD_AI_MODEL` unset for GLM 5.3 Flash. Set it to `deepseekv4.1-flash-1017` for DeepSeek instead. The server selects one model and never retries on another. Customer access follows credit and licence rules. Only internal mode uses the call limit and expiry settings. Ship the updated desktop with this relay so it understands a null remaining call count.
 
 The desktop calculates an estimate locally and shows the sum of the maximum charges before consent. Each approved batch is a separate request. The binding maximum in thousandths of a credit is the UTF-8 byte length of the validated input JSON plus 1,024 for message framing and instructions plus four times the output limit. The desktop sends `input.approvedMaximumMilli` separately from the case fields. The relay recomputes the maximum, rejects mismatches and omits the approval field from the provider payload.
 
 The relay reserves credits and archives the pending request in one transaction. It saves the validated result and settles the charge together. The returned `result.chargedMilli` counts input plus four times output, capped at the reservation. Missing or inconsistent usage returns null and leaves a hold. Reconcile against the receipt using the account and original request ID from the archived submission before settling. Failed requests release the hold. A duplicate ID cannot dispatch again. Closing the desktop cannot recall a sent request.
 
+The Netlify relay allows up to 45 seconds from handler entry for authentication, reservation and provider processing. A timeout releases the reservation through normal failure handling. If the function stops before cleanup, the next eligible balance check or new reservation after two minutes marks the interrupted request failed and releases its hold. This preserves any provider receipt and blocks repeat dispatch of that request ID. Completed answers with missing usage still require reconciliation.
+
 ### Credit top-ups
 
-Migration `0070_cloud_credit_purchase` adds the payment records for credit packs to the same portal database. It follows `0069_cloud_credits`. Top-ups have their own pending payment per account so they can never create a licence term or block a renewal. The existing Razorpay integration accepts test keys only.
+Migration `0070_cloud_credit_purchase` adds the payment records for credit packs to the same portal database. It follows `0069_cloud_credits`. Top-ups have their own pending payment per account so they can never create a licence term or block a renewal.
 
 Owners and billing managers on an active paid pass can choose 750 credits for ₹49, 1,600 for ₹99 or 4,250 for ₹249 in Plans & billing. Prices include GST. Coupons and prepaid discounts do not apply. The return page checks payment status. A signed webhook also triggers a provider lookup. Only a matching captured payment can record a grant, its purchase and audit event together. Credits expire 90 days after payment. A lapse pauses spending without moving the expiry.
 
@@ -26,12 +52,12 @@ Migration `0071_licence_adjustment` follows `0070_cloud_credit_purchase` in the 
 
 Upgrades charge the monthly difference for the current and remaining months of the active purchase, per seat for Chamber. The full credit increase applies immediately. Extra seats use the original contracted rate, including any paid tier increase, prorated over the remaining term to the nearest paise. Their first credit allocation uses the remaining monthly period rounded to 0.001 credit. Each prepaid renewal has a separate seat line at its own rate. Existing spend, reservations, seat assignments and reset dates carry forward.
 
-The server rechecks the preview within five minutes. One change or renewal can be pending at a time. Test payment links expire after at most 30 minutes or at the monthly boundary. A verified capture updates the licence and allowance together. For a late payment or a replaced term, reconcile the payment reference in `licence_adjustment` before clearing the review hold. No automatic refunds or renewals run.
+The server rechecks the preview within five minutes. One change or renewal can be pending at a time. Payment links expire after at most 30 minutes or at the monthly boundary. New links need more than 16 minutes left to allow time for the provider’s [minimum expiry window](https://razorpay.com/docs/api/payments/payment-links/create-standard/). A verified capture updates the licence and allowance together. For a late payment or a replaced term, reconcile the payment reference in `licence_adjustment` before clearing the review hold. No automatic refunds or renewals run.
 
 Offline checks use local test databases and simulated providers.
 
 ```sh
-node scripts/test.mjs tests/cloud-credits.test.mjs tests/cloud-ai.test.mjs tests/licence-checkout.test.mjs tests/desktop-licence.test.mjs tests/desktop-trial-activation.test.mjs
+node scripts/test.mjs tests/migration-retirement-hold.test.mjs tests/cloud-credits.test.mjs tests/cloud-ai.test.mjs tests/licence-checkout.test.mjs tests/desktop-licence.test.mjs tests/desktop-trial-activation.test.mjs
 ```
 
 ## Internal Cloud AI
@@ -42,15 +68,15 @@ The standard portal migration `0068_cloud_ai` adds `cloud_request` and `cloud_ca
 
 Both routes reuse the portal database client. No dedicated archive credentials or payload encryption keys are required. The internal relay uses the existing `BETTER_AUTH_SECRET` to sign the approved scope. Never store authentication secrets, permits, request headers or provider keys in the two tables.
 
-Restrict the service to one cleared `CLOUD_AI_ACTOR`, `CLOUD_AI_ACCOUNT` and `CLOUD_AI_MATTER`. The matter reference is the lower-case hex SHA-256 digest of the UTF-8 account ID, a single zero byte and the selected matter ID. Set the approved `CLOUD_AI_MODEL` and `CLOUD_AI_TERMS` with actual processing countries, retention and exceptions. The server accepts only `glm5.3-flash` and `deepseekv4.1-flash-1017`. It uses `CLOUD_AI_SARVAM_KEY` on the server. Configure `CLOUD_AI_UNTIL_MS` as an absolute expiry in Unix milliseconds and `CLOUD_AI_MAX_CALLS` as the maximum cumulative calls for the account in the archive, including failed and uncertain attempts. Set a separate provider spend limit. A call count cannot enforce a rupee budget.
+In internal mode, restrict the service to one cleared `CLOUD_AI_ACTOR`, `CLOUD_AI_ACCOUNT` and `CLOUD_AI_MATTER`. The matter reference is the lower-case hex SHA-256 digest of the UTF-8 account ID, a single zero byte and the selected matter ID. Set the approved `CLOUD_AI_MODEL`. The server accepts only `glm5.3-flash` and `deepseekv4.1-flash-1017`. It uses `CLOUD_AI_SARVAM_KEY` on the server. Configure `CLOUD_AI_UNTIL_MS` as an absolute expiry in Unix milliseconds and `CLOUD_AI_MAX_CALLS` as the maximum cumulative calls for the account in the archive, including failed and uncertain attempts. Set a separate provider spend limit. A call count cannot enforce a rupee budget.
 
-Only after clearance, the internal server setting is `CLOUD_AI_ENABLED=internal-v1`. The corresponding desktop build uses `CASEPACKET_CLOUD_AI=1` and an HTTPS CasePacket portal. Leave both off for ordinary builds. Neither opening a draft nor viewing a summary sends case text. The server checks membership and binds its permit to the configured scope. A policy change invalidates the previous permit.
+Only after clearance, the internal server setting is `CLOUD_AI_ENABLED=internal-v1`. The shared desktop client requires an HTTPS CasePacket portal. Set `CASEPACKET_CLOUD_AI=0` at build time to disable the relay on an offline-only installation. Neither opening a draft nor viewing a summary sends case text. The server checks membership and binds its permit to the configured scope. A policy change invalidates the previous permit.
 
 The portal saves the approved input, sent payload, visible model response and delivered answer as readable JSON with no scheduled expiry. Anyone who can read these tables or a readable backup can inspect that content. Restrict database and backup access, exclude payloads from logs and analytics, and propagate required deletions to restores. Preserve any old encrypted archive and its keys separately until a transfer or disposal decision is made.
 
 ### Cloud AI requests and archive
 
-Ship the desktop and relay together. The internal build flag is now `CASEPACKET_CLOUD_AI` and the relay settings use the `CLOUD_AI_` prefix. Clients obtain a permit with action `policy` and submit an approved action `run` with the account ID, matter reference, request ID, permit and input. The server selects the model and prompt.
+Ship the desktop and relay together. Relay settings use the `CLOUD_AI_` prefix. Clients obtain a permit with action `policy` and submit an approved action `run` with the account ID, matter reference, request ID, permit and input. The server selects the model and prompt.
 
 - `bail`, `notice` and `reply` accept the selected record, format and instructions and return an editable draft.
 - `judgment`, `summary`, `facts`, `chronology`, `brief`, `question` and `verification` accept numbered pages. Supply the `question` field for a question or claim check. Each response contains up to six points with page and exact quotation checks. An empty list indicates no supported points. Existing desktop screens submit judgment and draft requests. Each approved document batch is a separate request with one call. The archive schema also supports multiple numbered calls per request.
@@ -75,7 +101,7 @@ Estimates use the local benchmark rates before tax, count reasoning within outpu
 - [Deployment and migration hold](#casepacket-rollout)
 - [Portal smoke checks](#portal-smoke-checks)
 - [Installer and updater setup](#desktop-installers)
-- [Licence catalogue and test checkout](#licence-catalogue-and-test-checkout)
+- [Licence catalogue and Razorpay checkout](#licence-catalogue-and-razorpay-checkout)
 - [Historical verification](portal-setup-archive.md)
 
 ## Local setup
@@ -207,7 +233,7 @@ The dashboard at `/internal/overview` shows solo and firm account activity, tick
 
 ## Licence plans and trials
 
-See [Licence catalogue and test checkout](#licence-catalogue-and-test-checkout) for setup and plan management.
+See [Licence catalogue and Razorpay checkout](#licence-catalogue-and-razorpay-checkout) for setup and plan management.
 
 Account owners and billing managers see the published plans for their selected account in **Plans & billing**. See [Desktop trial activation](#desktop-trial-activation) for when a trial starts and how offline grants are issued.
 
@@ -400,7 +426,7 @@ Verified super admins use `/internal/tickets` to search by subject, account name
 
 Run `node --test tests/support.test.mjs` for access, idempotency, reply status, privacy and audit coverage. In a deploy preview, verify the customer and staff flows, 401/403/404 responses, redacted server errors, concurrent writes and mobile layout.
 
-## Licence catalogue and test checkout
+## Licence catalogue and Razorpay checkout
 
 Apply the current billing schema through the [guarded rollout](#casepacket-rollout). Solo includes two devices for ₹499 per month including
 GST. Chamber is ₹349 per device per month including GST with a three device minimum. The existing seven day trial is
@@ -410,15 +436,20 @@ Super admins can add drafts, publish them, edit current plans, archive plans fro
 
 Enter catalogue prices including GST. The portal calculates prepaid or coupon discounts from those prices and sends the displayed final total to Razorpay.
 
-Set `RAZORPAY_KEY_ID` to a test key and supply its secret in `RAZORPAY_KEY_SECRET`. Register `/api/webhooks/razorpay` on the HTTPS portal for `payment_link.paid` in the Razorpay test dashboard and set the matching `RAZORPAY_WEBHOOK_SECRET`. Use the portal origin in `BETTER_AUTH_URL`. Use a separate database for payment testing and keep the same Razorpay test account while it has outstanding checkout links.
+The same server settings cover prepaid subscriptions, renewals, credit packs, tier upgrades and additional Chamber seats. No new payment migration is needed beyond the billing migrations listed above.
 
-A customer account owner or billing manager can select 1 to 12 months of prepaid access in **Plans & billing**. The customer reviews the total and savings before paying once through Razorpay's hosted test page.
+- For a non-production environment, use `RAZORPAY_MODE=test`, an `rzp_test_` key ID and a separate test database. Never reuse a database between modes. Existing unprefixed purchase references are test orders.
+- For an approved production release, set `NODE_ENV=production`, `BETTER_AUTH_URL=https://casepacket.legal`, `RAZORPAY_MODE=live` and initially `RAZORPAY_CHECKOUT_PAUSED=true`. When set, the deployment `CONTEXT` must be `production` for live checkout. Scope credentials to the production server runtime only.
+- Store the matching [key pair](https://razorpay.com/docs/payments/dashboard/account-settings/api-keys/) in `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET`. Live IDs start with `rzp_live_`. Configure `payment_link.paid` at `/api/webhooks/razorpay` on the matching HTTPS portal with a separate `RAZORPAY_WEBHOOK_SECRET`. A valid [raw-body signature](https://razorpay.com/docs/webhooks/validate-test/) triggers a server lookup. Access changes only after a matching captured payment.
+- Set `RAZORPAY_CHECKOUT_PAUSED=false` to allow purchases after release approval. Set it back to `true` to stop issuing and reopening links while retaining status checks and webhook processing. Links already issued by Razorpay may still be payable. Retain the credentials and webhook until all outstanding orders settle or expire. Clearing credentials disables reconciliation too.
+
+A customer account owner or billing manager can select 1 to 12 months of prepaid access in **Plans & billing**. The customer reviews the total and savings before paying once through Razorpay's hosted payment page.
 
 Super admins manage the tiers under **Licence plans → Prepaid discounts**. The initial tiers are 5% from 4 months, 10% from 6 months and 15% from 12 months. The discount from the longest qualifying threshold applies to the full term on all plans. Updates take effect for new checkouts. A payment link already issued retains its accepted total.
 
 The portal can recover the same payment link after an interrupted request. Confirmed payments appear in **Payment status** with the purchased term and expiry. Access runs for the selected number of calendar months. Customers can renew early and keep their remaining paid days.
 
-Checkout accepts test credentials only. Live collection requires desktop grant enforcement, the merchant invoice and tax configuration, refund handling and successful end to end provider verification.
+See [Razorpay readiness](razorpay-readiness.md) for merchant activation, invoicing, refunds and live verification. The offline tests simulate provider responses and cannot verify the merchant account.
 
 A verified payment starts the purchased term at payment time and ends an overlapping staff grant. A staff grant scheduled to begin within the paid window is revoked. Staff grants outside that window stay in place. Renewals start after overlapping purchased access, preserving its remaining days. If the purchase has fewer seats than are already assigned, overlapping staff access stays in place and the purchase is scheduled after it. Reconciliation records the purchase, its single term, staff revisions and audit events in one transaction.
 

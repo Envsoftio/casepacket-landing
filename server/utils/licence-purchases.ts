@@ -20,6 +20,10 @@ import { prepaidDiscountForTerm } from './prepaid-discounts.ts'
 import { endOfAccess, preparePurchaseTerm, verifiedPurchaseTerm } from './licence-terms.ts'
 import {
   checkoutEnabled,
+  checkoutMode,
+  checkPaymentMode,
+  paymentReference,
+  minimumLinkWindow,
   createPaymentLink,
   findPaymentLink,
   getPaymentLink,
@@ -247,7 +251,7 @@ export async function reservePurchase(
           cloud_pass, monthly_cloud_credits, status, created_at, expires_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?) RETURNING *`,
       args: [
-        randomUUID(),
+        paymentReference(),
         accountId,
         buyerId,
         planId,
@@ -289,7 +293,7 @@ async function reserveTopUp(
     const end = await cloudPassEnd(tx, account, now)
     if (!end) applicationFailure(403)
     const expires = Math.min(now + linkLifetime, end)
-    if (expires <= now + 15000) applicationFailure(409)
+    if (expires <= now + minimumLinkWindow) applicationFailure(409)
     const {
       rows: [row],
     } = await tx.execute({
@@ -298,7 +302,7 @@ async function reserveTopUp(
         SELECT ?,account_id,user_id,?,?,'pending',?,? FROM account_membership
         WHERE account_id=? AND user_id=? AND role IN ('owner','billing_manager')
         ON CONFLICT DO NOTHING RETURNING *`,
-      args: [randomUUID(), pack.paise, pack.credits, now, expires, account, buyer],
+      args: [paymentReference(), pack.paise, pack.credits, now, expires, account, buyer],
     })
     if (!row) applicationFailure(409)
     await tx.commit()
@@ -364,17 +368,20 @@ async function reconcileLink(db: Client, row: Row, link: PaymentLink) {
         entry.amount === total &&
         /^pay_[a-zA-Z0-9]+$/.test(entry.payment_id),
     )
-    if (link.amount_paid !== total || !payment || !Number.isSafeInteger(payment.created_at))
+    if (
+      link.amount_paid !== total ||
+      !payment ||
+      !Number.isSafeInteger(payment.created_at) ||
+      payment.created_at < Math.floor(Number(row.created_at) / 1000)
+    )
       applicationFailure(503)
     const paidFrom = Math.max(payment.created_at * 1000, Number(row.created_at))
     if (paidFrom > Date.now() + 60_000) applicationFailure(503)
     if (row.change_quote != null) {
-      if (payment.created_at < Math.floor(Number(row.created_at) / 1000)) applicationFailure(503)
       await captureAdjustment(db, row, link.id, payment.payment_id, paidFrom)
       return null
     }
     if (row.pack_credits != null) {
-      if (payment.created_at < Math.floor(Number(row.created_at) / 1000)) applicationFailure(503)
       await captureTopUp(db, row, link.id, payment.payment_id, paidFrom)
       return null
     }
@@ -461,6 +468,7 @@ async function expirePurchase(db: Client, row: Row) {
 
 async function checkPurchase(db: Client, row: Row, allowCreate: boolean, portalOrigin?: string) {
   const id = String(row.id)
+  checkPaymentMode(id)
   const expiresAt = Number(row.expires_at)
   if (
     allowCreate &&
@@ -493,7 +501,7 @@ async function checkPurchase(db: Client, row: Row, allowCreate: boolean, portalO
     if (expiresAt + 60_000 <= Date.now()) await expirePurchase(db, row)
     return null
   }
-  if (!allowCreate || expiresAt <= Date.now() + 15_000) return null
+  if (!allowCreate || expiresAt <= Date.now() + minimumLinkWindow) return null
   const created = await createPaymentLink(
     id,
     purchaseTotal(row),
@@ -536,7 +544,11 @@ export async function checkoutPurchase(
   input: Record<string, unknown>,
   portalOrigin?: string,
 ) {
-  if (!checkoutEnabled()) applicationFailure(503)
+  const mode = checkoutMode()
+  if (!mode || (input.action !== 'check' && !checkoutEnabled())) applicationFailure(503)
+  // A stale test page must never open a real payment link after a deployment.
+  if (mode === 'live' && input.action !== 'check' && input.checkoutMode !== mode)
+    applicationFailure(409)
   if (input.action === 'topup') {
     const row = await reserveTopUp(db, accountId, buyerId, input)
     return { checkoutUrl: await checkPurchase(db, row, true, portalOrigin) }
@@ -606,6 +618,7 @@ export async function reconcilePaymentWebhook(db: Client, reference: string, lin
       })
     ).rows[0]
   if (row) {
+    checkPaymentMode(reference)
     if (row.link_id && row.link_id !== linkId) applicationFailure(503)
     const link = await getPaymentLink(linkId)
     if (link.id !== linkId || link.status !== 'paid') applicationFailure(503)

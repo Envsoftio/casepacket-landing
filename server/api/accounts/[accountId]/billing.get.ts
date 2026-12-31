@@ -12,7 +12,11 @@ import {
 import { listLicencePlans, publicPlan } from '../../../utils/licence-plans'
 import { getLicenceTrial, workspaceTrialAccess } from '../../../utils/licence-trials'
 import { accountPurchases, maxDeviceQuantity } from '../../../utils/licence-purchases'
-import { checkoutEnabled } from '../../../utils/razorpay-payment-links'
+import {
+  checkoutEnabled,
+  checkoutMode,
+  minimumLinkWindow,
+} from '../../../utils/razorpay-payment-links'
 import { listPrepaidDiscounts, publicDiscount } from '../../../utils/prepaid-discounts'
 import {
   assignedLicenceSeats,
@@ -37,6 +41,7 @@ export default applicationRoute('/api/accounts/[accountId]/billing', async (even
     !term &&
     (trial.status !== 'available' ||
       (await workspaceTrialAccess(client, account.id, user.id, now)).canStart)
+  const mode = checkoutMode()
   const canCheckout = checkoutEnabled()
   const passEnd =
     canCheckout && term?.source === 'purchase' ? await cloudPassEnd(client, account.id, now) : null
@@ -46,7 +51,7 @@ export default applicationRoute('/api/accounts/[accountId]/billing', async (even
   return {
     ...purchases,
     changeOptions: passEnd ? await changeOptions(client, account.id, now) : null,
-    topUpPacks: passEnd && passEnd > now + 15000 ? cloudCreditPacks : [],
+    topUpPacks: passEnd && passEnd > now + minimumLinkWindow ? cloudCreditPacks : [],
     topUpExpiryIfPaidNow: now + topUpLifetime,
     pooledCredits: account.accountType === 'organisation',
     cloudCredits:
@@ -62,7 +67,8 @@ export default applicationRoute('/api/accounts/[accountId]/billing', async (even
     staffTermEnded,
     assignedSeats,
     canPurchase: canCheckout,
-    checkoutEnabled: canCheckout,
+    checkoutEnabled: mode !== null,
+    checkoutMode: mode,
     maxDeviceQuantity,
     plans: plans.map(publicPlan),
     discounts: discounts.map(publicDiscount),

@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { checkoutMode } from '../server/utils/razorpay-payment-links.ts'
+import { registerHooks } from 'node:module'
+import * as h3 from 'h3'
 import { createHmac, randomUUID } from 'node:crypto'
 import {
   runCloudAi,
@@ -8,6 +11,7 @@ import {
   findCloudMembers,
 } from '../server/utils/cloud-ai.ts'
 import { createClient } from '@libsql/client'
+import { fileDatabase } from './file-database.mjs'
 import { drizzle } from 'drizzle-orm/libsql'
 import { migrate } from 'drizzle-orm/libsql/migrator'
 import { cloudPasses, passPrice } from '../shared/utils/prepaid-pricing.ts'
@@ -43,9 +47,14 @@ const day = 86400000
 const denied = { code: 'ACCESS_DENIED' }
 const conflict = { code: 'CONFLICT' }
 
-function mockTopUp(t, db, account = 'a', buyer = 'o') {
+function mockTopUp(t, db, account = 'a', buyer = 'o', mode = 'test') {
   for (const [key, value] of Object.entries({
-    RAZORPAY_KEY_ID: 'rzp_test_local',
+    NODE_ENV: mode === 'live' ? 'production' : 'test',
+    CONTEXT: mode === 'live' ? 'production' : 'dev',
+    BETTER_AUTH_URL: 'https://example.test',
+    RAZORPAY_MODE: mode,
+    RAZORPAY_CHECKOUT_PAUSED: 'false',
+    RAZORPAY_KEY_ID: mode === 'live' ? 'rzp_live_fixture' : 'rzp_test_local',
     RAZORPAY_KEY_SECRET: 'test-only',
     RAZORPAY_WEBHOOK_SECRET: 'test-signature',
   })) {
@@ -73,7 +82,8 @@ function mockTopUp(t, db, account = 'a', buyer = 'o') {
     if (url.includes('?reference_id=')) return Response.json({ payment_links: links })
     return Response.json(links.find((link) => url.endsWith('/' + link.id)))
   })
-  const checkout = (input) => checkoutPurchase(db, account, buyer, input, 'https://example.test')
+  const checkout = (input) =>
+    checkoutPurchase(db, account, buyer, { checkoutMode: mode, ...input }, 'https://example.test')
   const purchase = (packCredits = 750, quotedTotal = 4900) =>
     checkout({ action: 'topup', packCredits, quotedTotal })
   const capture = () => {
@@ -105,6 +115,141 @@ function mockTopUp(t, db, account = 'a', buyer = 'o') {
   }
   return { links, requests, transport, checkout, purchase, capture, webhook }
 }
+
+test('live checkout requires a production HTTPS portal and matching server credentials', async (t) => {
+  const db = await fixture(t)
+  const mock = mockTopUp(t, db, 'a', 'o', 'live')
+  const enabled = process.env
+  assert.equal(checkoutMode(), 'live')
+  t.after(() => {
+    process.env = enabled
+  })
+  for (const invalid of [
+    { RAZORPAY_MODE: '' },
+    { RAZORPAY_MODE: 'test' },
+    { RAZORPAY_KEY_ID: 'rzp_test_fixture' },
+    { RAZORPAY_KEY_SECRET: ' ' },
+    { RAZORPAY_WEBHOOK_SECRET: '' },
+    { NODE_ENV: 'development' },
+    { CONTEXT: 'deploy-preview' },
+    { BETTER_AUTH_URL: 'http://example.test' },
+    { BETTER_AUTH_URL: '' },
+  ]) {
+    process.env = { ...enabled, ...invalid }
+    assert.equal(checkoutMode(), null)
+    await assert.rejects(mock.purchase(), { code: 'DEPENDENCY_UNAVAILABLE' })
+  }
+  process.env = enabled
+  await assert.rejects(mock.checkout({ action: 'purchase', checkoutMode: 'test' }), conflict)
+  await assert.rejects(mock.checkout({ action: 'resume', checkoutMode: undefined }), conflict)
+  assert.equal(mock.transport.mock.callCount(), 0)
+})
+
+test('live prepaid purchase, top-up, upgrade and renewal require verified capture exactly once', async (t) => {
+  const db = await fixture(t)
+  const mock = mockTopUp(t, db, 'a', 'o', 'live')
+  const plan = await publishPass(db, 'solo')
+  const plus = await publishPass(db, 'solo-plus')
+  const buy = (p, quotedTotal) =>
+    mock.checkout({
+      action: 'purchase',
+      planId: p.id,
+      revision: p.revision,
+      quantity: 2,
+      accessMonths: 1,
+      quotedTotal,
+    })
+  async function confirm(amount) {
+    const link = mock.capture()
+    assert.match(link.reference_id, /^L_[a-f0-9-]{36}$/)
+    assert.equal(link.amount, amount)
+    assert.equal(link.currency, 'INR')
+    assert.equal(link.accept_partial, false)
+    await assert.rejects(mock.webhook(false), denied)
+    link.payments[0].amount--
+    await assert.rejects(mock.webhook(), { code: 'DEPENDENCY_UNAVAILABLE' })
+    link.payments[0].amount++
+    await mock.webhook()
+    await mock.webhook()
+  }
+  await buy(plan, 39900)
+  assert.equal(await currentLicenceTerm(db, 'a'), null)
+  process.env.RAZORPAY_CHECKOUT_PAUSED = 'true'
+  await assert.rejects(mock.checkout({ action: 'resume' }), { code: 'DEPENDENCY_UNAVAILABLE' })
+  await mock.checkout({ action: 'check' })
+  await confirm(39900)
+  process.env.RAZORPAY_CHECKOUT_PAUSED = 'false'
+  const original = await currentLicenceTerm(db, 'a')
+  assert.equal((await cloudBalance(db, 'a', 'o')).availableMilli, 1000000)
+  await mock.purchase()
+  await confirm(4900)
+  assert.equal((await cloudBalance(db, 'a', 'o')).availableMilli, 1750000)
+  const change = await quoteAdjustment(db, 'a', { targetPass: 'solo-plus' })
+  await mock.checkout({ action: 'change', change })
+  await confirm(10000)
+  assert.equal((await cloudBalance(db, 'a', 'o')).availableMilli, 3750000)
+  assert.equal((await currentLicenceTerm(db, 'a')).endsAt, original.endsAt)
+  await buy(plus, 49900)
+  await confirm(49900)
+  const terms = (
+    await db.execute(
+      "SELECT supersedes_id,starts_at FROM licence_term WHERE source='purchase' ORDER BY starts_at",
+    )
+  ).rows
+  // The upgrade records one revision of the first term. Only the renewal adds time.
+  assert.equal(terms.length, 3)
+  assert.equal(terms.filter((t) => t.supersedes_id === original.id).length, 1)
+  assert.equal(terms.filter((t) => t.supersedes_id === null).length, 2)
+  assert.equal(terms[2].starts_at, original.endsAt)
+  assert.equal(mock.requests.length, 4)
+  for (const {
+    arguments: [url, options],
+  } of mock.transport.mock.calls) {
+    assert.ok(url.startsWith('https://api.razorpay.com/v1/payment_links'))
+    assert.equal(options.redirect, 'error')
+    assert.equal(
+      options.headers.Authorization,
+      'Basic ' + Buffer.from('rzp_live_fixture:test-only').toString('base64'),
+    )
+  }
+})
+
+test('a pending test order cannot be resumed or reconciled with live credentials', async (t) => {
+  const db = await fixture(t)
+  const mock = mockTopUp(t, db)
+  await paid(db, 'solo', 2, 1, Date.now() - day)
+  await mock.purchase()
+  mock.capture()
+  const calls = mock.transport.mock.callCount()
+  Object.assign(process.env, {
+    RAZORPAY_KEY_ID: 'rzp_live_fixture',
+    RAZORPAY_MODE: 'live',
+    NODE_ENV: 'production',
+    CONTEXT: 'production',
+  })
+  await assert.rejects(
+    mock.checkout({ action: 'resume', topUp: true, checkoutMode: 'live' }),
+    conflict,
+  )
+  await assert.rejects(mock.webhook(), conflict)
+  assert.equal(mock.transport.mock.callCount(), calls)
+  assert.equal((await cloudBalance(db, 'a', 'o')).availableMilli, 1000000)
+})
+
+test('near expiry a new credit pack or upgrade cannot reserve an unusable payment link', async (t) => {
+  const db = await fixture(t)
+  const mock = mockTopUp(t, db, 'a', 'o', 'live')
+  const at = Date.now() - day
+  await paid(db, 'solo', 2, 1, at)
+  await publishPass(db, 'solo-plus')
+  t.mock.method(Date, 'now', () => endOfAccess(at, 1) - 10 * 60_000)
+  await assert.rejects(mock.purchase(), conflict)
+  const change = await quoteAdjustment(db, 'a', { targetPass: 'solo-plus' })
+  await assert.rejects(mock.checkout({ action: 'change', change }), conflict)
+  assert.equal(mock.transport.mock.callCount(), 0)
+  assert.equal((await accountPurchases(db, 'a')).pendingTopUp, null)
+  assert.equal((await accountPurchases(db, 'a')).adjustment, null)
+})
 
 test('all three packs use verified Razorpay captures once, independently of licence renewals', async (t) => {
   const db = await fixture(t)
@@ -253,8 +398,8 @@ test('top-up receipt and grant roll back together and can be reconciled', async 
 
 // The injected transport never leaves this process. Exercise the real relay,
 // archive and licence transactions together.
-async function customerRelay(t, firm = false, cap = 30) {
-  const db = await fixture(t)
+async function customerRelay(t, firm = false, cap = 30, url) {
+  const db = await fixture(t, url)
   const now = Date.now()
   if (firm) {
     await paid(db, 'chamber-plus', 2, 1, now - 1000)
@@ -273,7 +418,7 @@ async function customerRelay(t, firm = false, cap = 30) {
     model: firm ? 'deepseekv4.1-flash-1017' : 'glm5.3-flash',
     terms: 'synthetic',
     cap,
-    until: now + 60000,
+    until: cap === null ? null : now + 60000,
     apiKey: 'mock',
     permitSecret: 'test',
   }
@@ -310,6 +455,159 @@ async function customerRelay(t, firm = false, cap = 30) {
   const run = (send = transport, body = request) => runCloudAi(db, access, body, send)
   return { db, access, policy, request, raw, max, response, balance, run }
 }
+
+test('desktop customer policy follows the verified member, selected matter and server model', async (t) => {
+  const { db, request, response } = await customerRelay(t)
+  const now = Date.now()
+  await paid(db, 'chamber-plus', 2, 1, now - 1000)
+  await assignLicenceSeat(db, 'f', 'm', 'o', 2, now)
+  const saved = process.env
+  process.env = { ...saved }
+  for (const key of Object.keys(process.env))
+    if (key.startsWith('CLOUD_AI_')) delete process.env[key]
+  Object.assign(process.env, {
+    CLOUD_AI_ENABLED: 'customer-v1',
+    CLOUD_AI_SARVAM_KEY: 'fixture',
+    BETTER_AUTH_SECRET: 'fixture',
+  })
+  globalThis.cloudFixture = db
+  const hooks = registerHooks({
+    resolve(specifier, context, next) {
+      if (specifier === '../../../lib/db')
+        return {
+          shortCircuit: true,
+          url: 'data:text/javascript,export const client=globalThis.cloudFixture',
+        }
+      if (specifier === '../../../lib/auth')
+        return {
+          shortCircuit: true,
+          url: "data:text/javascript,export const auth={api:{oauth2UserInfo:async({headers})=>{const sub=headers.get('authorization').slice(7);return {sub,email_verified:sub!=='unverified'}}}}",
+        }
+      return next(
+        specifier.startsWith('.') && !/\.[a-z]+$/.test(specifier) ? specifier + '.ts' : specifier,
+        context,
+      )
+    },
+  })
+  const globals = ['defineEventHandler', 'getHeader', 'setHeader', 'setResponseStatus']
+  t.after(() => {
+    hooks.deregister()
+    process.env = saved
+    delete globalThis.cloudFixture
+    for (const k of globals) delete globalThis[k]
+  })
+  for (const k of globals) globalThis[k] = h3[k]
+  t.mock.method(console, 'warn', () => {})
+  const sent = []
+  t.mock.method(globalThis, 'fetch', async (_, options) => {
+    const payload = JSON.parse(options.body)
+    sent.push([payload.model, payload.reasoning_effort])
+    const result = await response().json()
+    return Response.json({ ...result, model: payload.model })
+  })
+  const { default: route } = await import('../server/api/desktop/cloud-ai.post.ts')
+  const handle = h3.toWebHandler(h3.createApp().use(route))
+  async function call(actor, body, status = 200) {
+    const res = await handle(
+      new Request('https://local.test/api/desktop/cloud-ai', {
+        method: 'POST',
+        body: JSON.stringify(body),
+        headers: {
+          'content-type': 'application/json',
+          ...(actor && { authorization: 'Bearer ' + actor }),
+        },
+      }),
+    )
+    assert.equal(res.status, status)
+    return res.json()
+  }
+  const personal = { action: 'policy', accountId: 'a', matterRef: request.matterRef }
+  const other = { ...personal, matterRef: 'e'.repeat(64) }
+  const firm = { ...other, accountId: 'f' }
+  for (const key of ['CLOUD_AI_ENABLED', 'CLOUD_AI_SARVAM_KEY', 'BETTER_AUTH_SECRET']) {
+    const value = process.env[key]
+    process.env[key] = ''
+    await call('o', personal, 403)
+    process.env[key] = value
+  }
+  await call('', personal, 401)
+  await call('unverified', personal, 403)
+  await call('m', { ...personal, actor: 'o' }, 403)
+  await call('x', firm, 403)
+  await call('o', { ...personal, matterRef: 'bad' }, 403)
+  const grant = await call('o', { ...personal, model: 'deepseekv4.1-flash-1017' })
+  assert.equal(grant.model, 'glm5.3-flash')
+  assert.match(grant.terms, /Sarvam.*India.*zero data retention.*model training disabled/)
+  assert.match(grant.terms, /cached.*two weeks/)
+  assert.match(grant.terms, /CasePacket retains your queries and AI responses/)
+  assert.equal(grant.remaining, null)
+  // Legacy settings must not change a customer's disclosure or block a request with available credits.
+  Object.assign(process.env, {
+    CLOUD_AI_TERMS: 'obsolete',
+    CLOUD_AI_MAX_CALLS: '2',
+    CLOUD_AI_UNTIL_MS: '1',
+  })
+  const refreshed = await call('o', personal)
+  assert.equal(refreshed.terms, grant.terms)
+  assert.equal(refreshed.permit, grant.permit)
+  assert.equal(refreshed.remaining, null)
+  assert.equal(grant.credits.availableMilli, 200000)
+  const second = await call('o', other)
+  const member = await call('m', firm)
+  assert.notEqual(grant.permit, second.permit)
+  assert.notEqual(member.permit, second.permit)
+  const run = { ...request, permit: grant.permit }
+  await call('o', { ...run, matterRef: other.matterRef }, 403)
+  await call('m', { ...run, accountId: 'f' }, 403)
+  assert.deepEqual(sent, [])
+  await call('o', run)
+  await call('o', run, 409)
+  process.env.CLOUD_AI_MODEL = 'deepseekv4.1-flash-1017'
+  const chamber = {
+    ...request,
+    ...firm,
+    action: 'run',
+    requestId: randomUUID(),
+    permit: member.permit,
+  }
+  await call('m', chamber, 403)
+  const deepseek = await call('m', firm)
+  assert.equal(deepseek.terms, grant.terms)
+  await call('m', { ...chamber, permit: deepseek.permit })
+  await db.execute("UPDATE licence_seat_assignment SET ended_at=1 WHERE user_id='m'")
+  await call('m', { ...chamber, requestId: randomUUID(), permit: deepseek.permit }, 403)
+  assert.deepEqual(sent, [
+    ['glm5.3-flash', 'low'],
+    ['deepseekv4.1-flash-1017', 'none'],
+  ])
+  const rows = (
+    await db.execute('SELECT account_id,actor_id,matter_ref FROM cloud_request ORDER BY account_id')
+  ).rows
+  assert.deepEqual(
+    rows.map((r) => Object.values(r)),
+    [
+      ['a', 'o', personal.matterRef],
+      ['f', 'm', firm.matterRef],
+    ],
+  )
+  process.env.CLOUD_AI_MODEL = 'unsupported'
+  await call('o', personal, 403)
+  delete process.env.CLOUD_AI_MODEL
+  process.env.CLOUD_AI_ENABLED = 'internal-v1'
+  await call('o', personal, 403)
+  Object.assign(process.env, {
+    CLOUD_AI_ACTOR: 'o',
+    CLOUD_AI_ACCOUNT: personal.accountId,
+    CLOUD_AI_MATTER: personal.matterRef,
+  })
+  await call('o', personal, 403)
+  process.env.CLOUD_AI_UNTIL_MS = String(Date.now() + 60000)
+  const internal = await call('o', personal)
+  assert.equal(internal.remaining, 1)
+  await call('o', other, 403)
+  delete process.env.CLOUD_AI_ENABLED
+  await call('o', personal, 403)
+})
 
 async function creditAdmin(db, account) {
   await db.execute(
@@ -567,6 +865,144 @@ test('shared credits cannot be overspent while a response is outstanding, and ex
   assert.equal((await balance()).poolMilli, 6000000 - max)
 })
 
+test('provider timeout includes time already spent in the handler and immediately releases credits', async (t) => {
+  const { db, access, request, balance, max, run } = await customerRelay(t)
+  const now = Date.now()
+  t.mock.method(Date, 'now', () => now)
+  const timer = t.mock.method(AbortSignal, 'timeout', () =>
+    AbortSignal.abort(new DOMException('Timed out', 'TimeoutError')),
+  )
+  access.startedAt = now - 7000
+  let held
+  await assert.rejects(
+    run(async (_, { signal }) => {
+      held = (await balance()).heldMilli
+      signal.throwIfAborted()
+    }),
+    { code: 'DEPENDENCY_UNAVAILABLE' },
+  )
+  assert.equal(timer.mock.calls[0].arguments[0], 38000)
+  assert.equal(held, max)
+  assert.equal((await balance()).availableMilli, 200000)
+  assert.equal((await db.execute('SELECT status FROM cloud_request')).rows[0].status, 'failed')
+  access.startedAt = now - 45000
+  await assert.rejects(run(undefined, { ...request, requestId: randomUUID() }), {
+    code: 'DEPENDENCY_UNAVAILABLE',
+  })
+  assert.equal((await db.execute('SELECT * FROM cloud_request')).rows.length, 1)
+})
+
+test('an interrupted Chamber delivery releases both funding sources once and keeps the receipt', async (t) => {
+  const { db, balance, response, run, max, request } = await customerRelay(t, true, null)
+  let now = Date.now()
+  t.mock.method(Date, 'now', () => now)
+  await setCloudMemberCap(db, 'f', 'o', { userId: 'm', capMilli: max })
+  await db.execute({
+    sql: "INSERT INTO cloud_credit_grant VALUES ('pack','f','topup',1500,?,?,NULL)",
+    args: [now - 1, now + day],
+  })
+  // Simulate a crash after archiving the provider receipt but before either final write.
+  await db.execute(
+    "CREATE TRIGGER interrupted BEFORE UPDATE OF status ON cloud_request BEGIN SELECT RAISE(ABORT,'interrupted'); END",
+  )
+  await assert.rejects(
+    run(() => response()),
+    /interrupted/,
+  )
+  await db.execute('DROP TRIGGER interrupted')
+  now += 119999
+  assert.equal((await balance()).heldMilli, max)
+  assert.equal((await balance()).availableMilli, 0)
+  now++
+  await db.execute(
+    "CREATE TRIGGER blocked BEFORE UPDATE ON cloud_credit_use BEGIN SELECT RAISE(ABORT,'blocked'); END",
+  )
+  await assert.rejects(balance(), /blocked/)
+  assert.equal((await db.execute('SELECT status FROM cloud_request')).rows[0].status, 'reserved')
+  await db.execute('DROP TRIGGER blocked')
+  const report = await cloudAiReport(db, 1, { account: 'f', actor: 'm' })
+  assert.equal(report.failed, 1)
+  assert.equal(report.heldMilli, 0)
+  assert.equal(report.balance.pool.topUpMilli, 1500)
+  assert.equal(report.balance.member.availableMilli, max)
+  assert.ok(report.cost > 0)
+  const uses = (await db.execute('SELECT charged_milli,settled_at FROM cloud_credit_use')).rows
+  assert.equal(uses.length, 2)
+  assert.ok(uses.every((row) => row.charged_milli === 0 && row.settled_at === now))
+  await assert.rejects(run(), conflict)
+  assert.equal(
+    await settleCloudCredits(db, 'f', request.requestId, [{ input: 500, output: 20 }]),
+    0,
+  )
+  assert.equal((await balance()).poolMilli, 6001500)
+})
+
+test('expired top-up recovery restores the Chamber member cap without extending the pack', async (t) => {
+  // Separate server invocations need independent connections to the same database.
+  const file = fileDatabase(t, 'cloud-recovery-')
+  const { db, balance, run, max } = await customerRelay(t, true, null, file.url)
+  let now = Date.now()
+  t.mock.method(Date, 'now', () => now)
+  await setCloudMemberCap(db, 'f', 'o', { userId: 'm', capMilli: max })
+  await db.execute({
+    sql: "INSERT INTO cloud_credit_grant VALUES ('expiring','f','topup',?,?,?,NULL)",
+    args: [max, now - 1, now + 60000],
+  })
+  await db.execute(
+    "CREATE TRIGGER interrupted BEFORE UPDATE OF status ON cloud_request BEGIN SELECT RAISE(ABORT,'interrupted'); END",
+  )
+  await assert.rejects(
+    run(() => new Response(null, { status: 503 })),
+    /interrupted/,
+  )
+  await db.execute('DROP TRIGGER interrupted')
+  now += 120000
+  const [first, second] = await Promise.all([balance(), cloudBalance(file.open(), 'f', 'm')])
+  for (const result of [first, second]) {
+    assert.equal(result.availableMilli, max)
+    assert.equal(result.topUpMilli, 0)
+    assert.equal(result.poolMilli, 6000000)
+  }
+  assert.equal((await cloudAiReport(db, 1)).failed, 1)
+})
+
+test('a new reservation recovers a stale request without releasing a fresh or completed hold', async (t) => {
+  const { db, request, run, response, balance, max } = await customerRelay(t, false, null)
+  let now = Date.now()
+  t.mock.method(Date, 'now', () => now)
+  const next = () => ({ ...request, requestId: randomUUID() })
+  await run(() => response(null), next())
+  await run(() => response(), next())
+  await db.execute(
+    "CREATE TRIGGER interrupted BEFORE UPDATE OF status ON cloud_request BEGIN SELECT RAISE(ABORT,'interrupted'); END",
+  )
+  await assert.rejects(
+    run(() => {
+      throw new Error('stopped')
+    }),
+    /interrupted/,
+  )
+  now += 90000
+  await assert.rejects(
+    run(() => {
+      throw new Error('stopped')
+    }, next()),
+    /interrupted/,
+  )
+  await db.execute('DROP TRIGGER interrupted')
+  now += 31000
+  const remaining = 200000 - 2000 - 2 * max
+  await reserveCloudCredits(db, 'a', 'o', 'next', remaining)
+  const report = await cloudAiReport(db, 1)
+  assert.equal(report.completed, 2)
+  assert.equal(report.failed, 1)
+  assert.equal(report.chargedMilli, 2000)
+  assert.equal(report.heldMilli, 2 * max)
+  assert.equal((await balance()).availableMilli, 0)
+  assert.equal((await balance()).heldMilli, remaining + 2 * max)
+  await assert.rejects(run(), conflict)
+})
+
 test('provider and validation failures release holds, preserving billable provider evidence', async (t) => {
   const { db, request, response, balance, run } = await customerRelay(t, true)
   for (const send of [
@@ -626,8 +1062,8 @@ test('failure to archive rolls back reservation or settlement, never billing und
     0,
   )
 })
-async function fixture(t) {
-  const db = createClient({ url: 'file::memory:' })
+async function fixture(t, url = 'file::memory:') {
+  const db = createClient({ url })
   t.after(() => db.close())
   await migrate(drizzle(db), { migrationsFolder: './drizzle' })
   await db.batch(

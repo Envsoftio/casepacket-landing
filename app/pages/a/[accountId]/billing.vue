@@ -194,6 +194,7 @@ async function checkout(
       method: 'POST',
       body: {
         action,
+        checkoutMode: data.value?.checkoutMode,
         change: action === 'change' ? preview.value : undefined,
         topUp: topUp === 'pending' || undefined,
         packCredits: pack?.credits,
@@ -287,6 +288,12 @@ onMounted(() => {
         <span class="sr-only">Loading plans and billing</span>
       </div>
       <template v-else-if="data">
+        <p v-if="data.checkoutMode === 'test'" class="portal-notice customer-message" role="status">
+          Razorpay test mode. Use test payment details only. No money will be collected.
+        </p>
+        <p v-if="data.checkoutEnabled && !data.canPurchase" class="portal-notice customer-message">
+          New payments are paused. You can still check the status of existing payments.
+        </p>
         <p v-if="problem" class="portal-error customer-message" role="alert">{{ problem }}</p>
         <p v-if="notice" class="portal-notice customer-message" role="status">{{ notice }}</p>
         <section
@@ -452,9 +459,7 @@ onMounted(() => {
                   time-style="short"
                 />
                 IST. Full monthly allowance
-                {{
-                  (line.credits * (data.pooledCredits ? line.seats : 1)).toLocaleString('en-IN')
-                }}
+                {{ (line.credits * (data.pooledCredits ? line.seats : 1)).toLocaleString('en-IN') }}
                 credits.
               </p>
               <p v-if="index === change.lines.length - 1">
@@ -464,12 +469,13 @@ onMounted(() => {
             </div>
             <div v-if="data.checkoutEnabled" class="customer-form-actions">
               <button
+                v-if="data.canPurchase"
                 type="button"
                 class="ui-button ui-button--primary"
                 :disabled="busy"
                 @click="checkout(openChange ? 'resume' : 'change')"
               >
-                Continue to test payment
+                Continue to payment
               </button>
               <button
                 v-if="openChange"
@@ -499,7 +505,7 @@ onMounted(() => {
         >
           <h2 id="top-up-heading" class="title-3">Cloud AI credit top-ups</h2>
           <p v-if="data.lastTopUp?.expiresAt" class="body-6">
-            Last test payment · {{ licencePrice(data.lastTopUp.total) }} for
+            Last payment · {{ licencePrice(data.lastTopUp.total) }} for
             {{ data.lastTopUp.credits.toLocaleString('en-IN') }} credits. Expiry
             <NuxtTime
               time-zone="Asia/Kolkata"
@@ -534,7 +540,7 @@ onMounted(() => {
                 :disabled="busy"
                 @click="checkout('resume', undefined, 'pending')"
               >
-                Continue test payment
+                Continue payment
               </button>
               <button
                 class="ui-button ui-button--secondary"
@@ -548,7 +554,7 @@ onMounted(() => {
           </template>
           <template v-else-if="data.topUpPacks.length">
             <p class="customer-muted body-6">
-              One-time test payment through Razorpay. Prices include GST.
+              One-time payment through Razorpay. Prices include GST.
             </p>
             <div class="customer-form-actions">
               <button
@@ -584,7 +590,7 @@ onMounted(() => {
                     class="customer-status ui-badge caption-3"
                     :class="payment.status === 'pending' ? 'status-pending' : 'status-positive'"
                     >{{
-                      payment.status === 'pending' ? 'Payment pending' : 'Test payment received'
+                      payment.status === 'pending' ? 'Payment pending' : 'Payment received'
                     }}</span
                   >
                 </header>
@@ -622,13 +628,14 @@ onMounted(() => {
                     class="customer-form-actions"
                   >
                     <button
+                      v-if="data.canPurchase"
                       type="button"
                       class="ui-button ui-button--primary"
                       :disabled="busy"
                       :aria-busy="busy"
                       @click="checkout('resume')"
                     >
-                      Continue test payment
+                      Continue payment
                     </button>
                     <button
                       type="button"
@@ -690,7 +697,7 @@ onMounted(() => {
             <h2 id="available-plans" class="title-3">
               <Layers :size="20" aria-hidden="true" />Available plans
             </h2>
-            <p v-if="data.checkoutEnabled && data.plans.length" class="body-6">
+            <p v-if="data.canPurchase && data.plans.length" class="body-6">
               Pay once for the term you choose. Access ends automatically.
             </p>
           </div>
@@ -888,13 +895,13 @@ onMounted(() => {
                   :disabled="busy || !validQuantity(plan)"
                   :aria-busy="busy"
                 >
-                  Continue to test checkout
+                  Continue to Razorpay
                 </button>
               </form>
             </li>
           </ul>
-          <p v-if="data.checkoutEnabled && data.plans.length" class="billing-availability body-6">
-            Razorpay test mode. Use test payment details.
+          <p v-if="data.canPurchase && data.plans.length" class="billing-availability body-6">
+            One-time payment for the selected term. No automatic renewal.
           </p>
           <NuxtLink
             v-if="!data.checkoutEnabled"

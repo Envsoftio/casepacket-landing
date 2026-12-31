@@ -144,15 +144,16 @@ function checkedAnswer(input: ReturnType<typeof checkedInput>, answer: unknown) 
 
 export type CloudAiAccess = {
   customer?: boolean
+  startedAt?: number
   account: string
   actor: string
   matter: string
   model: string
   terms: string
-  cap: number
+  cap: number | null
   permitSecret: string
   apiKey: string
-  until: number
+  until: number | null
 }
 
 export async function runCloudAi(
@@ -161,6 +162,9 @@ export async function runCloudAi(
   body: RecordData,
   send: typeof fetch = fetch,
 ) {
+  // Count authentication and reservation time against the provider budget.
+  // Leave 15 seconds of Netlify's 60-second window for saving or releasing credits.
+  const deadline = (access.startedAt ?? Date.now()) + 45_000
   const { account, actor, matter, model, terms, cap, permitSecret, apiKey, until } = access
   if (
     body.accountId !== account ||
@@ -170,10 +174,9 @@ export async function runCloudAi(
     !/^[a-f0-9]{64}$/.test(matter) ||
     !['glm5.3-flash', 'deepseekv4.1-flash-1017'].includes(model) ||
     !validString(terms, 1000) ||
-    !Number.isSafeInteger(cap) ||
-    cap < 1 ||
-    !Number.isSafeInteger(until) ||
-    Date.now() >= until ||
+    (!access.customer && (cap === null || until === null)) ||
+    (cap !== null && (!Number.isSafeInteger(cap) || cap < 1)) ||
+    (until !== null && (!Number.isSafeInteger(until) || Date.now() >= until)) ||
     !permitSecret ||
     !apiKey
   )
@@ -193,11 +196,15 @@ export async function runCloudAi(
   ]
   const permit = createHmac('sha256', permitSecret).update(JSON.stringify(scope)).digest('hex')
   if (body.action === 'policy') {
-    const used = await db.execute({
-      sql: 'SELECT COUNT(*) AS n FROM cloud_request WHERE account_id=?',
-      args: [account],
-    })
-    const policy = { permit, model, terms, remaining: Math.max(0, cap - Number(used.rows[0]?.n)) }
+    let remaining = null
+    if (cap !== null) {
+      const used = await db.execute({
+        sql: 'SELECT COUNT(*) AS n FROM cloud_request WHERE account_id=?',
+        args: [account],
+      })
+      remaining = Math.max(0, cap - Number(used.rows[0]?.n))
+    }
+    const policy = { permit, model, terms, remaining }
     if (!customer) return policy
     const balance = await cloudBalance(db, account, actor)
     if (!balance.kind) applicationFailure(403)
@@ -240,12 +247,13 @@ export async function runCloudAi(
   }
   const sent = JSON.stringify(payload)
   // Archive IDs are global. Customer idempotency keys belong to the account.
+  if (Date.now() >= deadline) applicationFailure(503)
   const archiveId = customer ? randomUUID() : id
   await runLicenceWrite(db, async (tx) => {
-    if (Date.now() >= until) applicationFailure(403)
+    if (until !== null && Date.now() >= until) applicationFailure(403)
     if (customer) await reserveCloudCredits(tx, account, actor, id, maximumMilli)
     const inserted = await tx.execute({
-      sql: "INSERT OR IGNORE INTO cloud_request (id,account_id,actor_id,matter_ref,feature,created_ms,status,submitted) SELECT ?,?,?,?,?,?,'reserved',? WHERE (SELECT COUNT(*) FROM cloud_request WHERE account_id=?)<?",
+      sql: "INSERT OR IGNORE INTO cloud_request (id,account_id,actor_id,matter_ref,feature,created_ms,status,submitted) SELECT ?,?,?,?,?,?,'reserved',? WHERE ? IS NULL OR (SELECT COUNT(*) FROM cloud_request WHERE account_id=?)<?",
       args: [
         archiveId,
         account,
@@ -254,6 +262,7 @@ export async function runCloudAi(
         input.kind,
         Date.now(),
         JSON.stringify({ input, scope, ...(customer ? { requestId: id, maximumMilli } : {}) }),
+        cap,
         account,
         cap,
       ],
@@ -267,10 +276,11 @@ export async function runCloudAi(
   })
   try {
     const started = Date.now()
+    if (started >= deadline) applicationFailure(503)
     const response = await send('https://api.sarvam.ai/v2/chat/completions', {
       method: 'POST',
       redirect: 'error',
-      signal: AbortSignal.timeout(100000),
+      signal: AbortSignal.timeout(deadline - started),
       headers: { 'Content-Type': 'application/json', 'api-subscription-key': apiKey },
       body: sent,
     })
@@ -416,6 +426,8 @@ export async function cloudAiReport(db: Client, page: number, filters: ReportFil
   const size = 25
   const now = Date.now()
   const { account, actor, days, status, model } = filters
+  // A balance check can recover interrupted requests. Read totals afterwards.
+  const balance = account ? await reportBalance(db, account, actor, now) : null
   const args = [
     days ? now - days * 86400000 : 0,
     account ?? null,
@@ -468,7 +480,7 @@ export async function cloudAiReport(db: Client, page: number, filters: ReportFil
   return {
     requests: Number(totals.requests),
     at: now,
-    balance: account ? await reportBalance(db, account, actor, now) : null,
+    balance,
     completed: Number(totals.completed),
     failed: Number(totals.failed),
     chargedMilli: Number(totals.charged ?? 0),

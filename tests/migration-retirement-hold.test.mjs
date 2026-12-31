@@ -74,6 +74,96 @@ test('migration command holds pending OAuth retirement and permits only a dispos
   assert.deepEqual(await history(), journalAfter)
 })
 
+test('Cloud AI upgrade previews pending changes and preserves existing portal purchases', async (t) => {
+  const { directory, url, open } = fileDatabase(t, 'cloud-upgrade-')
+  const staged = join(directory, 'before-cloud')
+  await cp(join(project, 'drizzle'), staged, { recursive: true })
+  const journalPath = join(staged, 'meta', '_journal.json')
+  const journal = JSON.parse(await readFile(journalPath, 'utf8'))
+  const pending = journal.entries.filter(({ idx }) => idx >= 68)
+  journal.entries = journal.entries.filter(({ idx }) => idx < 68)
+  await writeFile(journalPath, JSON.stringify(journal))
+
+  const db = open()
+  await migrate(drizzle(db), { migrationsFolder: staged })
+  await db.batch(
+    [
+      "INSERT INTO user(id,email,name) VALUES ('owner','owner@example.test','Owner')",
+      "INSERT INTO customer_account(id,name,account_type,personal_owner_user_id,created_at) VALUES ('a','Test','personal','owner',1)",
+      "INSERT INTO account_membership(account_id,user_id,role,created_at) VALUES ('a','owner','owner',1)",
+      "INSERT INTO licence_plan(id,name,description,account_type,monthly_device_price,status,created_at) VALUES ('old','Original','Test','personal',39900,'published',1)",
+      `INSERT INTO licence_purchase(id,account_id,buyer_id,plan_id,plan_revision,plan_name,
+      unit_price,total_amount,quantity,status,payment_id,created_at,expires_at,paid_from,paid_through)
+      VALUES ('p','a','owner','old',1,'Original',39900,39900,1,'paid','payment',1,2,2,1000)`,
+    ],
+    'write',
+  )
+
+  const history = async () =>
+    (await db.execute('SELECT hash,created_at FROM __drizzle_migrations ORDER BY created_at')).rows
+  const before = await history()
+  const preview = runMigration(url, ['--check'])
+  assert.equal(preview.status, 0, preview.stderr)
+  assert.deepEqual(preview.stdout.trim().split(/\r?\n/), [
+    'Pending migrations: ' + pending.length,
+    ...pending.map((entry) => entry.tag),
+  ])
+  assert.notEqual(runMigration(url, ['--check', flag]).status, 0)
+  assert.deepEqual(await history(), before)
+  assert.equal(
+    (await db.execute("SELECT name FROM sqlite_master WHERE name='cloud_request'")).rows.length,
+    0,
+  )
+
+  const upgrade = runMigration(url)
+  assert.equal(upgrade.status, 0, upgrade.stderr)
+  const after = await history()
+  assert.deepEqual(after.slice(0, before.length), before)
+  assert.deepEqual(
+    after.slice(before.length).map((row) => Number(row.created_at)),
+    pending.map((entry) => entry.when),
+  )
+  const { rows } =
+    await db.execute(`SELECT p.status,p.payment_id,p.total_amount,p.paid_through,p.cloud_pass,
+    p.monthly_cloud_credits,l.cloud_pass AS plan_pass,l.monthly_device_price,m.cloud_cap_milli
+    FROM licence_purchase p JOIN licence_plan l ON p.plan_id=l.id
+    JOIN account_membership m ON m.account_id=p.account_id AND m.user_id=p.buyer_id WHERE p.id='p'`)
+  assert.deepEqual(rows, [
+    {
+      status: 'paid',
+      payment_id: 'payment',
+      total_amount: 39900,
+      paid_through: 1000,
+      cloud_pass: null,
+      monthly_cloud_credits: 0,
+      plan_pass: null,
+      monthly_device_price: 39900,
+      cloud_cap_milli: null,
+    },
+  ])
+  for (const table of [
+    'cloud_request',
+    'cloud_call',
+    'cloud_credit_grant',
+    'cloud_credit_use',
+    'cloud_credit_purchase',
+    'licence_adjustment',
+    'cloud_credit_adjustment',
+  ]) {
+    assert.equal((await db.execute('SELECT COUNT(*) AS n FROM ' + table)).rows[0].n, 0)
+  }
+  await db.execute(
+    "INSERT INTO cloud_request(id,account_id,actor_id,matter_ref,feature,created_ms,status,submitted) VALUES ('sample','a','owner','fixture','summary',1,'reserved','{}')",
+  )
+  const repeated = runMigration(url)
+  assert.equal(repeated.status, 0, repeated.stderr)
+  assert.deepEqual(await history(), after)
+  assert.equal((await db.execute('SELECT id FROM cloud_request')).rows[0].id, 'sample')
+  assert.equal(runMigration(url, ['--check']).stdout.trim(), 'Pending migrations: 0')
+  assert.deepEqual((await db.execute('PRAGMA foreign_key_check')).rows, [])
+  assert.equal((await db.execute('PRAGMA integrity_check')).rows[0].integrity_check, 'ok')
+})
+
 test('portal consolidation preserves live state and refuses to discard retired billing rows', async (t) => {
   const { directory, open } = fileDatabase(t, 'portal-consolidation-')
   const migrationsFolder = join(project, 'drizzle')

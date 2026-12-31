@@ -237,7 +237,8 @@ const rates = computed<[string, number, number][]>(() => {
     </template>
     <p>
       Each signup’s original workspace counts once per outcome. A qualified trial has a reported
-      bundle save during a trial hour. Missing reports leave gaps. Payments use test checkout.
+      bundle save during a trial hour. Missing reports leave gaps.
+      <span v-if="report.checkoutMode === 'test'">Payments use test checkout.</span>
     </p>
     <a
       v-if="!conversion"

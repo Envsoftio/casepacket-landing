@@ -1,6 +1,6 @@
 # Razorpay readiness
 
-Checkout stays in test mode. Staff grant pilot access from the portal.
+Live checkout is supported and remains off by default. [Portal setup](portal-setup.md#licence-catalogue-and-razorpay-checkout) covers both modes. Staff can still grant pilot access from the portal.
 
 ## Website review
 
@@ -33,7 +33,7 @@ Razorpay lists About Us, Contact Us, pricing, terms, privacy and cancellation/re
 1. Fill in the drafts, approve and publish the pages, then submit the website for live-mode review. Prepare a sample invoice and provide a dedicated test account for the sign-in flow if Razorpay requests one.
 2. Rehearse on an isolated HTTPS staging portal and disposable database with `rzp_test_` keys. Register the test webhook at `https://<staging-host>/api/webhooks/razorpay` with its own `RAZORPAY_WEBHOOK_SECRET`. Subscribe to `payment_link.paid`. Pay a synthetic order, confirm one term and a v4 desktop grant, replay the webhook, reject an invalid signature and test a payment overlapping a staff grant. Exercise cancelled and expired links through payment status reconciliation. [Payment Link webhook events](https://razorpay.com/docs/webhooks/payment-links/)
 3. After approval, generate the live API key pair and configure `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` in the production secret store. Register `https://casepacket.legal/api/webhooks/razorpay` in live mode with a distinct `RAZORPAY_WEBHOOK_SECRET`, subscribing to `payment_link.paid`. The handler checks the raw-body signature and verifies captured payment against Razorpay. Additional events need their own handlers before they can change access. [Razorpay API keys](https://razorpay.com/docs/payments/dashboard/account-settings/api-keys/)
-4. In the later activation change, replace the `rzp_test_` check in `server/utils/razorpay-payment-links.ts` with explicit deployment-mode handling. Accept `rzp_live_` only when the production live-payment switch is enabled, and update the test-mode billing copy accordingly. Verify live and test credentials, webhooks and pending links are isolated. Keep a way to disable new checkout while continuing to reconcile outstanding payments.
+4. Use the production-only `RAZORPAY_MODE=live` configuration with checkout paused until activation. Verify the portal origin, mode, webhook and database isolation. Set `RAZORPAY_CHECKOUT_PAUSED=false` only for authorised collection. Verify a real payment separately before broad rollout. To pause again, keep webhook credentials in place and set the pause flag to `true`.
 
 ## Decisions before activation
 

@@ -13,7 +13,7 @@ const retirementMigrationIndexes = [39, 42, 45]
 const disposableFlag = '--allow-disposable-oauth-retirement'
 const options = process.argv.slice(2)
 
-async function confirmRetirementAlreadyApplied(db) {
+async function checkMigrationHistory(db, preview) {
   const journal = JSON.parse(readFileSync(join(migrationsFolder, 'meta/_journal.json'), 'utf8'))
   const migrations = readMigrationFiles({ migrationsFolder })
   const retirement = retirementMigrationIndexes.map((index) => {
@@ -25,7 +25,8 @@ async function confirmRetirementAlreadyApplied(db) {
     "SELECT name FROM sqlite_master WHERE type = 'table' AND name = '__drizzle_migrations'",
   )
   const applied = rows.length
-    ? (await db.execute('SELECT hash, created_at FROM __drizzle_migrations')).rows
+    ? (await db.execute('SELECT hash, created_at FROM __drizzle_migrations ORDER BY created_at'))
+        .rows
     : []
   if (
     retirement.some(
@@ -35,10 +36,21 @@ async function confirmRetirementAlreadyApplied(db) {
   ) {
     throw new Error('Desktop OAuth retirement is on hold. No migrations were applied.')
   }
+  if (preview) {
+    // Drizzle advances from the last timestamp. A gap could silently skip an upgrade.
+    if (applied.some((row, i) => Number(row.created_at) !== migrations[i]?.folderMillis))
+      throw new Error(
+        'Migration history differs from the local journal. Check the target and release.',
+      )
+    const pending = journal.entries.slice(applied.length)
+    console.log(`Pending migrations: ${pending.length}`)
+    for (const entry of pending) console.log(entry.tag)
+  }
 }
 
 async function main() {
-  if (options.length && (options.length !== 1 || options[0] !== disposableFlag)) {
+  const preview = options.includes('--check')
+  if (options.length > 1 || (options.length && !preview && options[0] !== disposableFlag)) {
     throw new Error('Unknown database migration option.')
   }
   const disposable = options.includes(disposableFlag)
@@ -61,7 +73,8 @@ async function main() {
   if (!url) throw new Error('Set TURSO_DATABASE_URL before migrating.')
   const db = createClient({ url, authToken: process.env.TURSO_AUTH_TOKEN })
   try {
-    if (!disposable) await confirmRetirementAlreadyApplied(db)
+    if (!disposable) await checkMigrationHistory(db, preview)
+    if (preview) return
     await migrate(drizzle(db), { migrationsFolder })
     console.log('Database migrations applied.')
   } finally {

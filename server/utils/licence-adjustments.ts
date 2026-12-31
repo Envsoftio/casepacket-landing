@@ -11,6 +11,7 @@ import { applicationFailure } from './application-error.ts'
 import { paidPeriod } from './cloud-credits.ts'
 import { currentLicenceTerm } from './licence-terms.ts'
 import { runLicenceWrite } from './licence-write.ts'
+import { minimumLinkWindow, paymentReference } from './razorpay-payment-links.ts'
 
 type Reader = Pick<Client, 'execute'>
 const upgrades: Partial<Record<CloudPass, CloudPass[]>> = {
@@ -169,7 +170,8 @@ export async function reserveAdjustment(
     const now = Date.now()
     if (quote.at > now || now - quote.at > 5 * 60_000) applicationFailure(409)
     const fresh = await quoteAdjustment(tx, account, quote, quote.at)
-    if (!isDeepStrictEqual(fresh, quote) || fresh.expiresAt <= now + 15000) applicationFailure(409)
+    if (!isDeepStrictEqual(fresh, quote) || fresh.expiresAt <= now + minimumLinkWindow)
+      applicationFailure(409)
     const {
       rows: [row],
     } = await tx.execute({
@@ -179,7 +181,7 @@ export async function reserveAdjustment(
         AND NOT EXISTS (SELECT 1 FROM licence_purchase WHERE account_id=? AND status='pending')
         ON CONFLICT DO NOTHING RETURNING *`,
       args: [
-        randomUUID(),
+        paymentReference(),
         JSON.stringify(fresh),
         fresh.total,
         now,

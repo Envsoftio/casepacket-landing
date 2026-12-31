@@ -4,18 +4,21 @@ import { applicationFailure, applicationRoute } from '../../utils/application-er
 import { readJsonBytes } from '../../utils/json-request'
 import { runCloudAi } from '../../utils/cloud-ai'
 
+const privacyNotice =
+  'Sarvam processes your selected content in India with zero data retention enabled and model training disabled. ' +
+  'Processed input may remain cached in memory or on disk for up to about two weeks. ' +
+  'Sarvam keeps operational logs without content for up to 15 days and billing metadata while the account is active and as required by law. ' +
+  'CasePacket retains your queries and AI responses for internal review and service improvement.'
+
 export default applicationRoute('/api/desktop/cloud-ai', async (event) => {
+  const startedAt = Date.now()
   setHeader(event, 'Cache-Control', 'private, no-store')
   const env = process.env
+  const customer = env.CLOUD_AI_ENABLED === 'customer-v1'
   if (
-    (env.CLOUD_AI_ENABLED !== 'internal-v1' && env.CLOUD_AI_ENABLED !== 'customer-v1') ||
-    !env.CLOUD_AI_ACCOUNT ||
-    !env.CLOUD_AI_ACTOR ||
-    !env.CLOUD_AI_MATTER ||
+    (!customer && env.CLOUD_AI_ENABLED !== 'internal-v1') ||
     !env.BETTER_AUTH_SECRET ||
-    !env.CLOUD_AI_MODEL ||
-    !env.CLOUD_AI_TERMS ||
-    !env.CLOUD_AI_SARVAM_KEY
+    !env.CLOUD_AI_SARVAM_KEY?.trim()
   )
     applicationFailure(403)
   const authorization = getHeader(event, 'authorization')
@@ -24,15 +27,10 @@ export default applicationRoute('/api/desktop/cloud-ai', async (event) => {
   if (
     !('email_verified' in profile) ||
     profile.email_verified !== true ||
-    profile.sub !== env.CLOUD_AI_ACTOR
+    typeof profile.sub !== 'string' ||
+    !profile.sub.trim()
   )
     applicationFailure(403)
-  const account = env.CLOUD_AI_ACCOUNT
-  const member = await client.execute({
-    sql: 'SELECT 1 FROM account_membership WHERE account_id=? AND user_id=?',
-    args: [account, profile.sub],
-  })
-  if (!member.rows.length) applicationFailure(403)
   const bytes = await readJsonBytes(event, 100000)
   let body
   try {
@@ -41,19 +39,45 @@ export default applicationRoute('/api/desktop/cloud-ai', async (event) => {
     applicationFailure(400)
   }
   if (!body || typeof body !== 'object' || Array.isArray(body)) applicationFailure(422)
+  const { accountId, matterRef } = body
+  if (
+    typeof accountId !== 'string' ||
+    !accountId.trim() ||
+    accountId.length > 128 ||
+    typeof matterRef !== 'string' ||
+    !/^[a-f0-9]{64}$/.test(matterRef)
+  )
+    applicationFailure(403)
+
+  // Customer membership and entitlement are checked by cloudBalance on preview
+  // and again inside the credit reservation transaction before dispatch.
+  if (!customer) {
+    if (
+      profile.sub !== env.CLOUD_AI_ACTOR ||
+      accountId !== env.CLOUD_AI_ACCOUNT ||
+      matterRef !== env.CLOUD_AI_MATTER
+    )
+      applicationFailure(403)
+    const member = await client.execute({
+      sql: 'SELECT 1 FROM account_membership WHERE account_id=? AND user_id=?',
+      args: [accountId, profile.sub],
+    })
+    if (!member.rows.length) applicationFailure(403)
+  }
   return runCloudAi(
     client,
     {
-      customer: env.CLOUD_AI_ENABLED === 'customer-v1',
+      customer,
+      startedAt,
       actor: profile.sub,
-      account,
-      matter: env.CLOUD_AI_MATTER,
-      model: env.CLOUD_AI_MODEL,
-      terms: env.CLOUD_AI_TERMS,
-      cap: Number(env.CLOUD_AI_MAX_CALLS),
+      account: accountId,
+      matter: matterRef,
+      model: env.CLOUD_AI_MODEL || 'glm5.3-flash',
+      terms: privacyNotice,
+      cap: customer ? null : Number(env.CLOUD_AI_MAX_CALLS),
       permitSecret: env.BETTER_AUTH_SECRET,
       apiKey: env.CLOUD_AI_SARVAM_KEY,
-      until: Number(env.CLOUD_AI_UNTIL_MS),
+      until: customer ? null : Number(env.CLOUD_AI_UNTIL_MS),
     },
     body,
   )
