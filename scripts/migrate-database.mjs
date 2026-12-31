@@ -36,20 +36,58 @@ async function checkMigrationHistory(db, preview) {
   ) {
     throw new Error('Desktop OAuth retirement is on hold. No migrations were applied.')
   }
+  // Drizzle advances from the last timestamp. Recheck for gaps on apply too.
+  if (applied.some((row, i) => Number(row.created_at) !== migrations[i]?.folderMillis))
+    throw new Error(
+      'Migration history differs from the local journal. Check the target and release.',
+    )
   if (preview) {
-    // Drizzle advances from the last timestamp. A gap could silently skip an upgrade.
-    if (applied.some((row, i) => Number(row.created_at) !== migrations[i]?.folderMillis))
-      throw new Error(
-        'Migration history differs from the local journal. Check the target and release.',
-      )
     const pending = journal.entries.slice(applied.length)
     console.log(`Pending migrations: ${pending.length}`)
     for (const entry of pending) console.log(entry.tag)
   }
 }
 
+// Review the purchase snapshot, including staff edits of a paid term. Never
+// infer an entitlement from a mutable catalogue entry or an amount paid.
+async function reviewCloudCredits(db) {
+  const columns = (await db.execute('PRAGMA table_info(licence_purchase)')).rows
+  const hasCredits = columns.some((column) => column.name === 'monthly_cloud_credits')
+  const assigned = hasCredits ? 'p.cloud_pass IS NOT NULL OR p.monthly_cloud_credits <> 0' : '0'
+  const { rows } = await db.execute({
+    sql: `WITH RECURSIVE history(id,account_id,purchase_id) AS (
+      SELECT id,account_id,purchase_id FROM licence_term WHERE supersedes_id IS NULL
+      UNION ALL
+      SELECT t.id,t.account_id,h.purchase_id FROM licence_term t
+        JOIN history h ON h.id=t.supersedes_id AND h.account_id=t.account_id
+    ), review AS (
+      SELECT CASE WHEN t.starts_at>?1 THEN 'scheduled' ELSE 'active' END AS timing,
+        CASE WHEN h.purchase_id IS NULL AND t.source='staff_grant' THEN 'staff_grant'
+          WHEN p.id IS NULL OR p.status<>'paid' OR p.paid_from IS NULL OR p.paid_through IS NULL
+            OR p.paid_from>MAX(t.starts_at,?1) OR p.paid_through<=MAX(t.starts_at,?1)
+            THEN 'check_record'
+          WHEN ${assigned} THEN 'already_configured'
+          ELSE 'review_paid' END AS category,
+        a.account_type,p.plan_id,p.plan_revision,p.unit_price AS unit_paise,
+        CASE WHEN a.account_type='personal' THEN 1 ELSE MIN(t.seat_quantity,p.quantity) END AS units
+      FROM licence_term t JOIN history h ON h.id=t.id
+      JOIN customer_account a ON a.id=t.account_id
+      LEFT JOIN licence_purchase p ON p.id=h.purchase_id AND p.account_id=t.account_id
+      WHERE t.revoked_at IS NULL AND t.ends_at>?1
+        AND NOT EXISTS (SELECT 1 FROM licence_term v WHERE v.supersedes_id=t.id)
+    ) SELECT timing,category,account_type,plan_id,plan_revision,unit_paise,COUNT(*) AS terms,
+      SUM(CASE WHEN category='review_paid' THEN units ELSE 0 END) AS review_units
+      FROM review GROUP BY timing,category,account_type,plan_id,plan_revision,unit_paise
+      ORDER BY timing,category,account_type,plan_id,plan_revision,unit_paise`,
+    args: [Date.now()],
+  })
+  console.log('Cloud AI licence review (read only)')
+  console.log(JSON.stringify(rows, null, 2))
+}
+
 async function main() {
-  const preview = options.includes('--check')
+  const review = options.includes('--check-cloud-credits')
+  const preview = review || options.includes('--check')
   if (options.length > 1 || (options.length && !preview && options[0] !== disposableFlag)) {
     throw new Error('Unknown database migration option.')
   }
@@ -74,6 +112,7 @@ async function main() {
   const db = createClient({ url, authToken: process.env.TURSO_AUTH_TOKEN })
   try {
     if (!disposable) await checkMigrationHistory(db, preview)
+    if (review) await reviewCloudCredits(db)
     if (preview) return
     await migrate(drizzle(db), { migrationsFolder })
     console.log('Database migrations applied.')

@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { createHmac } from 'node:crypto'
+import { createHmac, randomUUID } from 'node:crypto'
+import {
+  cloudAccountBalance,
+  cloudBalance,
+  adjustCloudCredits,
+} from '../server/utils/cloud-credits.ts'
+import { endOfAccess, verifiedPurchaseTerm } from '../server/utils/licence-terms.ts'
+import { cloudPasses } from '../shared/utils/prepaid-pricing.ts'
 import { cp, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import test from 'node:test'
@@ -101,6 +108,48 @@ test('Cloud AI upgrade previews pending changes and preserves existing portal pu
 
   const history = async () =>
     (await db.execute('SELECT hash,created_at FROM __drizzle_migrations ORDER BY created_at')).rows
+  const now = Date.now()
+  const start = now - 60000
+  const end = endOfAccess(start, 12)
+  await db.batch(
+    [
+      "INSERT INTO customer_account(id,name,account_type,created_at) VALUES ('f','Chamber','organisation',1),('s','Staff','organisation',1)",
+      "INSERT INTO staff_access(user_id,role,active,created_at) VALUES ('owner','super_admin',1,1)",
+      {
+        sql: `INSERT INTO licence_purchase(id,account_id,buyer_id,plan_id,plan_revision,plan_name,
+        unit_price,quantity,status,created_at,expires_at,paid_from,paid_through,access_months)
+        VALUES ('solo','a','owner','launch-solo',2,'Solo',49900,2,'paid',1,2,?1,?2,12),
+        ('firm','f','owner','launch-chamber',1,'Chamber',34900,3,'paid',1,2,?1,?2,12),
+        ('next','a','owner','launch-solo',2,'Solo',49900,2,'paid',1,2,?2,?3,1)`,
+        args: [start, end, endOfAccess(end, 1)],
+      },
+      ...['p', 'solo', 'firm', 'next'].map((id) => verifiedPurchaseTerm(id, start)),
+      {
+        sql: `INSERT INTO licence_term(id,account_id,seat_quantity,starts_at,ends_at,source,reference,reason,created_by_user_id,created_at,supersedes_id)
+        VALUES ('edited','f',4,?1,?2,'staff_grant','ref','edit','owner',1,'purchase:firm'),
+          ('manual','s',3,?1,?2,'staff_grant','ref','pilot','owner',1,NULL)`,
+        args: [start, end],
+      },
+    ],
+    'write',
+  )
+  const review = () => {
+    const result = runMigration(url, ['--check-cloud-credits'])
+    assert.equal(result.status, 0, result.stderr)
+    assert.doesNotMatch(result.stdout, /owner@example|payment_id|account_id/)
+    return JSON.parse(result.stdout.slice(result.stdout.indexOf('[')))
+  }
+  const original = review()
+  assert.deepEqual(
+    original.map((r) => [r.timing, r.category, r.account_type, r.terms, r.review_units]),
+    [
+      ['active', 'review_paid', 'organisation', 1, 3],
+      ['active', 'review_paid', 'personal', 1, 1],
+      ['active', 'staff_grant', 'organisation', 1, 0],
+      ['scheduled', 'review_paid', 'personal', 1, 1],
+    ],
+  )
+  assert.equal(original[1].unit_paise, 49900)
   const before = await history()
   const preview = runMigration(url, ['--check'])
   assert.equal(preview.status, 0, preview.stderr)
@@ -160,8 +209,49 @@ test('Cloud AI upgrade previews pending changes and preserves existing portal pu
   assert.deepEqual(await history(), after)
   assert.equal((await db.execute('SELECT id FROM cloud_request')).rows[0].id, 'sample')
   assert.equal(runMigration(url, ['--check']).stdout.trim(), 'Pending migrations: 0')
+  // Rehearse the two alternatives on different accounts. No gateway is involved.
+  assert.deepEqual(review(), original)
+  const personal = await cloudBalance(db, 'a', 'owner', now)
+  assert.equal(personal.kind, 'paid')
+  assert.equal(personal.availableMilli, 0)
+  const add = {
+    account: 'a',
+    action: 'add',
+    amountMilli: cloudPasses.solo.credits * 1000,
+    reason: 'Legacy allowance for this period',
+    operationId: randomUUID(),
+    poolMilli: 0,
+    resetsAt: personal.resetsAt,
+  }
+  await adjustCloudCredits(db, 'owner', add)
+  assert.equal((await cloudBalance(db, 'a', 'owner', now)).availableMilli, 1000000)
+  await assert.rejects(adjustCloudCredits(db, 'owner', add))
+  assert.equal((await cloudBalance(db, 'a', 'owner', personal.resetsAt)).availableMilli, 0)
+  assert.equal((await cloudAccountBalance(db, 's', true, now)).kind, null)
+
+  // Only this simulated, explicitly reviewed purchase gets a recurring pass.
+  await db.execute({
+    sql: 'UPDATE licence_purchase SET cloud_pass=?,monthly_cloud_credits=? WHERE id=? AND cloud_pass IS NULL AND monthly_cloud_credits=0',
+    args: ['chamber', cloudPasses.chamber.credits, 'firm'],
+  })
+  const firm = await cloudAccountBalance(db, 'f', true, now)
+  assert.equal(firm.includedMilli, 3000000)
+  assert.equal((await cloudAccountBalance(db, 'f', true, firm.resetsAt)).includedMilli, 3000000)
+  assert.equal((await cloudAccountBalance(db, 'f', true, end)).includedMilli, 0)
+  assert.equal(review().find((r) => r.plan_id === 'launch-chamber').category, 'already_configured')
+  assert.deepEqual(await history(), after)
+
   assert.deepEqual((await db.execute('PRAGMA foreign_key_check')).rows, [])
   assert.equal((await db.execute('PRAGMA integrity_check')).rows[0].integrity_check, 'ok')
+  await db.execute({
+    sql: 'DELETE FROM __drizzle_migrations WHERE created_at=?',
+    args: [pending[0].when],
+  })
+  for (const args of [['--check-cloud-credits'], []]) {
+    const blocked = runMigration(url, args)
+    assert.equal(blocked.status, 1)
+    assert.match(blocked.stderr, /history differs/)
+  }
 })
 
 test('portal consolidation preserves live state and refuses to discard retired billing rows', async (t) => {

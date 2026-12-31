@@ -159,6 +159,19 @@ export default defineNuxtConfig({
         )
         if (!assets) return
 
+        // Keep link previews within a short range request, after the hero preload.
+        const firstStylesheet = page.contents.indexOf('<link rel="stylesheet"')
+        if (firstStylesheet !== -1) {
+          const previews: string[] = []
+          const tail = page.contents
+            .slice(firstStylesheet)
+            .replace(/<meta (?:property="og:|name="twitter:)[^>]*>/g, (tag) => {
+              previews.push(tag)
+              return ''
+            })
+          page.contents = page.contents.slice(0, firstStylesheet) + previews.join('') + tail
+        }
+
         const stylesheets = page.contents.matchAll(
           /<link rel="stylesheet" href="(\/_nuxt\/[\w.-]+\.css)"[^>]*>/g,
         )

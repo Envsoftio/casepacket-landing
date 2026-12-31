@@ -286,6 +286,10 @@ for (const href of internalLinks) {
   }
 }
 const home = homepageHtml
+const previewPrefix = Buffer.from(home).subarray(0, 8192).toString()
+for (const [tag] of home.matchAll(/<meta (?:property="og:|name="twitter:)[^>]*>/g)) {
+  assert(previewPrefix.includes(tag), `Late homepage preview tag: ${tag}`)
+}
 const main = home.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1]
 assert(main)
 for (const { path } of settings.features) {

@@ -18,7 +18,27 @@ Use the existing portal database and the [server settings template](../.env.exam
 | 0071 | `licence_adjustment` |
 | 0072 | `cloud_credit_adjustment` |
 
-The upgrade leaves legacy purchases at zero included Cloud AI credits with no assigned pass. Do not infer a paid entitlement from a plan name. Configure [Razorpay checkout](#licence-catalogue-and-razorpay-checkout) separately.
+### Existing customers before checkout goes live
+
+Keep live checkout off. The portal uses the full migration sequence even while the payment gateway is deferred. Leave the live credentials unset and set `RAZORPAY_CHECKOUT_PAUSED=true` for this release. The schema upgrade preserves prices, dates, seats and payment records. Existing purchases start with no Cloud AI pass and zero included credits.
+
+When read access to the target is authorised, run `node scripts/migrate-database.mjs --check-cloud-credits` from the landing project with the same explicitly selected database as above. This read-only command lists pending migrations and groups active and scheduled licence terms by account type, original plan ID, revision and unit price in paise. It works before and after the Cloud AI upgrade. Repeat the review after migration, before assigning credits.
+
+| Review group | Action |
+| --- | --- |
+| `review_paid` | Verify the original purchase and plan revision. Count one allowance per personal account, regardless of devices. Chamber review units use the lower of purchased and current seats. Keep scheduled renewals separate until their start date. |
+| `staff_grant` | No linked purchase. Verify any offline payment separately. A standalone staff licence currently has no monthly Cloud AI allowance or adjustable paid balance. |
+| `already_configured` | The purchase already has a pass or credit amount. Skip it and investigate any inconsistent values. |
+| `check_record` | Check the original payment and term dates before assigning anything. |
+
+The report counts terms, not unique people. Expired, revoked and superseded terms are excluded. It follows revisions back to the original purchase. It does not prove that money was received or list orders without a term. Never infer a tier from price alone. An older Solo revision charged ₹499, the current Solo Plus price.
+
+- **Current period only.** In **Superadmin → Cloud AI**, select the account, check the existing balance and adjustment history, then use **Add credits** with a reason. For a Chamber, add the total to the pool once. The adjustment expires at the next reset. The review still shows the purchase as unconfigured because an adjustment leaves the purchased pass unchanged.
+- **Remaining paid months.** Review the original plan IDs and revisions against `shared/utils/prepaid-pricing.ts` before preparing a separate, audited assignment of `cloud_pass` and `monthly_cloud_credits` to confirmed purchases. Store the per-seat amount for Chambers. The existing balance code applies the seat count and monthly reset dates. An assignment gives the full current period allowance, so reconcile any temporary grants first. Editing **Licence plans** only affects future checkouts.
+
+The migration and review command never assign credits. Verify one personal and one Chamber balance in the dashboard after any separate assignment.
+
+### Provider notice
 
 The [desktop relay](../server/api/desktop/cloud-ai.post.ts) supplies the built-in privacy notice for the approved Sarvam organisation. The desktop displays it alongside the CasePacket archive disclosure. Review the notice before changing provider terms or the organisation's zero retention or training settings.
 
