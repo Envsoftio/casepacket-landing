@@ -5,6 +5,7 @@ import { registerHooks } from 'node:module'
 import * as h3 from 'h3'
 import { createHmac, randomUUID } from 'node:crypto'
 import {
+  desktopCloudUsage,
   runCloudAi,
   cloudAiReport,
   cloudAiExchange,
@@ -425,6 +426,7 @@ async function customerRelay(t, firm = false, cap = 30, url) {
   const base = { accountId: access.account, matterRef: access.matter }
   const transport = () => assert.fail('Unexpected dispatch')
   const policy = await runCloudAi(db, access, { ...base, action: 'policy' }, transport)
+  assert.equal(policy.model, 'CasePacket Cloud AI')
   const raw = firm
     ? { kind: 'judgment', pages: [{ page: 1, text: 'Example order' }] }
     : { kind: 'notice', format: 'Example', text: 'आदेश\n"quoted"', instructionsText: 'Review' }
@@ -536,7 +538,10 @@ test('desktop customer policy follows the verified member, selected matter and s
   await call('x', firm, 403)
   await call('o', { ...personal, matterRef: 'bad' }, 403)
   const grant = await call('o', { ...personal, model: 'deepseekv4.1-flash-1017' })
-  assert.equal(grant.model, 'glm5.3-flash')
+  assert.equal(grant.model, 'CasePacket Cloud AI')
+  const usage = { action: 'usage', accountId: 'a' }
+  await call('m', { ...usage, actor: 'o' }, 403)
+  assert.equal((await call('o', usage)).availableMilli, 200000)
   assert.match(grant.terms, /Sarvam.*India.*zero data retention.*model training disabled/)
   assert.match(grant.terms, /cached.*two weeks/)
   assert.match(grant.terms, /CasePacket retains your queries and AI responses/)
@@ -827,6 +832,17 @@ test('customer trial reserves before sending and charges provider totals once af
   assert.equal(saved.length, 1)
   assert.equal(JSON.parse(saved[0].delivered).chargedMilli, 2000)
   assert.equal(JSON.parse(saved[0].submitted).requestId, request.requestId)
+  const summary = await desktopCloudUsage(db, access.account, access.actor)
+  assert.equal(summary.availableMilli, 198000)
+  assert.equal(summary.includedMilli, 200000)
+  assert.equal(summary.history.length, 1)
+  assert.equal(summary.history[0].preview, raw.instructionsText)
+  assert.equal(summary.history[0].chargedMilli, 2000)
+  assert.equal(summary.history[0].heldMilli, 0)
+  assert.doesNotMatch(JSON.stringify(summary), /glm5|deepseek|आदेश|quoted|delivered|submitted/i)
+  await assert.rejects(desktopCloudUsage(db, access.account, 'outsider'), denied)
+  await db.execute("UPDATE cloud_request SET actor_id='other'")
+  assert.deepEqual((await desktopCloudUsage(db, access.account, access.actor)).history, [])
   assert.equal(await settleCloudCredits(db, access.account, request.requestId, []), 2000)
 })
 

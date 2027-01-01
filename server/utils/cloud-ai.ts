@@ -156,6 +156,34 @@ export type CloudAiAccess = {
   until: number | null
 }
 
+// Settings never need the selected matter, document text, answers or provider metadata.
+export async function desktopCloudUsage(db: Client, account: string, actor: string) {
+  const balance = await cloudBalance(db, account, actor)
+  if (!balance.kind) applicationFailure(403)
+  const { rows } = await db.execute({
+    sql: `WITH recent AS (
+      SELECT id,created_ms,feature,status,json_extract(submitted,'$.requestId') AS rid,
+        substr(coalesce(json_extract(submitted,'$.input.question'),
+          json_extract(submitted,'$.input.instructionsText'),''),1,160) AS preview
+      FROM cloud_request
+      WHERE account_id=?1 AND actor_id=?2 AND json_valid(submitted)
+        AND json_type(submitted,'$.requestId')='text'
+      ORDER BY created_ms DESC,id DESC LIMIT 10
+    )
+    SELECT r.created_ms AS createdAt,r.feature,r.status,r.preview,
+      coalesce(sum(u.charged_milli),0) AS chargedMilli,
+      coalesce(sum(CASE WHEN u.charged_milli IS NULL THEN u.reserved_milli ELSE 0 END),0) AS heldMilli,
+      coalesce(sum(a.delta_milli),0) AS refundedMilli
+    FROM recent r
+    LEFT JOIN cloud_credit_use u ON u.account_id=?1 AND u.actor_id=?2 AND u.request_id=r.rid
+    LEFT JOIN cloud_credit_adjustment a ON a.account_id=u.account_id AND a.request_id=u.request_id AND a.source_id=u.source_id
+    GROUP BY r.id ORDER BY r.created_ms DESC,r.id DESC`,
+    args: [account, actor],
+  })
+  const { kind, pass, availableMilli, includedMilli, resetsAt } = balance
+  return { kind, pass, availableMilli, includedMilli, resetsAt, history: rows }
+}
+
 export async function runCloudAi(
   db: Client,
   access: CloudAiAccess,
@@ -204,7 +232,8 @@ export async function runCloudAi(
       })
       remaining = Math.max(0, cap - Number(used.rows[0]?.n))
     }
-    const policy = { permit, model, terms, remaining }
+    // Keep the real model bound to the permit and internal records only.
+    const policy = { permit, model: 'CasePacket Cloud AI', terms, remaining }
     if (!customer) return policy
     const balance = await cloudBalance(db, account, actor)
     if (!balance.kind) applicationFailure(403)

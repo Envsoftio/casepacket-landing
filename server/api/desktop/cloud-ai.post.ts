@@ -2,7 +2,7 @@ import { auth } from '../../../lib/auth'
 import { client } from '../../../lib/db'
 import { applicationFailure, applicationRoute } from '../../utils/application-error'
 import { readJsonBytes } from '../../utils/json-request'
-import { runCloudAi } from '../../utils/cloud-ai'
+import { desktopCloudUsage, runCloudAi } from '../../utils/cloud-ai'
 
 const privacyNotice =
   'Sarvam processes your selected content in India with zero data retention enabled and model training disabled. ' +
@@ -40,14 +40,10 @@ export default applicationRoute('/api/desktop/cloud-ai', async (event) => {
   }
   if (!body || typeof body !== 'object' || Array.isArray(body)) applicationFailure(422)
   const { accountId, matterRef } = body
-  if (
-    typeof accountId !== 'string' ||
-    !accountId.trim() ||
-    accountId.length > 128 ||
-    typeof matterRef !== 'string' ||
-    !/^[a-f0-9]{64}$/.test(matterRef)
-  )
+  if (typeof accountId !== 'string' || !accountId.trim() || accountId.length > 128)
     applicationFailure(403)
+  if (customer && body.action === 'usage') return desktopCloudUsage(client, accountId, profile.sub)
+  if (typeof matterRef !== 'string' || !/^[a-f0-9]{64}$/.test(matterRef)) applicationFailure(403)
 
   // Customer membership and entitlement are checked by cloudBalance on preview
   // and again inside the credit reservation transaction before dispatch.
