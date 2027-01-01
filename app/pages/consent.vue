@@ -57,7 +57,17 @@ async function decide(accept: boolean) {
 <template>
   <div class="panel-content">
     <h1 id="account-heading" tabindex="-1">Connect desktop app</h1>
-    <p v-if="loadError" role="alert" class="portal-error mt-6">
+    <template v-if="loadError?.statusCode === 403">
+      <p role="alert" class="portal-error mt-6">
+        Use a verified customer account to connect the desktop app. Staff accounts can’t connect.
+      </p>
+      <p class="subtitle">Switching accounts signs you out of the portal in this browser.</p>
+      <button type="button" class="portal-link" :disabled="busy" @click="switchAccount">
+        Switch account
+      </button>
+      <p v-if="actionError" role="alert" class="portal-error mt-5">{{ actionError }}</p>
+    </template>
+    <p v-else-if="loadError" role="alert" class="portal-error mt-6">
       The connection request is unavailable or has expired. Return to the desktop app and start
       again.
     </p>

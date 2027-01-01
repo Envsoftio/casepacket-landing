@@ -660,6 +660,11 @@ async function desktopSignIn(
     assert.equal(consent.pathname, '/consent')
     assert.equal(consent.searchParams.has('code'), false)
     await api(person, '/api/portal/oauth-request' + consent.search, 'GET', undefined, 403)
+    await person.page.goto(consent.href)
+    await hydrated(person.page)
+    await person.page.getByText(/Use a verified customer account/).waitFor()
+    await person.page.getByRole('button', { name: 'Switch account' }).waitFor()
+    assert.equal(await person.page.getByRole('button', { name: 'Connect app' }).count(), 0)
     query.delete('prompt')
     assert.equal((await authorize()).status(), 403)
     return
