@@ -38,9 +38,14 @@
   padding-inline: 20px;
 }
 .recovery-toolbar img {
+  object-fit: contain;
+  aspect-ratio: 1426 / 307;
   display: block;
   width: min(164px, 44vw);
   height: auto;
+}
+.recovery-toolbar .brand-logo-light {
+  aspect-ratio: 1431 / 307;
 }
 .recovery-toolbar .brand-logo-dark {
   display: none;

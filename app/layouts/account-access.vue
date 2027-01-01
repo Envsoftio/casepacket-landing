@@ -84,7 +84,7 @@ onMounted(() => {
     </div>
     <header>
       <NuxtLink to="/" aria-label="CasePacket home" class="brand" prefetch-on="interaction">
-        <img src="/brand/casepacket-wordmark-dark.svg" width="1426" height="307" alt="CasePacket" />
+        <img class="wordmark" src="/brand/casepacket-wordmark-dark.svg" width="2400" height="480" alt="CasePacket" />
       </NuxtLink>
       <NuxtLink v-if="signup" class="quick-signin ui-data-link" :to="signIn">Sign in</NuxtLink>
       <ThemeToggle />

@@ -56,7 +56,7 @@ defineExpose({ showIndex })
   <div id="pagination" class="bundle-stage" data-preview="bundles">
     <div id="bookmarks" class="bundle" :class="{ extended }">
       <div class="file-title">
-        <img src="/favicon.svg" width="24" height="24" loading="lazy" alt="" />
+        <img src="/brand/mark-24.svg" width="24" height="24" loading="lazy" alt="" />
         Fictional matter
         <span id="count">{{ total }} pages</span>
       </div>

@@ -117,6 +117,14 @@ button:not(:disabled),
   display: inline-flex;
   vertical-align: middle;
 }
+/* Keep the original layout boxes while fitting the 5:1 artwork. */
+.wordmark {
+  aspect-ratio: 1426 / 307;
+  object-fit: contain;
+}
+.brand-logo-light .brand-logo {
+  aspect-ratio: 1431 / 307;
+}
 .brand-logo {
   width: 220px;
   height: auto;

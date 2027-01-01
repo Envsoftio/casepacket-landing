@@ -18,9 +18,10 @@ publisherLink.searchParams.set('utm_campaign', 'brand_attribution')
         <div class="footer-intro">
           <a class="brand" href="/#top" aria-label="CasePacket home">
             <img
+              class="wordmark"
               src="/brand/casepacket-wordmark-dark.svg"
-              width="1426"
-              height="307"
+              width="2400"
+              height="480"
               alt="CasePacket"
               loading="lazy"
             />

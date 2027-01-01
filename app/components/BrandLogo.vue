@@ -8,30 +8,30 @@ defineProps<{ dark?: boolean }>()
       <source
         srcset="/brand/casepacket-wordmark-light.svg"
         type="image/svg+xml"
-        width="1431"
-        height="307"
+        width="2400"
+        height="480"
       />
       <img
-        class="brand-logo"
+        class="brand-logo wordmark"
         src="/brand/casepacket-wordmark-light.png"
         alt="CasePacket"
-        width="1431"
-        height="307"
+        width="2400"
+        height="480"
       />
     </picture>
     <picture class="brand-logo-dark">
       <source
         srcset="/brand/casepacket-wordmark-dark.svg"
         type="image/svg+xml"
-        width="1426"
-        height="307"
+        width="2400"
+        height="480"
       />
       <img
-        class="brand-logo"
+        class="brand-logo wordmark"
         src="/brand/casepacket-wordmark-dark.png"
         alt="CasePacket"
-        width="1426"
-        height="307"
+        width="2400"
+        height="480"
       />
     </picture>
   </span>

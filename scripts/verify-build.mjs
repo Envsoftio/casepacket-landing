@@ -612,6 +612,8 @@ for (const file of [
   'fonts/manrope-latin-variable.woff2',
   'fonts/jetbrains-mono-medium.woff2',
   'brand/casepacket-mark.svg',
+  'brand/casepacket-mark-light.svg',
+  'brand/mark-24.svg',
   'brand/casepacket-wordmark-light.png',
   'brand/casepacket-wordmark-light.svg',
   'brand/casepacket-wordmark-dark.png',

@@ -62,6 +62,9 @@
   max-width: 100%;
 }
 
+html[data-theme='light'] .portal-logo-mark {
+  content: url('/brand/casepacket-mark-light.svg');
+}
 .portal-logo-mark,
 .portal-sidebar-picker,
 .portal-sidebar-end .portal-rail-toggle {

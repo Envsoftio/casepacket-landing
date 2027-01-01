@@ -31,7 +31,7 @@ const results = computed(() =>
   >
     <div class="bundle">
       <div class="file-title">
-        <img src="/favicon.svg" width="24" height="24" alt="" />Fictional matter<span
+        <img src="/brand/mark-24.svg" width="24" height="24" alt="" />Fictional matter<span
           >Legal drafts</span
         >
       </div>
@@ -65,7 +65,7 @@ const results = computed(() =>
   >
     <div class="bundle">
       <div class="file-title">
-        <img src="/favicon.svg" width="24" height="24" alt="" />Research<span
+        <img src="/brand/mark-24.svg" width="24" height="24" alt="" />Research<span
           >Fictional example</span
         >
       </div>
@@ -99,7 +99,7 @@ const results = computed(() =>
   >
     <div class="bundle">
       <div class="file-title">
-        <img src="/favicon.svg" width="24" height="24" alt="" />Fictional matter<span
+        <img src="/brand/mark-24.svg" width="24" height="24" alt="" />Fictional matter<span
           >Daily practice</span
         >
       </div>
