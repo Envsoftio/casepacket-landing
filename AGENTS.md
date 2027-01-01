@@ -1,4 +1,14 @@
-# CasePacket naming and product copy
+# CasePacket development
+
+## Windows, macOS and Linux (owner requirement)
+
+- Every code change must preserve equivalent user and developer outcomes on all three systems. This includes the portal, desktop integration, dependencies, setup, launchers, tests, CI and builds. Prefer shared code and provide equivalent implementations where platform behavior differs.
+- Check path separators, spaces, filename case, file URLs, shell syntax, environment variables and executable lookup. Prefer Node for shared scripts. Document equivalent commands where shells differ.
+- Declare portal dependencies here and keep the lockfile compatible with all three systems. Install native dependencies locally on each host. Never rely on copied `node_modules`, generated binaries or a developer cache.
+- For changes to setup, dependencies or launchers, test a clean checkout and a repeat launch. Check both standalone portal startup and the desktop launcher when their shared startup code changes.
+- Run shared tests and available native checks. Report Windows, macOS and Linux results separately and mark unrun checks pending. Never infer native verification from another OS or a simulation.
+
+## Naming and product copy
 
 - Use **CasePacket** for product copy and project packages. Treat the public domain, OAuth callback and claims,
   published asset names and crypto bindings as compatibility contracts. See `docs/portal-setup.md` for the release order
