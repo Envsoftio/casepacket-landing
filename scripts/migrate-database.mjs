@@ -1,8 +1,8 @@
+import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createClient } from '@libsql/client'
-import { readMigrationFiles } from 'drizzle-orm/migrator'
 import { drizzle } from 'drizzle-orm/libsql'
 import { migrate } from 'drizzle-orm/libsql/migrator'
 
@@ -10,16 +10,22 @@ const project = dirname(dirname(fileURLToPath(import.meta.url)))
 const migrationsFolder = join(project, 'drizzle')
 // Published Drizzle journal indexes for desktop OAuth retirement.
 const retirementMigrationIndexes = [39, 42, 45]
+const legacyCallbackTimestamp = 1796148600002
 const disposableFlag = '--allow-disposable-oauth-retirement'
 const options = process.argv.slice(2)
 
 async function checkMigrationHistory(db, preview) {
   const journal = JSON.parse(readFileSync(join(migrationsFolder, 'meta/_journal.json'), 'utf8'))
-  const migrations = readMigrationFiles({ migrationsFolder })
-  const retirement = retirementMigrationIndexes.map((index) => {
-    const position = journal.entries.findIndex((entry) => entry.idx === index)
-    if (position === -1) throw new Error('OAuth retirement journal changed.')
-    return migrations[position]
+  // Drizzle hashes the entire SQL file, including checkout-specific line endings.
+  const migrations = journal.entries.map(({ idx, tag, when }) => {
+    const sql = readFileSync(join(migrationsFolder, tag + '.sql'), 'utf8')
+    const lf = sql.replaceAll('\r\n', '\n')
+    const hashes = new Set(
+      [sql, lf, lf.replaceAll('\n', '\r\n')].map((text) =>
+        createHash('sha256').update(text).digest('hex'),
+      ),
+    )
+    return { idx, when, hashes }
   })
   const { rows } = await db.execute(
     "SELECT name FROM sqlite_master WHERE type = 'table' AND name = '__drizzle_migrations'",
@@ -28,16 +34,29 @@ async function checkMigrationHistory(db, preview) {
     ? (await db.execute('SELECT hash, created_at FROM __drizzle_migrations ORDER BY created_at'))
         .rows
     : []
-  if (
-    retirement.some(
-      ({ hash, folderMillis }) =>
-        !applied.some((row) => row.hash === hash && Number(row.created_at) === folderMillis),
-    )
-  ) {
-    throw new Error('Desktop OAuth retirement is on hold. No migrations were applied.')
+  for (const idx of retirementMigrationIndexes) {
+    const migration = migrations.find((entry) => entry.idx === idx)
+    if (!migration) throw new Error('OAuth retirement journal changed.')
+    const official = applied.find((row) => Number(row.created_at) === migration.when)
+    if (!official || !migration.hashes.has(official.hash))
+      throw new Error('Desktop OAuth retirement is on hold. No migrations were applied.')
+
+    // One earlier copy of 0045 exists in production. Ignore only that identical
+    // row in memory, and only after validating the published entry.
+    if (idx === 45) {
+      const duplicate = applied.findIndex(
+        (row) => Number(row.created_at) === legacyCallbackTimestamp && row.hash === official.hash,
+      )
+      if (duplicate !== -1) applied.splice(duplicate, 1)
+    }
   }
   // Drizzle advances from the last timestamp. Recheck for gaps on apply too.
-  if (applied.some((row, i) => Number(row.created_at) !== migrations[i]?.folderMillis))
+  if (
+    applied.some(
+      (row, i) =>
+        Number(row.created_at) !== migrations[i]?.when || !migrations[i].hashes.has(row.hash),
+    )
+  )
     throw new Error(
       'Migration history differs from the local journal. Check the target and release.',
     )

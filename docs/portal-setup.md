@@ -10,6 +10,8 @@ Use the existing portal database and the [server settings template](../.env.exam
 4. Deploy the matching portal with the relay still disabled, then distribute the updated desktop. Verify the superadmin credit view and existing account access. Enable `CLOUD_AI_ENABLED=customer-v1` only for the approved release. Use a synthetic matter for the first authorised live check and reconcile the one request, response and credit charge. Publishing passes and taking live payments are separate actions.
 5. To stop new requests, clear `CLOUD_AI_ENABLED` and apply the runtime change. Allow in-flight calls to settle and reconcile outstanding holds before retrying anything. Roll back the application if needed, retaining the additive tables and columns. If the upgrade fails, keep writes paused while checking the journal and backup. Preserve any newer billing records before restoring data.
 
+Migration checks accept the same SQL with LF or CRLF line endings. The validator counts the historical copy of `0045` at `1796148600002` only once when its hash matches the verified official entry at `1796148600004`. Both rows stay in the database. A missing official entry, other duplicate, gap or unexpected hash still blocks the release.
+
 | Order | Database change |
 | --- | --- |
 | 0068 | `cloud_request` and `cloud_call` |

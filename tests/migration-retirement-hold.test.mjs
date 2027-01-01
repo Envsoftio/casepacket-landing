@@ -81,6 +81,45 @@ test('migration command holds pending OAuth retirement and permits only a dispos
   assert.deepEqual(await history(), journalAfter)
 })
 
+test('only one verified historical copy of 0045 is allowed alongside its official entry', async (t) => {
+  const { url, open } = fileDatabase(t, 'migration-history-')
+  const db = open()
+  await migrate(drizzle(db), { migrationsFolder: join(project, 'drizzle') })
+  const journal = JSON.parse(await readFile(join(project, 'drizzle/meta/_journal.json'), 'utf8'))
+  const official = journal.entries.find((entry) => entry.idx === 45).when
+  const extra = 1796148600002
+  const copy = (when) =>
+    db.execute({
+      sql: 'INSERT INTO __drizzle_migrations(hash,created_at) SELECT hash,? FROM __drizzle_migrations WHERE created_at=?',
+      args: [when, official],
+    })
+  const blocked = (pattern) => {
+    const result = runMigration(url, ['--check'])
+    assert.equal(result.status, 1)
+    assert.match(result.stderr, pattern)
+  }
+  await copy(extra + 1000)
+  blocked(/history differs/)
+  await db.execute({
+    sql: 'DELETE FROM __drizzle_migrations WHERE created_at=?',
+    args: [extra + 1000],
+  })
+  await copy(extra)
+  await copy(extra)
+  blocked(/history differs/)
+  await db.execute({ sql: 'DELETE FROM __drizzle_migrations WHERE created_at=?', args: [extra] })
+  await copy(extra)
+  await db.execute({
+    sql: "UPDATE __drizzle_migrations SET hash='changed' WHERE created_at=?",
+    args: [extra],
+  })
+  blocked(/history differs/)
+  await db.execute({ sql: 'DELETE FROM __drizzle_migrations WHERE created_at=?', args: [extra] })
+  await copy(extra)
+  await db.execute({ sql: 'DELETE FROM __drizzle_migrations WHERE created_at=?', args: [official] })
+  blocked(/retirement is on hold/)
+})
+
 test('Cloud AI upgrade previews pending changes and preserves existing portal purchases', async (t) => {
   const { directory, url, open } = fileDatabase(t, 'cloud-upgrade-')
   const staged = join(directory, 'before-cloud')
@@ -91,8 +130,19 @@ test('Cloud AI upgrade previews pending changes and preserves existing portal pu
   journal.entries = journal.entries.filter(({ idx }) => idx < 68)
   await writeFile(journalPath, JSON.stringify(journal))
 
+  // Reproduce the historical LF deployment on Windows and exercise the reverse
+  // checkout direction with a CRLF file. Only the disposable copy is changed.
+  for (const { tag, idx } of journal.entries) {
+    const path = join(staged, tag + '.sql')
+    const sql = await readFile(path, 'utf8')
+    await writeFile(path, sql.replace(/\r?\n/g, idx === 40 ? '\r\n' : '\n'))
+  }
   const db = open()
   await migrate(drizzle(db), { migrationsFolder: staged })
+  await db.execute({
+    sql: 'INSERT INTO __drizzle_migrations(hash,created_at) SELECT hash,? FROM __drizzle_migrations WHERE created_at=?',
+    args: [1796148600002, journal.entries.find((entry) => entry.idx === 45).when],
+  })
   await db.batch(
     [
       "INSERT INTO user(id,email,name) VALUES ('owner','owner@example.test','Owner')",
@@ -151,6 +201,7 @@ test('Cloud AI upgrade previews pending changes and preserves existing portal pu
   )
   assert.equal(original[1].unit_paise, 49900)
   const before = await history()
+  assert.equal(before.length, journal.entries.length + 1)
   const preview = runMigration(url, ['--check'])
   assert.equal(preview.status, 0, preview.stderr)
   assert.deepEqual(preview.stdout.trim().split(/\r?\n/), [
@@ -243,6 +294,11 @@ test('Cloud AI upgrade previews pending changes and preserves existing portal pu
 
   assert.deepEqual((await db.execute('PRAGMA foreign_key_check')).rows, [])
   assert.equal((await db.execute('PRAGMA integrity_check')).rows[0].integrity_check, 'ok')
+  await db.execute({
+    sql: "UPDATE __drizzle_migrations SET hash='changed' WHERE created_at=?",
+    args: [pending[0].when],
+  })
+  assert.match(runMigration(url, ['--check']).stderr, /history differs/)
   await db.execute({
     sql: 'DELETE FROM __drizzle_migrations WHERE created_at=?',
     args: [pending[0].when],
